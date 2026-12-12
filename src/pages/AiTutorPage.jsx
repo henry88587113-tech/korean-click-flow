@@ -12,7 +12,7 @@ import {
   TUTOR_ENGINE_STATUS, TUTOR_SCENARIOS, analyzeKorean, buildOpening, buildTutorTurn, externalEngineAdapter,
   getScenario, loadTutorHistory, recordTutorTurn, resetTutorHistory,
 } from '@/lib/koreanTutorEngine';
-import { getGeminiStatus, reasonMessage, resetTrialState } from '@/lib/geminiTutor';
+import { getGeminiStatus, loadTrialState, reasonMessage, resetTrialState } from '@/lib/geminiTutor';
 import { useI18n } from '@/i18n/I18nContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdminEmail } from '@/lib/firebase';
@@ -60,7 +60,8 @@ export default function AiTutorPage() {
   const [history, setHistory] = useState(() => loadTutorHistory());
   const [correctionOpen, setCorrectionOpen] = useState(true);
   const [aiStatus, setAiStatus] = useState({ connected: false, model: null });
-  const [trial, setTrial] = useState({ used: 0, limit: 5, remaining: 5 });
+  // 체험 횟수는 첫 렌더부터 localStorage 값으로 잡아, 이미 다 쓴 사용자가 잠깐이라도 입력할 수 없게 한다
+  const [trial, setTrial] = useState(() => loadTrialState());
   const [paywallOpen, setPaywallOpen] = useState(false);
 
   const messagesRef = useRef(messages);
