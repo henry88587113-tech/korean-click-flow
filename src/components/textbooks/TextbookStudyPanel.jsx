@@ -63,6 +63,15 @@ export default function TextbookStudyPanel({ slug, pageTracker = null }) {
     loadState();
   }, [slug, loadState]);
 
+  // heartbeat 로 서버에 쌓이는 학습시간을 1분마다 다시 읽어 화면에 반영한다.
+  useEffect(() => {
+    if (loaded === false || guest) return undefined;
+    const timer = setInterval(() => {
+      loadState();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [loaded, guest, loadState]);
+
   // 학습 세션(시작/heartbeat/종료) — 로그인 상태 확정 후에만.
   const { saveError, retrying, retry } = useTextbookStudyTracker({
     slug,

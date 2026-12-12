@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { addLocalStudySeconds } from "@/lib/textbookLocalProgress";
+
 import {
   startTextbookStudySession,
   heartbeatTextbookStudySession,
@@ -81,6 +83,8 @@ export default function useTextbookStudyTracker({ slug, enabled = true }) {
         await heartbeatTextbookStudySession(currentKey);
         if (!disposed) setSaveError(null);
       } catch {
+        // 서버 저장 실패 분은 이 기기에 쌓아 두어 학습시간이 사라지지 않게 한다(로컬 폴백).
+        addLocalStudySeconds(slug, HEARTBEAT_INTERVAL_MS / 1000);
         if (!disposed) setSaveError("heartbeat");
       }
     };
@@ -95,7 +99,17 @@ export default function useTextbookStudyTracker({ slug, enabled = true }) {
 
     (async () => {
       try {
-        const authed = await base44.auth.isAuthenticated();
+        // 새로고침 직후 Firebase 세션 복원 전에는 currentUser가 null이다.
+        // 게스트로 단정하지 않고 잠시 기다린다(최대 약 6초).
+        let authed = false;
+        for (let i = 0; i < 20 && !authed && !disposed; i += 1) {
+          try {
+            authed = await base44.auth.isAuthenticated();
+          } catch (e) {
+            authed = false;
+          }
+          if (!authed) await new Promise((r) => setTimeout(r, 300));
+        }
         if (!authed || disposed) return;
         const sessionKey = `tss_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
         // 생성 시점에 key를 보관한다 — 시작 응답 전 이탈 시에도 종료 요청이 가능하도록.

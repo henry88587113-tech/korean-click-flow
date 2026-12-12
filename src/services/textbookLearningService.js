@@ -80,6 +80,8 @@ export async function recordTextbookPage({ slug, textbookId, page, pageCount, pa
     page: page || 0,
     page_count: pageCount || 0,
     pages_read: Array.isArray(pagesRead) ? pagesRead : [],
+    pageCount: pageCount || 0,
+    pagesRead: Array.isArray(pagesRead) ? pagesRead : [],
   });
   return unwrap(resp);
 }

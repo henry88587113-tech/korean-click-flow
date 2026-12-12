@@ -375,6 +375,17 @@ function publicTextbookDto(book) {
   };
 }
 
+/** progress DTO + 읽은 페이지 배열(교재 이력 화면용). 공통 DTO 규칙은 그대로 사용한다. */
+function progressDto(p) {
+  const base = buildProgressDto(p);
+  if (!base) return null;
+  return {
+    ...base,
+    pages_read: Array.isArray(p.pages_read) ? p.pages_read.map(Number).filter((n) => n > 0) : [],
+    page_read_count: num(p.page_read_count) || (Array.isArray(p.pages_read) ? p.pages_read.length : 0),
+  };
+}
+
 async function progressSnap(ownerUserId, textbookId) {
   const id = buildProgressKey(ownerUserId, textbookId);
   const snap = await getDoc(doc(db, 'textbook_learning_progress', id));
@@ -382,7 +393,9 @@ async function progressSnap(ownerUserId, textbookId) {
 }
 
 async function sessionSnap(ownerUserId, sessionKey) {
-  const id = buildSessionUniqueKey(ownerUserId, '', sessionKey);
+  // 세션 문서 ID는 교재와 무관하게 owner+session_key 로 고정한다.
+  // (heartbeat/end 는 교재 ID를 신뢰하지 않고 이 키로만 찾는다)
+  const id = `s_${ownerUserId}_${sessionKey}`;
   const snap = await getDoc(doc(db, 'textbook_study_sessions', id));
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
@@ -539,12 +552,12 @@ async function getMyTextbookLearningState(payload = {}) {
       ok: true,
       authenticated: true,
       textbook_id: id,
-      state: { bookmarked: bookmarkedIds.has(id), progress: buildProgressDto(progressByBook.get(id) || null) },
+      state: { bookmarked: bookmarkedIds.has(id), progress: progressDto(progressByBook.get(id) || null) },
     };
   }
   const states = {};
   for (const id of ids) {
-    states[id] = { bookmarked: bookmarkedIds.has(id), progress: buildProgressDto(progressByBook.get(id) || null) };
+    states[id] = { bookmarked: bookmarkedIds.has(id), progress: progressDto(progressByBook.get(id) || null) };
   }
   return { ok: true, authenticated: true, states };
 }
@@ -561,7 +574,7 @@ async function startTextbookStudySession(payload = {}) {
 
   const textbookId = String(book.id);
   const now = nowIso();
-  const sessionId = buildSessionUniqueKey(user.uid, textbookId, sessionKey);
+  const sessionId = `s_${user.uid}_${sessionKey}`;
   const existing = await sessionSnap(user.uid, sessionKey);
   if (!existing) {
     await setDoc(doc(db, 'textbook_study_sessions', sessionId), {
@@ -569,7 +582,7 @@ async function startTextbookStudySession(payload = {}) {
       textbook_slug: book.slug || '',
       owner_user_id: user.uid,
       session_key: sessionKey,
-      session_unique_key: sessionId,
+      session_unique_key: buildSessionUniqueKey(user.uid, textbookId, sessionKey),
       started_at: now,
       last_heartbeat_at: now,
       active_seconds: 0,
@@ -610,7 +623,7 @@ async function startTextbookStudySession(payload = {}) {
       started_at: (existing && existing.started_at) || now,
       active_seconds: num(existing && existing.active_seconds),
     },
-    progress: buildProgressDto(progress),
+    progress: progressDto(progress),
     textbook: {
       id: textbookId,
       slug: book.slug || '',
@@ -700,7 +713,7 @@ async function markTextbookComplete(payload = {}) {
   const now = nowIso();
   const existing = await progressSnap(user.uid, textbookId);
   if (existing && existing.status === 'completed') {
-    return { ok: true, progress: buildProgressDto(existing), already_completed: true };
+    return { ok: true, progress: progressDto(existing), already_completed: true };
   }
   if (!existing) {
     const docData = {
@@ -720,7 +733,7 @@ async function markTextbookComplete(payload = {}) {
     };
     await setDoc(doc(db, 'textbook_learning_progress', progressId), docData);
     invalidate('TextbookLearningProgress');
-    return { ok: true, progress: buildProgressDto({ id: progressId, ...docData }) };
+    return { ok: true, progress: progressDto({ id: progressId, ...docData }) };
   }
   await setDoc(
     doc(db, 'textbook_learning_progress', progressId),
@@ -736,7 +749,7 @@ async function markTextbookComplete(payload = {}) {
   invalidate('TextbookLearningProgress');
   return {
     ok: true,
-    progress: buildProgressDto({
+    progress: progressDto({
       ...existing,
       status: 'completed',
       completed_at: now,
@@ -760,9 +773,13 @@ async function recordTextbookPage(payload = {}) {
   const progressId = buildProgressKey(user.uid, textbookId);
   const now = nowIso();
   const existing = await progressSnap(user.uid, textbookId);
-  const incoming = Array.isArray(payload.pages_read) ? payload.pages_read : [];
+  const incoming = Array.isArray(payload.pages_read)
+    ? payload.pages_read
+    : (Array.isArray(payload.pagesRead) ? payload.pagesRead : []);
   const page = num(payload.page);
-  const pageCount = num(payload.page_count) || num(book.page_count) || 0;
+  // page_count 는 한 번 확인되면 유지한다(늦게 도착한 요청이 null 로 덮어쓰지 않도록).
+  const pageCount =
+    num(payload.page_count) || num(payload.pageCount) || num(book.page_count) || num(existing && existing.page_count) || 0;
   const set = new Set((existing && Array.isArray(existing.pages_read) ? existing.pages_read : []).map(Number));
   incoming.forEach((p) => {
     const n = num(p);
@@ -770,14 +787,16 @@ async function recordTextbookPage(payload = {}) {
   });
   if (page > 0) set.add(page);
   const pages = [...set].sort((a, b) => a - b);
-  const progressPercent = pageCount > 0 ? Math.min(100, Math.round((pages.length / pageCount) * 100)) : null;
+  const progressPercent = pageCount > 0
+    ? Math.min(100, Math.round((pages.length / pageCount) * 100))
+    : (existing && existing.progress_percent !== undefined ? existing.progress_percent : null);
   const patch = {
     pages_read: pages,
     page_read_count: pages.length,
     last_page: Math.max(num(existing && existing.last_page), page, pages.length ? pages[pages.length - 1] : 0) || null,
-    page_count: pageCount > 0 ? pageCount : null,
+    page_count: pageCount > 0 ? pageCount : (existing && existing.page_count) || null,
     progress_percent: progressPercent,
-    progress_source: pageCount > 0 ? 'internal' : 'unavailable',
+    progress_source: pageCount > 0 ? 'internal' : (existing && existing.progress_source) || 'unavailable',
     last_opened_at: now,
   };
   if (!existing) {
@@ -798,7 +817,7 @@ async function recordTextbookPage(payload = {}) {
   }
   invalidate('TextbookLearningProgress');
   const merged = { ...(existing || { status: 'in_progress', open_count: 1 }), ...patch };
-  return { ok: true, progress: buildProgressDto(merged), page_count: pageCount, pages_read: pages.length };
+  return { ok: true, progress: progressDto(merged), page_count: pageCount, pages_read: pages.length };
 }
 
 async function getMyTextbooks() {
@@ -830,7 +849,7 @@ async function getMyTextbooks() {
     if (!tb) return null;
     return {
       textbook: publicTextbookDto(tb),
-      progress: buildProgressDto(progressByBook.get(String(textbookId)) || null),
+      progress: progressDto(progressByBook.get(String(textbookId)) || null),
       listen: listenMap.get(String(textbookId)) || null,
     };
   };
@@ -886,7 +905,7 @@ async function getAdminTextbookLearningStats(payload = {}) {
       .filter((p) => textbookMap.get(String(p.textbook_id)))
       .map((p) => ({
         textbook: publicTextbookDto(textbookMap.get(String(p.textbook_id))),
-        progress: buildProgressDto(p),
+        progress: progressDto(p),
         listen: listenMap.get(String(p.textbook_id)) || null,
       }));
     const completedCount = items.filter((i) => i.progress && i.progress.status === 'completed').length;
@@ -1949,9 +1968,11 @@ async function getMyNotifications(payload = {}) {
 
 async function markNotificationRead(payload = {}) {
   const user = requireUser();
+  const id = String(payload.notification_id || payload.notificationId || '');
+  if (!id) return { ok: false, error: 'notification_id_required' };
   const rows = await fetchEntityRows('NotificationRead');
-  if (!rows.some((r) => r.owner_user_id === user.uid && r.notification_id === payload.notification_id)) {
-    await createEntityApi('NotificationRead').create({ owner_user_id: user.uid, notification_id: payload.notification_id, read_at: nowIso() });
+  if (!rows.some((r) => r.owner_user_id === user.uid && r.notification_id === id)) {
+    await createEntityApi('NotificationRead').create({ owner_user_id: user.uid, notification_id: id, read_at: nowIso() });
   }
   return { ok: true };
 }

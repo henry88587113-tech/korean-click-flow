@@ -25,8 +25,22 @@ export default function useTextbookPageTracker({ iframeRef, slug, enabled = true
   const pendingRef = useRef(new Set());
   const flushTimerRef = useRef(null);
 
+  // 상태 → ref 동기화: flush 시점에 항상 최신 페이지 수/현재 페이지를 쓴다.
+  useEffect(() => {
+    pageCountRef.current = pageCount;
+  }, [pageCount]);
+  useEffect(() => {
+    currentPageRef.current = currentPage;
+  }, [currentPage]);
+
   const flush = useCallback(async () => {
     if (!slug) return;
+    // 게스트(비로그인)는 서버 기록 권한이 없다 — 호출 자체를 하지 않는다.
+    try {
+      if (!(await base44.auth.isAuthenticated())) return;
+    } catch (e) {
+      return;
+    }
     const pages = [...pendingRef.current];
     const page = currentPageRef.current;
     const count = pageCountRef.current;
@@ -36,7 +50,7 @@ export default function useTextbookPageTracker({ iframeRef, slug, enabled = true
     saveLocalTextbookPage({ slug, page, pageCount: count, pagesRead: pages });
     // 2) 서버 기록
     try {
-      const resp = await recordTextbookPage({ slug, page: page || 0, page_count: count || 0, pages_read: pages });
+      const resp = await recordTextbookPage({ slug, page: page || 0, pageCount: count || 0, pagesRead: pages });
       if (resp && resp.ok) {
         setSaveError(false);
         markLocalPageSynced(slug);
@@ -137,10 +151,13 @@ export default function useTextbookPageTracker({ iframeRef, slug, enabled = true
     // 로그인 사용자만 기록한다(게스트는 서버 저장 권한이 없다 → 로컬 폴백도 만들지 않는다).
     (async () => {
       let authed = false;
-      try {
-        authed = await base44.auth.isAuthenticated();
-      } catch (e) {
-        authed = false;
+      for (let i = 0; i < 20 && !authed && !disposed; i += 1) {
+        try {
+          authed = await base44.auth.isAuthenticated();
+        } catch (e) {
+          authed = false;
+        }
+        if (!authed) await new Promise((r) => setTimeout(r, 300));
       }
       if (disposed) return;
       if (!authed) {
