@@ -100,3 +100,8 @@ git push -f https://github.com/henry88587113-tech/korean-click-flow.git gh-pages
 | 단어 매칭(회원 전용) | 시작 화면·카드 5쌍 정상 |
 | 비회원 타이핑 | 3문항 정답(300점), 게스트 체험 5회 카운터 동작 |
 | PWA 설치 | Chrome 네이티브 설치창 표시 → 취소 시 안내 모달 표시 |
+| 교재 웹진 4종 | iframe 뷰어로 1~3과 문장·해설 렌더 (`#/textbooks/korean-basics-1/read`) |
+| 말문클릭 TV | 영상 5건 목록·상세(YouTube 임베드)·관련 영상 |
+| 공지 | 5건 목록·상세, 조회수 표시 |
+| 듣고 따라 말하기 | 교재 2종·20스텝 (공식 교재는 로그인 후) |
+| 관리자 | `admin@malmunclick.com` 로그인 → 관리자 대시보드·교재/시험/공지/영상 관리 화면 로드 |
