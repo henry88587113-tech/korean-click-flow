@@ -2,6 +2,7 @@ import React from "react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import LandingHero from "@/components/home/LandingHero";
+import HomeAiEscapeSection from "@/components/home/HomeAiEscapeSection";
 import HomeLearningFlow from "@/components/home/HomeLearningFlow";
 import HomeTextbookPreview from "@/components/home/HomeTextbookPreview";
 import InstantPlaySection from "@/components/home/InstantPlaySection";
@@ -20,6 +21,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         <LandingHero />
+        <HomeAiEscapeSection />
         <HomeLearningFlow />
         <HomeTextbookPreview />
         <InstantPlaySection />

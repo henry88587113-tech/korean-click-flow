@@ -1,0 +1,1165 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Crown, DoorOpen,
+  KeyRound, Loader2, Lock, LogOut, Play, Radio, RotateCcw, Sparkles, Timer, Trophy, User, Users, Wifi, X,
+} from 'lucide-react';
+import {
+  ESCAPE_COURSES, buildEscapeLevel, canWalk, doorAt, dirFromKey, escapeCourse,
+  formatEscapeClock, formatEscapeKorean, nextStepToward, sortEscapePlayers, stepOf,
+} from '@/lib/escapeMaze';
+import { buildEscapeDeck, drawEscapeQuestion, ESCAPE_QUESTION_TOTAL, isEscapeQuizCorrect } from '@/lib/escapeQuiz';
+import {
+  ESCAPE_MAX_PLAYERS, closeEscapeRoom, createEscapeRoom, escapeRoomTransport, finishEscapePlayer,
+  getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, normalizeEscapeCode, purgeStaleEscapeRooms,
+  startEscapeRoom, updateEscapeProgress,
+} from '@/lib/escapeRooms';
+import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
+
+const SCORE_CORRECT = 100;
+const SCORE_WRONG = -25;
+const WRONG_LOCK_MS = 5000; // 오답 시 문 잠금(5초 페널티)
+const BEST_KEY = 'malmun_escape_best_v1';
+const NAME_KEY = 'malmun_escape_name_v1';
+
+const MODES = [
+  { id: 'solo', label: '혼자 도전', icon: User, desc: '로그인 없이 바로' },
+  { id: 'duel', label: '1:1 대결', icon: Users, desc: '방 코드로 둘이 레이스' },
+  { id: 'class', label: '다인원 방', icon: Wifi, desc: '방 코드 하나로 최대 30명' },
+];
+
+function buzz() {
+  try {
+    if (navigator.vibrate) navigator.vibrate(30);
+  } catch (e) { /* noop */ }
+}
+
+function loadBest() {
+  try {
+    return JSON.parse(localStorage.getItem(BEST_KEY) || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveBest(course, ms) {
+  try {
+    const best = loadBest();
+    if (!best[course] || ms < best[course]) {
+      best[course] = ms;
+      localStorage.setItem(BEST_KEY, JSON.stringify(best));
+      return true;
+    }
+  } catch (e) { /* noop */ }
+  return false;
+}
+
+function loadName() {
+  try {
+    return localStorage.getItem(NAME_KEY) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function saveName(name) {
+  try {
+    localStorage.setItem(NAME_KEY, name);
+  } catch (e) { /* noop */ }
+}
+
+/**
+ * EscapeGame — 한국어 미로 방탈출 (혼자 · 1:1 · 다인원 방)
+ *
+ * · 내 아바타로 미로를 걸어 잠긴 문에 닿으면 한국어 4지선다 문제가 열린다.
+ *   정답 = 열쇠 획득 + 문 열림 + 100점 / 오답 = 5초 문 잠금 + 25점 감점.
+ * · 문제는 191문항에서 코스 난이도에 맞게 Fisher-Yates 셔플로 뽑고, 한 판에 같은 문제가 두 번 나오지 않는다.
+ * · 방장은 인원수와 코스를 정해 방 코드를 만들고, 대기실에서 모이면 '시작' → 모두 3·2·1 뒤 각자 미로에서 출발.
+ * · HUD는 캔버스 바깥에 두어 모바일에서도 아바타를 가리지 않는다.
+ */
+export default function EscapeGame({ initialJoinCode = '' }) {
+  const myPid = useMemo(() => getEscapePid(), []);
+  const roomLinkOf = (code) => {
+    if (!code) return '';
+    const { origin, pathname } = window.location;
+    return `${origin}${pathname}#/escape?room=${code}`;
+  };
+
+  const [screen, setScreen] = useState('setup'); // setup | lobby | play | result
+  const screenRef = useRef('setup');
+  const [mode, setMode] = useState(initialJoinCode ? 'class' : 'solo');
+  const [course, setCourse] = useState('초급');
+  const [nickname, setNickname] = useState(() => loadName() || '학습자 1');
+  const [capacity, setCapacity] = useState(30);
+  const [joinCode, setJoinCode] = useState(initialJoinCode ? normalizeEscapeCode(initialJoinCode) : '');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [best, setBest] = useState(() => loadBest());
+  const [transport, setTransport] = useState('unknown');
+
+  const [room, setRoom] = useState(null);
+  const roomRef = useRef(null);
+  const [level, setLevel] = useState(null);
+  const levelRef = useRef(null);
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const posRef = useRef({ x: 0, y: 0 });
+  const [openIds, setOpenIds] = useState([]);
+  const openRef = useRef(new Set());
+  const [doorsDone, setDoorsDone] = useState(0);
+  const doorsRef = useRef(0);
+  const [correct, setCorrect] = useState(0);
+  const correctRef = useRef(0);
+  const [wrong, setWrong] = useState(0);
+  const wrongRef = useRef(0);
+  const [quiz, setQuiz] = useState(null);
+  const quizRef = useRef(null);
+  const [cooldowns, setCooldowns] = useState({});
+  const cooldownRef = useRef({});
+  const [wrongFlash, setWrongFlash] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const [startAtLocal, setStartAtLocal] = useState(0);
+  const startRef = useRef(0);
+  const [finished, setFinished] = useState(null);
+  const finishedRef = useRef(null);
+  const [showRank, setShowRank] = useState(false);
+  const [canvasSize, setCanvasSize] = useState(340);
+  const canvasWrapRef = useRef(null);
+  const lastStepRef = useRef(0);
+  const lastSyncRef = useRef(0);
+  const lastSigRef = useRef('');
+  const usedIdsRef = useRef(new Set());
+  const deckRef = useRef([]);
+  const holdRef = useRef(null);
+  const touchRef = useRef(null);
+
+  const deck = useMemo(() => buildEscapeDeck(course, levelRef.current?.seed || 1), [course]);
+  useEffect(() => { deckRef.current = deck; }, [deck]);
+  useEffect(() => { screenRef.current = screen; }, [screen]);
+  useEffect(() => { roomRef.current = room; }, [room]);
+
+  useEffect(() => {
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { /* noop */ }
+  }, [screen]);
+
+  useEffect(() => {
+    saveName(nickname);
+  }, [nickname]);
+
+  useEffect(() => {
+    if (screen !== 'play') return undefined;
+    const t = setInterval(() => setNow(Date.now()), 150);
+    return () => clearInterval(t);
+  }, [screen]);
+
+  useEffect(() => {
+    if (screen !== 'play') return undefined;
+    const measure = () => {
+      const w = canvasWrapRef.current?.clientWidth || 340;
+      const h = window.innerHeight || 800;
+      setCanvasSize(Math.floor(Math.max(240, Math.min(440, Math.min(w - 8, h - 400)))));
+    };
+    measure();
+    const t = setTimeout(measure, 250);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      clearTimeout(t);
+    };
+  }, [screen]);
+
+  const spectatorHost = false;
+  const isHost = !!(room && room.host_pid === myPid);
+  const score = Math.max(0, correct * SCORE_CORRECT + wrong * SCORE_WRONG);
+  const countdownLeft = startAtLocal ? startAtLocal - now : 0;
+  const frozen = screen === 'play' && countdownLeft > 0;
+  const elapsedMs = startAtLocal ? Math.max(0, (finished ? startAtLocal + finished.ms : now) - startAtLocal) : 0;
+
+  /** 방 문서가 내 최신 상태보다 늦을 수 있어, 내 줄만 화면의 실제 값으로 덮어 보여 준다. */
+  const mergeSelf = useCallback((list) => (list || []).map((p) => {
+    if (p.pid !== myPid) return p;
+    const done = Number.isFinite(p.escaped_ms) && p.escaped_ms > 0 ? p.escaped_ms : (finished?.ms || null);
+    return {
+      ...p,
+      doors: Math.max(p.doors || 0, doorsDone),
+      correct: Math.max(p.correct || 0, correct),
+      wrong: Math.max(p.wrong || 0, wrong),
+      score: Math.max(p.score || 0, score),
+      escaped_ms: done,
+      open: Array.isArray(p.open) && p.open.length ? p.open : openIds,
+      px: Number.isFinite(p.px) && (p.px || p.py) ? p.px : pos.x,
+      py: Number.isFinite(p.py) && (p.px || p.py) ? p.py : pos.y,
+    };
+  }), [myPid, finished, doorsDone, correct, wrong, score, openIds, pos]);
+
+  /* ---------------- 판 준비 ---------------- */
+
+  const beginPlay = useCallback((levelObj, startLocal) => {
+    levelRef.current = levelObj;
+    setLevel(levelObj);
+    posRef.current = levelObj.start;
+    setPos(levelObj.start);
+    openRef.current = new Set();
+    setOpenIds([]);
+    doorsRef.current = 0;
+    setDoorsDone(0);
+    correctRef.current = 0;
+    setCorrect(0);
+    wrongRef.current = 0;
+    setWrong(0);
+    cooldownRef.current = {};
+    setCooldowns({});
+    finishedRef.current = null;
+    setFinished(null);
+    quizRef.current = null;
+    setQuiz(null);
+    usedIdsRef.current = new Set();
+    lastSyncRef.current = 0;
+    lastSigRef.current = '';
+    startRef.current = startLocal;
+    setStartAtLocal(startLocal);
+    setNow(Date.now());
+    setNotice('');
+    setScreen('play');
+  }, []);
+
+  const startSolo = () => {
+    const seed = Math.floor(Math.random() * 1e9);
+    const lvl = buildEscapeLevel(course, seed);
+    const d = buildEscapeDeck(course, seed);
+    deckRef.current = d;
+    setTransport('solo');
+    beginPlay(lvl, Date.now());
+  };
+
+  const makeRoom = async () => {
+    setBusy(true);
+    setNotice('');
+    try {
+      await purgeStaleEscapeRooms();
+      const seed = Math.floor(Math.random() * 1e9);
+      const lvl = buildEscapeLevel(course, seed);
+      deckRef.current = buildEscapeDeck(course, seed);
+      const cap = mode === 'duel' ? 2 : Math.max(2, Math.min(ESCAPE_MAX_PLAYERS, capacity));
+      const created = await createEscapeRoom({
+        course, capacity: cap, mode, nickname: nickname.trim() || '학습자 1',
+        doorTotal: lvl.doorTotal, seed,
+      });
+      levelRef.current = lvl;
+      setLevel(lvl);
+      setRoom(created);
+      setTransport(escapeRoomTransport());
+      setScreen('lobby');
+    } catch (e) {
+      setNotice(e?.message || '방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    }
+    setBusy(false);
+  };
+
+  const enterRoom = async () => {
+    const code = normalizeEscapeCode(joinCode);
+    if (code.length !== 6) {
+      setNotice('방 코드 6자리를 입력해 주세요.');
+      return;
+    }
+    setBusy(true);
+    setNotice('');
+    try {
+      const res = await joinEscapeRoom(code, nickname.trim() || '학습자');
+      if (res?.error === 'not_found') { setNotice('그 코드의 방을 찾지 못했어요. 코드를 다시 확인해 주세요.'); setBusy(false); return; }
+      if (res?.error === 'already_started') { setNotice('이미 시작된 방이에요. 방장에게 새 방을 부탁해 주세요.'); setBusy(false); return; }
+      if (res?.error === 'full') { setNotice('방이 가득 찼어요.'); setBusy(false); return; }
+      const fresh = res.room;
+      const lvl = buildEscapeLevel(fresh.course, fresh.seed);
+      levelRef.current = lvl;
+      deckRef.current = buildEscapeDeck(fresh.course, fresh.seed);
+      setLevel(lvl);
+      setCourse(fresh.course);
+      setRoom(fresh);
+      setTransport(escapeRoomTransport());
+      setScreen('lobby');
+    } catch (e) {
+      setNotice('입장에 실패했어요. 잠시 뒤 다시 시도해 주세요.');
+    }
+    setBusy(false);
+  };
+
+  const startRoom = async () => {
+    if (!room?.code) return;
+    setBusy(true);
+    try {
+      await startEscapeRoom(room.code);
+    } catch (e) {
+      setNotice('시작하지 못했어요. 다시 눌러 주세요.');
+    }
+    setBusy(false);
+  };
+
+  const exitToSetup = async () => {
+    if (room?.code) {
+      if (isHost) await closeEscapeRoom(room.code);
+      else await leaveEscapeRoom(room.code, myPid);
+    }
+    setRoom(null);
+    setLevel(null);
+    setScreen('setup');
+    setNotice('');
+  };
+
+  const leaveToSetup = async () => {
+    if (room?.code) await leaveEscapeRoom(room.code, myPid);
+    setRoom(null);
+    setScreen('setup');
+  };
+
+  /* ---------------- 대기실 → 3·2·1 동시 출발 ---------------- */
+
+  useEffect(() => {
+    if (!room?.code) return undefined;
+    if (!['lobby', 'play', 'result'].includes(screen)) return undefined;
+    let stop = false;
+    const gap = screen === 'lobby' ? 900 : 3500;
+    const tick = async () => {
+      try {
+        const fresh = await getEscapeRoom(room.code);
+        if (stop) return;
+        if (!fresh) {
+          setNotice('방이 닫혔어요.');
+          setRoom(null);
+          setScreen('setup');
+          return;
+        }
+        setRoom(fresh);
+        if (fresh.status === 'playing' && screenRef.current === 'lobby') {
+          const lvl = levelRef.current || buildEscapeLevel(fresh.course, fresh.seed);
+          const startBase = fresh.start_ms || fresh.start_ms_pending || Date.now();
+          beginPlay(lvl, startBase + (fresh.start_delay_ms || 4200));
+        }
+      } catch (e) { /* 폴링 실패는 다음 주기에 재시도 */ }
+    };
+    tick();
+    const t = setInterval(tick, gap);
+    return () => { stop = true; clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room?.code, screen]);
+
+  /* ---------------- 진행도 가벼운 동기화 (요금 폭탄 방지) ---------------- */
+
+  const pushSnapshot = useCallback((force = false) => {
+    const code = roomRef.current?.code;
+    if (!code || finishedRef.current) return;
+    const sig = `${posRef.current.x},${posRef.current.y},${doorsRef.current},${openRef.current.size}`;
+    const t = Date.now();
+    if (!force && sig === lastSigRef.current && t - lastSyncRef.current < 15000) return;
+    if (!force && t - lastSyncRef.current < 3000) return;
+    lastSigRef.current = sig;
+    lastSyncRef.current = t;
+    updateEscapeProgress(code, myPid, {
+      doors: doorsRef.current,
+      correct: correctRef.current,
+      wrong: wrongRef.current,
+      score: Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG),
+      px: posRef.current.x,
+      py: posRef.current.y,
+      open: [...openRef.current],
+    }).catch(() => {});
+  }, [myPid]);
+
+  useEffect(() => {
+    if (screen !== 'play' || !roomRef.current?.code) return undefined;
+    const t = setInterval(() => pushSnapshot(false), 900);
+    return () => clearInterval(t);
+  }, [screen, pushSnapshot]);
+
+  /* ---------------- 탈출 ---------------- */
+
+  const endRun = useCallback(() => {
+    if (finishedRef.current) return;
+    const ms = Math.max(0, Date.now() - startRef.current);
+    finishedRef.current = { ms };
+    setFinished({ ms });
+    setQuiz(null);
+    quizRef.current = null;
+    setScreen('result');
+    const code = roomRef.current?.code;
+    if (code) {
+      finishEscapePlayer(code, myPid, {
+        doors: doorsRef.current,
+        correct: correctRef.current,
+        wrong: wrongRef.current,
+        score: Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG),
+        escaped_ms: Math.round(ms),
+        px: posRef.current.x,
+        py: posRef.current.y,
+        open: [...openRef.current],
+      }).catch(() => {});
+    } else if (saveBest(levelRef.current?.course || course, ms)) {
+      setBest(loadBest());
+    }
+  }, [course, myPid]);
+
+  /* ---------------- 문제(잠긴 문) ---------------- */
+
+  const openQuiz = useCallback((door) => {
+    const q = drawEscapeQuestion(deckRef.current, usedIdsRef.current);
+    if (!q) return;
+    const seconds = levelRef.current?.meta?.quizSeconds || 35;
+    const st = { doorId: door.id, q, result: '', choice: '', seconds, deadline: Date.now() + seconds * 1000 };
+    quizRef.current = st;
+    setQuiz(st);
+  }, []);
+
+  /** 제한 시간 초과 — 오답으로 치지 않는다(감점·잠금 없음). 같은 문에서 다시 도전. */
+  const timeoutQuiz = useCallback(() => {
+    const st = quizRef.current;
+    if (!st || st.result) return;
+    quizRef.current = null;
+    setQuiz(null);
+    cooldownRef.current[st.doorId] = 0;
+    setNotice('⏱ 시간 초과! 감점 없이 바로 다시 도전할 수 있어요 — 문을 다시 눌러 주세요.');
+  }, []);
+
+  const answerQuiz = useCallback((choice) => {
+    const st = quizRef.current;
+    if (!st || st.result) return;
+    const ok = isEscapeQuizCorrect(st.q, choice);
+    const nextState = { ...st, result: ok ? 'correct' : 'wrong', choice };
+    quizRef.current = nextState;
+    setQuiz(nextState);
+    if (ok) {
+      correctRef.current += 1;
+      setCorrect(correctRef.current);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(20);
+      setTimeout(() => {
+        const lvl = levelRef.current;
+        openRef.current.add(st.doorId);
+        setOpenIds([...openRef.current]);
+        doorsRef.current = openRef.current.size;
+        setDoorsDone(doorsRef.current);
+        quizRef.current = null;
+        setQuiz(null);
+        const door = lvl?.doors.find((d) => d.id === st.doorId);
+        if (door) {
+          lastStepRef.current = Date.now();
+          posRef.current = { x: door.x, y: door.y };
+          setPos({ x: door.x, y: door.y });
+          pushSnapshot(true);
+          if (door.x === lvl.exit.x && door.y === lvl.exit.y) endRun();
+        }
+      }, 950);
+    } else {
+      wrongRef.current += 1;
+      setWrong(wrongRef.current);
+      cooldownRef.current[st.doorId] = Date.now() + WRONG_LOCK_MS;
+      setCooldowns({ ...cooldownRef.current });
+      setWrongFlash(Date.now());
+      buzz();
+      pushSnapshot(true);
+      setTimeout(() => {
+        quizRef.current = null;
+        setQuiz(null);
+      }, 2400);
+    }
+  }, [endRun, pushSnapshot]);
+
+  /* ---------------- 이동 ---------------- */
+
+  const move = useCallback((dir) => {
+    if (screenRef.current !== 'play') return;
+    if (finishedRef.current || quizRef.current) return;
+    if (Date.now() < startRef.current) return;
+    if (Date.now() - lastStepRef.current < 85) return;
+    const lvl = levelRef.current;
+    if (!lvl) return;
+    const cur = posRef.current;
+    if (!canWalk(lvl, cur.x, cur.y, dir)) return;
+    const nxt = stepOf(cur.x, cur.y, dir);
+    const door = doorAt(lvl, nxt.x, nxt.y);
+    if (door && !openRef.current.has(door.id)) {
+      const until = cooldownRef.current[door.id] || 0;
+      if (until > Date.now()) {
+        setNotice(`🔒 문이 잠겼어요 · ${Math.ceil((until - Date.now()) / 1000)}초 뒤 다시`);
+        return;
+      }
+      lastStepRef.current = Date.now();
+      openQuiz(door);
+      return;
+    }
+    lastStepRef.current = Date.now();
+    posRef.current = nxt;
+    setPos(nxt);
+    if (nxt.x === lvl.exit.x && nxt.y === lvl.exit.y) endRun();
+  }, [endRun, openQuiz]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      const dir = dirFromKey(e.key);
+      if (!dir) return;
+      if (screen !== 'play' || quiz) return;
+      e.preventDefault();
+      move(dir);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen, quiz, move]);
+
+  const startHold = (dir) => {
+    move(dir);
+    stopHold();
+    holdRef.current = setInterval(() => move(dir), 150);
+  };
+  const stopHold = () => {
+    if (holdRef.current) clearInterval(holdRef.current);
+    holdRef.current = null;
+  };
+  useEffect(() => () => stopHold(), []);
+
+  /* 스와이프 이동 (모바일) */
+  const onTouchStart = (e) => {
+    const t = e.touches?.[0];
+    if (t) touchRef.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e) => {
+    const start = touchRef.current;
+    const t = e.changedTouches?.[0];
+    touchRef.current = null;
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'e' : 'w');
+    else move(dy > 0 ? 's' : 'n');
+  };
+
+  /* 검수용 최소 API — 화면 조작 없이 현재 상태·미로를 읽고 방향 이동을 지시할 수 있다 */
+  useEffect(() => {
+    window.malmunEscape = {
+      state: () => ({
+        screen: screenRef.current,
+        pos: { ...posRef.current },
+        doors: doorsRef.current,
+        total: levelRef.current?.doorTotal ?? 0,
+        opened: [...openRef.current],
+        correct: correctRef.current,
+        wrong: wrongRef.current,
+        score: Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG),
+        escapedMs: finishedRef.current?.ms ?? null,
+        roomCode: roomRef.current?.code || '',
+        countdownLeft: Math.max(0, startRef.current - Date.now()),
+        quiz: quizRef.current
+          ? {
+              prompt: quizRef.current.q.q,
+              options: quizRef.current.q.options,
+              answer: quizRef.current.q.answer,
+              result: quizRef.current.result,
+              seconds: quizRef.current.seconds,
+              deadline: quizRef.current.deadline,
+            }
+          : null,
+      }),
+      level: () => levelRef.current,
+      move,
+      answer: (choice) => answerQuiz(choice),
+      nextStep: (target) => nextStepToward(
+        levelRef.current,
+        posRef.current,
+        target,
+        (x, y) => {
+          const d = doorAt(levelRef.current, x, y);
+          return !!(d && !openRef.current.has(d.id));
+        },
+      ),
+      questionTotal: ESCAPE_QUESTION_TOTAL,
+    };
+    return () => { delete window.malmunEscape; };
+  }, [move, answerQuiz]);
+
+  /* ---------------- 화면 ---------------- */
+
+  if (screen === 'lobby') {
+    const players = (room?.players || []).filter((p) => !p.left);
+    const cap = room?.capacity || capacity;
+    const canStart = mode === 'duel' ? players.length >= 2 : players.length >= 1;
+    return (
+      <div className="mx-auto w-full max-w-2xl">
+        <div data-testid="escape-lobby" className="rounded-2xl border border-white/10 bg-[#0b1226] p-4 text-white sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-[13px] font-bold text-indigo-200">
+              <Radio className="h-4 w-4" /> 대기실 · {room?.course} 미로 · {room?.mode === 'duel' ? '1:1 대결' : '다인원 방'}
+            </p>
+            <button type="button" onClick={exitToSetup} className="text-[11.5px] font-semibold text-white/50 hover:text-white/80">
+              나가기
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <div>
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-white/40">방 코드</p>
+              <div className="flex items-center gap-2">
+                <p data-testid="escape-room-code" className="font-mono text-[34px] font-black leading-none tracking-[0.12em] text-amber-300">
+                  {room?.code}
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(room?.code || '');
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1500);
+                    } catch (e) { /* noop */ }
+                  }}
+                  className="rounded-lg bg-white/10 p-2 text-white/70 hover:bg-white/20"
+                  aria-label="방 코드 복사"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}
+                </button>
+                <button
+                  type="button"
+                  data-testid="escape-copy-link"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(roomLinkOf(room?.code));
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1500);
+                    } catch (e) { /* noop */ }
+                  }}
+                  className="rounded-lg bg-white/10 px-2.5 py-2 text-[11px] font-bold text-white/70 hover:bg-white/20"
+                >
+                  초대 링크 복사
+                </button>
+              </div>
+            </div>
+            <p data-testid="escape-lobby-count" className="rounded-xl bg-white/10 px-3 py-2 text-[15px] font-black">
+              {players.length} / {cap}명 입장
+            </p>
+          </div>
+
+          <p className="mt-2 text-[11.5px] leading-relaxed text-white/45">
+            방 코드를 친구에게 알려 주세요. 모이면 방장이 <b className="text-white/70">시작</b>을 누르고,
+            모두 화면의 3·2·1 카운트다운 뒤 각자 미로에서 동시에 출발합니다.
+          </p>
+          {transport === 'local' && (
+            <p className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200">
+              지금은 서버 방 권한이 막혀 있어 이 브라우저 안에서만 방이 열립니다. (혼자 도전은 정상 작동)
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {players.length === 0 ? (
+              <span className="rounded-lg bg-white/5 px-2.5 py-1.5 text-[11.5px] text-white/40">아직 입장한 사람이 없어요</span>
+            ) : (
+              players.map((p) => (
+                <span key={p.pid} data-testid={`escape-lobby-player-${p.name}`} className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11.5px] font-semibold">
+                  {p.pid === room?.host_pid ? <Crown className="h-3 w-3 text-amber-300" /> : null}
+                  {p.name}
+                  {p.pid === myPid ? <span className="text-[10px] font-bold text-emerald-300">나</span> : null}
+                </span>
+              ))
+            )}
+          </div>
+
+          {isHost ? (
+            <button
+              type="button"
+              data-testid="escape-lobby-start"
+              disabled={busy || !canStart}
+              onClick={startRoom}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-3 text-[14px] font-black text-white shadow-lg shadow-indigo-900/40 transition disabled:opacity-40"
+            >
+              <Play className="h-4 w-4" /> 시작 {mode === 'duel' && players.length < 2 ? '(친구를 기다리는 중)' : `(${players.length}명)`}
+            </button>
+          ) : (
+            <p data-testid="escape-lobby-wait" className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-[12.5px] font-bold text-white/60">
+              <Loader2 className="h-4 w-4 animate-spin" /> 방장이 시작하면 3·2·1 카운트다운이 시작됩니다
+            </p>
+          )}
+          {notice ? <p className="mt-2 text-center text-[11.5px] font-semibold text-rose-300">{notice}</p> : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === 'play') {
+    const players = sortEscapePlayers(mergeSelf((room?.players || []).filter((p) => !p.left)));
+    const myRank = players.findIndex((p) => p.pid === myPid) + 1;
+    const cd = Math.max(0, Math.ceil(countdownLeft / 1000));
+    return (
+      <div className="mx-auto w-full max-w-5xl">
+        <div data-testid="escape-play" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="rounded-2xl border border-white/10 bg-[#0b1226] p-3 text-white">
+            {/* HUD — 캔버스 바깥 */}
+            <div data-testid="escape-hud" className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold">{level?.course || course}</span>
+                <span data-testid="escape-hud-doors" className="flex items-center gap-1 rounded-lg bg-amber-400/15 px-2 py-1 text-[11.5px] font-black text-amber-200">
+                  <KeyRound className="h-3.5 w-3.5" /> {doorsDone}/{level?.doorTotal ?? 0}문
+                </span>
+                <span data-testid="escape-hud-time" className="flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 font-mono text-[11.5px] font-black tabular-nums">
+                  <Timer className="h-3.5 w-3.5" /> {formatEscapeClock(elapsedMs)}
+                </span>
+                <span data-testid="escape-hud-score" className="rounded-lg bg-emerald-400/15 px-2 py-1 text-[11.5px] font-black text-emerald-200">
+                  {score}점
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {room?.code ? (
+                  <span className="font-mono text-[11px] font-bold tracking-widest text-amber-300/80">{room.code}</span>
+                ) : (
+                  <span className="text-[10.5px] font-semibold text-white/35">혼자 도전 · 이 기기에만</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowRank((v) => !v)}
+                  data-testid="escape-rank-toggle"
+                  className="rounded-lg bg-white/10 px-2 py-1 text-[10.5px] font-bold text-white/70 lg:hidden"
+                >
+                  <Trophy className="mr-0.5 inline h-3 w-3" />{room?.code ? '순위' : '기록'}
+                </button>
+              </div>
+            </div>
+
+            <div ref={canvasWrapRef} className="relative flex justify-center" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+              <EscapeMazeCanvas
+                level={level}
+                pos={pos}
+                openedDoors={openIds}
+                cooldownUntil={cooldowns}
+                frozen={frozen}
+                wrongFlash={wrongFlash}
+                size={canvasSize}
+              />
+              {cd > 0 ? (
+                <div data-testid="escape-countdown" className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-black/55 backdrop-blur-[1px]">
+                  <p className="text-[74px] font-black leading-none text-white drop-shadow-[0_6px_24px_rgba(99,102,241,0.8)]">{cd}</p>
+                  <p className="mt-2 text-[12.5px] font-bold text-white/70">곧 출발합니다…</p>
+                </div>
+              ) : null}
+            </div>
+
+            {/* 모바일 조작 */}
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <div className="grid grid-cols-3 gap-1.5" data-testid="escape-dpad">
+                <span />
+                <button
+                  type="button"
+                  data-testid="escape-dpad-up"
+                  onPointerDown={(e) => { e.preventDefault(); startHold('n'); }}
+                  onPointerUp={stopHold}
+                  onPointerLeave={stopHold}
+                  onPointerCancel={stopHold}
+                  className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white active:bg-indigo-500/60"
+                  aria-label="위로"
+                >
+                  <ArrowUp className="h-5 w-5" />
+                </button>
+                <span />
+                <button
+                  type="button"
+                  data-testid="escape-dpad-left"
+                  onPointerDown={(e) => { e.preventDefault(); startHold('w'); }}
+                  onPointerUp={stopHold}
+                  onPointerLeave={stopHold}
+                  onPointerCancel={stopHold}
+                  className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white active:bg-indigo-500/60"
+                  aria-label="왼쪽"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="escape-dpad-down"
+                  onPointerDown={(e) => { e.preventDefault(); startHold('s'); }}
+                  onPointerUp={stopHold}
+                  onPointerLeave={stopHold}
+                  onPointerCancel={stopHold}
+                  className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white active:bg-indigo-500/60"
+                  aria-label="아래로"
+                >
+                  <ArrowDown className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="escape-dpad-right"
+                  onPointerDown={(e) => { e.preventDefault(); startHold('e'); }}
+                  onPointerUp={stopHold}
+                  onPointerLeave={stopHold}
+                  onPointerCancel={stopHold}
+                  className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-white active:bg-indigo-500/60"
+                  aria-label="오른쪽"
+                >
+                  <ArrowRight className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex-1 text-right">
+                <p className="text-[11px] leading-relaxed text-white/45">
+                  PC는 <b className="text-white/70">방향키·WASD</b>, 폰은 <b className="text-white/70">십자 버튼·스와이프</b>.<br />
+                  잠긴 문(🔒)에 닿으면 한국어 문제가 열립니다.
+                </p>
+                <button
+                  type="button"
+                  onClick={leaveToSetup}
+                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-white/40 hover:text-rose-300"
+                >
+                  <LogOut className="h-3 w-3" /> 나가기
+                </button>
+              </div>
+            </div>
+            {notice ? (
+              <p data-testid="escape-notice" className="mt-2 flex items-center gap-1 rounded-lg bg-amber-400/10 px-2 py-1.5 text-[11.5px] font-bold text-amber-200">
+                <AlertCircle className="h-3.5 w-3.5" /> {notice}
+              </p>
+            ) : null}
+          </div>
+
+          {/* 오른쪽: 실시간 순위 / 내 기록 */}
+          <div className={`rounded-2xl border border-white/10 bg-[#0b1226] p-3 text-white ${showRank ? 'block' : 'hidden'} lg:block`}>
+            <p className="flex items-center justify-between text-[12px] font-bold text-indigo-200">
+              <span className="flex items-center gap-1.5"><Trophy className="h-3.5 w-3.5" /> {room?.code ? '실시간 순위' : '내 기록'}</span>
+              {room?.code ? <span className="text-[10.5px] font-semibold text-white/40">{players.length}명</span> : null}
+            </p>
+            {room?.code ? (
+              <ul data-testid="escape-live-rank" className="mt-2 max-h-[300px] space-y-1 overflow-y-auto">
+                {players.map((p, i) => (
+                  <li key={p.pid} className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-[11.5px] ${p.pid === myPid ? 'bg-indigo-500/25 font-bold' : 'bg-white/5'}`}>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className={`w-4 text-center font-black ${i === 0 ? 'text-amber-300' : 'text-white/40'}`}>{i + 1}</span>
+                      <span className="truncate">{p.name}{p.pid === myPid ? ' (나)' : ''}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[10.5px] text-white/60">
+                      {p.escaped_ms ? `🚪 ${formatEscapeClock(p.escaped_ms)}` : `${p.doors || 0}문`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-2 space-y-1.5 text-[11.5px] text-white/60">
+                <p className="flex items-center justify-between rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="flex items-center gap-1.5"><DoorOpen className="h-3.5 w-3.5" /> 연 문</span>
+                  <b className="text-white">{doorsDone} / {level?.doorTotal ?? 0}</b>
+                </p>
+                <p className="flex items-center justify-between rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-300" /> 정답</span>
+                  <b className="text-emerald-300">{correct}문제</b>
+                </p>
+                <p className="flex items-center justify-between rounded-lg bg-white/5 px-2 py-1.5">
+                  <span className="flex items-center gap-1.5"><X className="h-3.5 w-3.5 text-rose-300" /> 오답</span>
+                  <b className="text-rose-300">{wrong}문제</b>
+                </p>
+                {best?.[level?.course || course] ? (
+                  <p className="flex items-center justify-between rounded-lg bg-amber-400/10 px-2 py-1.5 text-amber-200">
+                    <span>최고 기록</span>
+                    <b>{formatEscapeClock(best[level?.course || course])}</b>
+                  </p>
+                ) : null}
+              </div>
+            )}
+            <p className="mt-2 text-[10px] leading-relaxed text-white/30">
+              문제는 {ESCAPE_QUESTION_TOTAL}문항에서 매 판 새로 뽑습니다. 같은 문제가 반복되지 않아요.
+            </p>
+          </div>
+        </div>
+
+        {myRank > 0 && players.length > 1 ? (
+          <p className="mt-2 text-center text-[11px] font-semibold text-white/50 lg:hidden">현재 {myRank}위 · {players.length}명 참가</p>
+        ) : null}
+
+        {quiz ? <QuizModal quiz={quiz} onAnswer={answerQuiz} onTimeout={timeoutQuiz} /> : null}
+      </div>
+    );
+  }
+
+  if (screen === 'result') {
+    const ms = finished?.ms || 0;
+    const isBest = best?.[level?.course || course] === ms;
+    return (
+      <div className="mx-auto w-full max-w-xl">
+        <div data-testid="escape-result" className="overflow-hidden rounded-3xl border border-white/10 bg-[#0b1226] text-white shadow-2xl">
+          <div className="bg-gradient-to-r from-emerald-500/20 to-indigo-500/20 px-5 py-6 text-center">
+            <p className="text-[12px] font-bold tracking-widest text-emerald-300">ESCAPED · 탈출 성공</p>
+            <p className="mt-2 font-mono text-[44px] font-black leading-none">{formatEscapeClock(ms)}</p>
+            <p className="mt-1 text-[12px] text-white/60">{formatEscapeKorean(ms)} 만에 탈출했어요</p>
+            {isBest && <p className="mt-2 inline-block rounded-full bg-amber-400/20 px-2.5 py-1 text-[11px] font-bold text-amber-200">🏆 새 최고 기록!</p>}
+          </div>
+          <div className="grid grid-cols-3 gap-2 px-4 py-4 text-center">
+            <div className="rounded-xl bg-white/5 py-2">
+              <p className="text-[10px] font-bold text-white/40">연 문</p>
+              <p className="text-[18px] font-black">{doorsDone}/{level?.doorTotal ?? 0}</p>
+            </div>
+            <div className="rounded-xl bg-white/5 py-2">
+              <p className="text-[10px] font-bold text-white/40">정답</p>
+              <p className="text-[18px] font-black text-emerald-300">{correct}</p>
+            </div>
+            <div className="rounded-xl bg-white/5 py-2">
+              <p className="text-[10px] font-bold text-white/40">점수</p>
+              <p className="text-[18px] font-black text-amber-300">{score}</p>
+            </div>
+          </div>
+          {room?.code ? (
+            <div className="px-4">
+              <p className="text-[11px] font-bold text-white/40">방 순위</p>
+              <ul className="mt-1 space-y-1">
+                {sortEscapePlayers(mergeSelf((room.players || []).filter((p) => !p.left))).map((p, i) => (
+                  <li key={p.pid} className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-[11.5px] ${p.pid === myPid ? 'bg-indigo-500/25 font-bold' : 'bg-white/5'}`}>
+                    <span>{i + 1}. {p.name}{p.pid === myPid ? ' (나)' : ''}</span>
+                    <span className="font-mono text-white/60">{p.escaped_ms ? formatEscapeClock(p.escaped_ms) : `${p.doors || 0}문`}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-2 px-4 pb-5 pt-4">
+            <button
+              type="button"
+              onClick={() => {
+                const seed = Math.floor(Math.random() * 1e9);
+                deckRef.current = buildEscapeDeck(course, seed);
+                beginPlay(buildEscapeLevel(course, seed), Date.now());
+              }}
+              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-3 text-[14px] font-black text-white"
+            >
+              <RotateCcw className="h-4 w-4" /> 새 미로로 다시 도전
+            </button>
+            <button
+              type="button"
+              onClick={exitToSetup}
+              className="rounded-xl bg-white/10 px-4 py-2.5 text-[12.5px] font-bold text-white/70 hover:bg-white/15"
+            >
+              코스 바꾸기 · 처음 화면으로
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- 설정 화면 ---------------- */
+  const meta = escapeCourse(course);
+  return (
+    <div className="mx-auto w-full max-w-4xl" data-testid="escape-setup">
+      <div className="rounded-3xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-800">
+            <DoorOpen className="h-5 w-5 text-indigo-600" /> 오늘의 미로
+          </h2>
+          <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">문제 {ESCAPE_QUESTION_TOTAL}문항 · 랜덤 출제</span>
+        </div>
+
+        {/* 모드 */}
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {MODES.map((m) => {
+            const Icon = m.icon;
+            const active = mode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMode(m.id)}
+                aria-pressed={active}
+                className={'flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ' + (active ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300')}
+              >
+                <span className={'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ' + (active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500')}>
+                  <Icon className="h-4.5 w-4.5" />
+                </span>
+                <span className="min-w-0">
+                  <span className={'block text-[12.5px] font-extrabold ' + (active ? 'text-indigo-700' : 'text-slate-800')}>{m.label}</span>
+                  <span className="block text-[10.5px] text-slate-500">{m.desc}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 코스 */}
+        <p className="mt-4 text-[12px] font-extrabold text-slate-700">코스 선택</p>
+        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {ESCAPE_COURSES.map((c) => {
+            const active = c.id === course;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCourse(c.id)}
+                aria-pressed={active}
+                className={'rounded-xl border px-3 py-2 text-left transition ' + (active ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300')}
+              >
+                <span className={'flex items-center gap-1 text-[12.5px] font-extrabold ' + (active ? 'text-indigo-700' : 'text-slate-800')}>
+                  {c.fog ? <Lock className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                  {c.label}
+                </span>
+                <span className="mt-0.5 block text-[10px] font-semibold text-slate-500">{c.tagline}</span>
+                <span className="mt-0.5 block text-[10px] leading-snug text-slate-400">{c.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 이름 / 방 코드 */}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-[11.5px] font-bold text-slate-600">이름 (순위표에 표시)</span>
+            <input
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value.slice(0, 12))}
+              maxLength={12}
+              className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[13px] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              placeholder="예: 마리"
+            />
+          </label>
+          {mode === 'class' ? (
+            <label className="block">
+              <span className="text-[11.5px] font-bold text-slate-600">최대 인원</span>
+              <select
+                value={capacity}
+                onChange={(e) => setCapacity(Number(e.target.value))}
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              >
+                {[2, 5, 10, 20, 30].map((n) => <option key={n} value={n}>{n}명</option>)}
+              </select>
+            </label>
+          ) : (
+            <div className="flex items-end">
+              <p className="text-[11px] leading-relaxed text-slate-500">
+                {mode === 'duel' ? '방 코드를 만든 뒤 친구에게 알려 주세요. 둘이 같은 미로를 달립니다.' : '로그인 없이 바로 시작해요. 기록은 이 기기에만 저장됩니다.'}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {mode === 'solo' ? (
+          <button
+            type="button"
+            data-testid="escape-solo-start"
+            onClick={startSolo}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3.5 text-[15px] font-black text-white shadow-lg shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500"
+          >
+            <Play className="h-5 w-5" /> 혼자 도전 시작
+          </button>
+        ) : (
+          <div className="mt-4 space-y-2">
+            <button
+              type="button"
+              data-testid="escape-create-room"
+              disabled={busy}
+              onClick={makeRoom}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-[14px] font-black text-white shadow-lg shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />} 방 만들기 (방 코드 발급)
+            </button>
+            <div className="flex items-center gap-2">
+              <input
+                value={joinCode}
+                onChange={(e) => setJoinCode(normalizeEscapeCode(e.target.value))}
+                placeholder="방 코드 6자리"
+                maxLength={6}
+                className="h-11 flex-1 rounded-xl border border-slate-200 px-3 font-mono text-[15px] font-bold tracking-[0.2em] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              />
+              <button
+                type="button"
+                data-testid="escape-join-room"
+                disabled={busy || joinCode.length !== 6}
+                onClick={enterRoom}
+                className="h-11 rounded-xl bg-slate-800 px-4 text-[13px] font-extrabold text-white disabled:opacity-40"
+              >
+                입장
+              </button>
+            </div>
+          </div>
+        )}
+
+        {notice ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] font-semibold text-amber-800">{notice}</p> : null}
+
+        <div className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5">
+          <p className="text-[11px] font-bold text-slate-600">{meta.label} 코스 규칙</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+            미로 {meta.cols}×{meta.rows} · 잠긴 문 {meta.doors}개 · 문제 제한시간 {meta.quizSeconds}초 ·
+            정답 +100점 / 오답 −25점(문 5초 잠금) · {meta.levels.join('·')} 문제 출제
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 잠긴 문 문제 모달 */
+function QuizModal({ quiz, onAnswer, onTimeout }) {
+  const [now, setNow] = useState(Date.now());
+  const firedRef = useRef(false);
+
+  useEffect(() => {
+    if (quiz.result) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(t);
+  }, [quiz.result]);
+
+  useEffect(() => {
+    if (quiz.result || firedRef.current) return;
+    if (now >= quiz.deadline) {
+      firedRef.current = true;
+      onTimeout();
+    }
+  }, [now, quiz.deadline, quiz.result, onTimeout]);
+
+  const left = Math.max(0, Math.ceil((quiz.deadline - now) / 1000));
+  const pct = Math.max(0, Math.min(100, ((quiz.deadline - now) / (quiz.seconds * 1000)) * 100));
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:items-center" data-testid="escape-quiz">
+      <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-center justify-between bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-white">
+          <p className="flex items-center gap-1.5 text-[12.5px] font-extrabold"><Lock className="h-4 w-4" /> 잠긴 문 · 한국어 문제</p>
+          <span className="flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11.5px] font-bold">
+            <Timer className="h-3.5 w-3.5" /> {left}초
+          </span>
+        </div>
+        <div className="h-1 bg-indigo-100">
+          <div className={'h-1 transition-all ' + (pct < 30 ? 'bg-rose-500' : 'bg-indigo-500')} style={{ width: `${pct}%` }} />
+        </div>
+
+        <div className="px-4 py-4">
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">{quiz.q.cat}</span>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">{quiz.q.level}</span>
+          </div>
+          <p className="mt-2 break-keep text-[15px] font-extrabold leading-relaxed text-slate-900">{quiz.q.q}</p>
+
+          <div className="mt-3 grid gap-2">
+            {quiz.q.options.map((opt) => {
+              const chosen = quiz.choice === opt;
+              const isAnswer = quiz.q.answer === opt;
+              const showResult = !!quiz.result;
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  data-testid="escape-quiz-option"
+                  disabled={showResult}
+                  onClick={() => onAnswer(opt)}
+                  className={
+                    'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-[13.5px] font-semibold transition ' +
+                    (showResult && isAnswer
+                      ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
+                      : showResult && chosen
+                        ? 'border-rose-400 bg-rose-50 text-rose-700'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/60')
+                  }
+                >
+                  <span className="break-keep">{opt}</span>
+                  {showResult && isAnswer && <Check className="h-4 w-4 shrink-0 text-emerald-600" />}
+                  {showResult && chosen && !isAnswer && <X className="h-4 w-4 shrink-0 text-rose-500" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {quiz.result && (
+            <div className={'mt-3 rounded-xl px-3 py-2 ' + (quiz.result === 'correct' ? 'bg-emerald-50' : 'bg-rose-50')}>
+              <p className={'text-[12.5px] font-extrabold ' + (quiz.result === 'correct' ? 'text-emerald-700' : 'text-rose-700')}>
+                {quiz.result === 'correct' ? '정답! 문이 열립니다.' : '아쉬워요. 5초 뒤 다시 도전할 수 있어요.'}
+              </p>
+              <p className="mt-0.5 break-keep text-[11.5px] leading-relaxed text-slate-600">{quiz.q.why}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

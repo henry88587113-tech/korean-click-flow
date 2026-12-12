@@ -14,7 +14,7 @@ service cloud.firestore {
       return ['textbooks','exams','exam_questions','notices','video_posts','promotion_videos','listen_repeat_books','listen_repeat_steps','pricing_tiers','faq_knowledges','question_banks','question_material_batches','surveys','certificate_records','notifications'];
     }
     function guestCols() {
-      return ['visitor_sessions','visitor_presences','attribution_events','exam_trial_sessions','support_inquiries','survey_responses'];
+      return ['visitor_sessions','visitor_presences','attribution_events','exam_trial_sessions','support_inquiries','survey_responses','escape_rooms'];
     }
     match /{col}/{doc} {
       allow read: if true;

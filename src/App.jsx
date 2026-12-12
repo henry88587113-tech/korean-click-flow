@@ -80,6 +80,8 @@ const SentenceTransformGameIntro = lazy(() => import('@/pages/SentenceTransformG
 const SentenceTransformGamePage = lazy(() => import('@/pages/SentenceTransformGamePage'));
 const SurveyPage = lazy(() => import('@/pages/SurveyPage'));
 const Survey = lazy(() => import('@/pages/Survey'));
+const AiTutorPage = lazy(() => import('@/pages/AiTutorPage'));
+const EscapePage = lazy(() => import('@/pages/EscapePage'));
 import SurveyErrorBoundary from '@/components/survey/SurveyErrorBoundary';
 const TextbookLibraryPage = lazy(() => import('@/pages/TextbookLibraryPage'));
 const TextbookReaderPage = lazy(() => import('@/pages/TextbookReaderPage'));
@@ -196,6 +198,8 @@ const AuthenticatedApp = () => {
       <Route path="/games/word-rush" element={<WordRushDormantScreen />} />
       <Route path="/rankings" element={<RankingsPage />} />
       <Route path="/games" element={<GameLearning />} />
+      <Route path="/ai-tutor" element={<AiTutorPage />} />
+      <Route path="/escape" element={<EscapePage />} />
       <Route path="/practice" element={<PracticeBuilder />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/my-learning" element={<StudentDashboard />} />

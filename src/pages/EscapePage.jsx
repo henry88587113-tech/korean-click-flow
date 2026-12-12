@@ -1,0 +1,113 @@
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowRight, DoorOpen, KeyRound, Lock, Sparkles, Trophy, Users } from 'lucide-react';
+import SiteHeader from '@/components/SiteHeader';
+import SiteFooter from '@/components/SiteFooter';
+import EscapeGame from '@/components/escape/EscapeGame';
+import { KOREAN_ESCAPE_CATEGORY_COUNTS, KOREAN_ESCAPE_TOTAL } from '@/data/koreanEscapeQuestions';
+import { ESCAPE_COURSES } from '@/lib/escapeMaze';
+
+/** HashRouter 쿼리에서 방 코드만 읽는다 (#/escape?room=ABC123) */
+function readRoomCode(search) {
+  try {
+    const params = new URLSearchParams(search || '');
+    return (params.get('room') || '').toUpperCase().slice(0, 6);
+  } catch (e) {
+    return '';
+  }
+}
+
+export default function EscapePage() {
+  const location = useLocation();
+  const joinCode = readRoomCode(location.search);
+  const categories = Object.entries(KOREAN_ESCAPE_CATEGORY_COUNTS);
+
+  return (
+    <div className="min-h-screen bg-[#070d1c]">
+      <SiteHeader />
+      <main>
+        {/* 히어로 */}
+        <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 pb-8 pt-8 text-white">
+          <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -right-10 bottom-0 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
+          <div className="relative mx-auto max-w-6xl px-4">
+            <nav className="flex items-center gap-1 text-xs text-indigo-200/70">
+              <Link to="/" className="hover:text-white">홈</Link>
+              <span>›</span>
+              <span className="text-white">한국어 미로 방탈출</span>
+            </nav>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">
+                <Sparkles className="h-3.5 w-3.5" /> NEW · 랜덤 문제 {KOREAN_ESCAPE_TOTAL}개
+              </span>
+              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-indigo-100">혼자 · 1:1 · 다인원</span>
+              <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200">매 판 새 문제</span>
+            </div>
+            <h1 className="mt-4 break-keep text-3xl font-extrabold leading-tight md:text-4xl">
+              잠긴 문을 <span className="bg-gradient-to-r from-amber-300 to-yellow-200 bg-clip-text text-transparent">한국어 문제</span>로 열어요
+            </h1>
+            <p className="mt-3 max-w-2xl break-keep text-sm leading-relaxed text-indigo-100/85 md:text-base">
+              아바타가 미로를 걸어 잠긴 문에 닿으면 어휘·문법·조사·맞춤법·생활 한국어·TOPIK 문제가 열립니다.
+              맞히면 문이 열리고, 틀리면 5초 뒤 다시 도전. 같은 문제가 반복되지 않게 매 판 새로 뽑아요.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {categories.map(([name, count]) => (
+                <span key={name} className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-100">
+                  {name} <b className="text-amber-200">{count}</b>
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-6">
+          <EscapeGame initialJoinCode={joinCode} />
+
+          {/* 코스 안내 */}
+          <div className="mx-auto mt-6 grid max-w-4xl gap-2 sm:grid-cols-4">
+            {ESCAPE_COURSES.map((c) => (
+              <div key={c.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-white">
+                <p className="flex items-center gap-1.5 text-[12px] font-extrabold text-indigo-100">
+                  {c.fog ? <Lock className="h-3.5 w-3.5 text-amber-300" /> : <Sparkles className="h-3.5 w-3.5 text-emerald-300" />}
+                  {c.label} 코스
+                </p>
+                <p className="mt-1 text-[10.5px] leading-relaxed text-white/45">{c.tagline}</p>
+                <p className="mt-1 text-[10px] font-semibold text-white/35">문제 제한 {c.quizSeconds}초 · {c.levels.join('·')}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* 어떻게 하나요 */}
+          <div className="mx-auto mt-6 max-w-4xl rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-white sm:p-5">
+            <p className="text-sm font-extrabold text-indigo-100">처음이세요? 이렇게 하면 돼요</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <Step icon={DoorOpen} title="1. 코스를 고르고 혼자 도전" body="입문 코스는 밝은 미로에 문 3개예요. 방향키(폰은 십자 버튼·스와이프)로 아바타를 움직이세요." />
+              <Step icon={KeyRound} title="2. 잠긴 문에서 문제 풀기" body="문에 닿으면 한국어 문제 4개 중 하나를 고릅니다. 정답이면 문이 열리고 +100점!" />
+              <Step icon={Trophy} title="3. 탈출구까지 달리기" body="틀리면 5초 잠금, 감점 25점. 그래도 멈추지 않고 다시 도전하면 돼요. 친구와 방 코드로 함께 달려도 좋아요." />
+            </div>
+            <div className="mt-4 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center">
+              <p className="text-[11.5px] text-white/50">문제를 풀다 막히면 AI 선생님과 대화로 같은 표현을 연습해 보세요.</p>
+              <Link to="/ai-tutor" className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-[12.5px] font-extrabold text-white transition hover:bg-white/20">
+                <Users className="h-4 w-4" /> AI 한국어 아바타 대화 <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+      <div className="bg-white">
+        <SiteFooter />
+      </div>
+    </div>
+  );
+}
+
+function Step({ icon: Icon, title, body }) {
+  return (
+    <div className="rounded-xl bg-white/5 p-3">
+      <p className="flex items-center gap-1.5 text-[12px] font-extrabold text-white">
+        <Icon className="h-4 w-4 text-emerald-300" /> {title}
+      </p>
+      <p className="mt-1 break-keep text-[10.5px] leading-relaxed text-white/50">{body}</p>
+    </div>
+  );
+}

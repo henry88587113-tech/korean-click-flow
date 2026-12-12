@@ -14,6 +14,7 @@ import {
   GraduationCap,
   Video,
   Users,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -53,6 +54,16 @@ const NAV_GROUPS = [
     ],
   },
   {
+    key: "ai",
+    tKey: "p6.navGroups.aiLearn",
+    icon: Sparkles,
+    badge: "NEW",
+    items: [
+      { to: "/ai-tutor", tKey: "p6.navGroups.aiTutor" },
+      { to: "/escape", tKey: "p6.navGroups.escape" },
+    ],
+  },
+  {
     key: "classes",
     tKey: "p5.navGroups.classes",
     icon: Video,
@@ -82,6 +93,7 @@ const GROUP_ACTIVE_PREFIXES = {
     "/korean-level-test",
   ],
   classes: ["/classes"],
+  ai: ["/ai-tutor", "/escape"],
   community: ["/notices", "/rankings", "/reviews", "/tv"],
 };
 
@@ -200,6 +212,11 @@ export default function SiteHeader() {
               aria-label={t("nav.newNews")}
             >
               1
+            </span>
+          )}
+          {group.badge && !showNewsBadge && (
+            <span className="absolute -right-1 -top-1 inline-flex items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-black leading-[14px] text-emerald-950 ring-2 ring-[#0b1d3f]">
+              {group.badge}
             </span>
           )}
         </button>

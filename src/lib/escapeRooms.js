@@ -1,0 +1,424 @@
+/**
+ * escapeRooms.js — 미로 방탈출 방(방 코드) 저장소
+ *
+ * 🔥 Firebase 요금 폭탄 방지 설계
+ *  - 방 하나 = Firestore 문서 1개(escape_rooms/{방코드}). 참가자 명단·진행도·탈출 기록을
+ *    이 문서 안의 players 배열에 담는다. 30명이 들어와도 "읽기 1건"으로 전체 순위표가 나온다.
+ *  - 실시간 소켓 대신 0.9~3.5초 폴링(1회 = 1 read). 매초 쓰지 않는다.
+ *  - 쓰기는 입장·문이 열렸을 때·탈출·방장 시작/닫기 때만 발생한다.
+ *  - 서버 권한이 막혀 있으면(permission-denied) 같은 브라우저 탭끼리 쓸 수 있는
+ *    로컬 방으로 자동 전환한다. 화면에는 그 사실을 그대로 알린다.
+ *
+ * 말문클릭 전용 Firebase 프로젝트(korean-click-flow)만 사용한다.
+ */
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+
+export const ESCAPE_ROOM_COLLECTION = 'escape_rooms';
+export const ESCAPE_CODE_LENGTH = 6;
+export const ESCAPE_MAX_PLAYERS = 30;
+export const ESCAPE_START_DELAY_MS = 4200; // 3·2·1 + GO
+
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // O/0, I/1 같은 헷갈리는 글자 제외
+const PID_KEY = 'malmun_escape_pid_v1';
+const LOCAL_KEY = 'malmun_escape_rooms_v1';
+
+let remoteStatus = 'unknown'; // unknown | ok | local
+
+export function escapeRoomTransport() {
+  return remoteStatus;
+}
+
+export function getEscapePid() {
+  try {
+    const saved = localStorage.getItem(PID_KEY);
+    if (saved) return saved;
+    const pid = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(PID_KEY, pid);
+    return pid;
+  } catch (e) {
+    return `p${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export function makeEscapeCode() {
+  let out = '';
+  for (let i = 0; i < ESCAPE_CODE_LENGTH; i += 1) {
+    out += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  }
+  return out;
+}
+
+export function normalizeEscapeCode(input) {
+  return String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, ESCAPE_CODE_LENGTH);
+}
+
+/* ---------------- 공통 형식 ---------------- */
+
+function toMs(value) {
+  if (!value) return null;
+  if (typeof value === 'number') return value;
+  if (typeof value?.toMillis === 'function') return value.toMillis();
+  if (typeof value?.seconds === 'number') return value.seconds * 1000;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function normalizeRoom(raw) {
+  if (!raw) return null;
+  const players = Array.isArray(raw.players) ? raw.players.map((p) => ({ ...p })) : [];
+  return {
+    ...raw,
+    id: raw.id || raw.code,
+    players,
+    start_ms: toMs(raw.start_at) ?? raw.start_ms ?? raw.start_ms_pending ?? null,
+    created_ms: raw.created_ms ?? toMs(raw.created_at) ?? null,
+    total: raw.total ?? raw.door_total ?? 0,
+  };
+}
+
+function newRoomPayload({ code, course, capacity, mode, hostName, pid, doorTotal, seed, nickname, hostPlays = true }) {
+  const now = Date.now();
+  return {
+    code,
+    course,
+    mode,
+    capacity,
+    seed,
+    total: doorTotal,
+    status: 'waiting',
+    host_pid: pid,
+    host_name: hostName || nickname,
+    host_plays: !!hostPlays,
+    watch_pid: '',
+    start_at: null,
+    start_ms: null,
+    start_ms_pending: null,
+    start_delay_ms: ESCAPE_START_DELAY_MS,
+    created_ms: now,
+    players: hostPlays
+      ? [
+          {
+            pid,
+            name: nickname || hostName || '방장',
+            doors: 0,
+            wrong: 0,
+            correct: 0,
+            score: 0,
+            escaped_ms: null,
+            joined_ms: now,
+            left: false,
+            px: 0,
+            py: 0,
+            open: [],
+          },
+        ]
+      : [],
+  };
+}
+
+function isPermissionError(error) {
+  const message = String(error?.message || error?.code || '');
+  return /permission|insufficient|unauthorized|PERMISSION_DENIED/i.test(message);
+}
+
+function fallBackToLocal(error) {
+  if (isPermissionError(error)) {
+    remoteStatus = 'local';
+    return true;
+  }
+  return false;
+}
+
+/* ---------------- Firestore 구현 ---------------- */
+
+async function fsRead(code) {
+  const snap = await getDoc(doc(db, ESCAPE_ROOM_COLLECTION, code));
+  if (!snap.exists()) return null;
+  return normalizeRoom({ ...snap.data(), id: snap.id });
+}
+
+export async function createEscapeRoom({ course, capacity, mode = 'class', nickname, doorTotal, seed, hostPlays = true }) {
+  const pid = getEscapePid();
+  const cap = Math.max(2, Math.min(ESCAPE_MAX_PLAYERS, Number(capacity) || 2));
+  if (remoteStatus === 'local') {
+    return localCreate({ course, capacity: cap, mode, nickname, doorTotal, seed, pid, hostPlays });
+  }
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const code = makeEscapeCode();
+    const ref = doc(db, ESCAPE_ROOM_COLLECTION, code);
+    try {
+      const exists = await getDoc(ref);
+      if (exists.exists()) continue;
+      const payload = newRoomPayload({
+        code, course, capacity: cap, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays,
+      });
+      await setDoc(ref, { ...payload, created_at: serverTimestamp() });
+      remoteStatus = 'ok';
+      return normalizeRoom({ ...payload, id: code });
+    } catch (error) {
+      if (fallBackToLocal(error)) {
+        return localCreate({ course, capacity: cap, mode, nickname, doorTotal, seed, pid, hostPlays });
+      }
+      throw error;
+    }
+  }
+  throw new Error('방 코드를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+}
+
+export async function getEscapeRoom(code) {
+  const clean = normalizeEscapeCode(code);
+  if (!clean) return null;
+  if (remoteStatus === 'local') return localRead(clean);
+  try {
+    const room = await fsRead(clean);
+    remoteStatus = 'ok';
+    return room;
+  } catch (error) {
+    if (fallBackToLocal(error)) return localRead(clean);
+    throw error;
+  }
+}
+
+/**
+ * 대기실 입장. 같은 브라우저(pid)로 다시 들어오면 중복 추가하지 않는다.
+ */
+export async function joinEscapeRoom(code, nickname) {
+  const clean = normalizeEscapeCode(code);
+  const pid = getEscapePid();
+  const name = String(nickname || '').trim().slice(0, 12) || '학생';
+  if (remoteStatus === 'local') return localJoin(clean, name, pid);
+
+  try {
+    const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+    let result = null;
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        result = { error: 'not_found' };
+        return;
+      }
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      if (room.status !== 'waiting') {
+        result = { error: 'already_started' };
+        return;
+      }
+      const players = room.players || [];
+      const existing = players.find((p) => p.pid === pid && !p.left);
+      if (existing) {
+        result = { room: { ...room, players } };
+        return;
+      }
+      if (players.filter((p) => !p.left).length >= (room.capacity || 2)) {
+        result = { error: 'full' };
+        return;
+      }
+      const entry = {
+        pid, name, doors: 0, wrong: 0, correct: 0, score: 0, escaped_ms: null,
+        joined_ms: Date.now(), left: false, px: 0, py: 0, open: [],
+      };
+      const nextPlayers = [...players, entry];
+      tx.update(ref, { players: nextPlayers });
+      result = { room: { ...room, players: nextPlayers } };
+    });
+    remoteStatus = 'ok';
+    return result;
+  } catch (error) {
+    if (fallBackToLocal(error)) return localJoin(clean, name, pid);
+    throw error;
+  }
+}
+
+export async function startEscapeRoom(code) {
+  const clean = normalizeEscapeCode(code);
+  if (remoteStatus === 'local') return localStart(clean);
+  try {
+    const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+    await updateDoc(ref, {
+      status: 'playing',
+      start_at: serverTimestamp(),
+      start_ms_pending: Date.now(),
+      start_delay_ms: ESCAPE_START_DELAY_MS,
+    });
+    return true;
+  } catch (error) {
+    if (fallBackToLocal(error)) return localStart(clean);
+    throw error;
+  }
+}
+
+/** 문이 열렸을 때·탈출했을 때·위치 스냅샷 — 한 번의 쓰기로 진행도/점수/위치를 함께 저장 */
+export async function updateEscapeProgress(code, pid, patch) {
+  const clean = normalizeEscapeCode(code);
+  if (remoteStatus === 'local') return localPatchPlayer(clean, pid, patch);
+  try {
+    const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+      tx.update(ref, { players });
+    });
+    return true;
+  } catch (error) {
+    if (fallBackToLocal(error)) return localPatchPlayer(clean, pid, patch);
+    return false;
+  }
+}
+
+/** 탈출 완료 — 탈출 시간(ms)과 점수를 남긴다 */
+export async function finishEscapePlayer(code, pid, patch) {
+  return updateEscapeProgress(code, pid, { ...patch, finished: true });
+}
+
+export async function leaveEscapeRoom(code, pid) {
+  const clean = normalizeEscapeCode(code);
+  if (remoteStatus === 'local') return localPatchPlayer(clean, pid, { left: true });
+  try {
+    const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      if (room.status === 'waiting') {
+        const players = (room.players || []).filter((p) => p.pid !== pid);
+        tx.update(ref, { players });
+      } else {
+        const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, left: true } : p));
+        tx.update(ref, { players });
+      }
+    });
+    return true;
+  } catch (error) {
+    if (fallBackToLocal(error)) return localPatchPlayer(clean, pid, { left: true });
+    return false;
+  }
+}
+
+export async function closeEscapeRoom(code) {
+  const clean = normalizeEscapeCode(code);
+  if (remoteStatus === 'local') return localClose(clean);
+  try {
+    await deleteDoc(doc(db, ESCAPE_ROOM_COLLECTION, clean));
+    return true;
+  } catch (error) {
+    if (fallBackToLocal(error)) return localClose(clean);
+    return false;
+  }
+}
+
+/** 3시간 지난 방 정리 — 새 방을 만들 때 최대 5건만 확인 (읽기 5건) */
+export async function purgeStaleEscapeRooms() {
+  if (remoteStatus === 'local') return 0;
+  try {
+    const q = query(
+      collection(db, ESCAPE_ROOM_COLLECTION),
+      where('created_ms', '<', Date.now() - 3 * 60 * 60 * 1000),
+      limit(5),
+    );
+    const snap = await getDocs(q);
+    let removed = 0;
+    for (const d of snap.docs) {
+      await deleteDoc(d.ref);
+      removed += 1;
+    }
+    return removed;
+  } catch (error) {
+    fallBackToLocal(error);
+    return 0;
+  }
+}
+
+/* ---------------- 로컬(같은 브라우저) 구현 ---------------- */
+
+function readLocalRooms() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeLocalRooms(rooms) {
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(rooms));
+  } catch (e) { /* 저장 실패 무시 */ }
+}
+
+function localCreate({ course, capacity, mode, nickname, doorTotal, seed, pid, hostPlays }) {
+  const rooms = readLocalRooms();
+  let code = makeEscapeCode();
+  while (rooms[code]) code = makeEscapeCode();
+  const payload = newRoomPayload({
+    code, course, capacity, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays,
+  });
+  rooms[code] = { ...payload, created_at: Date.now() };
+  writeLocalRooms(rooms);
+  return normalizeRoom({ ...rooms[code], id: code });
+}
+
+function localRead(code) {
+  const rooms = readLocalRooms();
+  return rooms[code] ? normalizeRoom({ ...rooms[code], id: code }) : null;
+}
+
+function localWrite(code, patch) {
+  const rooms = readLocalRooms();
+  if (!rooms[code]) return null;
+  rooms[code] = { ...rooms[code], ...patch };
+  writeLocalRooms(rooms);
+  return normalizeRoom({ ...rooms[code], id: code });
+}
+
+function localJoin(code, name, pid) {
+  const room = localRead(code);
+  if (!room) return { error: 'not_found' };
+  if (room.status !== 'waiting') return { error: 'already_started' };
+  const players = room.players || [];
+  if (players.some((p) => p.pid === pid && !p.left)) return { room };
+  if (players.filter((p) => !p.left).length >= (room.capacity || 2)) return { error: 'full' };
+  const next = [...players, {
+    pid, name, doors: 0, wrong: 0, correct: 0, score: 0, escaped_ms: null,
+    joined_ms: Date.now(), left: false, px: 0, py: 0, open: [],
+  }];
+  const updated = localWrite(code, { players: next });
+  return { room: updated };
+}
+
+function localStart(code) {
+  const room = localRead(code);
+  if (!room) return false;
+  localWrite(code, {
+    status: 'playing', start_ms: Date.now(), start_ms_pending: Date.now(), start_delay_ms: ESCAPE_START_DELAY_MS,
+  });
+  return true;
+}
+
+function localPatchPlayer(code, pid, patch) {
+  const room = localRead(code);
+  if (!room) return false;
+  const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+  localWrite(code, { players });
+  return true;
+}
+
+function localClose(code) {
+  const rooms = readLocalRooms();
+  delete rooms[code];
+  writeLocalRooms(rooms);
+  return true;
+}
