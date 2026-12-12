@@ -150,19 +150,19 @@ const NOTICES = [
 
 /* ── TV 영상 ────────────────────────────────────────── */
 const VIDEOS = [
-  { id: 'video-hangeul', slug: 'read-hangeul-1hour', title: '1시간에 배우는 한글 읽기', category: '한글',
+  { id: 'video-hangeul', slug: 'read-hangeul-1hour', title: '1시간에 배우는 한글 읽기', category: 'class',
     youtube_url: 'https://www.youtube.com/watch?v=uNDf0V06m0w', source: 'Talk To Me In Korean',
     description: '한글 자모부터 받침까지 1시간 과정으로 정리한 강의입니다. 처음 시작하는 학습자에게 추천합니다.', duration_seconds: 3712 },
-  { id: 'video-hangeul-part1', slug: 'hangeul-part1', title: '한글 쓰기 1편 — 모음과 자음', category: '한글',
+  { id: 'video-hangeul-part1', slug: 'hangeul-part1', title: '한글 쓰기 1편 — 모음과 자음', category: 'class',
     youtube_url: 'https://www.youtube.com/watch?v=AqFGHMxWtYk', source: 'Talk To Me In Korean',
     description: '한글의 기본 모음과 자음을 하나씩 익히는 입문 영상입니다.', duration_seconds: 599 },
-  { id: 'video-grammar-core', slug: 'core-grammar-beginners', title: '초급 핵심 문법 총정리', category: '문법',
+  { id: 'video-grammar-core', slug: 'core-grammar-beginners', title: '초급 핵심 문법 총정리', category: 'class',
     youtube_url: 'https://www.youtube.com/watch?v=MiI4QWznwCQ', source: 'Talk To Me In Korean',
     description: '초급 과정에서 꼭 필요한 문법을 한 번에 정리합니다.', duration_seconds: 6174 },
-  { id: 'video-sentence', slug: 'sentence-building', title: '문장 만들기 워크숍', category: '문장',
+  { id: 'video-sentence', slug: 'sentence-building', title: '문장 만들기 워크숍', category: 'textbook',
     youtube_url: 'https://www.youtube.com/watch?v=v8HgG1BAdzI', source: 'Talk To Me In Korean',
     description: '배운 단어로 문장을 만드는 연습을 함께 합니다.', duration_seconds: 5010 },
-  { id: 'video-greetings', slug: 'simple-greetings', title: '처음 배우는 한국어 인사', category: '회화',
+  { id: 'video-greetings', slug: 'simple-greetings', title: '처음 배우는 한국어 인사', category: 'news',
     youtube_url: 'https://www.youtube.com/shorts/eRb4A1N_qgg', source: 'Talk To Me In Korean',
     description: '안녕하세요·감사합니다·반갑습니다 같은 기본 인사를 짧게 익힙니다.', duration_seconds: 34 },
 ];
@@ -203,8 +203,11 @@ async function main() {
   }
 
   for (const v of VIDEOS) {
+    const vid = new URL(v.youtube_url).pathname.replace('/', '');
     await putDoc(token, 'video_posts', v.id, {
       ...v,
+      slug: v.slug,
+      youtube_video_id: vid,
       thumbnail_url: `https://i.ytimg.com/vi/${new URL(v.youtube_url).pathname.split('/').pop()}/hqdefault.jpg`,
       is_published: true, view_count: 10,
       created_date: NOW, published_at: NOW, updated_date: NOW,

@@ -1091,6 +1091,12 @@ async function incrementNoticeView(payload = {}) {
   return { ok: true };
 }
 
+function youtubeIdOf(url) {
+  const str = String(url || '');
+  const m = str.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
 async function getPublicVideos() {
   const rows = await fetchEntityRows('VideoPost');
   const videos = rows
@@ -1102,6 +1108,7 @@ async function getPublicVideos() {
       title: v.title,
       description: v.description || '',
       youtube_url: v.youtube_url,
+      youtube_video_id: v.youtube_video_id || youtubeIdOf(v.youtube_url),
       thumbnail_url: v.thumbnail_url || '',
       category: v.category || '',
       duration_seconds: num(v.duration_seconds),
@@ -1119,7 +1126,8 @@ async function getPublicVideo(payload = {}) {
     .filter((v) => v.id !== hit.id && v.is_published !== false)
     .slice(0, 4)
     .map((v) => ({ id: v.id, slug: v.slug, title: v.title, thumbnail_url: v.thumbnail_url || '', youtube_url: v.youtube_url }));
-  return { ok: true, video: hit, related };
+  const shaped = { ...hit, youtube_video_id: hit.youtube_video_id || youtubeIdOf(hit.youtube_url) };
+  return { ok: true, video: shaped, related };
 }
 
 async function manageVideoPost(payload = {}) {
