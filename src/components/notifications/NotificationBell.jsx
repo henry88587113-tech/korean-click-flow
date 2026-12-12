@@ -27,6 +27,12 @@ export default function NotificationBell() {
 
   const handleOpenDetail = (n) => {
     setOpen(false);
+    // 숙제 알림은 누르면 설명 모달 없이 바로 해당 게임/교재로 이동한다.
+    if (n.type === "homework" && n.linkUrl) {
+      markRead(n.id);
+      openNotificationLink(navigate, n.linkUrl);
+      return;
+    }
     detail.open(n);
   };
 

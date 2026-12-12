@@ -6,8 +6,41 @@
  * 채점·출제는 questions.js 가 맡고, 사용자 데이터(학습 기록·랭킹·교재·모의고사·공지·관리자 CRUD)는
  * Firestore 문서로 저장된다.
  */
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { createEntityApi, fetchEntityRows, invalidate } from './db';
+import { effectiveOwnerId } from '@/lib/ownerId';
+import { buildGameSessionPayload } from '@/lib/gameResultPayloadUtils';
+import {
+  computeUserGrowth,
+  buildTimeline,
+  computePeriodSummaries,
+  computeCohortOverview,
+  buildWeeklySeries,
+  buildPlayBinStats,
+  isValidGrowthSession,
+} from '@/lib/learningGrowthV2';
+import {
+  buildProgressKey,
+  buildProgressDto,
+  buildSessionUniqueKey,
+  isValidSessionKey,
+  computeHeartbeatDeltaSeconds,
+  computeCompletionRate,
+  maskEmail,
+} from '@/lib/textbookLearningCore';
+import {
+  buildHomeworkNotifications,
+  activeAssignments,
+  indexLearningRecords,
+  summarizeAssignment,
+  normalizeHomeworkDraft,
+  validateHomeworkDraft,
+  isStudentTargeted,
+  evaluateHomeworkForStudent,
+  gameDisplayName,
+  homeworkLink,
+} from '@/lib/homework';
 import {
   buildTypingQuestions,
   buildDictationQuestions,
@@ -304,37 +337,615 @@ async function deleteTextbookComment(payload = {}) {
   return { ok: true };
 }
 
+/* ── 교재 학습관리 공통 헬퍼 ────────────────────────────────────────
+ * Firestore 문서 ID를 owner|textbook / owner|textbook|session_key 로 고정해
+ * "학생+교재당 progress 1개"와 heartbeat 멱등성을 보장한다(중복 레코드 방지).
+ */
+
+function isPublishedTextbook(book) {
+  return !!book && (book.is_published === true || book.status === 'published' || !book.status);
+}
+
+async function findTextbook({ slug = '', textbookId = '' } = {}) {
+  const books = await fetchEntityRows('Textbook');
+  if (textbookId) return books.find((b) => b.id === textbookId) || null;
+  if (slug) return books.find((b) => b.slug === slug || b.id === slug) || null;
+  return null;
+}
+
+function publicTextbookDto(book) {
+  if (!book) return null;
+  return {
+    id: book.id,
+    slug: book.slug || '',
+    title: book.title || '',
+    subtitle: book.subtitle || '',
+    subject: book.subject || '',
+    level: book.level || 'beginner',
+    level_label: book.level_label || '',
+    book_type: book.book_type || 'webzine',
+    cover_image_url: book.cover_image_url || '',
+    access_type: book.access_type || 'public',
+    page_count: book.page_count === undefined || book.page_count === null ? null : Number(book.page_count),
+    listen_repeat_available: !!book.listen_repeat_book_id,
+    listen_repeat_book_id: book.listen_repeat_book_id || '',
+    listen_repeat_page_count: Number(book.listen_repeat_page_count || 0) || 0,
+    published_at: book.published_at || book.created_date || '',
+    view_count: num(book.view_count),
+  };
+}
+
+async function progressSnap(ownerUserId, textbookId) {
+  const id = buildProgressKey(ownerUserId, textbookId);
+  const snap = await getDoc(doc(db, 'textbook_learning_progress', id));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+async function sessionSnap(ownerUserId, sessionKey) {
+  const id = buildSessionUniqueKey(ownerUserId, '', sessionKey);
+  const snap = await getDoc(doc(db, 'textbook_study_sessions', id));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+/** 교재 접근 판정(로컬): public·free 는 누구나, member 는 로그인, premium 은 프리미엄/관리자 */
+async function canOpenTextbook(book, user) {
+  if (!isPublishedTextbook(book)) return { allowed: false, reason: 'NOT_FOUND' };
+  const access = String(book.access_type || 'public');
+  if (access === 'public' || access === 'free' || access === '') return { allowed: true, reason: null };
+  if (!user) return { allowed: false, reason: 'LOGIN_REQUIRED' };
+  if (isAdmin()) return { allowed: true, reason: null };
+  if (access === 'member') return { allowed: true, reason: null };
+  if (access === 'premium') {
+    try {
+      const rows = (await fetchEntityRows('UserAccountStatus')).filter((s) => s.owner_user_id === user.uid);
+      const st = rows[0] || null;
+      if (st && st.premium_status === 'premium') {
+        const exp = st.premium_expires_at ? new Date(st.premium_expires_at).getTime() : 0;
+        if (!exp || !Number.isFinite(exp) || exp > Date.now()) return { allowed: true, reason: null };
+      }
+    } catch (e) {
+      /* 상태 조회 실패 시 아래에서 거부 */
+    }
+    return { allowed: false, reason: 'PREMIUM_REQUIRED' };
+  }
+  return { allowed: true, reason: null };
+}
+
+/**
+ * 듣기 교재(연결된 ListenRepeatBook) 학습 요약 — 교재 단위로 합산한다.
+ * - 듣기 학습은 별도 Entity(ListenRepeat*)에 이미 기록되므로 새 컬렉션을 만들지 않는다.
+ * - 페이지 수 = 활성 STEP 수(1 STEP = 1 PAGE), 완료 페이지 = progress.completed_pages 수.
+ */
+async function listenSummaryByTextbook(ownerUserId, books) {
+  const map = new Map();
+  const linked = (books || []).filter((b) => b && b.listen_repeat_book_id);
+  if (!linked.length) return map;
+  try {
+    const bookIds = linked.map((b) => String(b.listen_repeat_book_id));
+    const bookToTextbook = new Map(linked.map((b) => [String(b.listen_repeat_book_id), String(b.id)]));
+    const [sessions, progresses, steps] = await Promise.all([
+      fetchEntityRows('ListenRepeatLearningSession'),
+      fetchEntityRows('ListenRepeatProgress'),
+      fetchEntityRows('ListenRepeatStep'),
+    ]);
+    const pagesByBook = new Map();
+    for (const st of steps) {
+      if (st.active === false || !bookIds.includes(String(st.book_id))) continue;
+      const k = String(st.book_id);
+      pagesByBook.set(k, (pagesByBook.get(k) || 0) + 1);
+    }
+    const agg = new Map(); // textbookId -> summary
+    const ensure = (textbookId, bookId) => {
+      if (!agg.has(textbookId)) {
+        agg.set(textbookId, {
+          listen_repeat_book_id: bookId,
+          session_count: 0,
+          listened_seconds: 0,
+          sentence_play_count: 0,
+          completed_page_count: 0,
+          page_count: pagesByBook.get(bookId) || 0,
+          last_studied_at: '',
+        });
+      }
+      return agg.get(textbookId);
+    };
+    for (const s of sessions) {
+      if (String(s.owner_user_id || '') !== String(ownerUserId)) continue;
+      const bookId = String(s.book_id || '');
+      const tid = bookToTextbook.get(bookId);
+      if (!tid) continue;
+      const row = ensure(tid, bookId);
+      row.session_count += 1;
+      row.listened_seconds += num(s.listened_seconds);
+      row.sentence_play_count += num(s.sentence_play_count);
+      const at = s.started_at || s.created_date || '';
+      if (at && (!row.last_studied_at || new Date(at) > new Date(row.last_studied_at))) row.last_studied_at = at;
+    }
+    for (const p of progresses) {
+      if (String(p.owner_user_id || '') !== String(ownerUserId)) continue;
+      const bookId = String(p.book_id || '');
+      const tid = bookToTextbook.get(bookId);
+      if (!tid) continue;
+      const row = ensure(tid, bookId);
+      row.completed_page_count += Array.isArray(p.completed_pages) ? p.completed_pages.length : 0;
+      const at = p.last_studied_at || p.updated_date || p.created_date || '';
+      if (at && (!row.last_studied_at || new Date(at) > new Date(row.last_studied_at))) row.last_studied_at = at;
+    }
+    for (const [tid, row] of agg.entries()) {
+      if (row.page_count > 0) row.completed_page_count = Math.min(row.completed_page_count, row.page_count);
+      map.set(tid, row);
+    }
+  } catch (e) {
+    return map;
+  }
+  return map;
+}
+
+/* ── 교재 학습관리 함수(브라우저 실행) ───────────────────────────── */
+
+async function toggleTextbookBookmark(payload = {}) {
+  const user = currentUser();
+  if (!user) return { ok: false, error: 'unauthorized', reason: 'login_required' };
+  const textbookId = String(payload.textbook_id || '');
+  if (!textbookId) return { ok: false, error: 'textbook_id_required' };
+  const book = await findTextbook({ textbookId });
+  if (!isPublishedTextbook(book)) return { ok: false, error: 'not_found' };
+  const rows = (await fetchEntityRows('TextbookBookmark')).filter(
+    (b) => b.owner_user_id === user.uid && b.textbook_id === textbookId
+  );
+  const api = createEntityApi('TextbookBookmark');
+  if (rows.length > 0) {
+    await api.delete(rows[0].id);
+    return { ok: true, bookmarked: false };
+  }
+  await setDoc(doc(db, 'textbook_bookmarks', buildProgressKey(user.uid, textbookId)), {
+    textbook_id: textbookId,
+    owner_user_id: user.uid,
+    bookmark_key: buildProgressKey(user.uid, textbookId),
+    created_at: nowIso(),
+  });
+  invalidate('TextbookBookmark');
+  return { ok: true, bookmarked: true };
+}
+
+async function getMyTextbookLearningState(payload = {}) {
+  const user = currentUser();
+  if (!user) return { ok: true, authenticated: false, states: {} };
+  let ids = [];
+  let single = null;
+  if (payload.slug) {
+    single = await findTextbook({ slug: String(payload.slug) });
+    if (!isPublishedTextbook(single)) return { ok: false, error: 'not_found' };
+    ids = [String(single.id)];
+  } else {
+    ids = (Array.isArray(payload.textbook_ids) ? payload.textbook_ids : []).map(String).filter(Boolean).slice(0, 50);
+    if (!ids.length) return { ok: false, error: 'textbook_ids_required' };
+  }
+  const bookmarks = (await fetchEntityRows('TextbookBookmark')).filter(
+    (b) => b.owner_user_id === user.uid && ids.includes(String(b.textbook_id))
+  );
+  const progresses = (await fetchEntityRows('TextbookLearningProgress')).filter(
+    (p) => p.owner_user_id === user.uid && ids.includes(String(p.textbook_id))
+  );
+  const bookmarkedIds = new Set(bookmarks.map((b) => String(b.textbook_id)));
+  const progressByBook = new Map();
+  for (const p of progresses) {
+    const k = String(p.textbook_id);
+    if (!progressByBook.has(k)) progressByBook.set(k, p);
+  }
+  if (single) {
+    const id = String(single.id);
+    return {
+      ok: true,
+      authenticated: true,
+      textbook_id: id,
+      state: { bookmarked: bookmarkedIds.has(id), progress: buildProgressDto(progressByBook.get(id) || null) },
+    };
+  }
+  const states = {};
+  for (const id of ids) {
+    states[id] = { bookmarked: bookmarkedIds.has(id), progress: buildProgressDto(progressByBook.get(id) || null) };
+  }
+  return { ok: true, authenticated: true, states };
+}
+
+async function startTextbookStudySession(payload = {}) {
+  const user = requireUser();
+  const sessionKey = String(payload.session_key || '').trim();
+  if (!isValidSessionKey(sessionKey)) return { ok: false, error: 'session_key_required' };
+  const slug = String(payload.slug || '').trim();
+  const book = await findTextbook({ slug, textbookId: String(payload.textbook_id || '') });
+  if (!book) return { ok: false, error: 'not_found' };
+  const gate = await canOpenTextbook(book, user);
+  if (!gate.allowed) return { ok: false, error: 'access_denied', reason: gate.reason };
+
+  const textbookId = String(book.id);
+  const now = nowIso();
+  const sessionId = buildSessionUniqueKey(user.uid, textbookId, sessionKey);
+  const existing = await sessionSnap(user.uid, sessionKey);
+  if (!existing) {
+    await setDoc(doc(db, 'textbook_study_sessions', sessionId), {
+      textbook_id: textbookId,
+      textbook_slug: book.slug || '',
+      owner_user_id: user.uid,
+      session_key: sessionKey,
+      session_unique_key: sessionId,
+      started_at: now,
+      last_heartbeat_at: now,
+      active_seconds: 0,
+    });
+  }
+
+  const progressId = buildProgressKey(user.uid, textbookId);
+  const existingProgress = await progressSnap(user.uid, textbookId);
+  let progress = existingProgress;
+  if (!existingProgress) {
+    const docData = {
+      textbook_id: textbookId,
+      textbook_slug: book.slug || '',
+      owner_user_id: user.uid,
+      progress_key: progressId,
+      status: 'in_progress',
+      first_opened_at: now,
+      last_opened_at: now,
+      open_count: 1,
+      total_active_seconds: 0,
+      progress_source: 'unavailable',
+      created_date: now,
+    };
+    await setDoc(doc(db, 'textbook_learning_progress', progressId), docData);
+    progress = { id: progressId, ...docData };
+  } else if (!existing) {
+    // 새 세션일 때만 열람 횟수 +1 (같은 session_key 재요청은 멱등)
+    const patch = { last_opened_at: now, open_count: num(existingProgress.open_count) + 1 };
+    await setDoc(doc(db, 'textbook_learning_progress', progressId), patch, { merge: true });
+    progress = { ...existingProgress, ...patch };
+  }
+  invalidate('TextbookLearningProgress');
+  invalidate('TextbookStudySession');
+  return {
+    ok: true,
+    session: {
+      session_key: sessionKey,
+      started_at: (existing && existing.started_at) || now,
+      active_seconds: num(existing && existing.active_seconds),
+    },
+    progress: buildProgressDto(progress),
+    textbook: {
+      id: textbookId,
+      slug: book.slug || '',
+      title: book.title || '',
+      page_count: book.page_count === undefined || book.page_count === null ? null : Number(book.page_count),
+    },
+  };
+}
+
+async function heartbeatTextbookStudySession(payload = {}) {
+  const user = requireUser();
+  const sessionKey = String(payload.session_key || '').trim();
+  if (!sessionKey) return { ok: false, error: 'session_key_required' };
+  const resume = payload.resume === true;
+  const session = await sessionSnap(user.uid, sessionKey);
+  if (!session) return { ok: false, error: 'session_not_found' };
+  if (session.ended_at) return { ok: true, ended: true, active_seconds: num(session.active_seconds), added_seconds: 0 };
+
+  const now = nowIso();
+  if (resume) {
+    await setDoc(doc(db, 'textbook_study_sessions', session.id), { last_heartbeat_at: now }, { merge: true });
+    return { ok: true, ended: false, added_seconds: 0, active_seconds: num(session.active_seconds) };
+  }
+  const delta = computeHeartbeatDeltaSeconds(session.last_heartbeat_at, now);
+  const nextActive = num(session.active_seconds) + delta;
+  await setDoc(
+    doc(db, 'textbook_study_sessions', session.id),
+    { last_heartbeat_at: now, active_seconds: nextActive },
+    { merge: true }
+  );
+  if (delta > 0) {
+    const progressId = buildProgressKey(user.uid, String(session.textbook_id || ''));
+    const progress = await progressSnap(user.uid, String(session.textbook_id || ''));
+    if (progress) {
+      await setDoc(
+        doc(db, 'textbook_learning_progress', progressId),
+        {
+          total_active_seconds: num(progress.total_active_seconds) + delta,
+          last_opened_at: now,
+        },
+        { merge: true }
+      );
+      invalidate('TextbookLearningProgress');
+    }
+  }
+  return { ok: true, ended: false, added_seconds: delta, active_seconds: nextActive };
+}
+
+async function endTextbookStudySession(payload = {}) {
+  const user = requireUser();
+  const sessionKey = String(payload.session_key || '').trim();
+  if (!sessionKey) return { ok: false, error: 'session_key_required' };
+  const session = await sessionSnap(user.uid, sessionKey);
+  if (!session) return { ok: true, ended: true, session_not_found: true };
+  if (session.ended_at) return { ok: true, ended: true };
+  const now = nowIso();
+  const delta = computeHeartbeatDeltaSeconds(session.last_heartbeat_at, now);
+  const nextActive = num(session.active_seconds) + delta;
+  await setDoc(
+    doc(db, 'textbook_study_sessions', session.id),
+    { last_heartbeat_at: now, active_seconds: nextActive, ended_at: now },
+    { merge: true }
+  );
+  if (delta > 0) {
+    const progressId = buildProgressKey(user.uid, String(session.textbook_id || ''));
+    const progress = await progressSnap(user.uid, String(session.textbook_id || ''));
+    if (progress) {
+      await setDoc(
+        doc(db, 'textbook_learning_progress', progressId),
+        { total_active_seconds: num(progress.total_active_seconds) + delta, last_opened_at: now },
+        { merge: true }
+      );
+      invalidate('TextbookLearningProgress');
+    }
+  }
+  return { ok: true, ended: true, added_seconds: delta };
+}
+
 async function markTextbookComplete(payload = {}) {
   const user = requireUser();
-  const progress = createEntityApi('TextbookLearningProgress');
-  const rows = await fetchEntityRows('TextbookLearningProgress');
-  const hit = rows.find((r) => r.owner_user_id === user.uid && r.textbook_id === payload.textbook_id);
-  if (hit) {
-    await progress.update(hit.id, { completed: true, completed_at: nowIso() });
-    return { ok: true };
+  const book = await findTextbook({ slug: String(payload.slug || ''), textbookId: String(payload.textbook_id || '') });
+  if (!book) return { ok: false, error: 'not_found' };
+  const gate = await canOpenTextbook(book, user);
+  if (!gate.allowed) return { ok: false, error: 'access_denied', reason: gate.reason };
+  const textbookId = String(book.id);
+  const progressId = buildProgressKey(user.uid, textbookId);
+  const now = nowIso();
+  const existing = await progressSnap(user.uid, textbookId);
+  if (existing && existing.status === 'completed') {
+    return { ok: true, progress: buildProgressDto(existing), already_completed: true };
   }
-  await progress.create({ owner_user_id: user.uid, textbook_id: payload.textbook_id, completed: true, completed_at: nowIso() });
-  return { ok: true };
+  if (!existing) {
+    const docData = {
+      textbook_id: textbookId,
+      textbook_slug: book.slug || '',
+      owner_user_id: user.uid,
+      progress_key: progressId,
+      status: 'completed',
+      first_opened_at: now,
+      last_opened_at: now,
+      open_count: 1,
+      total_active_seconds: 0,
+      completed_at: now,
+      progress_percent: 100,
+      progress_source: 'manual_completion',
+      created_date: now,
+    };
+    await setDoc(doc(db, 'textbook_learning_progress', progressId), docData);
+    invalidate('TextbookLearningProgress');
+    return { ok: true, progress: buildProgressDto({ id: progressId, ...docData }) };
+  }
+  await setDoc(
+    doc(db, 'textbook_learning_progress', progressId),
+    {
+      status: 'completed',
+      completed_at: now,
+      last_opened_at: now,
+      progress_percent: 100,
+      progress_source: 'manual_completion',
+    },
+    { merge: true }
+  );
+  invalidate('TextbookLearningProgress');
+  return {
+    ok: true,
+    progress: buildProgressDto({
+      ...existing,
+      status: 'completed',
+      completed_at: now,
+      last_opened_at: now,
+      progress_percent: 100,
+      progress_source: 'manual_completion',
+    }),
+  };
+}
+
+/**
+ * 읽은 페이지 자동 기록 — 같은 출처(same-origin) 교재 뷰어에서 확인된 페이지만 저장한다.
+ * - pages_read: 실제 화면에 보인 페이지 번호 집합(중복 없음)
+ * - progress_percent = 읽은 페이지 수 / 전체 페이지 수 (page_count 없으면 null 유지 → 가짜 진행률 금지)
+ */
+async function recordTextbookPage(payload = {}) {
+  const user = requireUser();
+  const book = await findTextbook({ slug: String(payload.slug || ''), textbookId: String(payload.textbook_id || '') });
+  if (!book) return { ok: false, error: 'not_found' };
+  const textbookId = String(book.id);
+  const progressId = buildProgressKey(user.uid, textbookId);
+  const now = nowIso();
+  const existing = await progressSnap(user.uid, textbookId);
+  const incoming = Array.isArray(payload.pages_read) ? payload.pages_read : [];
+  const page = num(payload.page);
+  const pageCount = num(payload.page_count) || num(book.page_count) || 0;
+  const set = new Set((existing && Array.isArray(existing.pages_read) ? existing.pages_read : []).map(Number));
+  incoming.forEach((p) => {
+    const n = num(p);
+    if (n > 0) set.add(n);
+  });
+  if (page > 0) set.add(page);
+  const pages = [...set].sort((a, b) => a - b);
+  const progressPercent = pageCount > 0 ? Math.min(100, Math.round((pages.length / pageCount) * 100)) : null;
+  const patch = {
+    pages_read: pages,
+    page_read_count: pages.length,
+    last_page: Math.max(num(existing && existing.last_page), page, pages.length ? pages[pages.length - 1] : 0) || null,
+    page_count: pageCount > 0 ? pageCount : null,
+    progress_percent: progressPercent,
+    progress_source: pageCount > 0 ? 'internal' : 'unavailable',
+    last_opened_at: now,
+  };
+  if (!existing) {
+    await setDoc(doc(db, 'textbook_learning_progress', progressId), {
+      textbook_id: textbookId,
+      textbook_slug: book.slug || '',
+      owner_user_id: user.uid,
+      progress_key: progressId,
+      status: 'in_progress',
+      first_opened_at: now,
+      open_count: 1,
+      total_active_seconds: 0,
+      created_date: now,
+      ...patch,
+    });
+  } else {
+    await setDoc(doc(db, 'textbook_learning_progress', progressId), patch, { merge: true });
+  }
+  invalidate('TextbookLearningProgress');
+  const merged = { ...(existing || { status: 'in_progress', open_count: 1 }), ...patch };
+  return { ok: true, progress: buildProgressDto(merged), page_count: pageCount, pages_read: pages.length };
 }
 
 async function getMyTextbooks() {
   const user = currentUser();
-  if (!user) return { ok: true, books: [] };
-  const rows = await fetchEntityRows('TextbookLearningProgress');
-  return { ok: true, books: rows.filter((r) => r.owner_user_id === user.uid) };
+  if (!user) return { ok: false, error: 'unauthorized' };
+  const [bookmarks, likes, progresses, books] = await Promise.all([
+    fetchEntityRows('TextbookBookmark'),
+    fetchEntityRows('TextbookLike'),
+    fetchEntityRows('TextbookLearningProgress'),
+    fetchEntityRows('Textbook'),
+  ]);
+  const myBookmarks = bookmarks.filter((b) => b.owner_user_id === user.uid);
+  const myLikes = likes.filter((l) => l.owner_user_id === user.uid);
+  const myProgress = progresses.filter((p) => p.owner_user_id === user.uid);
+  const idSet = new Set([
+    ...myBookmarks.map((b) => String(b.textbook_id)),
+    ...myLikes.map((l) => String(l.textbook_id)),
+    ...myProgress.map((p) => String(p.textbook_id)),
+  ]);
+  const textbookMap = new Map(books.filter((b) => idSet.has(String(b.id)) && isPublishedTextbook(b)).map((b) => [String(b.id), b]));
+  const progressByBook = new Map();
+  for (const p of myProgress) {
+    const k = String(p.textbook_id);
+    if (!progressByBook.has(k)) progressByBook.set(k, p);
+  }
+  const listenMap = await listenSummaryByTextbook(user.uid, [...textbookMap.values()]);
+  const buildItem = (textbookId) => {
+    const tb = textbookMap.get(String(textbookId));
+    if (!tb) return null;
+    return {
+      textbook: publicTextbookDto(tb),
+      progress: buildProgressDto(progressByBook.get(String(textbookId)) || null),
+      listen: listenMap.get(String(textbookId)) || null,
+    };
+  };
+  const sortedProgress = [...myProgress].sort(
+    (a, b) => new Date(b.last_opened_at || 0).getTime() - new Date(a.last_opened_at || 0).getTime()
+  );
+  const recent = sortedProgress.map((p) => buildItem(p.textbook_id)).filter(Boolean);
+  const bookmarked = [...myBookmarks]
+    .sort((a, b) => new Date(b.created_at || b.created_date || 0).getTime() - new Date(a.created_at || a.created_date || 0).getTime())
+    .map((b) => buildItem(b.textbook_id))
+    .filter(Boolean);
+  const liked = [...myLikes]
+    .sort((a, b) => new Date(b.created_date || 0).getTime() - new Date(a.created_date || 0).getTime())
+    .map((l) => buildItem(l.textbook_id))
+    .filter(Boolean);
+  const completed = sortedProgress
+    .filter((p) => p.status === 'completed')
+    .sort((a, b) => new Date(b.completed_at || 0).getTime() - new Date(a.completed_at || 0).getTime())
+    .map((p) => buildItem(p.textbook_id))
+    .filter(Boolean);
+  return { ok: true, recent, bookmarked, liked, completed };
 }
 
-async function getMyTextbookLearningState() {
-  const user = currentUser();
-  if (!user) return { ok: true, state: {} };
-  const rows = await fetchEntityRows('TextbookLearningProgress');
-  const state = {};
-  rows
-    .filter((r) => r.owner_user_id === user.uid)
-    .forEach((r) => {
-      state[r.textbook_id] = { completed: !!r.completed, progress_percent: num(r.progress_percent), completed_at: r.completed_at || '' };
-    });
-  return { ok: true, state };
+/** 관리자용 교재 학습 이력 — 학생 요약(페이지네이션) / 학생별 상세 */
+async function getAdminTextbookLearningStats(payload = {}) {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const [progresses, books, users, profiles] = await Promise.all([
+    fetchEntityRows('TextbookLearningProgress'),
+    fetchEntityRows('Textbook'),
+    fetchEntityRows('User'),
+    fetchEntityRows('UserProfile'),
+  ]);
+  const textbookMap = new Map(books.filter((b) => isPublishedTextbook(b)).map((b) => [String(b.id), b]));
+  const nameByUser = new Map();
+  for (const p of profiles) {
+    const uid = String(p.owner_user_id || p.user_id || '');
+    const name = p.nickname || p.display_name || '';
+    if (uid && name && !name.includes('@')) nameByUser.set(uid, name);
+  }
+  for (const u of users) {
+    const uid = String(u.id || '');
+    if (!uid) continue;
+    if (!nameByUser.has(uid)) nameByUser.set(uid, u.full_name || (u.email ? maskEmail(u.email) : '알 수 없음'));
+  }
+  const displayName = (uid) => nameByUser.get(String(uid)) || String(uid).slice(0, 8);
+
+  const studentId = String(payload.student_id || '').trim();
+  if (studentId) {
+    const rows = progresses.filter((p) => String(p.owner_user_id) === studentId);
+    const listBooks = rows.map((p) => textbookMap.get(String(p.textbook_id))).filter(Boolean);
+    const listenMap = await listenSummaryByTextbook(studentId, listBooks);
+    const items = rows
+      .filter((p) => textbookMap.get(String(p.textbook_id)))
+      .map((p) => ({
+        textbook: publicTextbookDto(textbookMap.get(String(p.textbook_id))),
+        progress: buildProgressDto(p),
+        listen: listenMap.get(String(p.textbook_id)) || null,
+      }));
+    const completedCount = items.filter((i) => i.progress && i.progress.status === 'completed').length;
+    return {
+      ok: true,
+      mode: 'student_detail',
+      student: { id: studentId, display_name: displayName(studentId), nickname: nameByUser.get(studentId) || '' },
+      items,
+      summary: {
+        started_count: items.length,
+        completed_count: completedCount,
+        completion_rate: computeCompletionRate(completedCount, items.length),
+      },
+    };
+  }
+
+  const page = Math.max(1, Number(payload.page || 1));
+  const pageSize = Math.min(50, Math.max(1, Number(payload.page_size || 20)));
+  const byUser = new Map();
+  for (const p of progresses) {
+    const uid = String(p.owner_user_id || '');
+    if (!uid) continue;
+    if (!byUser.has(uid)) {
+      byUser.set(uid, { started_count: 0, completed_count: 0, total_open_count: 0, total_active_seconds: 0, last_study_at: '', pages_read: 0, books: [] });
+    }
+    const row = byUser.get(uid);
+    row.started_count += 1;
+    if (p.status === 'completed') row.completed_count += 1;
+    row.total_open_count += num(p.open_count);
+    row.total_active_seconds += num(p.total_active_seconds);
+    row.pages_read += Array.isArray(p.pages_read) ? p.pages_read.length : 0;
+    if (p.textbook_id && textbookMap.get(String(p.textbook_id))) {
+      row.books.push({ textbook_id: p.textbook_id, slug: p.textbook_slug || textbookMap.get(String(p.textbook_id)).slug || '', title: textbookMap.get(String(p.textbook_id)).title || '' });
+    }
+    const at = p.last_opened_at || p.updated_date || p.created_date || '';
+    if (at && (!row.last_study_at || new Date(at) > new Date(row.last_study_at))) row.last_study_at = at;
+  }
+  const allRows = [...byUser.entries()].map(([uid, row]) => ({
+    owner_user_id: uid,
+    started_count: row.started_count,
+    completed_count: row.completed_count,
+    completion_rate: computeCompletionRate(row.completed_count, row.started_count),
+    total_open_count: row.total_open_count,
+    total_active_seconds: row.total_active_seconds,
+    total_pages_read: row.pages_read,
+    last_study_at: row.last_study_at || null,
+    display_name: displayName(uid),
+  }));
+  allRows.sort((a, b) => new Date(b.last_study_at || 0).getTime() - new Date(a.last_study_at || 0).getTime());
+  const total = allRows.length;
+  const start = (page - 1) * pageSize;
+  return {
+    ok: true,
+    mode: 'summary',
+    page,
+    page_size: pageSize,
+    total,
+    rows: allRows.slice(start, start + pageSize),
+  };
 }
 
 /* ─────────────────────────── 학습 기록 / 랭킹 ─────────────────────────── */
@@ -346,24 +957,41 @@ async function saveGameResult(payload = {}) {
   const answers = createEntityApi('GameAnswer');
   const learning = createEntityApi('LearningSession');
   const gameTypes = Array.isArray(payload.game_types) ? payload.game_types : [payload.gameType || payload.game_type || 'typing'];
+  const clientSessionId = String(payload.clientSessionId || payload.client_session_id || '');
+
+  // 같은 브라우저 세션의 중복 저장(새로고침·재전송)은 기존 기록을 그대로 돌려준다.
+  if (clientSessionId) {
+    const dup = (await fetchEntityRows('GameSession')).find(
+      (s) => s.owner_user_id === user.uid && String(s.client_session_id || '') === clientSessionId
+    );
+    if (dup) return { ok: true, session_id: dup.id, duplicate: true, ranking_eligible: !!dup.ranking_eligible };
+  }
+
+  // 점수%·정답률·활성 시간 계산은 공통 모듈(gameResultPayload)이 단일 소스다.
+  // (이전 구현은 score_percent/accuracy_percent 를 저장하지 않아 성장 분석이 0점으로 보였다.)
+  const built = buildGameSessionPayload({ ...payload, gameType: gameTypes[0] });
   const session = await sessions.create({
-    owner_user_id: user.uid,
-    owner_email: user.email,
+    ...built,
     game_types: gameTypes,
     game_type: gameTypes[0],
-    difficulty: payload.difficulty || 'beginner',
+    owner_user_id: user.uid,
+    owner_email: user.email,
+    created_by_id: user.uid,
+    raw_score: num(payload.score || payload.raw_score),
+    max_score: num(payload.maxScore || payload.max_score) || built.max_score || 100,
+    score_percent: num(built.score_percent),
+    accuracy_percent: num(built.accuracy_percent),
     total_questions: num(payload.totalQuestions || payload.total_questions),
     correct_count: num(payload.correctCount || payload.correct_count),
     wrong_count: num(payload.wrongCount || payload.wrong_count),
-    raw_score: num(payload.score || payload.raw_score),
-    max_score: num(payload.maxScore || payload.max_score) || 100,
-    score_percent: num(payload.scorePercent || payload.score_percent),
-    accuracy_percent: num(payload.accuracyPercent || payload.accuracy_percent),
-    started_at: payload.startedAt || nowIso(),
-    ended_at: payload.endedAt || nowIso(),
+    answered_count: num(built.answered_count),
+    started_at: payload.startedAt || payload.started_at || built.started_at || nowIso(),
+    ended_at: payload.endedAt || payload.ended_at || nowIso(),
+    active_duration_seconds: num(built.active_duration_seconds),
+    elapsed_duration_seconds: num(built.elapsed_duration_seconds),
     completion_status: 'completed',
     session_mode: 'single',
-    client_session_id: payload.clientSessionId || payload.client_session_id || '',
+    client_session_id: clientSessionId,
   });
   const records = Array.isArray(payload.answerRecords) ? payload.answerRecords : [];
   for (let i = 0; i < records.length; i += 1) {
@@ -389,7 +1017,8 @@ async function saveGameResult(payload = {}) {
     game_types: gameTypes,
     difficulty: payload.difficulty || 'beginner',
     score: num(payload.score || payload.raw_score),
-    accuracy_percent: num(payload.accuracyPercent || payload.accuracy_percent),
+    score_percent: num(built.score_percent),
+    accuracy_percent: num(built.accuracy_percent),
     total_questions: num(payload.totalQuestions || payload.total_questions),
     correct_count: num(payload.correctCount || payload.correct_count),
     played_at: payload.endedAt || nowIso(),
@@ -1229,27 +1858,93 @@ async function manageVideoPost(payload = {}) {
   return { ok: true };
 }
 
-async function getMyNotifications() {
+/** 로그인 사용자 1명의 학습 기록만 Firestore 쿼리(where owner_user_id)로 읽는다 — 전체 컬렉션 읽기 최소화 */
+async function fetchUserRecords(uid) {
+  const [sessions, escapePlays, progress] = await Promise.all([
+    getDocs(query(collection(db, 'game_sessions'), where('owner_user_id', '==', uid))).catch(() => null),
+    getDocs(query(collection(db, 'escape_play_logs'), where('owner_user_id', '==', uid))).catch(() => null),
+    getDocs(query(collection(db, 'textbook_learning_progress'), where('owner_user_id', '==', uid))).catch(() => null),
+  ]);
+  const rowsOf = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : []);
+  return { sessions: rowsOf(sessions), escapePlays: rowsOf(escapePlays), textbookProgress: rowsOf(progress) };
+}
+
+/** 사용자에게 보이는 일반 알림 판정(대상·기간) */
+function isNotificationVisibleTo(n, user, userLevel) {
+  if (!n) return false;
+  if (n.status && n.status !== 'sent') return false;
+  const now = Date.now();
+  const starts = n.starts_at ? new Date(n.starts_at).getTime() : 0;
+  if (Number.isFinite(starts) && starts > now) return false;
+  const expires = n.expires_at ? new Date(n.expires_at).getTime() : 0;
+  if (Number.isFinite(expires) && expires > 0 && expires < now) return false;
+  const type = String(n.target_type || 'all');
+  if (type === 'individual') {
+    const ids = Array.isArray(n.target_user_ids) ? n.target_user_ids.map(String) : [];
+    if (n.target_user_id && String(n.target_user_id) === user.uid) return true;
+    return ids.includes(String(user.uid));
+  }
+  if (type === 'levels') {
+    const levels = Array.isArray(n.target_levels) ? n.target_levels.map(String) : [];
+    return !!userLevel && levels.includes(String(userLevel));
+  }
+  return true;
+}
+
+async function getMyNotifications(payload = {}) {
   const user = currentUser();
-  if (!user) return { ok: true, notifications: [], unread: 0 };
-  const rows = (await fetchEntityRows('Notification')).filter((n) => !n.target_user_id || n.target_user_id === user.uid);
-  const reads = (await fetchEntityRows('NotificationRead')).filter((r) => r.owner_user_id === user.uid).map((r) => r.notification_id);
-  const list = rows
-    .sort((a, b) => String(b.sent_at || b.created_date || '').localeCompare(String(a.sent_at || a.created_date || '')))
-    .map((n) => ({
-      id: n.id,
-      type: n.type || 'notice',
-      title: n.title,
-      message: n.message || '',
-      isRead: reads.includes(n.id),
-      sentAt: n.sent_at || n.created_date,
-      linkUrl: n.link_url || '',
-      imageUrl: n.image_url || '',
-      sourceType: n.source_type || '',
-      sourceId: n.source_id || '',
-      youtubeUrl: n.youtube_url || '',
+  if (!user) return { ok: true, notifications: [], unreadCount: 0, unread: 0 };
+  if (isAdmin()) return { ok: true, notifications: [], unreadCount: 0, unread: 0, isAdmin: true };
+
+  let userLevel = '';
+  try {
+    const st = (await fetchEntityRows('UserAccountStatus')).find((s) => s.owner_user_id === user.uid);
+    userLevel = (st && st.current_level) || '';
+  } catch (e) {
+    userLevel = '';
+  }
+  const rows = (await fetchEntityRows('Notification')).filter((n) => isNotificationVisibleTo(n, user, userLevel));
+  const reads = (await fetchEntityRows('NotificationRead'))
+    .filter((r) => r.owner_user_id === user.uid)
+    .map((r) => String(r.notification_id || ''));
+
+  const regular = rows.map((n) => ({
+    id: n.id,
+    type: n.type || 'general',
+    title: n.title,
+    message: n.message || '',
+    isRead: reads.includes(String(n.id)),
+    sentAt: n.sent_at || n.created_date,
+    linkUrl: n.link_url || '',
+    imageUrl: n.image_url || '',
+    sourceType: n.source_type || '',
+    sourceId: n.source_id || '',
+    youtubeUrl: n.youtube_url || '',
+  }));
+
+  // 숙제 알림 — 미완료 숙제를 항상 최신 상태로 계산(별도 크론 없음, 읽음만 저장)
+  let homework = [];
+  try {
+    const [assignments, records] = await Promise.all([fetchEntityRows('HomeworkAssignment'), fetchUserRecords(user.uid)]);
+    homework = buildHomeworkNotifications(assignments, { ...records, nowMs: Date.now() }, user.uid).map((n) => ({
+      ...n,
+      isRead: reads.includes(String(n.id)),
     }));
-  return { ok: true, notifications: list, unread: list.filter((n) => !n.isRead).length };
+  } catch (e) {
+    homework = [];
+  }
+
+  let list = [...homework, ...regular].sort(
+    (a, b) => new Date(b.sentAt || 0).getTime() - new Date(a.sentAt || 0).getTime()
+  );
+  const filter = String(payload.filter || 'all');
+  if (filter === 'unread') list = list.filter((n) => !n.isRead);
+  else if (filter === 'event') list = list.filter((n) => n.type === 'event');
+  else if (filter === 'general') list = list.filter((n) => n.type === 'general');
+  else if (filter === 'homework') list = list.filter((n) => n.type === 'homework');
+
+  const unreadCount = list.filter((n) => !n.isRead).length;
+  return { ok: true, notifications: list, unreadCount, unread: unreadCount };
 }
 
 async function markNotificationRead(payload = {}) {
@@ -1516,12 +2211,422 @@ async function getQnaStats() {
 
 /* ─────────────────────────── 레벨테스트/학습 ─────────────────────────── */
 
-async function getAdminTextbookLearningStats() {
-  return { ok: true, stats: {} };
+/* ─────────────────────────── 학습 성장 분석 (V2) ─────────────────────────── */
+
+const GROWTH_AUDIENCES = new Set(['learner', 'all', 'internal']);
+
+async function loadGrowthSources() {
+  const [sessions, users, profiles, statuses, tags] = await Promise.all([
+    fetchEntityRows('GameSession'),
+    fetchEntityRows('User'),
+    fetchEntityRows('UserProfile'),
+    fetchEntityRows('UserAccountStatus'),
+    fetchEntityRows('AnalyticsUserTag'),
+  ]);
+  return { sessions, users, profiles, statuses, tags };
 }
 
-async function getAdminGrowthAnalytics() {
-  return { ok: true, series: [], summary: {} };
+function classifyGrowthUser(user, tag) {
+  if (tag && tag.user_type === 'internal') return { userType: 'internal', source: 'tag' };
+  if (tag && tag.user_type === 'learner') return { userType: 'learner', source: 'tag' };
+  if (user && user.role === 'admin') return { userType: 'internal', source: 'role' };
+  return { userType: 'learner', source: 'default' };
+}
+
+/** 회차(차시)별 전체 평균 — 1회차…10회차+(11회 이상 통합) */
+function buildOrdinalSeries(validByUser) {
+  const buckets = new Map();
+  for (const uid of Object.keys(validByUser || {})) {
+    const arr = [...(validByUser[uid] || [])].sort((a, b) => {
+      const at = new Date(a.started_at || a.created_date || 0).getTime();
+      const bt = new Date(b.started_at || b.created_date || 0).getTime();
+      return at - bt;
+    });
+    arr.forEach((s, i) => {
+      const ord = i + 1 > 10 ? 10 : i + 1;
+      if (!buckets.has(ord)) buckets.set(ord, { scores: [], accs: [], students: new Set(), sessions: 0 });
+      const b = buckets.get(ord);
+      b.scores.push(Number(s.score_percent));
+      b.accs.push(Number(s.accuracy_percent));
+      b.students.add(uid);
+      b.sessions += 1;
+    });
+  }
+  const avg = (list) => {
+    const vals = list.filter((v) => Number.isFinite(v));
+    return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : null;
+  };
+  return [...buckets.keys()]
+    .sort((a, b) => a - b)
+    .map((ord) => {
+      const b = buckets.get(ord);
+      return {
+        ordinal: ord,
+        label: ord >= 10 ? '10회차+' : `${ord}회차`,
+        avgScore: avg(b.scores),
+        avgAcc: avg(b.accs),
+        students: b.students.size,
+        sessions: b.sessions,
+      };
+    });
+}
+
+async function getAdminGrowthAnalytics(payload = {}) {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const audience = GROWTH_AUDIENCES.has(String(payload.audience)) ? String(payload.audience) : 'learner';
+  const { sessions, users, profiles, statuses, tags } = await loadGrowthSources();
+
+  const userMap = {};
+  for (const u of users) userMap[String(u.id)] = u;
+  const profileMap = {};
+  for (const p of profiles) {
+    const uid = String(p.owner_user_id || p.created_by_id || p.user_id || '');
+    if (uid && !profileMap[uid]) profileMap[uid] = p;
+  }
+  const statusMap = {};
+  for (const s of statuses) statusMap[String(s.owner_user_id)] = s;
+  const tagMap = {};
+  for (const t of tags) tagMap[String(t.owner_user_id)] = t;
+
+  const sessionsByUser = {};
+  for (const s of sessions) {
+    if (s.completion_status && s.completion_status !== 'completed') continue;
+    const uid = String(effectiveOwnerId(s) || '');
+    if (!uid) continue;
+    if (!sessionsByUser[uid]) sessionsByUser[uid] = [];
+    sessionsByUser[uid].push(s);
+  }
+
+  const classified = {};
+  const audienceCounts = { learner: 0, internal: 0 };
+  for (const uid of Object.keys(sessionsByUser)) {
+    const c = classifyGrowthUser(userMap[uid] || {}, tagMap[uid] || null);
+    classified[uid] = c;
+    if (c.userType === 'internal') audienceCounts.internal += 1;
+    else audienceCounts.learner += 1;
+  }
+  const included = (uid) => {
+    if (audience === 'all') return true;
+    const t = classified[uid] && classified[uid].userType;
+    return audience === 'learner' ? t === 'learner' : t === 'internal';
+  };
+
+  const rows = [];
+  const growths = [];
+  const validByUser = {};
+  for (const uid of Object.keys(sessionsByUser)) {
+    if (!included(uid)) continue;
+    const arr = sessionsByUser[uid];
+    const g = computeUserGrowth(arr);
+    growths.push(g);
+    validByUser[uid] = arr.filter(isValidGrowthSession);
+
+    const u = userMap[uid] || {};
+    const p = profileMap[uid] || {};
+    const st = statusMap[uid] || {};
+    const c = classified[uid] || { userType: 'learner', source: 'default' };
+    const games = new Set();
+    const difficulties = new Set();
+    for (const s of arr) {
+      const list = Array.isArray(s.game_types) ? s.game_types : [s.game_type].filter(Boolean);
+      list.forEach((gm) => games.add(String(gm)));
+      if (s.difficulty) difficulties.add(String(s.difficulty));
+    }
+    rows.push({
+      userId: uid,
+      name: p.nickname || u.full_name || p.display_name || (u.email ? maskEmail(u.email) : '학습자'),
+      email: u.email || '',
+      country: p.country_code || u.country_code || '',
+      level: st.current_level || p.level || '',
+      userType: c.userType,
+      userTypeSource: c.source,
+      games: [...games],
+      difficulties: [...difficulties],
+      totalPlays: g.totalPlays,
+      learningDays: g.learningDays,
+      firstDate: g.firstDate,
+      lastDate: g.lastDate,
+      periodDays: g.periodDays,
+      baselineScore: g.baseline.avgScore,
+      currentScore: g.current.avgScore,
+      scoreChange: g.scoreChange,
+      baselineAcc: g.baseline.avgAcc,
+      currentAcc: g.current.avgAcc,
+      accChange: g.accChange,
+      baselineSecPerQ: g.baseline.avgSecPerQ,
+      currentSecPerQ: g.current.avgSecPerQ,
+      secChange: g.secChange,
+      status: g.status,
+      ceiling: g.ceiling,
+      comparableGroups: g.comparableGroups,
+      confidence: g.confidence,
+    });
+  }
+  rows.sort((a, b) => String(b.lastDate || '').localeCompare(String(a.lastDate || '')));
+
+  return {
+    ok: true,
+    audience,
+    audienceCounts,
+    overview: computeCohortOverview(growths),
+    weeklySeries: buildWeeklySeries(validByUser),
+    ordinalSeries: buildOrdinalSeries(validByUser),
+    playBins: buildPlayBinStats(growths),
+    rows,
+    totalMembers: users.length,
+    generatedAt: nowIso(),
+  };
+}
+
+async function getGrowthReport(payload = {}) {
+  const me = requireUser();
+  let targetId = String(payload.userId || me.uid);
+  let targetName = me.full_name || me.email || '학습자';
+  if (targetId !== String(me.uid)) {
+    if (!isAdmin()) return { ok: false, error: 'forbidden' };
+    const [users, profiles] = await Promise.all([fetchEntityRows('User'), fetchEntityRows('UserProfile')]);
+    const u = users.find((x) => String(x.id) === targetId) || null;
+    const p = profiles.find((x) => String(x.owner_user_id || x.user_id || '') === targetId) || null;
+    targetName = (p && (p.nickname || p.display_name)) || (u && (u.full_name || u.email)) || '학습자';
+  }
+  const all = await fetchEntityRows('GameSession');
+  const sessions = all.filter(
+    (s) => String(effectiveOwnerId(s) || '') === targetId && (!s.completion_status || s.completion_status === 'completed')
+  );
+  const growth = computeUserGrowth(sessions);
+  return {
+    ok: true,
+    name: targetName,
+    growth,
+    timeline: buildTimeline(sessions),
+    periods: computePeriodSummaries(growth, sessions),
+  };
+}
+
+async function manageAnalyticsUserTag(payload = {}) {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const targetId = String(payload.target_user_id || '');
+  if (!targetId) return { ok: false, error: 'target_required' };
+  const api = createEntityApi('AnalyticsUserTag');
+  const rows = (await fetchEntityRows('AnalyticsUserTag')).filter((t) => t.owner_user_id === targetId);
+  if (payload.action === 'clear') {
+    for (const r of rows) await api.delete(r.id);
+    invalidate('AnalyticsUserTag');
+    return { ok: true, cleared: true };
+  }
+  const userType = payload.user_type === 'internal' ? 'internal' : 'learner';
+  if (rows.length) {
+    await api.update(rows[0].id, { user_type: userType, updated_at: nowIso() });
+  } else {
+    await api.create({ owner_user_id: targetId, user_type: userType, created_at: nowIso() });
+  }
+  invalidate('AnalyticsUserTag');
+  return { ok: true, user_type: userType };
+}
+
+/* ─────────────────────────── 숙제(학습 과제) ─────────────────────────── */
+
+async function loadHomeworkSources() {
+  const [assignments, sessions, escapePlays, progress, users, profiles] = await Promise.all([
+    fetchEntityRows('HomeworkAssignment'),
+    fetchEntityRows('GameSession'),
+    fetchEntityRows('EscapePlayLog'),
+    fetchEntityRows('TextbookLearningProgress'),
+    fetchEntityRows('User'),
+    fetchEntityRows('UserProfile'),
+  ]);
+  return { assignments, sessions, escapePlays, progress, users, profiles };
+}
+
+function homeworkStudents(users, profiles) {
+  const nameByUser = new Map();
+  for (const p of profiles) {
+    const uid = String(p.owner_user_id || p.user_id || '');
+    const name = p.nickname || (p.display_name && !String(p.display_name).includes('@') ? p.display_name : '');
+    if (uid && name) nameByUser.set(uid, name);
+  }
+  return users
+    .filter((u) => u && u.role !== 'admin' && !isAdminAccountEmail(u.email))
+    .map((u) => {
+      const uid = String(u.id);
+      return { id: uid, name: nameByUser.get(uid) || u.full_name || (u.email ? maskEmail(u.email) : '학습자'), email: u.email || '' };
+    });
+}
+
+function isAdminAccountEmail(email) {
+  return ['henry88587113@gmail.com', 'admin@malmunclick.com'].includes(String(email || '').toLowerCase());
+}
+
+async function manageHomework(payload = {}) {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const action = String(payload.action || 'create');
+  const api = createEntityApi('HomeworkAssignment');
+  if (action === 'delete') {
+    const id = String(payload.id || '');
+    if (!id) return { ok: false, error: 'id_required' };
+    await api.delete(id);
+    invalidate('HomeworkAssignment');
+    return { ok: true, deleted: true };
+  }
+  if (action === 'close' || action === 'reopen') {
+    const id = String(payload.id || '');
+    if (!id) return { ok: false, error: 'id_required' };
+    await api.update(id, { status: action === 'close' ? 'closed' : 'active' });
+    invalidate('HomeworkAssignment');
+    return { ok: true };
+  }
+  const draft = payload.assignment || payload;
+  const check = validateHomeworkDraft(draft);
+  if (!check.ok) return { ok: false, error: 'validation_error', errors: check.errors };
+  const me = currentUser();
+  const normalized = normalizeHomeworkDraft(draft, { createdBy: me ? me.uid : '' });
+  if (action === 'update') {
+    const id = String(payload.id || '');
+    if (!id) return { ok: false, error: 'id_required' };
+    await api.update(id, normalized);
+    invalidate('HomeworkAssignment');
+    return { ok: true, homework_id: id };
+  }
+  const saved = await api.create({ ...normalized, created_date: nowIso() });
+  invalidate('HomeworkAssignment');
+  return { ok: true, homework_id: saved.id, assignment: saved };
+}
+
+async function getAdminHomeworkDashboard() {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const { assignments, sessions, escapePlays, progress, users, profiles } = await loadHomeworkSources();
+  const students = homeworkStudents(users, profiles);
+  const index = indexLearningRecords({ sessions, escapePlays, textbookProgress: progress });
+  const ctx = { ...index, nowMs: Date.now() };
+  const list = (assignments || [])
+    .slice()
+    .sort((a, b) => String(b.assigned_at || b.created_date || '').localeCompare(String(a.assigned_at || a.created_date || '')));
+  const summaries = list.map((a) => summarizeAssignment(a, students, ctx));
+
+  // 학생별 미완료 현황(미완료 숙제가 있는 학생만)
+  const byStudent = new Map();
+  for (const sum of summaries) {
+    for (const row of sum.rows) {
+      if (row.status.completed) continue;
+      if (!byStudent.has(row.student.id)) {
+        byStudent.set(row.student.id, { student: row.student, items: [] });
+      }
+      byStudent.get(row.student.id).items.push({ assignment: sum.assignment, status: row.status });
+    }
+  }
+  const incompleteRows = [...byStudent.values()]
+    .map((r) => ({
+      student: r.student,
+      items: r.items.map((it) => ({
+        assignment_id: it.assignment.id,
+        title: it.assignment.title,
+        kind: it.assignment.kind || 'game',
+        game_code: it.assignment.game_code || '',
+        game_name: it.assignment.game_code ? gameDisplayName(it.assignment.game_code) : '',
+        difficulty: it.assignment.difficulty || '',
+        due_at: it.assignment.due_at || '',
+        status: it.status.status,
+        plays: it.status.detail?.plays || 0,
+        bestScore: it.status.detail?.bestScore ?? null,
+      })),
+      count: r.items.length,
+      overdue: r.items.filter((it) => it.status.status === 'overdue').length,
+    }))
+    .sort((a, b) => b.count - a.count || b.overdue - a.overdue);
+
+  return {
+    ok: true,
+    students,
+    assignments: list,
+    summaries,
+    incompleteRows,
+    activeCount: list.filter((a) => a.status !== 'closed').length,
+    generatedAt: nowIso(),
+  };
+}
+
+async function getMyHomework() {
+  const user = currentUser();
+  if (!user) return { ok: true, items: [], summary: { total: 0, completed: 0, incomplete: 0, completionRate: null } };
+  const [assignments, records] = await Promise.all([fetchEntityRows('HomeworkAssignment'), fetchUserRecords(user.uid)]);
+  const ctx = { ...records, nowMs: Date.now() };
+  const list = (assignments || []).filter((a) => a.status !== 'closed' && isStudentTargeted(a, user.uid));
+  const items = list.map((a) => ({ assignment: a, status: evaluateHomeworkForStudent(a, ctx) }));
+  const completed = items.filter((i) => i.status.completed).length;
+  return {
+    ok: true,
+    items,
+    summary: {
+      total: items.length,
+      completed,
+      incomplete: items.length - completed,
+      overdue: items.filter((i) => i.status.status === 'overdue').length,
+      completionRate: items.length ? Math.round((completed / items.length) * 100) : null,
+    },
+  };
+}
+
+/**
+ * 숙제 독촉 알림 — 관리자가 선택한 학생에게 앱 알림(Notification)을 보낸다.
+ * - 서버 함수가 없으므로 관리자 권한을 먼저 확인한 뒤 notifications 컬렉션에 저장한다.
+ * - 링크는 해당 숙제의 게임/교재로 바로 이동한다.
+ */
+async function sendHomeworkReminder(payload = {}) {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const userIds = Array.from(new Set((Array.isArray(payload.user_ids) ? payload.user_ids : []).map(String).filter(Boolean)));
+  const assignmentIds = Array.from(new Set((Array.isArray(payload.assignment_ids) ? payload.assignment_ids : []).map(String).filter(Boolean)));
+  if (!userIds.length) return { ok: false, error: 'recipients_required' };
+  const assignments = await fetchEntityRows('HomeworkAssignment');
+  const picked = assignments.filter((a) => assignmentIds.includes(String(a.id)));
+  const target = picked.length ? picked : assignments.filter((a) => a.status !== 'closed');
+  if (!target.length) return { ok: false, error: 'homework_not_found' };
+  const title = String(payload.title || '').trim() || (target.length === 1 ? `[숙제 안내] ${target[0].title}` : `[숙제 안내] ${target.length}개 숙제`);
+  const message =
+    String(payload.message || '').trim() ||
+    target
+      .slice(0, 4)
+      .map((a) => `· ${a.title}${a.due_at ? ` (마감 ${new Date(a.due_at).toLocaleDateString('ko-KR')})` : ''}`)
+      .join('\n') +
+      '\n아직 완료하지 않았다면 지금 바로 해 주세요.';
+  const linkUrl = target.length === 1 ? homeworkLink(target[0]) : '/my-learning';
+  const api = createEntityApi('Notification');
+  let sent = 0;
+  for (const uid of userIds) {
+    await api.create({
+      type: 'homework',
+      title,
+      message,
+      target_type: 'individual',
+      target_user_ids: [uid],
+      link_url: linkUrl,
+      status: 'sent',
+      sent_at: nowIso(),
+      source_type: 'homework_reminder',
+      source_id: target.length === 1 ? String(target[0].id) : '',
+      created_by: currentUser()?.uid || '',
+    });
+    sent += 1;
+  }
+  invalidate('Notification');
+  return { ok: true, sent_count: sent, title };
+}
+
+async function recordEscapePlay(payload = {}) {
+  const user = requireUser();
+  await createEntityApi('EscapePlayLog').create({
+    owner_user_id: user.uid,
+    course: String(payload.course || ''),
+    mode: String(payload.mode || 'solo'),
+    escaped: payload.escaped !== false,
+    score: num(payload.score),
+    doors_opened: num(payload.doors_opened),
+    duration_ms: num(payload.duration_ms),
+    room_code: String(payload.room_code || ''),
+    players_count: num(payload.players_count) || 1,
+    played_at: payload.played_at || nowIso(),
+  });
+  invalidate('EscapePlayLog');
+  return { ok: true };
 }
 
 async function getAdminListenRepeatAnalytics() {
@@ -1630,6 +2735,11 @@ const HANDLERS = {
   updateTextbookComment,
   deleteTextbookComment,
   markTextbookComplete,
+  toggleTextbookBookmark,
+  startTextbookStudySession,
+  heartbeatTextbookStudySession,
+  endTextbookStudySession,
+  recordTextbookPage,
   getMyTextbooks,
   getMyTextbookLearningState,
   getListenRepeatOfficialContent,
@@ -1686,6 +2796,13 @@ const HANDLERS = {
   getQnaStats,
   getAdminTextbookLearningStats,
   getAdminGrowthAnalytics,
+  getGrowthReport,
+  manageAnalyticsUserTag,
+  manageHomework,
+  getAdminHomeworkDashboard,
+  getMyHomework,
+  sendHomeworkReminder,
+  recordEscapePlay,
   getAdminListenRepeatAnalytics,
   getAdminMemberLearningHistory,
   getAdminPartnerData,

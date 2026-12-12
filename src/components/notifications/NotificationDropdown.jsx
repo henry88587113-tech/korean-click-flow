@@ -1,5 +1,5 @@
 import React from "react";
-import { Gift, Megaphone, Loader2, AlertCircle, Inbox, CheckCheck } from "lucide-react";
+import { Gift, Megaphone, Loader2, AlertCircle, Inbox, CheckCheck, ClipboardList } from "lucide-react";
 import { formatTimeAgo, getNotificationTypeLabel } from "@/lib/notificationUtils";
 import { useI18n } from "@/i18n/I18nContext";
 
@@ -64,6 +64,7 @@ export default function NotificationDropdown({
           <ul className="divide-y divide-slate-100">
             {recent.map((n) => {
               const isEvent = n.type === "event";
+              const isHomework = n.type === "homework";
               return (
                 <li key={n.id}>
                   <button
@@ -76,11 +77,11 @@ export default function NotificationDropdown({
                   >
                     <span
                       className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                        isEvent ? "bg-amber-100 text-amber-600" : "bg-blue-100 text-blue-600"
+                        isHomework ? "bg-rose-100 text-rose-600" : isEvent ? "bg-amber-100 text-amber-600" : "bg-blue-100 text-blue-600"
                       }`}
                       aria-hidden="true"
                     >
-                      {isEvent ? <Gift className="h-4 w-4" /> : <Megaphone className="h-4 w-4" />}
+                      {isHomework ? <ClipboardList className="h-4 w-4" /> : isEvent ? <Gift className="h-4 w-4" /> : <Megaphone className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -100,7 +101,7 @@ export default function NotificationDropdown({
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{n.message}</p>
                       <div className="mt-1 flex items-center gap-2">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${isHomework ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-500"}`}>
                           {getNotificationTypeLabel(n.type)}
                         </span>
                         <span className="text-[11px] text-slate-400">

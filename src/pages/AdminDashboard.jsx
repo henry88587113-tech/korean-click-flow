@@ -27,11 +27,13 @@ import CertificateTemplateManagementSection from "@/components/admin/Certificate
 import MembershipManagementSection from "@/components/admin/MembershipManagementSection";
 import StudentPartnerSection from "@/components/admin/StudentPartnerSection";
 import AdminSurveySection from "@/components/admin/AdminSurveySection";
+import AdminHomeworkSection from "@/components/admin/homework/AdminHomeworkSection";
 
 const sectionMap = {
   analytics: LearningAnalyticsSection,
   activity: LearningActivityAnalyticsSection,
   growth: AdminLearningGrowthSection,
+  homework: AdminHomeworkSection,
   questions: QuestionBankSection,
   textbooks: TextbookManagementSection,
   exams: ExamManagementSection,
@@ -59,6 +61,7 @@ const titleMap = {
   analytics: "학습 분석",
   activity: "학습 활동 분석",
   growth: "📈 학습 성장 분석",
+  homework: "📝 숙제 분석·미완료 관리",
   questions: "문제은행",
   textbooks: "교재 관리",
   exams: "시험 관리",
@@ -87,6 +90,7 @@ const VALID_ADMIN_SECTIONS = new Set([
   "analytics",
   "activity",
   "growth",
+  "homework",
   "questions",
   "textbooks",
   "exams",

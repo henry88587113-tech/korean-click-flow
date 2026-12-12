@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nContext";
 import { fetchMyTextbooks, toggleTextbookBookmark } from "@/services/textbookLearningService";
 import MyTextbookCard from "@/components/student/textbooks/MyTextbookCard";
+import { mergeProgressWithLocal } from "@/lib/textbookLocalProgress";
+import { formatStudySeconds } from "@/lib/textbookStudyFormat";
 
 /**
  * 나의 학습 — "내 교재" 탭.
@@ -40,15 +42,36 @@ export default function MyTextbooksSection() {
     load();
   }, [load, nonce]);
 
-  const groups = useMemo(
-    () => ({
-      recent: data?.recent || [],
-      bookmarked: data?.bookmarked || [],
-      liked: data?.liked || [],
-      completed: data?.completed || [],
-    }),
-    [data]
-  );
+  const groups = useMemo(() => {
+    const withLocal = (items) =>
+      (items || []).map((it) => ({
+        ...it,
+        progress: mergeProgressWithLocal(it.progress, it.textbook?.slug),
+      }));
+    return {
+      recent: withLocal(data?.recent),
+      bookmarked: withLocal(data?.bookmarked),
+      liked: withLocal(data?.liked),
+      completed: withLocal(data?.completed),
+    };
+  }, [data]);
+
+  // 교재 공부 요약 — 최근 본 교재 기준(교재당 1개)으로 합산한다.
+  const summary = useMemo(() => {
+    const seen = new Set();
+    let seconds = 0;
+    let pages = 0;
+    let books = 0;
+    for (const it of groups.recent) {
+      const id = it.textbook?.id;
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      books += 1;
+      seconds += Number(it.progress?.total_active_seconds) || 0;
+      pages += Array.isArray(it.progress?.pages_read) ? it.progress.pages_read.length : 0;
+    }
+    return { books, seconds, pages, completed: groups.completed.length };
+  }, [groups]);
 
   const FILTERS = [
     { key: "recent", tKey: "p2.myLearning.recent" },
@@ -79,6 +102,22 @@ export default function MyTextbooksSection() {
       <h2 className="break-keep text-base font-bold text-slate-800 md:text-lg">
         {t("p2.myLearning.sectionTitle")}
       </h2>
+
+      {!loading && !error && (
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            { label: "공부한 교재", value: `${summary.books}권` },
+            { label: "완료한 교재", value: `${summary.completed}권` },
+            { label: "누적 학습시간", value: formatStudySeconds(summary.seconds, t) },
+            { label: "읽은 페이지", value: `${summary.pages}쪽` },
+          ].map((c) => (
+            <div key={c.label} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <p className="text-[11px] font-semibold text-slate-500">{c.label}</p>
+              <p className="mt-0.5 text-base font-extrabold text-slate-800">{c.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label={t("p2.myLearning.sectionTitle")}>
         {FILTERS.map((f) => (

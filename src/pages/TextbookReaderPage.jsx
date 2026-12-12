@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Crown, Eye, Heart, LogIn, MessageCircle, SearchX } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
@@ -12,6 +12,7 @@ import RelatedTextbooks from "@/components/textbooks/RelatedTextbooks";
 import TextbookStudyPanel from "@/components/textbooks/TextbookStudyPanel";
 import TextbookListenSection from "@/components/textbooks/TextbookListenSection";
 import ReaderListenTabs from "@/components/textbooks/ReaderListenTabs";
+import useTextbookPageTracker from "@/hooks/useTextbookPageTracker";
 
 // 게스트 중복 열람 방지용 브라우저 세션 키(localStorage).
 // 외부 뷰어 URL은 절대 저장하지 않는다(세션 키만).
@@ -37,6 +38,7 @@ export default function TextbookReaderPage() {
   const { t } = useI18n();
   const [state, setState] = useState({ status: "loading", data: null, reason: null });
   const [retryNonce, setRetryNonce] = useState(0);
+  const iframeRef = useRef(null);
   const [engagement, setEngagement] = useState(null);
   const [engagementError, setEngagementError] = useState(false);
   const [engagementNonce, setEngagementNonce] = useState(0);
@@ -86,6 +88,13 @@ export default function TextbookReaderPage() {
       cancelled = true;
     };
   }, [slug, state.status, engagementNonce]);
+
+  // 읽은 페이지 자동 기록(같은 출처 뷰어만). 외부 뷰어는 시간·완료만 기록된다.
+  const pageTracker = useTextbookPageTracker({
+    iframeRef,
+    slug,
+    enabled: state.status === "allowed",
+  });
 
   const handleCountsChange = useCallback((counts) => {
     setEngagement((prev) => (prev ? { ...prev, ...counts } : prev));
@@ -208,7 +217,7 @@ export default function TextbookReaderPage() {
         </div>
 
         {/* 학습관리(로그인 학생에게만 표시) — Reader 접근권한/iframe 로직에 영향 없음 */}
-        <TextbookStudyPanel slug={slug} />
+        <TextbookStudyPanel slug={slug} pageTracker={pageTracker} />
 
         {/* 일반 웹진 듣기 모듈 — PC: 좌측 교재/우측 듣기 분할, 모바일: 탭.
             페이지 자동 동기화는 없으며 학생이 직접 듣기 PAGE를 선택한다.
@@ -218,6 +227,7 @@ export default function TextbookReaderPage() {
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               {canEmbed ? (
                 <iframe
+                  ref={iframeRef}
                   title={textbook.title}
                   src={readerUrl}
                   className="block h-[78vh] min-h-[480px] w-full"

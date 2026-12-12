@@ -19,6 +19,7 @@ import {
 import { formatStudySeconds, formatStudyDate } from "@/lib/textbookStudyFormat";
 import TextbookBookmarkButton from "@/components/textbooks/TextbookBookmarkButton";
 import useTextbookStudyTracker from "@/hooks/useTextbookStudyTracker";
+import { mergeProgressWithLocal } from "@/lib/textbookLocalProgress";
 
 /**
  * Reader 상단 학습정보 패널(로그인 학생에게만 표시).
@@ -27,7 +28,7 @@ import useTextbookStudyTracker from "@/hooks/useTextbookStudyTracker";
  * - 학습 세션 시작/heartbeat는 useTextbookStudyTracker가 담당한다.
  * - Heyzine iframe과 Reader 접근권한 로직은 건드리지 않는다.
  */
-export default function TextbookStudyPanel({ slug }) {
+export default function TextbookStudyPanel({ slug, pageTracker = null }) {
   const { t } = useI18n();
   const [loaded, setLoaded] = useState(false);
   const [guest, setGuest] = useState(false);
@@ -43,7 +44,7 @@ export default function TextbookStudyPanel({ slug }) {
       if (resp && resp.ok && resp.authenticated) {
         setTextbookId(String(resp.textbook_id || ""));
         setBookmarked(!!resp.state?.bookmarked);
-        setProgress(resp.state?.progress || null);
+        setProgress(mergeProgressWithLocal(resp.state?.progress || null, slug));
         setGuest(false);
       } else {
         setGuest(true);
@@ -76,7 +77,7 @@ export default function TextbookStudyPanel({ slug }) {
     try {
       const resp = await markTextbookComplete({ slug });
       if (resp && resp.ok && resp.progress) {
-        setProgress(resp.progress);
+        setProgress(mergeProgressWithLocal(resp.progress, slug));
       }
       setConfirmOpen(false);
     } catch {
@@ -104,11 +105,35 @@ export default function TextbookStudyPanel({ slug }) {
       <span className="text-slate-600">
         {t("p2.myLearning.totalTime")}:{" "}
         <span className="font-semibold">{formatStudySeconds(progress?.total_active_seconds || 0, t)}</span>
+        {progress?.has_local_seconds && <span className="ml-1 text-[11px] text-amber-600">(이 기기에 저장된 시간 포함)</span>}
       </span>
       {progress?.last_opened_at && (
         <span className="text-slate-500">
           {t("p2.myLearning.lastStudy")}: {formatStudyDate(progress.last_opened_at)}
         </span>
+      )}
+
+      {/* 읽은 페이지 — 같은 출처 뷰어에서 실제로 보인 페이지만 기록한다 */}
+      {pageTracker && pageTracker.support === "pages" && Number(pageTracker.pageCount) > 0 ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
+          읽은 페이지 {Math.max(Number(pageTracker.pagesRead) || 0, Number(progress?.pages_read?.length) || 0)}/
+          {pageTracker.pageCount} ·{" "}
+          {Math.round(
+            (Math.max(Number(pageTracker.pagesRead) || 0, Number(progress?.pages_read?.length) || 0) /
+              Number(pageTracker.pageCount)) *
+              100
+          )}
+          %
+          {pageTracker.currentPage ? <span className="text-slate-400">(현재 {pageTracker.currentPage}쪽)</span> : null}
+        </span>
+      ) : pageTracker && pageTracker.support === "external" ? (
+        <span className="text-xs text-slate-500">외부 뷰어 교재 — 페이지 자동 기록 미지원(학습 시간·완료는 기록)</span>
+      ) : pageTracker && pageTracker.support === "unsupported" ? (
+        <span className="text-xs text-slate-500">페이지 정보 없음 — 학습 시간·완료만 기록</span>
+      ) : null}
+
+      {pageTracker?.saveError && (
+        <span className="text-xs font-medium text-amber-700">페이지 기록은 이 기기에 저장 중입니다(서버 연결 시 자동 반영).</span>
       )}
 
       {saveError && (

@@ -37,6 +37,7 @@ const menu = [
   { key: "analytics", label: "학습 분석", icon: GraduationCap },
   { key: "activity", label: "학습 활동 분석", icon: Activity },
   { key: "growth", label: "📈 학습 성장 분석", icon: TrendingUp },
+  { key: "homework", label: "📝 숙제 분석·미완료", icon: ClipboardList },
   { key: "questions", label: "문제은행", icon: BookOpen },
   { key: "textbooks", label: "교재 관리", icon: BookOpen },
   { key: "exams", label: "시험 관리", icon: ClipboardList },

@@ -72,6 +72,18 @@ export async function markTextbookComplete({ slug, textbookId } = {}) {
   return unwrap(resp);
 }
 
+/** 읽은 페이지 자동 기록(같은 출처 뷰어에서 확인된 페이지). */
+export async function recordTextbookPage({ slug, textbookId, page, pageCount, pagesRead }) {
+  const resp = await base44.functions.invoke("recordTextbookPage", {
+    slug: slug || "",
+    textbook_id: textbookId || "",
+    page: page || 0,
+    page_count: pageCount || 0,
+    pages_read: Array.isArray(pagesRead) ? pagesRead : [],
+  });
+  return unwrap(resp);
+}
+
 /** 나의 교재(recent/bookmarked/liked/completed) 1회 집계 조회. */
 export async function fetchMyTextbooks() {
   const resp = await base44.functions.invoke("getMyTextbooks", {});

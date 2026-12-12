@@ -107,6 +107,7 @@ export default function TextbookLearningHistoryTab() {
                   <TableHead>완료율</TableHead>
                   <TableHead>총 열람</TableHead>
                   <TableHead>누적 학습시간</TableHead>
+                  <TableHead>읽은 페이지</TableHead>
                   <TableHead>최근 학습일</TableHead>
                   <TableHead className="text-right">상세</TableHead>
                 </TableRow>
@@ -124,6 +125,7 @@ export default function TextbookLearningHistoryTab() {
                     <TableCell className="tabular-nums">
                       {formatStudySeconds(row.total_active_seconds)}
                     </TableCell>
+                    <TableCell className="tabular-nums">{Number(row.total_pages_read || 0)}쪽</TableCell>
                     <TableCell>{formatStudyDate(row.last_study_at) || "-"}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => openDetail(row)} className="rounded-lg">

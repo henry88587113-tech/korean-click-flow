@@ -4,6 +4,7 @@ import { getSegmentLabel } from "@/lib/notificationSegments";
 export const NOTIFICATION_TYPE_LABELS = {
   event: "이벤트",
   general: "일반 공지",
+  homework: "숙제",
 };
 
 export function getNotificationTypeLabel(type) {

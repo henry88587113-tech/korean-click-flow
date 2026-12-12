@@ -14,6 +14,7 @@ import {
   startEscapeRoom, updateEscapeProgress,
 } from '@/lib/escapeRooms';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
+import { base44 } from '@/api/base44Client';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
@@ -388,12 +389,13 @@ export default function EscapeGame({ initialJoinCode = '' }) {
     quizRef.current = null;
     setScreen('result');
     const code = roomRef.current?.code;
+    const finalScore = Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG);
     if (code) {
       finishEscapePlayer(code, myPid, {
         doors: doorsRef.current,
         correct: correctRef.current,
         wrong: wrongRef.current,
-        score: Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG),
+        score: finalScore,
         escaped_ms: Math.round(ms),
         px: posRef.current.x,
         py: posRef.current.y,
@@ -402,6 +404,25 @@ export default function EscapeGame({ initialJoinCode = '' }) {
     } else if (saveBest(levelRef.current?.course || course, ms)) {
       setBest(loadBest());
     }
+    // 숙제 분석용 탈출 기록 — 로그인 사용자만, 실패해도 게임 화면은 막지 않는다.
+    (async () => {
+      try {
+        if (!(await base44.auth.isAuthenticated())) return;
+        await base44.functions.invoke('recordEscapePlay', {
+          course: levelRef.current?.course || course,
+          mode: roomRef.current?.mode || 'solo',
+          escaped: true,
+          score: finalScore,
+          doors_opened: doorsRef.current,
+          duration_ms: Math.round(ms),
+          room_code: code || '',
+          players_count: (roomRef.current?.players || []).length || 1,
+          played_at: new Date().toISOString(),
+        });
+      } catch (e) {
+        /* 기록 실패는 조용히 무시(게임 결과는 이미 화면에 표시) */
+      }
+    })();
   }, [course, myPid]);
 
   /* ---------------- 문제(잠긴 문) ---------------- */

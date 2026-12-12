@@ -9,6 +9,7 @@ import {
 } from "./growthUiUtils";
 import GrowthOverviewCards from "./GrowthOverviewCards";
 import GrowthOverallChart from "./GrowthOverallChart";
+import GrowthOrdinalChart from "./GrowthOrdinalChart";
 import GrowthPlayBinsChart from "./GrowthPlayBinsChart";
 import GrowthStudentTable from "./GrowthStudentTable";
 import GrowthStudentDetailDialog from "./GrowthStudentDetailDialog";
@@ -123,9 +124,10 @@ export default function AdminLearningGrowthSection() {
           />
 
           <div className="grid gap-4 xl:grid-cols-2">
+            <GrowthOrdinalChart series={data.ordinalSeries || []} />
             <GrowthOverallChart series={data.weeklySeries} />
-            <GrowthPlayBinsChart bins={data.playBins} />
           </div>
+          <GrowthPlayBinsChart bins={data.playBins} />
 
           {/* 인과관계 오해 방지 안내 */}
           <p className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5 text-xs leading-relaxed text-slate-500">
