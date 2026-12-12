@@ -17,6 +17,7 @@ export default defineConfig({
     outDir: 'dist',
     target: 'esnext',
     minify: 'esbuild',
+    reportCompressedSize: false,
     chunkSizeWarningLimit: 6000,
     cssCodeSplit: false,
     maxParallelFileOps: 4,

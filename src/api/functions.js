@@ -420,6 +420,7 @@ async function getGameRanking() {
       rank: i + 1,
       user_id: r.user_id,
       nickname: await displayNameOf(r.user_id),
+      score: r.points,
       points: r.points,
       games: r.games,
       best_score: r.best,
@@ -429,34 +430,66 @@ async function getGameRanking() {
 }
 
 async function getPublicRanking(payload = {}) {
+  const user = currentUser();
   const sessions = await fetchEntityRows('GameSession');
+  const tab = payload.tab || 'overall';
+  const country = String(payload.country || '');
   const rows = aggregateRanking(sessions).slice(0, 100);
-  const rankingList = await Promise.all(
-    rows.map(async (r, i) => {
+
+  const entries = await Promise.all(
+    rows.map(async (r) => {
       const profile = await profileOf(r.user_id);
       return {
-        rank: i + 1,
+        rank: 0,
         user_id: r.user_id,
-        nickname: profile?.display_name || (await displayNameOf(r.user_id)),
+        nickname: profile?.display_name || profile?.nickname || (await displayNameOf(r.user_id)),
         profile_image_url: profile?.profile_image_url || '',
         country_code: profile?.country_code || '',
+        country: profile?.country_code || '',
+        score: r.points,
         points: r.points,
         games: r.games,
         best_score: r.best,
       };
     })
   );
+
+  let list = entries;
+  if (tab === 'country') {
+    list = country ? entries.filter((e) => e.country_code === country) : entries;
+  } else if (tab === 'single') {
+    list = entries;
+  }
+  list = list.map((e, i) => ({ ...e, rank: i + 1 }));
+
   const countryCount = new Map();
-  rankingList.forEach((r) => {
-    if (!r.country_code) return;
-    countryCount.set(r.country_code, (countryCount.get(r.country_code) || 0) + 1);
+  entries.forEach((e) => {
+    if (!e.country_code) return;
+    countryCount.set(e.country_code, (countryCount.get(e.country_code) || 0) + 1);
   });
+
+  const mine = user ? list.find((e) => e.user_id === user.uid) : null;
+  const totalPlayers = list.length;
+  const myRank = mine
+    ? {
+        rank: mine.rank,
+        score: mine.score,
+        totalPlayers,
+        topPercent: totalPlayers ? Math.max(1, Math.round((mine.rank / totalPlayers) * 100)) : null,
+        nextScoreDiff: mine.rank > 1 ? list[mine.rank - 2].score - mine.score + 1 : null,
+      }
+    : null;
+
   return {
     ok: true,
-    tab: payload.tab || 'overall',
-    rankingList,
+    tab,
+    country,
+    rankingList: list,
     countries: [...countryCount.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
-    total_players: rankingList.length,
+    myRank,
+    totalPlayers,
+    total_players: totalPlayers,
+    awaitingCountry: tab === 'country' && !country,
   };
 }
 
@@ -766,6 +799,7 @@ async function examTrial(payload = {}) {
       title: exam.title,
       question_count: questions.length || num(exam.question_count),
       duration_minutes: num(exam.duration_minutes) || 40,
+      time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
       intro_text: exam.trial_intro_text || '회원가입 없이 실제 문제지로 1회 응시할 수 있습니다.',
     };
   }
@@ -785,6 +819,7 @@ async function examTrial(payload = {}) {
       paper_url: exam.pdf_file_uri || exam.webzine_url || '',
       question_count: questions.length || num(exam.question_count),
       duration_minutes: num(exam.duration_minutes) || 40,
+      time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
     };
   }
   if (action === 'paper') {
@@ -793,6 +828,7 @@ async function examTrial(payload = {}) {
       paper_url: exam.pdf_file_uri || exam.webzine_url || '',
       question_count: questions.length || num(exam.question_count),
       duration_minutes: num(exam.duration_minutes) || 40,
+      time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
     };
   }
   if (action === 'submit') {

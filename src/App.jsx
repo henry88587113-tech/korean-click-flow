@@ -1,3 +1,4 @@
+import React, { Suspense, lazy } from 'react';
 import { Toaster as ShadcnToaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -7,96 +8,96 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
-import Home from '@/pages/Home';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
-import TypingGameIntro from '@/pages/TypingGameIntro';
-import TypingGameBeginner from '@/pages/TypingGameBeginner';
-import TypingGameIntermediate from '@/pages/TypingGameIntermediate';
-import TypingGameAdvanced from '@/pages/TypingGameAdvanced';
-import SentenceOrderGameBeginner from '@/pages/SentenceOrderGameBeginner';
-import SentenceOrderGamePage from '@/pages/SentenceOrderGamePage';
-import SentenceOrderGameIntro from '@/pages/SentenceOrderGameIntro';
-import FillBlankGameIntro from '@/pages/FillBlankGameIntro';
-import FillBlankGamePage from '@/pages/FillBlankGamePage';
-import GameLearning from '@/pages/GameLearning';
-import PracticeBuilder from '@/pages/PracticeBuilder';
-import StudentDashboard from '@/pages/StudentDashboard';
-import AdminDashboard from '@/pages/AdminDashboard';
-import LevelAssessmentIntro from '@/pages/LevelAssessmentIntro';
-import LevelAssessmentRunner from '@/pages/LevelAssessmentRunner';
+const Home = lazy(() => import('@/pages/Home'));
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+const TypingGameIntro = lazy(() => import('@/pages/TypingGameIntro'));
+const TypingGameBeginner = lazy(() => import('@/pages/TypingGameBeginner'));
+const TypingGameIntermediate = lazy(() => import('@/pages/TypingGameIntermediate'));
+const TypingGameAdvanced = lazy(() => import('@/pages/TypingGameAdvanced'));
+const SentenceOrderGameBeginner = lazy(() => import('@/pages/SentenceOrderGameBeginner'));
+const SentenceOrderGamePage = lazy(() => import('@/pages/SentenceOrderGamePage'));
+const SentenceOrderGameIntro = lazy(() => import('@/pages/SentenceOrderGameIntro'));
+const FillBlankGameIntro = lazy(() => import('@/pages/FillBlankGameIntro'));
+const FillBlankGamePage = lazy(() => import('@/pages/FillBlankGamePage'));
+const GameLearning = lazy(() => import('@/pages/GameLearning'));
+const PracticeBuilder = lazy(() => import('@/pages/PracticeBuilder'));
+const StudentDashboard = lazy(() => import('@/pages/StudentDashboard'));
+const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
+const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
+const LevelAssessmentRunner = lazy(() => import('@/pages/LevelAssessmentRunner'));
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AdminRoute from '@/components/AdminRoute';
 import { Navigate } from 'react-router-dom';
-import NoticeListPage from '@/pages/NoticeListPage';
-import NoticeDetailPage from '@/pages/NoticeDetailPage';
-import AdminPromotionVideoListPage from '@/pages/AdminPromotionVideoListPage';
-import AdminPromotionVideoFormPage from '@/pages/AdminPromotionVideoFormPage';
-import AdminNoticeListPage from '@/pages/AdminNoticeListPage';
-import AdminNoticeFormPage from '@/pages/AdminNoticeFormPage';
-import TikitakaGameIntro from '@/pages/TikitakaGameIntro';
-import TikitakaGamePage from '@/pages/TikitakaGamePage';
-import ListeningGameIntro from '@/pages/ListeningGameIntro';
-import ListeningGamePage from '@/pages/ListeningGamePage';
-import DictationGameIntro from '@/pages/DictationGameIntro';
-import DictationGamePage from '@/pages/DictationGamePage';
-import RankingsPage from '@/pages/RankingsPage';
-import NotificationsPage from '@/pages/NotificationsPage';
-import GameStartPage from '@/pages/GameStartPage';
+const NoticeListPage = lazy(() => import('@/pages/NoticeListPage'));
+const NoticeDetailPage = lazy(() => import('@/pages/NoticeDetailPage'));
+const AdminPromotionVideoListPage = lazy(() => import('@/pages/AdminPromotionVideoListPage'));
+const AdminPromotionVideoFormPage = lazy(() => import('@/pages/AdminPromotionVideoFormPage'));
+const AdminNoticeListPage = lazy(() => import('@/pages/AdminNoticeListPage'));
+const AdminNoticeFormPage = lazy(() => import('@/pages/AdminNoticeFormPage'));
+const TikitakaGameIntro = lazy(() => import('@/pages/TikitakaGameIntro'));
+const TikitakaGamePage = lazy(() => import('@/pages/TikitakaGamePage'));
+const ListeningGameIntro = lazy(() => import('@/pages/ListeningGameIntro'));
+const ListeningGamePage = lazy(() => import('@/pages/ListeningGamePage'));
+const DictationGameIntro = lazy(() => import('@/pages/DictationGameIntro'));
+const DictationGamePage = lazy(() => import('@/pages/DictationGamePage'));
+const RankingsPage = lazy(() => import('@/pages/RankingsPage'));
+const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
+const GameStartPage = lazy(() => import('@/pages/GameStartPage'));
 import WordRushDormantScreen from '@/components/games/WordRushDormantScreen';
-import VerbTypingSamplePreview from '@/pages/VerbTypingSamplePreview';
-import VerbTypingGamePage from '@/pages/VerbTypingGamePage';
-import ImageWordTypingIntro from '@/pages/ImageWordTypingIntro';
-import ImageWordTypingGamePage from '@/pages/ImageWordTypingGamePage';
-import ImageWordTypingV6PilotPage from '@/pages/ImageWordTypingV6PilotPage';
-import WrongSentenceGamePage from '@/pages/WrongSentenceGamePage';
-import WordMatchGameIntro from '@/pages/WordMatchGameIntro';
-import WordMatchGamePage from '@/pages/WordMatchGamePage';
-import WordPuzzleGameIntro from '@/pages/WordPuzzleGameIntro';
-import WordPuzzleGamePage from '@/pages/WordPuzzleGamePage';
-import SupportCenterPage from '@/pages/SupportCenterPage';
-import ReviewsPage from '@/pages/ReviewsPage';
-import VerifyPage from '@/pages/VerifyPage';
-import RefundPolicyPage from '@/pages/RefundPolicyPage';
-import TermsPage from '@/pages/TermsPage';
-import PrivacyPolicyPage from '@/pages/PrivacyPolicyPage';
+const VerbTypingSamplePreview = lazy(() => import('@/pages/VerbTypingSamplePreview'));
+const VerbTypingGamePage = lazy(() => import('@/pages/VerbTypingGamePage'));
+const ImageWordTypingIntro = lazy(() => import('@/pages/ImageWordTypingIntro'));
+const ImageWordTypingGamePage = lazy(() => import('@/pages/ImageWordTypingGamePage'));
+const ImageWordTypingV6PilotPage = lazy(() => import('@/pages/ImageWordTypingV6PilotPage'));
+const WrongSentenceGamePage = lazy(() => import('@/pages/WrongSentenceGamePage'));
+const WordMatchGameIntro = lazy(() => import('@/pages/WordMatchGameIntro'));
+const WordMatchGamePage = lazy(() => import('@/pages/WordMatchGamePage'));
+const WordPuzzleGameIntro = lazy(() => import('@/pages/WordPuzzleGameIntro'));
+const WordPuzzleGamePage = lazy(() => import('@/pages/WordPuzzleGamePage'));
+const SupportCenterPage = lazy(() => import('@/pages/SupportCenterPage'));
+const ReviewsPage = lazy(() => import('@/pages/ReviewsPage'));
+const VerifyPage = lazy(() => import('@/pages/VerifyPage'));
+const RefundPolicyPage = lazy(() => import('@/pages/RefundPolicyPage'));
+const TermsPage = lazy(() => import('@/pages/TermsPage'));
+const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage'));
 import VisitorPresenceTracker from '@/components/VisitorPresenceTracker';
 import SignupAttributionTracker from '@/components/SignupAttributionTracker';
 import SignupConsentRecorder from '@/components/auth/SignupConsentRecorder';
 import GuestPostGameCta from '@/components/games/GuestPostGameCta';
 import FaqChatbotLauncher from '@/components/chatbot/FaqChatbotLauncher';
 import GameProfileGate from '@/components/games/GameProfileGate';
-import PremiumCheckoutPage from '@/pages/PremiumCheckoutPage';
-import PremiumSuccessPage from '@/pages/PremiumSuccessPage';
-import PartnerApplyPage from '@/pages/PartnerApplyPage';
-import PartnerDashboardPage from '@/pages/PartnerDashboardPage';
+const PremiumCheckoutPage = lazy(() => import('@/pages/PremiumCheckoutPage'));
+const PremiumSuccessPage = lazy(() => import('@/pages/PremiumSuccessPage'));
+const PartnerApplyPage = lazy(() => import('@/pages/PartnerApplyPage'));
+const PartnerDashboardPage = lazy(() => import('@/pages/PartnerDashboardPage'));
 import PartnerReferralTracker from '@/components/partner/PartnerReferralTracker';
 import InitialConsonantAIPilotPage from '@/features/initialConsonantAI/InitialConsonantAIPilotPage';
-import SentenceChainAIGamePage from '@/pages/SentenceChainAIGamePage';
-import SentenceTransformGameIntro from '@/pages/SentenceTransformGameIntro';
-import SentenceTransformGamePage from '@/pages/SentenceTransformGamePage';
-import SurveyPage from '@/pages/SurveyPage';
-import Survey from '@/pages/Survey';
+const SentenceChainAIGamePage = lazy(() => import('@/pages/SentenceChainAIGamePage'));
+const SentenceTransformGameIntro = lazy(() => import('@/pages/SentenceTransformGameIntro'));
+const SentenceTransformGamePage = lazy(() => import('@/pages/SentenceTransformGamePage'));
+const SurveyPage = lazy(() => import('@/pages/SurveyPage'));
+const Survey = lazy(() => import('@/pages/Survey'));
 import SurveyErrorBoundary from '@/components/survey/SurveyErrorBoundary';
-import TextbookLibraryPage from '@/pages/TextbookLibraryPage';
-import TextbookReaderPage from '@/pages/TextbookReaderPage';
-import ListenAndRepeatPage from '@/pages/ListenAndRepeatPage';
-import KoreanExamsPage from '@/pages/KoreanExamsPage';
-import KoreanExamDetailPage from '@/pages/KoreanExamDetailPage';
-import ExamIntroPage from '@/pages/ExamIntroPage';
-import ExamTrialPage from '@/pages/ExamTrialPage';
+const TextbookLibraryPage = lazy(() => import('@/pages/TextbookLibraryPage'));
+const TextbookReaderPage = lazy(() => import('@/pages/TextbookReaderPage'));
+const ListenAndRepeatPage = lazy(() => import('@/pages/ListenAndRepeatPage'));
+const KoreanExamsPage = lazy(() => import('@/pages/KoreanExamsPage'));
+const KoreanExamDetailPage = lazy(() => import('@/pages/KoreanExamDetailPage'));
+const ExamIntroPage = lazy(() => import('@/pages/ExamIntroPage'));
+const ExamTrialPage = lazy(() => import('@/pages/ExamTrialPage'));
 import ExamTrialSignupTracker from '@/components/exams/ExamTrialSignupTracker';
-import KoreanLevelTestPage from '@/pages/KoreanLevelTestPage';
-import KoreanExamResultPage from '@/pages/KoreanExamResultPage';
-import ListenRepeatBooksPage from '@/pages/ListenRepeatBooksPage';
-import ListenRepeatBookDetailPage from '@/pages/ListenRepeatBookDetailPage';
-import AboutPage from '@/pages/AboutPage';
-import ClassGuidePage from '@/pages/ClassGuidePage';
-import MalmoonClickTVPage from '@/pages/MalmoonClickTVPage';
-import VideoDetailPage from '@/pages/VideoDetailPage';
-import AdminVideosPage from '@/pages/admin/AdminVideosPage';
+const KoreanLevelTestPage = lazy(() => import('@/pages/KoreanLevelTestPage'));
+const KoreanExamResultPage = lazy(() => import('@/pages/KoreanExamResultPage'));
+const ListenRepeatBooksPage = lazy(() => import('@/pages/ListenRepeatBooksPage'));
+const ListenRepeatBookDetailPage = lazy(() => import('@/pages/ListenRepeatBookDetailPage'));
+const AboutPage = lazy(() => import('@/pages/AboutPage'));
+const ClassGuidePage = lazy(() => import('@/pages/ClassGuidePage'));
+const MalmoonClickTVPage = lazy(() => import('@/pages/MalmoonClickTVPage'));
+const VideoDetailPage = lazy(() => import('@/pages/VideoDetailPage'));
+const AdminVideosPage = lazy(() => import('@/pages/admin/AdminVideosPage'));
 // Add page imports here
 
 
@@ -132,6 +133,7 @@ const AuthenticatedApp = () => {
     <ExamTrialSignupTracker />
     <FaqChatbotLauncher />
     <GameProfileGate>
+    <Suspense fallback={<div className="fixed inset-0 flex items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-slate-800" /></div>}>
     <Routes>
       {/* Add your page Route elements here */}
       <Route path="/" element={<Home />} />
@@ -252,6 +254,7 @@ const AuthenticatedApp = () => {
       <Route path="/classes" element={<ClassGuidePage />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    </Suspense>
     </GameProfileGate>
     </>
   );

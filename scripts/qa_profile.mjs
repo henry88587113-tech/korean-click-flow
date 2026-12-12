@@ -1,0 +1,12 @@
+const PROJECT='korean-click-flow', API='AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ';
+const EMAIL='learner.qa@malmunclick.com', PW='Malmun2026!qa';
+const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:EMAIL,password:PW,returnSecureToken:true})});
+const b = await r.json(); if(!b.idToken) throw new Error(JSON.stringify(b));
+const uid=b.localId;
+const f=(o)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k, typeof v==='boolean'?{booleanValue:v}: typeof v==='number'?{integerValue:String(v)}:{stringValue:v}]));
+const doc={nickname:'QA학습자',english_name:'SEONGHEON QA',country_code:'KR',profile_image_url:'https://henry88587113-tech.github.io/korean-click-flow/covers/korean-basics-1.png',ui_language:'ko',ranking_visibility:'public',native_language:'Korean',timezone:'Asia/Seoul',profile_completed:true,schema_version:1,user_id:uid,owner_user_id:uid,created_by_id:uid,created_date:new Date().toISOString()};
+const url=`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/user_profiles/${uid}?updateMask.fieldPaths=`+Object.keys(doc).join('&updateMask.fieldPaths=');
+const w=await fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:`Bearer ${b.idToken}`},body:JSON.stringify({fields:f(doc)})});
+console.log('profile', w.status, uid);
+const u=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/users/${uid}?updateMask.fieldPaths=full_name&updateMask.fieldPaths=role`,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:`Bearer ${b.idToken}`},body:JSON.stringify({fields:f({full_name:'QA학습자',role:'user'})})});
+console.log('user', u.status);
