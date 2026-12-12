@@ -335,6 +335,8 @@ export default function EscapeMazeCanvas({
     <canvas
       ref={canvasRef}
       data-testid="escape-canvas"
+      role="img"
+      aria-label="한국어 미로 — 아바타를 움직여 잠긴 문을 열고 탈출구로 가세요"
       className="block touch-none rounded-2xl ring-1 ring-white/10"
       style={{ width: size, height: size }}
     />

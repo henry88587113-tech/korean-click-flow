@@ -166,8 +166,8 @@ export default function KoreanTutorAvatar({
             {/* 귀 */}
             <ellipse cx="83" cy="176" rx="12" ry="18" fill={SKIN} />
             <ellipse cx="237" cy="176" rx="12" ry="18" fill={SKIN} />
-            {/* 얼굴 */}
-            <path d="M160 96c44 0 76 32 76 80 0 50-34 88-76 88s-76-38-76-88c0-48 32-80 76-80z" fill="url(#ktFace)" />
+            {/* 얼굴 — 턱을 좁혀 부드러운 인상 */}
+            <path d="M160 94c42 0 74 31 74 78 0 33-13 61-33 76-11 9-26 15-41 15s-30-6-41-15c-20-15-33-43-33-76 0-47 32-78 74-78z" fill="url(#ktFace)" />
             {/* 앞머리 */}
             <path d="M84 168c-2-46 30-80 76-80s78 34 76 80c-8-18-18-30-30-36-16 12-40 18-70 16-22-2-40-6-52-16-8 8-14 20-16 36z" fill="url(#ktHair)" />
             {/* 옆머리 */}
@@ -203,8 +203,8 @@ export default function KoreanTutorAvatar({
             <ellipse cx="208" cy="206" rx="13" ry="8" fill="#fca5a5" opacity="0.35" />
 
             {/* 입 — 말할 때 벌어진다 */}
-            <ellipse ref={mouthRef} cx="160" cy="220" rx="9.5" ry="2.6" fill="#9f1239" opacity="0.85" />
-            <path d="M150 220c6 3 14 3 20 0" stroke="#7f1d1d" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.5" />
+            <path d="M150 219c6 4 14 4 20 0" stroke="#a2536a" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.55" />
+            <ellipse ref={mouthRef} cx="160" cy="221" rx="9.5" ry="2.6" fill="#9f1239" opacity="0.85" />
           </g>
 
           {/* 헤드셋 — 통화 모드 느낌 */}
