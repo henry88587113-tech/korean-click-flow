@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -43,9 +43,9 @@ export default function AdminRoute({ children, fallback = <DefaultFallback /> })
             <br />
             현재 계정으로는 접근할 수 없습니다.
           </p>
-          <a href="/" className="mt-6 inline-block">
+          <Link to="/" className="mt-6 inline-block">
             <Button className="rounded-xl bg-blue-600 hover:bg-blue-700">홈으로 돌아가기</Button>
-          </a>
+          </Link>
         </div>
       </div>
     );

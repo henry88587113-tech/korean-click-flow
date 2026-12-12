@@ -791,30 +791,92 @@ async function getExamAttemptResult(payload = {}) {
   const rows = await fetchEntityRows('ExamAttempt');
   const attempt = rows.find((a) => a.id === payload.attempt_id && (a.owner_user_id === user.uid || isAdmin()));
   if (!attempt) return { ok: false, error: 'attempt_not_found' };
+  const exams = await getExams();
+  const exam = exams.find((e) => e.id === attempt.exam_id);
   const questions = (await fetchEntityRows('ExamQuestion'))
     .filter((q) => q.exam_id === attempt.exam_id)
     .sort((a, b) => num(a.question_number) - num(b.question_number));
-  const answerMap = new Map(questions.map((q) => [num(q.question_number), q]));
-  const details = (attempt.answers || []).map((a) => {
-    const q = answerMap.get(num(a.question_number));
-    return {
-      question_number: num(a.question_number),
-      selected_choice: a.selected_choice,
-      correct_choice: q?.correct_choice,
-      is_correct: String(q?.correct_choice) === String(a.selected_choice),
-      prompt: q?.prompt || '',
-      options: q?.options || [],
-      explanation: q?.explanation || '',
-    };
+  const result = buildExamResult({
+    exam,
+    questions,
+    selections: attempt.answers || [],
+    startedAt: attempt.started_at,
+    submittedAt: attempt.submitted_at || attempt.graded_at,
   });
-  return { ok: true, attempt, result: { correct_count: num(attempt.correct_count), question_count: num(attempt.question_count), score: num(attempt.score), details } };
+  return { ok: true, attempt, exam, result: { ...result, attempt: { ...result.attempt, id: attempt.id } } };
+}
+
+function buildExamResult({ exam, questions, selections, startedAt, submittedAt }) {
+  const byNo = new Map(questions.map((q) => [num(q.question_number), q]));
+  const selMap = new Map();
+  for (const sel of selections || []) {
+    const no = num(sel.question_number ?? sel.questionNumber);
+    selMap.set(no, String(sel.selected_choice ?? sel.selectedChoice ?? ''));
+  }
+  const rows = [];
+  let correct = 0;
+  let answered = 0;
+  for (const q of questions) {
+    const no = num(q.question_number);
+    const selected = selMap.get(no) || '';
+    const isCorrect = selected !== '' && String(q.correct_choice) === selected;
+    if (selected !== '') answered += 1;
+    if (isCorrect) correct += 1;
+    rows.push({
+      question_number: no,
+      prompt: q.prompt || '',
+      options: q.options || [],
+      selected_choice: selected,
+      correct_choice: String(q.correct_choice || ''),
+      is_correct: isCorrect,
+      answered: selected !== '',
+    });
+  }
+  const total = questions.length || num(exam?.question_count) || 20;
+  const maxScore = num(exam?.total_score) || 100;
+  const score = total ? Math.round((correct / total) * maxScore) : 0;
+  const summary = {
+    question_count: total,
+    correct_count: correct,
+    wrong_count: answered - correct,
+    unanswered_count: total - answered,
+    score,
+    max_score: maxScore,
+    score_percent: total ? Math.round((score / maxScore) * 100) : 0,
+    accuracy_percent: total ? Math.round((correct / total) * 100) : 0,
+  };
+  return {
+    attempt: {
+      id: `${exam?.id || 'exam'}-trial`,
+      exam_id: exam?.id,
+      exam_title: exam?.title || '',
+      exam_version: num(exam?.current_version) || 1,
+      is_test_attempt: false,
+      total_score: score,
+      max_score: maxScore,
+      score_percent: summary.score_percent,
+      started_at: startedAt || nowIso(),
+      submitted_at: submittedAt || nowIso(),
+      graded_at: submittedAt || nowIso(),
+    },
+    exam: { id: exam?.id, title: exam?.title, round_label: exam?.round_label || '', duration_minutes: num(exam?.duration_minutes) },
+    summary,
+    rows,
+    reveal_answers: exam?.reveal_answers !== false,
+    area_stats: {},
+  };
 }
 
 async function examTrial(payload = {}) {
   const action = String(payload.action || 'status');
   const exams = await getExams();
-  const exam = exams.find((e) => e.id === payload.exam_id);
-  if (!exam) return { ok: false, code: 'exam_not_found', error: '시험을 찾을 수 없습니.' };
+  let examId = payload.exam_id || payload.examId || '';
+  if (!examId && payload.session_id) {
+    const sessions = await fetchEntityRows('ExamTrialSession');
+    examId = sessions.find((s) => s.id === payload.session_id)?.exam_id || '';
+  }
+  const exam = exams.find((e) => e.id === examId);
+  if (!exam) return { ok: false, code: 'exam_not_found', error: '시험을 찾을 수 없습니다.' };
   const questions = (await fetchEntityRows('ExamQuestion'))
     .filter((q) => q.exam_id === exam.id)
     .sort((a, b) => num(a.question_number) - num(b.question_number));
@@ -862,23 +924,24 @@ async function examTrial(payload = {}) {
     };
   }
   if (action === 'submit') {
-    const answerMap = new Map(questions.map((q) => [num(q.question_number), q]));
-    const selections = payload.selections || [];
-    let correct = 0;
-    for (const sel of selections) {
-      const q = answerMap.get(num(sel.question_number ?? sel.questionNumber));
-      if (q && String(q.correct_choice) === String(sel.selected_choice ?? sel.selectedChoice)) correct += 1;
+    const raw = payload.selections || [];
+    const selections = raw.map((sel, i) =>
+      typeof sel === 'number' ? { question_number: i + 1, selected_choice: sel } : sel
+    );
+    const startedAt = (await fetchEntityRows('ExamTrialSession')).find((x) => x.id === payload.session_id)?.started_at || nowIso();
+    const result = buildExamResult({ exam, questions, selections, startedAt, submittedAt: nowIso() });
+    try {
+      await createEntityApi('ExamTrialSession').update(payload.session_id, {
+        status: 'completed',
+        completed_at: nowIso(),
+        correct_count: result.summary.correct_count,
+        score: result.summary.score,
+        answers: selections,
+      });
+    } catch (e) {
+      /* 저장 실패해도 결과는 돌려준다 */
     }
-    const total = questions.length || num(exam.question_count) || 20;
-    const score = Math.round((correct / total) * 100);
-    await createEntityApi('ExamTrialSession').update(payload.session_id, {
-      status: 'completed',
-      completed_at: nowIso(),
-      correct_count: correct,
-      score,
-      answers: selections,
-    });
-    return { ok: true, result: { correct_count: correct, question_count: total, score, total_score: 100 } };
+    return { ok: true, result };
   }
   if (action === 'mark_signup') {
     await createEntityApi('ExamTrialSession').create({ exam_id: exam.id, visitor_key: payload.visitor_key || '', status: 'signup_clicked', created_at: nowIso() });
@@ -1570,7 +1633,7 @@ export async function invokeLocalFunction(name, payload = {}) {
   try {
     return await handler(payload || {});
   } catch (error) {
-    if (import.meta.env.DEV) console.warn(`[local-functions] ${name} 실패`, error);
+    console.error(`[local-functions] ${name} 실패`, error);
     const status = error?.status || 500;
     const err = new Error(error?.message || 'function_failed');
     err.status = status;
