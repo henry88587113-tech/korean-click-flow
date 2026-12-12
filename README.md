@@ -69,6 +69,32 @@
   카톡·네이버·인스타·iOS·삼성인터넷·PC 별 3단계 안내 모달이 뜹니다(무반응 없음). 라이브에서 네이티브 설치창까지 확인.
 - **자동번역 방지**: `<meta name="google" content="notranslate">`, `<html lang="ko">`, `<body translate="no">`.
 
+## 3-1. 2026-12 신규 기능 (AI 아바타 대화 · 미로 방탈출)
+
+### `/ai-tutor` — AI 한국어 아바타 대화
+- 사람 선생님 아바타(`src/components/ai-tutor/KoreanTutorAvatar.jsx`, SVG · 입 모양/눈 깜빡임/호흡/3D 틸트)와 대화한다.
+- 음성: 브라우저 Web Speech API 만 사용 — TTS `ko-KR`, STT `ko-KR`(`src/lib/koreanSpeech.js`). 외부 유료 API 호출 0회.
+  음성이 없는 환경에서도 가상 발화 타임라인으로 입 모양·자막이 끊기지 않는다. 핸즈프리 통화 모드 지원.
+- 대화 엔진: `src/lib/koreanTutorEngine.js` — 6가지 시나리오(자기소개·카페 주문·길 묻기·TOPIK 말하기·일상·자유 대화),
+  받침 규칙으로 조사(은/는·이/가·을/를·와/과·(으)로) 교정, 반말→존댓말, 자주 틀리는 철자·띄어쓰기 교정, 영어 해석 병기.
+- 외부 실시간 엔진을 붙일 자리는 `externalEngineSlot()` / `externalEngineAdapter()` 한 곳으로 모아 두었다(현재 미연결).
+
+### `/escape` — 한국어 미로 방탈출
+- 문제 은행 `src/data/koreanEscapeQuestions.js`: **191문항**(어휘 36 · 문법 36 · 조사 30 · 맞춤법 33 · 생활 한국어 30 · TOPIK 26),
+  난이도 초급/중급/고급. `src/lib/escapeQuiz.js` 가 코스 난이도로 거르고 **Fisher-Yates 셔플** 후 한 판에 중복 없이 출제하며,
+  최근 60문항을 브라우저에 기억해 다시 도전해도 같은 문제가 먼저 나오지 않는다.
+- 미로 `src/lib/escapeMaze.js`: 시드 고정 재귀 백트래커 + 순환로, 필수 길목에 잠긴 문 배치. 코스 입문 9×9/3문 · 초급 11×11/5문 · 중급 13×13/7문(손전등) · TOPIK 15×15/9문(손전등).
+- 플레이: 혼자 · 1:1 · 다인원(최대 30명). HUD 는 캔버스 바깥, 모바일은 십자 버튼 + 스와이프.
+- 방 저장소 `src/lib/escapeRooms.js` → Firestore `escape_rooms` 문서 1개에 참가자·진행도 배열(읽기/쓰기 최소화).
+  방 권한이 막히면 같은 브라우저 탭끼리 도는 로컬 모드로 자동 전환하고 화면에 그 사실을 알린다.
+  **`firebase/firestore.rules` 의 `guestCols()` 에 `escape_rooms` 를 추가해 배포했다**(2026-12-13, 콘솔 게시 완료).
+- 초대 링크 `#/escape?room=CODE` 로 들어오면 자동 입장한다.
+
+### 메인·메뉴 연결
+- `Home` 상단(히어로 바로 아래)에 `HomeAiEscapeSection` 전면 배치, 상단 메뉴에 **AI 학습(NEW)** 그룹 추가.
+- i18n: `src/i18n/p6-ai-escape-translations.js` (10개 언어) → `p6.*` 키로 병합.
+- `notranslate` 유지: `index.html` 의 `<meta name="google" content="notranslate">`, `<body translate="no">` 그대로.
+
 ## 4. 빌드·배포
 
 ```bash

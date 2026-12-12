@@ -6,8 +6,8 @@
  * · 최근에 푼 문제(브라우저에 마지막 60개 기억)는 뒤로 밀어서, 다시 도전해도 같은 문제가 반복되지 않게 한다.
  * · 문제·정답·해설은 전부 브라우저에서만 계산한다 → 추가 서버 비용 0원.
  */
-import { KOREAN_ESCAPE_QUESTIONS } from '@/data/koreanEscapeQuestions';
-import { escapeCourse, mulberry32 } from '@/lib/escapeMaze';
+import { KOREAN_ESCAPE_QUESTIONS } from '../data/koreanEscapeQuestions.js';
+import { escapeCourse, mulberry32 } from './escapeMaze.js';
 
 const RECENT_KEY = 'malmun_escape_recent_v1';
 const RECENT_LIMIT = 60;

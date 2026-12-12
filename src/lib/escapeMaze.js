@@ -281,9 +281,9 @@ export function formatEscapeClock(ms) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** "1분 24초" — 순위표/결과 문구 */
+/** "1분 24초" — 순위표/결과 문구 (시계 표시와 같은 기준으로 내림) */
 export function formatEscapeKorean(ms) {
-  const total = Math.max(0, Math.round((ms || 0) / 100) / 10);
+  const total = Math.max(0, Math.floor((ms || 0) / 100) / 10);
   const m = Math.floor(total / 60);
   const s = Math.round((total - m * 60) * 10) / 10;
   if (m <= 0) return `${s.toFixed(1)}초`;
