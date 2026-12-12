@@ -681,11 +681,26 @@ async function finishWordRushSession(payload = {}) {
 async function getListenRepeatOfficialContent(payload = {}) {
   const books = await fetchEntityRows('ListenRepeatBook');
   const book = books.find((b) => b.id === payload.book_id || b.slug === payload.book_id) || books[0];
-  if (!book) return { ok: true, book: null, steps: [] };
+  if (!book) return { ok: false, error: 'book_not_found' };
   const steps = (await fetchEntityRows('ListenRepeatStep'))
     .filter((s) => s.book_id === book.id)
     .sort((a, b) => num(a.step_no) - num(b.step_no));
-  return { ok: true, book, steps };
+  if (payload.step_id) {
+    const step = steps.find((s) => s.id === payload.step_id);
+    if (!step) return { ok: false, error: 'step_not_found' };
+    return { ok: true, allowed: true, book, step };
+  }
+  const pages = steps.map((s) => ({
+    id: s.id,
+    step_number: num(s.step_no),
+    stepNumber: num(s.step_no),
+    label: `PAGE ${num(s.step_no)}`,
+    sentences: [String(s.korean_text || '').trim()].filter(Boolean),
+    translations: [String(s.translation || '').trim()].filter(Boolean),
+    korean_text: s.korean_text || '',
+    translation: s.translation || '',
+  }));
+  return { ok: true, allowed: true, book, page_count: pages.length, pages, steps: pages };
 }
 
 async function getListenRepeatBookCovers() {
@@ -979,6 +994,64 @@ async function getExamShareConfig(payload = {}) {
       image_url: exam?.cover_image_url || '',
     },
   };
+}
+
+async function manageTextbook(payload = {}) {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const books = createEntityApi('Textbook');
+  const action = payload.action;
+  const data = payload.data || payload.textbook || {};
+  if (action === 'list') {
+    return { ok: true, textbooks: await fetchEntityRows('Textbook'), items: await fetchEntityRows('Textbook') };
+  }
+  if (action === 'create') {
+    const saved = await books.create({
+      ...data,
+      slug: data.slug || `textbook-${Date.now()}`,
+      status: data.status || 'draft',
+      view_count: 0,
+    });
+    return { ok: true, textbook: saved, textbook_id: saved.id };
+  }
+  if (action === 'update') {
+    await books.update(payload.textbook_id, data);
+    return { ok: true };
+  }
+  if (action === 'set_published') {
+    await books.update(payload.textbook_id, {
+      status: payload.is_published ? 'published' : 'draft',
+      is_published: !!payload.is_published,
+    });
+    return { ok: true };
+  }
+  if (action === 'delete') {
+    await books.delete(payload.textbook_id);
+    return { ok: true };
+  }
+  if (action === 'refresh_cover') {
+    return { ok: true, cover_image_url: '' };
+  }
+  return { ok: true };
+}
+
+async function manageNotice(payload = {}) {
+  if (!isAdmin()) return { ok: false, error: 'forbidden' };
+  const notices = createEntityApi('Notice');
+  const data = payload.data || payload.notice || {};
+  if (payload.action === 'list') return { ok: true, notices: await fetchEntityRows('Notice') };
+  if (payload.action === 'create') {
+    const saved = await notices.create({ ...data, status: data.status || 'published', view_count: 0 });
+    return { ok: true, notice: saved, notice_id: saved.id };
+  }
+  if (payload.action === 'update') {
+    await notices.update(payload.notice_id, data);
+    return { ok: true };
+  }
+  if (payload.action === 'delete') {
+    await notices.delete(payload.notice_id);
+    return { ok: true };
+  }
+  return { ok: true };
 }
 
 async function manageExam(payload = {}) {
@@ -1572,6 +1645,8 @@ const HANDLERS = {
   getExamPaperUrl,
   getExamShareConfig,
   manageExam,
+  manageTextbook,
+  manageNotice,
   manageExamTrial,
   getPublicNotices,
   getPublicNotice,
