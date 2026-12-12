@@ -293,6 +293,15 @@ export default function EscapeGame({ initialJoinCode = '' }) {
     setBusy(false);
   };
 
+  /* 초대 링크(#/escape?room=CODE)로 들어오면 방 코드를 한 번 더 누르지 않아도 바로 입장한다. */
+  const autoJoinRef = useRef(false);
+  useEffect(() => {
+    if (!initialJoinCode || initialJoinCode.length !== 6 || autoJoinRef.current) return;
+    autoJoinRef.current = true;
+    enterRoom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialJoinCode]);
+
   const exitToSetup = async () => {
     if (room?.code) {
       if (isHost) await closeEscapeRoom(room.code);
