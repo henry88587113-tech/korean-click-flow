@@ -130,17 +130,17 @@ export default function AiTutorPage() {
     setInput('');
 
     const analysis = analyzeKorean(text, { scenarioId });
+    const hasIssues = analysis.issues.length > 0;
     const learnerMsg = {
       id: nextId(),
       role: 'learner',
       ko: text,
       fromVoice,
-      correction: analysis.hasIssues || analysis.tips.length
+      correction: hasIssues || analysis.tips.length
         ? {
-            corrected: analysis.corrected,
+            corrected: hasIssues ? analysis.corrected : '',
             issues: analysis.issues,
             tips: analysis.tips,
-            praise: analysis.isEnglish ? '' : null,
           }
         : null,
     };
@@ -157,8 +157,8 @@ export default function AiTutorPage() {
         ko: reply.ko,
         en: reply.en,
         chips: reply.chips || [],
-        praise: analysis.hasIssues || analysis.isEnglish ? reply.praise : null,
-        tip: reply.tip,
+        praise: hasIssues || analysis.isEnglish ? reply.praise : null,
+        tip: hasIssues ? null : reply.tip,
       };
       setMessages((prev) => [...prev, tutorMsg]);
       setThinking(false);
@@ -583,7 +583,7 @@ function MessageBubble({ message, speaking, onSpeak, onChip, correctionOpen }) {
         </div>
         {correctionOpen && c && (
           <div className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2">
-            {c.corrected && c.corrected !== message.ko && (
+            {c.corrected && c.issues?.length > 0 && (
               <p className="text-[12px] font-semibold text-amber-900">
                 <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />
                 이렇게 말하면 더 자연스러워요:{' '}

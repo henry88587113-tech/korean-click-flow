@@ -167,7 +167,6 @@ export default function EscapeGame({ initialJoinCode = '' }) {
     };
   }, [screen]);
 
-  const spectatorHost = false;
   const isHost = !!(room && room.host_pid === myPid);
   const score = Math.max(0, correct * SCORE_CORRECT + wrong * SCORE_WRONG);
   const countdownLeft = startAtLocal ? startAtLocal - now : 0;
@@ -339,7 +338,6 @@ export default function EscapeGame({ initialJoinCode = '' }) {
     tick();
     const t = setInterval(tick, gap);
     return () => { stop = true; clearInterval(t); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room?.code, screen]);
 
   /* ---------------- 진행도 가벼운 동기화 (요금 폭탄 방지) ---------------- */

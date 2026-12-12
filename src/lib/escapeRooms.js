@@ -43,11 +43,14 @@ export function escapeRoomTransport() {
 }
 
 export function getEscapePid() {
+  // sessionStorage = 탭마다 다른 참가자 id.
+  // 같은 기기에서 탭 두 개를 열면 1:1/다인원 방을 실제로 시험해 볼 수 있고,
+  // 새 탭으로 초대 링크를 열면 새 참가자로 들어간다. (탭을 새로고침해도 같은 참가자)
   try {
-    const saved = localStorage.getItem(PID_KEY);
+    const saved = sessionStorage.getItem(PID_KEY);
     if (saved) return saved;
     const pid = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    localStorage.setItem(PID_KEY, pid);
+    sessionStorage.setItem(PID_KEY, pid);
     return pid;
   } catch (e) {
     return `p${Math.random().toString(36).slice(2, 10)}`;
