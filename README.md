@@ -1,77 +1,102 @@
-# Base44 Project
+# 말문클릭 (Korean Click Flow) — GitHub Pages + 전용 Firebase
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+성헌님이 Google Drive로 주신 **말문클릭 원본 소스 전체**(`Base44` 앱)를 디자인·기능·메뉴·게임·교재 구조
+그대로 **React/Vite + HashRouter 정적 앱**으로 옮기고, **말문클릭 전용 Firebase 프로젝트**를 새로 만들어
+로그인·랭킹·학습기록·교재/모의고사/공지/관리자 CRUD가 실제 서버(Firestore)에 저장·조회되도록 연결했습니다.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+- 라이브: **https://henry88587113-tech.github.io/korean-click-flow/**
+- 저장소: https://github.com/henry88587113-tech/korean-click-flow (`main` 소스 · `gh-pages` 배포본)
 
-## Prerequisites
+## 1. Firebase (말문클릭 전용, 무료 Spark · 카드 미연결)
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
+| 항목 | 값 |
+| --- | --- |
+| 프로젝트 | `korean-click-flow` (계정 henry88587113@gmail.com) |
+| 콘솔 | https://console.firebase.google.com/project/korean-click-flow |
+| 요금제 | **Spark / No-cost ($0/month)**, 결제 카드 없음 |
+| Firestore | Standard, 위치 **asia-northeast3 (서울)** |
+| Auth | 이메일/비밀번호 + Google (승인 도메인: `henry88587113-tech.github.io`, `localhost`) |
+| 웹 앱 | `malmunclick-web` (`src/lib/firebase.js` 에 설정 포함, `VITE_FIREBASE_*` 로 덮어쓰기 가능) |
 
-See the [Base44 CLI docs](https://docs.base44.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
+기존 `battlelingo`, `playon-academy`, `k-chef-world-live`, `malmoonclick-battle` 프로젝트는 건드리지 않았습니다.
 
-## Run Locally
+### 관리자 계정 (CRUD·시드용)
+- 이메일 `admin@malmunclick.com` / 비밀번호 `MalmunClick2026!`
+- 관리자 권한은 ① 이메일 목록(`src/lib/firebase.js` 의 `ADMIN_EMAILS`, `firebase/firestore.rules` 의 `admin()`)으로 판정합니다.
+  성헌님 본인 계정 `henry88587113@gmail.com` 도 관리자로 들어가 있습니다.
+- 비밀번호는 Firebase 콘솔 → Authentication → Users 에서 바로 바꿀 수 있습니다.
 
-Run the full local development environment from the project root:
+### 보안 규칙
+`firebase/firestore.rules` (콘솔 Rules 탭에 붙여 배포, 현재 배포 완료)
+- 읽기: 학습 콘텐츠·랭킹·교재 반응까지 공개 (개인정보 저장 없음)
+- 쓰기: 콘텐츠(교재·시험·문제·공지·TV·듣기교재·요금제·FAQ·공지알림) = 관리자만,
+  학습기록·후기·문의 = 로그인 사용자(본인 기록만 수정/삭제), 비회원 체험 세션·문의 = 누구나 생성
+- 그 밖의 경로는 전부 거부
+
+## 2. Base44 → Firebase 이식 방식
+
+원본은 Base44 SDK(엔티티 DB + 서버 함수 157개)에 의존했습니다. 같은 화면 코드를 그대로 두고 아래 표면만 교체했습니다.
+
+| 원본 | 이식본 |
+| --- | --- |
+| `base44.entities.<Name>.*` | Firestore 컬렉션 (`src/api/db.js`, snake_case 복수형) |
+| `base44.functions.invoke(name, payload)` | 브라우저에서 실행되는 로컬 구현 (`src/api/functions.js`) |
+| `base44.auth.*` | Firebase Auth (`src/api/auth.js`) |
+| `base44.integrations.Core.UploadFile` | 파일 → data URL (700KB 제한) |
+| `base44.analytics.track` | no-op |
+| `BrowserRouter` | `HashRouter` + `base: './'` |
+| Base44 OTP 가입 | Firebase 가입(코드 없이 즉시 세션) |
+
+> Firebase **Spark 무료**에서는 Cloud Functions를 배포할 수 없어, 서버 함수(출제·채점·집계)는
+> 브라우저에서 실행되며 **정답은 `question_code` 로만 조회**합니다(출제 응답에 정답 미포함).
+> 나중에 Blaze로 올리면 `src/api/functions.js` 의 핸들러를 Cloud Functions 로 옮기면 됩니다.
+
+### 게임 문제 뱅크
+`src/api/content/banks.json` (생성기: `scripts/gen_banks.py`)
+- 문장 뱅크(초급·중급·고급 각 15문장) → 타이핑·받아쓰기·듣기·빈칸·문장나열·틀린문장
+- 티키타카 대화 36개, 동사 타이핑 36개, 단어 매칭 24세트(5쌍), 낱말 퍼즐 36단어, 문장 변신 20세트
+- 이미지 단어 찾기/장면 문장/V6 4지선다: **원본 소스의 이미지 세트 데이터**(`src/data/_v5ab_plan_*.json`, `imageWordV5SceneFacts.json`)를 그대로 사용
+- 모의고사 1회 20문항
+
+### 학습 콘텐츠 시드 (Firestore)
+`scripts/seed_firestore.mjs` — 교재 4종, 듣기따라하기 교재 2종(20스텝), 공지 5건, TV 영상 5건, 모의고사+문제 20문항, 요금제 2종, 관리자 프로필.
+정적 자료: `scripts/gen_static_assets.py` → `public/exams/mock-1.pdf`(문제지 2쪽), `public/textbooks/*.html`(웹진 4종), `public/covers/*.png`.
+
+## 3. 성헌님 필수 규칙 반영
+
+- **PWA 설치**: `public/installux.js`(k-mart 공용 모듈) + `manifest.json`(192/512/maskable) + `sw.js`.
+  헤더·모바일 메뉴에 `앱 다운로드` 버튼 → 네이티브 설치창(beforeinstallprompt) → 거절/미지원 브라우저에서는
+  카톡·네이버·인스타·iOS·삼성인터넷·PC 별 3단계 안내 모달이 뜹니다(무반응 없음). 라이브에서 네이티브 설치창까지 확인.
+- **자동번역 방지**: `<meta name="google" content="notranslate">`, `<html lang="ko">`, `<body translate="no">`.
+
+## 4. 빌드·배포
 
 ```bash
-base44 dev
+cd work/korean-click-flow
+npm install                 # 최초 1회
+npm run build               # → dist/ (index.html 복사 → 404.html, .nojekyll 생성)
 ```
-
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
-
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
-
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
-```
-
-In a Base44 project this lives in `base44/config.jsonc`.
-
-## Run Only The Frontend
-
-If you only want to work on the frontend against the hosted Base44 backend, run:
+- 이 환경은 메모리가 좁아 `NODE_OPTIONS="--max-old-space-size=1100 --max-semi-space-size=8"` 로 빌드합니다(package.json 에 포함).
+- 배포: `dist/` 를 `gh-pages` 브랜치로 force push (아래 스크립트 참고)
 
 ```bash
-npm run dev
+rm -rf .ghp && mkdir .ghp && cp -a dist/. .ghp/ && cd .ghp
+git init -q && git checkout -q -b gh-pages && git add -A
+git -c user.email="henry88587113@gmail.com" -c user.name="henry88587113-tech" commit -q -m deploy
+git push -f https://github.com/henry88587113-tech/korean-click-flow.git gh-pages
 ```
 
-Open the local URL printed by Vite.
+## 5. 검증 기록 (2026-12-12)
 
-## Use The Hosted Backend
-
-For frontend-only development, create or update `.env.local` in the project root:
-
-```bash
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=https://your-app.base44.app
-```
-
-`VITE_BASE44_APP_ID` identifies the Base44 app.
-
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
-
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
-
-## Publish Your Changes
-
-After pushing your changes to git, open the Base44 dashboard and publish the app:
-
-```bash
-base44 dashboard open
-```
-
-## Docs & Support
-
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
-
-Base44 CLI command reference: [https://docs.base44.com/developers/references/cli/commands/introduction](https://docs.base44.com/developers/references/cli/commands/introduction)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+| 항목 | 결과 |
+| --- | --- |
+| 로컬 스모크(390×844) 24개 라우트 | 전부 렌더, **콘솔 에러 0** (`qa/report.json`, `qa/*.png`) |
+| 라이브 홈·게임·교재·모의고사·TV·공지·랭킹 | 정상 (한국어 UI, Firestore 콘텐츠 표시) |
+| 회원가입(이메일) → 로그인 | 성공 (`learner.qa@malmunclick.com`) |
+| 프로필 생성(닉네임·영문명·사진·국가) | 저장 후 게임 접근 통과 |
+| 빈칸 채우기 10문항 완주 | 100점, "학습 이력이 저장되었습니다" → Firestore `game_sessions` 저장 |
+| 랭킹 | `QA학습자 100점 · 1위/1명` 표시 |
+| 모의고사 무료 체험 | 문제지 PDF 2쪽 렌더 → 답안 저장 → 채점 결과 5/100 (1문항 정답) |
+| 단어 매칭(회원 전용) | 시작 화면·카드 5쌍 정상 |
+| 비회원 타이핑 | 3문항 정답(300점), 게스트 체험 5회 카운터 동작 |
+| PWA 설치 | Chrome 네이티브 설치창 표시 → 취소 시 안내 모달 표시 |
