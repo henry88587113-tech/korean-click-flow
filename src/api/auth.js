@@ -153,6 +153,11 @@ export const authApi = {
   onChange(cb) {
     return onAuthStateChanged(auth, cb);
   },
+
+  currentUserSync() {
+    const user = auth.currentUser;
+    return user ? { id: user.uid, email: user.email } : null;
+  },
 };
 
 export { ensureUserDoc };

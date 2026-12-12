@@ -1173,16 +1173,16 @@ async function saveUserProfile(payload = {}) {
   const user = requireUser();
   const profiles = createEntityApi('UserProfile');
   const rows = await fetchEntityRows('UserProfile');
-  const hit = rows.find((r) => r.user_id === user.uid || r.owner_user_id === user.uid || r.id === user.uid);
+  const hit = rows.find(
+    (r) => r.owner_user_id === user.uid || r.user_id === user.uid || r.created_by_id === user.uid || r.id === user.uid
+  );
+  const incoming = payload.profileData || payload.profile || payload;
   const data = {
+    ...(incoming || {}),
     user_id: user.uid,
     owner_user_id: user.uid,
-    display_name: payload.display_name || payload.nickname || hit?.display_name || user.displayName || user.email,
-    nickname: payload.nickname || payload.display_name || hit?.nickname || '',
-    country_code: payload.country_code || hit?.country_code || '',
-    profile_image_url: payload.profile_image_url || hit?.profile_image_url || '',
-    bio: payload.bio ?? hit?.bio ?? '',
-    level: payload.level || hit?.level || 'beginner',
+    created_by_id: hit?.created_by_id || user.uid,
+    display_name: incoming?.nickname || incoming?.display_name || hit?.display_name || user.displayName || user.email,
   };
   if (hit) {
     await profiles.update(hit.id, data);

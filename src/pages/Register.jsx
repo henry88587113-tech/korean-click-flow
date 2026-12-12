@@ -77,7 +77,7 @@ export default function Register() {
       try {
         await base44.functions.invoke("recordUserConsent", { consent_source: "email_signup" });
       } catch {}
-      window.location.href = returnTo;
+      window.location.href = `${window.location.pathname}#${returnTo}`;
     } catch (err) {
       setError(t("p2.auth.invalidOtp"));
     } finally {

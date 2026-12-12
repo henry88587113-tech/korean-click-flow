@@ -26,7 +26,8 @@ export default function Login() {
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email, password);
-      window.location.href = returnTo;
+      window.location.href = `${window.location.pathname}#${returnTo}`;
+      window.location.reload();
     } catch (err) {
       setError(t("p2.auth.invalidCredentials"));
     } finally {

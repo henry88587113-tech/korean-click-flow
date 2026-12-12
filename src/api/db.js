@@ -283,6 +283,7 @@ export function createEntityApi(entityName, getActor = () => null) {
       created_date: data?.created_date || nowIso(),
       updated_date: nowIso(),
       created_by: data?.created_by || actor?.id || '',
+      created_by_id: data?.created_by_id || actor?.id || '',
     };
     const ref = await addDoc(collection(db, collectionName(entityName)), payload);
     invalidate(entityName);
