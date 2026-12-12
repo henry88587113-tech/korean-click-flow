@@ -5,7 +5,8 @@
  *  - 외부 LLM/음성 API를 부르면 대화마다 요금이 발생하고, 해외 학습자에게는 응답 지연이 생긴다.
  *  - 이 파일은 브라우저 안에서 문장을 직접 분석해 (1) 한국어 교정 + (2) 다음 질문을 만든다.
  *    외부 API 호출 0회 · 오프라인에서도 끊김 없이 작동한다.
- *  - 외부 실시간 엔진을 붙일 자리는 externalEngineSlot() 하나로 모아 두었다.
+ *  - 실시간 엔진(Google Gemini, 무료 체험 5회)은 externalEngineAdapter() 한 곳으로 연결되어 있고
+ *    (src/lib/geminiTutor.js), 답을 못 받으면 이 내장 엔진이 그대로 이어 간다.
  *
  * 이 파일이 하는 일
  *  1) 상황별 회화 시나리오 6종 (자기소개 / 카페 주문 / 길 묻기 / TOPIK 말하기 / 일상 회화 / 자유 대화)
@@ -121,29 +122,39 @@ export function getScenario(id) {
 
 /** 화면에 그대로 노출하는 엔진 상태 문구 (과장 없이 사실만) */
 export const TUTOR_ENGINE_STATUS = {
-  key: 'local-ko-rules-v1',
-  badge: '내장 한국어 대화 엔진 · 외부 API 호출 0회',
-  short: '내장 대화 엔진',
+  key: 'gemini-live+local-ko-rules-v2',
+  badge: 'Gemini 실시간 대화(무료 체험 5회) + 내장 한국어 엔진',
+  short: 'Gemini AI 실시간 대화',
   detail:
-    '지금은 브라우저 안의 한국어 규칙 엔진이 발음·조사·높임말을 고치고 다음 질문을 만듭니다. 음성은 브라우저 Web Speech(ko-KR)를 쓰고, 외부 유료 API는 부르지 않아 무료로 계속 쓸 수 있어요.',
+    '처음 5번은 Gemini(gemini-3.5-flash-lite)가 한국 사람처럼 받아치고 조사·높임말 교정과 영어 해석을 함께 줍니다. 무료 체험 5회를 다 쓰면 유료 플랜 안내가 뜨고, 연결이 잠시 실패할 때만 내장 엔진이 대신 답합니다. 음성은 브라우저 Web Speech(ko-KR)만 써서 음성 요금은 들지 않습니다.',
 };
 
-/** 외부 실시간 엔진 연결 슬롯 — 지금은 항상 연결 안 됨(내장 엔진이 답한다) */
-export function externalEngineSlot() {
+/** 실시간 엔진 연결 상태 — status 를 넘기면 실제 연결 상태를 그대로 보여 준다 */
+export function externalEngineSlot(status = null) {
+  const connected = Boolean(status?.connected);
+  const remaining = status?.trial?.remaining;
   return {
-    connected: false,
-    provider: '실시간 음성 LLM (연결 준비 슬롯)',
+    connected,
+    provider: 'Google Gemini',
+    model: status?.model || 'gemini-3.5-flash-lite',
     slot: 'externalEngineAdapter',
+    remaining: typeof remaining === 'number' ? remaining : null,
     steps: [
-      '① 외부 엔진 API 키 발급',
-      '② 서버 프록시에 키 보관 — 브라우저에는 키를 두지 않습니다',
-      '③ externalEngineAdapter() 가 { ko, en, chips } 형식으로 응답을 돌려주면 화면이 자동으로 사용',
+      '① 학습자 발화 + 최근 8턴 대화를 Gemini 에 보낸다',
+      '② 답이 오면 { ko, en, chips, corrected, issues, tip } 로 받아 화면에 쓴다',
+      '③ 체험 5회를 다 쓰거나 402/429/시간초과면 내장 엔진으로 즉시 넘어간다',
     ],
   };
 }
 
-export async function externalEngineAdapter() {
-  return { ok: false, reason: 'not_connected' };
+/** 실시간 엔진(무료 체험 5회) — 브라우저에서 Firestore 설정을 읽어 Gemini 를 호출한다 */
+export async function externalEngineAdapter(payload) {
+  try {
+    const { askGeminiTutor } = await import('./geminiTutor.js');
+    return await askGeminiTutor(payload || {});
+  } catch (e) {
+    return { ok: false, reason: 'not_connected' };
+  }
 }
 
 /* ────────────────────────── 2. 한국어 교정 엔진 ────────────────────────── */

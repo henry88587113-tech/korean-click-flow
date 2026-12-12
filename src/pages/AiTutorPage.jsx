@@ -1,17 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Bot, CheckCircle2, ChevronRight, Info, Languages, Loader2, MessageSquare,
-  Mic, MicOff, PhoneOff, Play, RotateCcw, Send, Sparkles, Square, Volume2, VolumeX, Wand2,
+  ArrowRight, Bot, CheckCircle2, ChevronRight, CreditCard, Info, Languages, Loader2, Lock, MessageSquare,
+  Mic, MicOff, MessageCircle, PhoneOff, Play, RotateCcw, Send, Sparkles, Square, Volume2, VolumeX, Wand2, X,
 } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import KoreanTutorAvatar from '@/components/ai-tutor/KoreanTutorAvatar';
 import { Button } from '@/components/ui/button';
 import {
-  TUTOR_ENGINE_STATUS, TUTOR_SCENARIOS, analyzeKorean, buildOpening, buildTutorTurn,
+  TUTOR_ENGINE_STATUS, TUTOR_SCENARIOS, analyzeKorean, buildOpening, buildTutorTurn, externalEngineAdapter,
   getScenario, loadTutorHistory, recordTutorTurn, resetTutorHistory,
 } from '@/lib/koreanTutorEngine';
+import { getGeminiStatus, reasonMessage, resetTrialState } from '@/lib/geminiTutor';
+import { useI18n } from '@/i18n/I18nContext';
+import { useAuth } from '@/lib/AuthContext';
+import { isAdminEmail } from '@/lib/firebase';
 import {
   createRecognizer, primeSpeech, recognitionSupported, speakTutor, stopTutorSpeech, ttsSupported,
 } from '@/lib/koreanSpeech';
@@ -21,7 +25,9 @@ import {
  *
  *  · 왼쪽(모바일 위): 사람 선생님 아바타 '하늘' + 통화 컨트롤
  *  · 오른쪽(모바일 아래): 대화 기록 · 교정 카드 · 추천 문장 · 텍스트 입력
- *  · 음성은 브라우저 Web Speech(ko-KR TTS/STT)만 사용한다. 외부 유료 API 호출 0회.
+ *  · 음성은 브라우저 Web Speech(ko-KR TTS/STT)만 사용한다(음성 요금 0원).
+ *  · 대화는 실시간 Gemini(gemini-3.5-flash-lite)가 먼저 받아치고, 무료 체험 5회를 다 쓰거나
+ *    호출이 실패하면 브라우저 내장 한국어 엔진으로 끊김 없이 이어진다.
  *  · 통화 모드에서는 선생님이 말을 마치면 자동으로 듣기 시작한다(핸즈프리).
  */
 
@@ -38,6 +44,9 @@ function tutorMessage(opening) {
 }
 
 export default function AiTutorPage() {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = isAdminEmail(user?.email);
   const [scenarioId, setScenarioId] = useState('intro');
   const [messages, setMessages] = useState(() => [tutorMessage(buildOpening('intro'))]);
   const [input, setInput] = useState('');
@@ -50,7 +59,13 @@ export default function AiTutorPage() {
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [history, setHistory] = useState(() => loadTutorHistory());
   const [correctionOpen, setCorrectionOpen] = useState(true);
+  const [aiStatus, setAiStatus] = useState({ connected: false, model: null });
+  const [trial, setTrial] = useState({ used: 0, limit: 5, remaining: 5 });
+  const [paywallOpen, setPaywallOpen] = useState(false);
 
+  const messagesRef = useRef(messages);
+  const limitNoticeRef = useRef(false);
+  const prevRemainingRef = useRef(null);
   const energyRef = useRef(0);
   const listRef = useRef(null);
   const inputRef = useRef(null);
@@ -64,10 +79,33 @@ export default function AiTutorPage() {
 
   const scenario = useMemo(() => getScenario(scenarioId), [scenarioId]);
   const turnCount = useMemo(() => messages.filter((m) => m.role === 'learner').length, [messages]);
+  // 무료 AI 체험을 다 쓰면 입력·통화를 잠그고 유료 플랜 안내를 띄운다
+  const locked = Number(trial.remaining) <= 0;
   const ttsReady = ttsSupported();
   const sttReady = recognitionSupported();
 
   useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
+
+  // 체험이 방금 0이 되었을 때만 유료 전환 안내를 자동으로 띄운다(이미 0인 재방문은 카드만 보여 준다)
+  useEffect(() => {
+    const prev = prevRemainingRef.current;
+    prevRemainingRef.current = trial.remaining;
+    if (prev !== null && prev > 0 && Number(trial.remaining) <= 0) setPaywallOpen(true);
+  }, [trial.remaining]);
+
+  // Firestore 설정에서 실시간 AI 연결 상태와 남은 무료 체험 횟수를 읽는다
+  useEffect(() => {
+    let alive = true;
+    getGeminiStatus()
+      .then((status) => {
+        if (!alive) return;
+        setAiStatus({ connected: status.connected, model: status.model });
+        setTrial(status.trial);
+      })
+      .catch(() => { /* 설정을 못 읽으면 내장 엔진으로 동작 */ });
+    return () => { alive = false; };
+  }, []);
   useEffect(() => () => {
     mountedRef.current = false;
     stopTutorSpeech();
@@ -119,9 +157,13 @@ export default function AiTutorPage() {
     energyRef.current = 0;
   }, []);
 
-  /** 학습자 발화 처리 — 교정 + 선생님 응답 */
+  /** 학습자 발화 처리 — 실시간 AI(Gemini) 응답, 실패·한도 초과 시 내장 엔진으로 폴백 */
   const sendText = useCallback((raw, { fromVoice = false } = {}) => {
     const text = String(raw || '').trim();
+    if (locked) {
+      setPaywallOpen(true);
+      return;
+    }
     if (!text || busyRef.current) return;
     busyRef.current = true;
     stopListening();
@@ -144,37 +186,86 @@ export default function AiTutorPage() {
           }
         : null,
     };
+    // Gemini 에는 방금 발화 직전까지의 대화(최근 8턴)를 역사(history)로 보낸다
+    const historyForAi = messagesRef.current
+      .filter((m) => (m.role === 'tutor' || m.role === 'learner') && m.ko)
+      .map((m) => ({ role: m.role, ko: m.ko }));
     setMessages((prev) => [...prev, learnerMsg]);
     setThinking(true);
 
-    window.setTimeout(() => {
+    const startedAt = Date.now();
+    (async () => {
+      const remote = await externalEngineAdapter({
+        scenarioTitle: scenario.title,
+        level: scenario.level,
+        history: historyForAi,
+        userText: text,
+      }).catch(() => ({ ok: false, reason: 'network' }));
+      // 답이 빨리 와도 '답을 만들고 있어요' 표시를 잠깐 유지한다
+      const rest = 620 - (Date.now() - startedAt);
+      if (rest > 0) await new Promise((r) => window.setTimeout(r, rest));
       if (!mountedRef.current) return;
+
       const turnIndex = turnCount + 1;
-      const reply = buildTutorTurn({ scenarioId, turnIndex, userText: text, analysis });
-      const tutorMsg = {
-        id: nextId(),
-        role: 'tutor',
-        ko: reply.ko,
-        en: reply.en,
-        chips: reply.chips || [],
-        praise: hasIssues || analysis.isEnglish ? reply.praise : null,
-        tip: hasIssues ? null : reply.tip,
-      };
+      const local = buildTutorTurn({ scenarioId, turnIndex, userText: text, analysis });
+      let tutorMsg;
+
+      if (remote?.ok) {
+        const correctedKo = remote.corrected && remote.corrected !== analysis.corrected ? remote.corrected : '';
+        tutorMsg = {
+          id: nextId(),
+          role: 'tutor',
+          ko: remote.ko,
+          en: remote.en || local.en,
+          chips: remote.chips?.length ? remote.chips : local.chips,
+          praise: hasIssues || analysis.isEnglish ? local.praise : null,
+          tip: remote.tip || null,
+          fix: correctedKo && remote.issues?.length ? { corrected: correctedKo, issues: remote.issues } : null,
+          source: 'gemini',
+        };
+        if (remote.trial) setTrial(remote.trial);
+      } else {
+        tutorMsg = {
+          id: nextId(),
+          role: 'tutor',
+          ko: local.ko,
+          en: local.en,
+          chips: local.chips || [],
+          praise: hasIssues || analysis.isEnglish ? local.praise : null,
+          tip: hasIssues ? null : local.tip,
+          fix: null,
+          source: 'local',
+        };
+        if (remote?.trial) setTrial(remote.trial);
+        if (remote?.reason === 'limit_reached') {
+          if (!limitNoticeRef.current) {
+            limitNoticeRef.current = true;
+            setNotice(reasonMessage('limit_reached'));
+          }
+        } else if (remote?.reason && remote.reason !== 'not_configured') {
+          setNotice(reasonMessage(remote.reason));
+        }
+      }
+
       setMessages((prev) => [...prev, tutorMsg]);
       setThinking(false);
-      setHistory(recordTutorTurn({ scenarioId, corrected: analysis.hasIssues }));
+      setHistory(recordTutorTurn({ scenarioId, corrected: analysis.hasIssues || Boolean(tutorMsg.fix) }));
       busyRef.current = false;
       const shouldSpeak = autoSpeak || modeRef.current === 'call';
       if (shouldSpeak) {
-        speak(reply.ko, () => {
+        speak(tutorMsg.ko, () => {
           if (modeRef.current === 'call') startListeningRef.current?.();
         });
       }
-    }, 560);
-  }, [autoSpeak, scenarioId, speak, stopListening, stopSpeaking, turnCount]);
+    })();
+  }, [autoSpeak, locked, scenario, scenarioId, speak, stopListening, stopSpeaking, turnCount]);
 
   /** 듣기 시작 — 통화 모드 핸즈프리 */
   const startListening = useCallback(() => {
+    if (locked) {
+      setPaywallOpen(true);
+      return;
+    }
     if (!sttReady) {
       setNotice('이 브라우저는 음성 인식을 지원하지 않아요. 아래 입력창에 한국어로 써 주세요.');
       inputRef.current?.focus();
@@ -214,7 +305,7 @@ export default function AiTutorPage() {
     } catch (e) {
       setNotice('마이크를 켜지 못했어요. 잠시 뒤 다시 눌러 주세요.');
     }
-  }, [sendText, speaking, sttReady, thinking]);
+  }, [locked, sendText, speaking, sttReady, thinking]);
 
   useEffect(() => { startListeningRef.current = startListening; }, [startListening]);
 
@@ -236,6 +327,10 @@ export default function AiTutorPage() {
   }, [autoSpeak, speak, stopListening, stopSpeaking]);
 
   const enterCallMode = useCallback(() => {
+    if (locked) {
+      setPaywallOpen(true);
+      return;
+    }
     setMode('call');
     modeRef.current = 'call';
     primeSpeech();
@@ -281,7 +376,7 @@ export default function AiTutorPage() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur">
                 <Sparkles className="h-3.5 w-3.5" /> NEW · 실시간 AI 아바타
               </span>
-              <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-100">무료 · 24시간</span>
+              <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-100">무료 체험 {trial.limit}회</span>
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-blue-50">음성 통화 + 텍스트</span>
             </div>
             <h1 className="mt-4 break-keep text-3xl font-extrabold leading-tight md:text-4xl">
@@ -294,7 +389,7 @@ export default function AiTutorPage() {
             <div className="mt-5 flex flex-wrap items-center gap-2 text-[11.5px] text-blue-100/85">
               <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Mic className="h-3.5 w-3.5" /> {sttReady ? '음성 인식 사용 가능' : '음성 인식 미지원 브라우저'}</span>
               <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Volume2 className="h-3.5 w-3.5" /> {ttsReady ? '한국어 음성 읽기 사용 가능' : '음성 읽기 미지원 브라우저'}</span>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Bot className="h-3.5 w-3.5" /> {TUTOR_ENGINE_STATUS.short} · 외부 API 호출 0회</span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Bot className="h-3.5 w-3.5" /> {aiStatus.connected ? `Gemini 실시간 대화 · ${t('p7.aiTutor.trial.badgeLeft', { remaining: trial.remaining, limit: trial.limit })}` : TUTOR_ENGINE_STATUS.short}</span>
             </div>
           </div>
         </section>
@@ -420,12 +515,19 @@ export default function AiTutorPage() {
                   <button
                     type="button"
                     onClick={enterCallMode}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:from-emerald-400 hover:to-teal-400"
+                    disabled={locked}
+                    className={
+                      'flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold text-white shadow-sm transition ' +
+                      (locked
+                        ? 'cursor-not-allowed bg-slate-300'
+                        : 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400')
+                    }
                   >
-                    <Mic className="h-4 w-4" /> 음성 통화로 시작하기
+                    {locked ? <Lock className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    {locked ? t('p7.aiTutor.trial.lockedCall') : '음성 통화로 시작하기'}
                   </button>
                   <p className="mt-1.5 text-center text-[10.5px] leading-relaxed text-slate-500">
-                    핸즈프리로 대화해요. 선생님이 말을 마치면 자동으로 듣습니다.
+                    {locked ? t('p7.aiTutor.trial.limitBody') : '핸즈프리로 대화해요. 선생님이 말을 마치면 자동으로 듣습니다.'}
                   </p>
                   <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5">
                     <button type="button" onClick={() => setAutoSpeak((v) => !v)} className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-slate-600">
@@ -456,6 +558,7 @@ export default function AiTutorPage() {
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">한국어 · English</span>
                 </div>
                 <div className="flex items-center gap-2">
+                  <TrialBadge trial={trial} connected={aiStatus.connected} />
                   <button
                     type="button"
                     onClick={() => setCorrectionOpen((v) => !v)}
@@ -507,7 +610,20 @@ export default function AiTutorPage() {
                 </div>
               )}
 
-              {/* 입력 */}
+              {/* 입력 — 무료 체험을 다 쓰면 잠기고 유료 플랜 안내로 바뀐다 */}
+              {locked ? (
+                <div className="border-t border-slate-100 bg-slate-50/70 p-3">
+                  <PaywallCard
+                    trial={trial}
+                    isAdmin={isAdmin}
+                    onReset={() => {
+                      setTrial(resetTrialState(trial.limit));
+                      setPaywallOpen(false);
+                      limitNoticeRef.current = false;
+                    }}
+                  />
+                </div>
+              ) : (
               <form onSubmit={handleSubmit} className="border-t border-slate-100 bg-slate-50/70 p-2.5">
                 <div className="flex items-end gap-2">
                   <button
@@ -534,6 +650,7 @@ export default function AiTutorPage() {
                   팁: 짧게 말해도 괜찮아요. 선생님이 고쳐 주고 다음 질문을 이어 갑니다. (자동번역·자동번역 확장은 꺼 두세요)
                 </p>
               </form>
+              )}
             </div>
           </div>
 
@@ -551,7 +668,7 @@ export default function AiTutorPage() {
             />
             <InfoCard
               icon={Bot}
-              title="무료 · 설치 없이"
+              title="무료 체험 · 설치 없이"
               body={`${TUTOR_ENGINE_STATUS.detail} 앱으로 설치하면 홈 화면에서 바로 열 수 있어요.`}
             />
           </div>
@@ -568,6 +685,17 @@ export default function AiTutorPage() {
         </section>
       </main>
       <SiteFooter />
+      <PaywallModal
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
+        trial={trial}
+        isAdmin={isAdmin}
+        onReset={() => {
+          setTrial(resetTrialState(trial.limit));
+          limitNoticeRef.current = false;
+          setPaywallOpen(false);
+        }}
+      />
     </div>
   );
 }
@@ -629,7 +757,37 @@ function MessageBubble({ message, speaking, onSpeak, onChip, correctionOpen }) {
             >
               <Volume2 className="h-3 w-3" /> 다시 듣기
             </button>
+            {message.source === 'gemini' && (
+              <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                <Sparkles className="h-2.5 w-2.5" /> Gemini 실시간
+              </span>
+            )}
+            {message.source === 'local' && (
+              <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+                내장 엔진
+              </span>
+            )}
           </div>
+          {message.fix && (
+            <div className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50/70 px-2.5 py-1.5">
+              <p className="text-[11px] font-bold text-amber-900">
+                ✏️ 선생님이 다듬은 문장:{' '}
+                <span className="font-extrabold text-emerald-700">{message.fix.corrected}</span>
+              </p>
+              {message.fix.issues?.length > 0 && (
+                <ul className="mt-0.5 space-y-0.5">
+                  {message.fix.issues.map((issue, i) => (
+                    <li key={`${issue.from}-${i}`} className="text-[10.5px] leading-relaxed text-amber-900/90">
+                      <span className="rounded bg-white px-1 font-bold text-rose-600">{issue.from}</span>
+                      {' → '}
+                      <span className="rounded bg-white px-1 font-bold text-emerald-700">{issue.to}</span>
+                      {issue.why ? ` · ${issue.why}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           {message.praise && <p className="mt-1 px-1 text-[10.5px] font-semibold text-emerald-600">{message.praise}</p>}
           {message.tip && <p className="mt-0.5 px-1 text-[10.5px] leading-relaxed text-amber-700">💡 {message.tip}</p>}
         </div>
@@ -651,6 +809,128 @@ function MessageBubble({ message, speaking, onSpeak, onChip, correctionOpen }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function TrialBadge({ trial, connected }) {
+  const { t } = useI18n();
+  if (!connected) return null;
+  const limit = Math.max(1, Number(trial?.limit) || 5);
+  const remaining = Math.max(0, Number.isFinite(Number(trial?.remaining)) ? Number(trial.remaining) : limit);
+  const done = remaining <= 0;
+  return (
+    <span
+      className={
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ' +
+        (done ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200')
+      }
+      title={done ? t('p7.aiTutor.trial.limitBody') : t('p7.aiTutor.trial.badgeLeft', { remaining, limit })}
+    >
+      <Sparkles className="h-3 w-3" />
+      {done ? t('p7.aiTutor.trial.badgeDone') : t('p7.aiTutor.trial.badgeLeft', { remaining, limit })}
+    </span>
+  );
+}
+
+/** 무료 체험 종료 — 입력 영역에 남는 안내 카드 */
+function PaywallCard({ trial, isAdmin = false, onReset }) {
+  const { t } = useI18n();
+  const limit = Math.max(1, Number(trial?.limit) || 5);
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5">
+      <p className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-amber-900">
+        <Lock className="h-4 w-4" /> {t('p7.aiTutor.trial.limitTitle', { limit })}
+      </p>
+      <p className="mt-1 break-keep text-[11.5px] leading-relaxed text-amber-900/85">{t('p7.aiTutor.trial.limitBody')}</p>
+      <p className="mt-1 break-keep text-[11px] leading-relaxed text-amber-800/70">{t('p7.aiTutor.trial.limitHint')}</p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <Link
+          to="/premium"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2 text-[12px] font-extrabold text-white transition hover:bg-amber-500"
+        >
+          <CreditCard className="h-3.5 w-3.5" /> {t('p7.aiTutor.trial.planCta')}
+        </Link>
+        <Link
+          to="/support"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-2 text-[12px] font-bold text-amber-800 transition hover:bg-amber-100"
+        >
+          <MessageCircle className="h-3.5 w-3.5" /> {t('p7.aiTutor.trial.contactCta')}
+        </Link>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-[11px] font-bold text-amber-700/70 underline"
+          >
+            <RotateCcw className="h-3 w-3" /> 체험 {limit}회 초기화(관리자)
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 무료 체험 종료 — 입력·통화를 눌렀을 때 띄우는 모달 */
+function PaywallModal({ open, onClose, trial, isAdmin = false, onReset }) {
+  const { t } = useI18n();
+  if (!open) return null;
+  const limit = Math.max(1, Number(trial?.limit) || 5);
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('p7.aiTutor.trial.limitTitle', { limit })}
+    >
+      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+        <div className="flex items-start justify-between">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+            <Lock className="h-5 w-5" />
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('p7.aiTutor.trial.notNow')}
+            className="rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <h2 className="mt-2 break-keep text-base font-extrabold text-slate-900">
+          {t('p7.aiTutor.trial.limitTitle', { limit })}
+        </h2>
+        <p className="mt-1.5 break-keep text-[12.5px] leading-relaxed text-slate-600">{t('p7.aiTutor.trial.limitBody')}</p>
+        <p className="mt-1 break-keep text-[11.5px] leading-relaxed text-slate-500">{t('p7.aiTutor.trial.limitHint')}</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <Link
+            to="/premium"
+            onClick={onClose}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-amber-500"
+          >
+            <CreditCard className="h-4 w-4" /> {t('p7.aiTutor.trial.planCta')}
+          </Link>
+          <Link
+            to="/support"
+            onClick={onClose}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+          >
+            <MessageCircle className="h-4 w-4" /> {t('p7.aiTutor.trial.contactCta')}
+          </Link>
+          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2 text-[12px] font-bold text-slate-500 hover:bg-slate-50">
+            {t('p7.aiTutor.trial.notNow')}
+          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex items-center justify-center gap-1 rounded-xl px-4 py-2 text-[11px] font-bold text-amber-700 underline"
+            >
+              <RotateCcw className="h-3 w-3" /> 체험 {limit}회 초기화(관리자)
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

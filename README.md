@@ -75,9 +75,18 @@
 - 사람 선생님 아바타(`src/components/ai-tutor/KoreanTutorAvatar.jsx`, SVG · 입 모양/눈 깜빡임/호흡/3D 틸트)와 대화한다.
 - 음성: 브라우저 Web Speech API 만 사용 — TTS `ko-KR`, STT `ko-KR`(`src/lib/koreanSpeech.js`). 외부 유료 API 호출 0회.
   음성이 없는 환경에서도 가상 발화 타임라인으로 입 모양·자막이 끊기지 않는다. 핸즈프리 통화 모드 지원.
-- 대화 엔진: `src/lib/koreanTutorEngine.js` — 6가지 시나리오(자기소개·카페 주문·길 묻기·TOPIK 말하기·일상·자유 대화),
-  받침 규칙으로 조사(은/는·이/가·을/를·와/과·(으)로) 교정, 반말→존댓말, 자주 틀리는 철자·띄어쓰기 교정, 영어 해석 병기.
-- 외부 실시간 엔진을 붙일 자리는 `externalEngineSlot()` / `externalEngineAdapter()` 한 곳으로 모아 두었다(현재 미연결).
+- 대화 엔진: **실시간 Gemini(gemini-3.5-flash-lite)** + 내장 `src/lib/koreanTutorEngine.js`
+  - `src/lib/geminiTutor.js` — Firestore `app_settings/gemini_tutor`(말문클릭 전용 프로젝트)에서만 모델·키를 읽어 호출합니다.
+    키는 소스·번들·커밋에 넣지 않고, 설정을 올릴 때는 `GEMINI_FREE_LIVE_KEY` 환경변수로만 읽습니다(`scripts/upload_gemini_config.mjs`).
+  - 최근 8턴 대화 + 학습자 발화를 보내 한국 사람처럼 받아치기(꼬리 질문) · 조사/존댓말/맞춤법 교정 · 영어 해석 · 추천 답변을 JSON 스키마로 받습니다.
+  - 일반 유저는 **브라우저(1인)당 5회**까지 Gemini 를 쓴다(`남은 무료 AI 체험 N/5` 배지, localStorage 카운터).
+  - **5회를 다 쓰면 입력·음성 통화를 잠그고** “무료 AI 테스트 5회를 모두 사용했습니다 → 유료 플랜 이용이 필요합니다”
+    안내 카드·모달(`p7.aiTutor.trial.*`, 10개 언어)을 띄운다. 버튼: **유료 플랜 안내(`/premium`) · 문의하기(`/support`)**.
+    성헌님 지시(2026-12-13): “지금은 사이트 대화 테스트 말고 사용 더 하면 요금 내야 한다고 해”.
+  - 402/429/시간초과/네트워크 오류처럼 **서비스 장애 때만** 내장 엔진이 대신 답해 대화가 끊기지 않게 한다.
+  - 내장 엔진: 6가지 시나리오(자기소개·카페 주문·길 묻기·TOPIK 말하기·일상·자유 대화),
+    받침 규칙으로 조사(은/는·이/가·을/를·와/과·(으)로) 교정, 반말→존댓말, 자주 틀리는 철자·띄어쓰기 교정, 영어 해석 병기.
+  - 외부 실시간 엔진 연결 지점은 `externalEngineAdapter()` 한 곳으로 모아 두었습니다.
 
 ### `/escape` — 한국어 미로 방탈출
 - 문제 은행 `src/data/koreanEscapeQuestions.js`: **191문항**(어휘 36 · 문법 36 · 조사 30 · 맞춤법 33 · 생활 한국어 30 · TOPIK 26),
