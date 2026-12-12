@@ -403,10 +403,12 @@ function aggregateRanking(sessions) {
   for (const s of sessions) {
     const uid = s.owner_user_id;
     if (!uid) continue;
-    const acc = byUser.get(uid) || { user_id: uid, points: 0, games: 0, best: 0, lastName: '' };
+    const acc = byUser.get(uid) || { user_id: uid, points: 0, games: 0, best: 0, lastAt: '' };
     acc.points += num(s.raw_score || s.score);
     acc.games += 1;
     acc.best = Math.max(acc.best, num(s.raw_score || s.score));
+    const at = s.ended_at || s.created_date || '';
+    if (String(at) > String(acc.lastAt)) acc.lastAt = at;
     byUser.set(uid, acc);
   }
   return [...byUser.values()].sort((a, b) => b.points - a.points);
@@ -439,6 +441,7 @@ async function getPublicRanking(payload = {}) {
   const entries = await Promise.all(
     rows.map(async (r) => {
       const profile = await profileOf(r.user_id);
+      const lastAt = r.lastAt || '';
       return {
         rank: 0,
         user_id: r.user_id,
@@ -446,10 +449,14 @@ async function getPublicRanking(payload = {}) {
         profile_image_url: profile?.profile_image_url || '',
         country_code: profile?.country_code || '',
         country: profile?.country_code || '',
+        level: profile?.level || '',
         score: r.points,
         points: r.points,
         games: r.games,
+        play_count: r.games,
         best_score: r.best,
+        achieved_at: lastAt,
+        updated_at: lastAt,
       };
     })
   );
@@ -469,6 +476,7 @@ async function getPublicRanking(payload = {}) {
   });
 
   const mine = user ? list.find((e) => e.user_id === user.uid) : null;
+  const myProfile = user ? await profileOf(user.uid) : null;
   const totalPlayers = list.length;
   const myRank = mine
     ? {
@@ -477,6 +485,8 @@ async function getPublicRanking(payload = {}) {
         totalPlayers,
         topPercent: totalPlayers ? Math.max(1, Math.round((mine.rank / totalPlayers) * 100)) : null,
         nextScoreDiff: mine.rank > 1 ? list[mine.rank - 2].score - mine.score + 1 : null,
+        playCount: mine.play_count,
+        achievedAt: mine.achieved_at,
       }
     : null;
 
@@ -487,6 +497,7 @@ async function getPublicRanking(payload = {}) {
     rankingList: list,
     countries: [...countryCount.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
     myRank,
+    myVisibility: myProfile?.ranking_visibility === 'private' ? 'private' : 'public',
     totalPlayers,
     total_players: totalPlayers,
     awaitingCountry: tab === 'country' && !country,
@@ -523,7 +534,24 @@ async function getLevelTestRecommendation() {
 
 async function checkGameAccess(payload = {}) {
   const user = currentUser();
-  return { ok: true, allowed: true, game_type: payload.game_type || payload.gameType || '', requires_login: false, is_guest: !user };
+  if (!user) {
+    return { ok: true, allowed: true, is_guest: true, requires_login: false, profile_complete: true, game_code: payload.game_code || payload.gameType || '' };
+  }
+  const profile = await profileOf(user.uid);
+  const complete =
+    !!profile &&
+    !!String(profile.profile_image_url || '').trim() &&
+    !!String(profile.english_name || profile.nickname || '').trim() &&
+    !!String(profile.country_code || '').trim();
+  return {
+    ok: true,
+    allowed: complete,
+    is_guest: false,
+    requires_login: false,
+    profile_complete: complete,
+    membership: profile?.role === 'admin' ? 'admin' : 'free',
+    game_code: payload.game_code || payload.gameType || '',
+  };
 }
 
 /* ─────────────────────────── 단어 매칭 / 퍼즐 ─────────────────────────── */
@@ -817,6 +845,7 @@ async function examTrial(payload = {}) {
       session_id: saved.id,
       exam: { id: exam.id, title: exam.title, duration_minutes: num(exam.duration_minutes) || 40 },
       paper_url: exam.pdf_file_uri || exam.webzine_url || '',
+      paper: { pdf_url: exam.pdf_file_uri || '', webzine_url: exam.webzine_url || '' },
       question_count: questions.length || num(exam.question_count),
       duration_minutes: num(exam.duration_minutes) || 40,
       time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
@@ -826,6 +855,7 @@ async function examTrial(payload = {}) {
     return {
       ok: true,
       paper_url: exam.pdf_file_uri || exam.webzine_url || '',
+      paper: { pdf_url: exam.pdf_file_uri || '', webzine_url: exam.webzine_url || '' },
       question_count: questions.length || num(exam.question_count),
       duration_minutes: num(exam.duration_minutes) || 40,
       time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
