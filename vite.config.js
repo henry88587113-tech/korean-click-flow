@@ -20,5 +20,13 @@ export default defineConfig({
     chunkSizeWarningLimit: 6000,
     cssCodeSplit: false,
     maxParallelFileOps: 4,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) return 'vendor';
+          return undefined;
+        },
+      },
+    },
   },
 });
