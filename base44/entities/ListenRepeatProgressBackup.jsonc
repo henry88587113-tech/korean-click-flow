@@ -1,0 +1,79 @@
+{
+  "name": "ListenRepeatProgressBackup",
+  "type": "object",
+  "description": "\ud83c\udfa7 \ub4e3\uace0 \ub530\ub77c \ub9d0\ud558\uae30 \uad50\uc7ac\ubcc4 \ub204\uc801 \ud1b5\uacc4 \ubcf5\uad6c \uc804 \ubc31\uc5c5 \uc2a4\ub0c5\uc0f7. \ubcf5\uad6c \ud568\uc218(recomputeListenRepeatProgress)\uac00 \uc2e4\ud589 \uc9c1\uc804\uc758 ListenRepeatProgress \uac12\uc744 batch_id \ub2e8\uc704\ub85c \uadf8\ub300\ub85c \ubcf4\uad00\ud55c\ub2e4. \uad00\ub9ac\uc790 \uc804\uc6a9\uc774\uba70 \ud559\uc0dd \ud654\uba74\uc5d0\uc11c\ub294 \uc0ac\uc6a9\ud558\uc9c0 \uc54a\ub294\ub2e4. \ubc31\uc5c5\uc740 \ud1b5\uacc4 \ubcf5\uad6c \ub418\ub3cc\ub9bc \uadfc\uac70\ub85c\ub9cc \uc4f0\uc774\uace0 \ud559\uc2b5 \ub370\uc774\ud130\ub85c \uc9d1\uacc4\ub418\uc9c0 \uc54a\ub294\ub2e4.",
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "description": "\ubc31\uc5c5 \ubc30\uce58 ID(\ubcf5\uad6c \uc2e4\ud589 1\ud68c = 1\ubc30\uce58). apply \ub2e8\uacc4\ub294 \uc774 ID\uc758 \ubc31\uc5c5\uc774 \uc788\uc5b4\uc57c\ub9cc \uc2e4\ud589\ub41c\ub2e4."
+    },
+    "progress_id": {
+      "type": "string",
+      "description": "\ubc31\uc5c5 \ub300\uc0c1 ListenRepeatProgress \ub808\ucf54\ub4dc ID"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ud68c\uc6d0 ID(\ubc31\uc5c5 \ub300\uc0c1 \uc9c4\ub3c4 \uc18c\uc720\uc790)"
+    },
+    "book_id": {
+      "type": "string",
+      "description": "\uad50\uc7ac(ListenRepeatBook) ID"
+    },
+    "progress_key": {
+      "type": "string",
+      "description": "owner_user_id|book_id \ub17c\ub9ac \ud0a4"
+    },
+    "listened_seconds": {
+      "type": "number",
+      "description": "\ubc31\uc5c5 \uc2dc\uc810\uc758 \ub204\uc801 \ud559\uc2b5\uc2dc\uac04(\ucd08)"
+    },
+    "sentence_play_count": {
+      "type": "number",
+      "description": "\ubc31\uc5c5 \uc2dc\uc810\uc758 \ub204\uc801 \ubb38\uc7a5 \uc7ac\uc0dd \ud69f\uc218"
+    },
+    "studied_unique_sentence_count": {
+      "type": "number",
+      "description": "\ubc31\uc5c5 \uc2dc\uc810\uc758 \uace0\uc720 \ud559\uc2b5 \ubb38\uc7a5 \uc218(\ubcf5\uad6c\uc5d0\uc11c \ubcc0\uacbd\ud558\uc9c0 \uc54a\uc74c)"
+    },
+    "completed_pages": {
+      "type": "array",
+      "description": "\ubc31\uc5c5 \uc2dc\uc810\uc758 \uc644\ub8cc PAGE \ubaa9\ub85d(\ubcf5\uad6c\uc5d0\uc11c \ubcc0\uacbd\ud558\uc9c0 \uc54a\uc74c)",
+      "items": {
+        "type": "number"
+      }
+    },
+    "snapshot_json": {
+      "type": "string",
+      "description": "\ubc31\uc5c5 \uc2dc\uc810 \ub808\ucf54\ub4dc \uc804\uccb4 JSON \ubb38\uc790\uc5f4(\ub418\ub3cc\ub9bc \uadfc\uac70)"
+    }
+  },
+  "required": [
+    "batch_id",
+    "progress_id",
+    "owner_user_id",
+    "book_id",
+    "snapshot_json"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

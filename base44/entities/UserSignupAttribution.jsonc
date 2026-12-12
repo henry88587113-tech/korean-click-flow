@@ -1,0 +1,122 @@
+{
+  "name": "UserSignupAttribution",
+  "type": "object",
+  "description": "\ud68c\uc6d0\uac00\uc785 \uc804\ud658 Attribution \uae30\ub85d. \ud68c\uc6d0 1\uba85\ub2f9 1\ub808\ucf54\ub4dc(saveSignupAttribution Backend\uac00 \uc2e0\uaddc \uac00\uc785 \uacc4\uc815\uc5d0\ub9cc \uc0dd\uc131, \uc911\ubcf5 \uc0dd\uc131 \uae08\uc9c0). \ucd5c\ucd08 \uc720\uc785(UTM/\ub79c\ub529\ud398\uc774\uc9c0/\ucd5c\ucd08\ubc29\ubb38\uc2dc\uac01)\uacfc \uac00\uc785 \uc2dc\uc810 \uc815\ubcf4(\uac00\uc785\uc77c\uc2dc/\uc720\uc785\uc18c\uc2a4/\ucea0\ud398\uc778/\uae30\uae30/\uac00\uc785 \uc804 \uac8c\uc784 \uccb4\ud5d8 \uc5ec\ubd80)\ub97c \ud558\ub098\uc758 \uc0ac\uc6a9\uc790 \ud750\ub984\uc73c\ub85c \uc800\uc7a5\ud55c\ub2e4. \uae30\uc874 \ud68c\uc6d0(User)\u00b7\ubc29\ubb38\uc790(VisitorSession) \ub370\uc774\ud130\ub294 \ubcc0\uacbd\ud558\uc9c0 \uc54a\uace0 \uc774 Entity\uc5d0\ub9cc\u8ffd\u52a0 \uc800\uc7a5\ub41c\ub2e4. \uc870\ud68c\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \uad00\ub9ac\uc790\ub9cc \uac00\ub2a5\ud558\uba70 \uc0dd\uc131\uc740 Backend(asServiceRole)\ub9cc \uc218\ud589\ud55c\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uac00\uc785\ud55c \uc0ac\uc6a9\uc790 ID. 1\uc0ac\uc6a9\uc790 1\ub808\ucf54\ub4dc."
+    },
+    "user_email": {
+      "type": "string",
+      "description": "\uac00\uc785 \uc2dc\uc810 \uc774\uba54\uc77c snapshot(\ud45c\uc2dc\uc6a9)"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "\uac00\uc785 \uc2dc\uc810 \ud45c\uc2dc\uba85 snapshot(\ud45c\uc2dc\uc6a9)"
+    },
+    "visitor_key": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \ubc29\ubb38 \ub2f9\uc2dc \ube0c\ub77c\uc6b0\uc800 \uc775\uba85 \uc2dd\ubcc4\ud0a4(localStorage). VisitorSession\uacfc \ub3d9\uc77c \ud0a4\ub85c \uc870\uc778 \uac00\ub2a5."
+    },
+    "first_utm_source": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM source"
+    },
+    "first_utm_medium": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM medium"
+    },
+    "first_utm_campaign": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM campaign (\uc608: test01_malmoonclick_50k)"
+    },
+    "first_utm_content": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM content"
+    },
+    "first_landing_page": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \ubc29\ubb38 \ub79c\ub529 \ud398\uc774\uc9c0 \uacbd\ub85c"
+    },
+    "first_visit_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\ucd08 \ubc29\ubb38 \uc2dc\uac01"
+    },
+    "signup_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud68c\uc6d0\uac00\uc785(\uae30\ub85d \uc800\uc7a5) \uc2dc\uac01"
+    },
+    "signup_source": {
+      "type": "string",
+      "description": "\uc815\uaddc\ud654\ub41c \uac00\uc785 \uc720\uc785 \uc18c\uc2a4. meta/google/naver/tiktok/youtube/other_ads(UTM \uc788\uc74c)/direct(UTM \uc5c6\uc74c).",
+      "enum": [
+        "meta",
+        "google",
+        "naver",
+        "tiktok",
+        "youtube",
+        "other_ads",
+        "direct"
+      ]
+    },
+    "signup_campaign": {
+      "type": "string",
+      "description": "\uac00\uc785 \uae30\uc5ec \ucea0\ud398\uc778(= first_utm_campaign snapshot)"
+    },
+    "signup_device": {
+      "type": "string",
+      "description": "\uac00\uc785 \uc2dc\uc810 \uae30\uae30. mobile/tablet/desktop.",
+      "enum": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ]
+    },
+    "game_played_before_signup": {
+      "type": "boolean",
+      "description": "\uac00\uc785 \uc804 \uac8c\uc784(\uac8c\uc2a4\ud2b8 \uccb4\ud5d8) \uc644\ub8cc \uc5ec\ubd80",
+      "default": false
+    },
+    "first_game_type": {
+      "type": "string",
+      "description": "\uac00\uc785 \uc804 \uccab \uac8c\uc784 \uc720\ud615(\uac8c\uc2a4\ud2b8 \uccb4\ud5d8 \uae30\ub85d \uae30\uc900, \uc120\ud0dd)"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uae30\ub85d \uc0dd\uc131 \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "signup_at",
+    "signup_source",
+    "game_played_before_signup",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

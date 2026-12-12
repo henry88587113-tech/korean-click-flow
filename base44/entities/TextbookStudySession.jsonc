@@ -1,0 +1,85 @@
+{
+  "name": "TextbookStudySession",
+  "type": "object",
+  "description": "\uad50\uc7ac Reader \ud559\uc2b5 \uc138\uc158 \uae30\ub85d. \ud559\uc0dd 1\uba85\uc758 1\ud68c Reader \uc9c4\uc785 \uc138\uc158\uc744 \ub098\ud0c0\ub0b4\uba70, session_key\ub85c \uba71\ub4f1(idempotent) \ucc98\ub9ac\ub41c\ub2e4(\ub3d9\uc77c session_key \uc7ac\uc694\uccad \uc2dc \uc138\uc158 \uc911\ubcf5 \uc0dd\uc131 \uc5c6\uc74c). \ud65c\uc131 \ud559\uc2b5\uc2dc\uac04(active_seconds)\uc740 \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \ubcf4\ub0b8 \uc22b\uc790\ub97c \ub354\ud558\uc9c0 \uc54a\uace0, Backend\uac00 \uc774\uc804 heartbeat timestamp\uc640 \ud604\uc7ac server timestamp \ucc28\uc774\ub97c \uacc4\uc0b0\ud574 \uc815\uc0c1 \ubc94\uc704\ub9cc \ub204\uc801\ud558\uba70 \ube44\uc815\uc0c1\uc801\uc73c\ub85c \uae34 gap\uc740 cap\ud55c\ub2e4. \uc870\ud68c\uc218(TextbookView)\uc640 \uc5ed\ud560\uc774 \ub2e4\ub974\uba70 Textbook.view_count\ub97c \uc99d\uac00\uc2dc\ud0a4\uc9c0 \uc54a\ub294\ub2e4. \uc0dd\uc131\u00b7\uc218\uc815\uc740 Backend(asServiceRole)\ub9cc \uc218\ud589\ud558\uace0, \uc77c\ubc18 \uc0ac\uc6a9\uc790\ub294 \ubcf8\uc778 \uc138\uc158\ub9cc \uc77d\uae30 \uac00\ub2a5\ud558\uba70 Entity \uc9c1\uc811 \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \ubd88\uac00\ud558\ub2e4.",
+  "properties": {
+    "textbook_id": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc911\uc778 Textbook ID"
+    },
+    "textbook_slug": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc911\uc778 Textbook slug snapshot (\uad00\ub9ac\uc790 \ud1b5\uacc4\uc6a9, \uc120\ud0dd)"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc0ac\uc6a9\uc790 ID. Backend\uac00 auth.me()\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc)."
+    },
+    "session_key": {
+      "type": "string",
+      "description": "\ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc0dd\uc131\ud55c 1\ud68c Reader \uc9c4\uc785 \uc138\uc158 \uace0\uc720 \ud0a4. \ub3d9\uc77c \ud0a4 \uc7ac\uc694\uccad \uc2dc \uae30\uc874 \uc138\uc158 \uc7ac\uc0ac\uc6a9(\uba71\ub4f1)."
+    },
+    "session_unique_key": {
+      "type": "string",
+      "description": "owner_user_id|textbook_id|session_key \uacb0\ud569 \uac80\uc0c9 \ud0a4. DB unique \uc81c\uc57d\uc740 \uc5c6\uc73c\uba70 Backend\uac00 \uac80\uc99d\ud55c\ub2e4."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc138\uc158 \uc2dc\uc791 \uc2dc\uac01"
+    },
+    "last_heartbeat_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9c8\uc9c0\ub9c9 heartbeat \uc11c\ubc84 \uc218\uc2e0 \uc2dc\uac01"
+    },
+    "active_seconds": {
+      "type": "number",
+      "description": "\uc774 \uc138\uc158\uc758 \ub204\uc801 \ud65c\uc131 \ud559\uc2b5\uc2dc\uac04(\ucd08). Backend\uac00 heartbeat \uac04\uaca9 \ucc28\uc774\ub85c\ub9cc \uacc4\uc0b0\ud55c\ub2e4.",
+      "default": 0
+    },
+    "ended_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc138\uc158 \uc885\ub8cc \uc2dc\uac01(\uc120\ud0dd). \ubbf8\uc885\ub8cc(null) \uc138\uc158\uc740 heartbeat \uacc4\uc18d \ud5c8\uc6a9."
+    }
+  },
+  "required": [
+    "textbook_id",
+    "owner_user_id",
+    "session_key",
+    "session_unique_key",
+    "started_at",
+    "last_heartbeat_at",
+    "active_seconds"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "group": "IMG_009__intermediate",
+    "winner": "B",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 7,
+    "reason": "Excluded sentences referring to 'stew' (찌개) which contradicts the fact that a 'cake' is in the pot. Merged unique object facts like the menu, water cups, and striped shirt while removing redundant descriptions of the restaurant scene."
+  },
+  {
+    "group": "IMG_010__intermediate",
+    "winner": "A",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 6,
+    "reason": "Merged unique details about the white watering can in hand (from B) and the teal one on the floor (from A). Removed redundant action descriptions of gardening."
+  },
+  {
+    "group": "IMG_011__intermediate",
+    "winner": "A",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 8,
+    "reason": "Merged the specific blue pencil case detail from B into A's comprehensive list. Removed repetitive sentences about studying and sitting at the desk."
+  },
+  {
+    "group": "IMG_012__intermediate",
+    "winner": "B",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 7,
+    "reason": "Integrated A's specific details about the silver carrier and reflective floor into B's well-structured scene description. Removed duplicate sentences about the backpack and passport."
+  },
+  {
+    "group": "IMG_013__intermediate",
+    "winner": "A",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 7,
+    "reason": "Combined A's base with B's note about the woman smiling. Removed redundant sentences regarding the laundry basket and towels on the shelf."
+  },
+  {
+    "group": "IMG_014__intermediate",
+    "winner": "A",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 6,
+    "reason": "Merged B's unique details about the indoor plants and sunlight with A's detailed cooking actions. Removed redundant descriptions of the pot and chopping board."
+  },
+  {
+    "group": "IMG_015__intermediate",
+    "winner": "B",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 8,
+    "reason": "Merged A's detail about the trees lining the street into B's scene-focused descriptions. Removed overlaps in waiting at the stop and the bus approaching."
+  },
+  {
+    "group": "IMG_016__intermediate",
+    "winner": "A",
+    "merged_sentences": [
+      {}
+    ],
+    "removed_count": 8,
+    "reason": "Merged B's observation of the colorful playground into A's rich description of the picnic. Removed redundant mentions of the sandwiches, basket, and dog."
+  }
+]

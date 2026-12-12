@@ -1,0 +1,243 @@
+{
+  "name": "WordRushSession",
+  "type": "object",
+  "description": "\ub2e8\uc5b4 \ud3ed\uc8fc(word_rush) \uc11c\ubc84 \uc138\uc158 \uc9c4\uc2e4 \uc6d0\ubcf8. \uc138\uc158 \uc2dc\uac04\u00b7\uc911\ubcf5 \ub2e8\uc5b4\u00b7\ud1b5\uacc4\u00b7\ud310\uc815 \uc774\ub825\uc744 \uc11c\ubc84\uac00 \uc9c1\uc811 \uad00\ub9ac\ud558\uba70, \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \ubcf4\ub0b4\ub294 started_at\u00b7accepted_words\u00b7score\u00b7count \uac12\uc744 \uc2e0\ub8b0\ud558\uc9c0 \uc54a\ub294\ub2e4. \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc9c1\uc811 create\u00b7update\u00b7delete\ud560 \uc218 \uc5c6\uace0 \uc624\uc9c1 Backend Function(asServiceRole)\ub9cc \uae30\ub85d\ud55c\ub2e4. \uc18c\uc720\uad8c\uc740 owner_user_id \uae30\uc900.",
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "description": "\uc11c\ubc84\uac00 \uc0dd\uc131\ud558\ub294 \uace0\uc720 \uc138\uc158 \uc2dd\ubcc4\uc790"
+    },
+    "client_start_id": {
+      "type": "string",
+      "description": "\ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uac8c\uc784 \uc2dc\uc791 \uc2dc 1\ud68c \uc0dd\uc131. \uac19\uc740 \uc0ac\uc6a9\uc790+client_start_id \uc694\uccad\uc740 \uae30\uc874 \uc138\uc158 \ubc18\ud658(\uc7ac\ub80c\ub354\u00b7\uc7ac\uc2dc\ub3c4 \uc911\ubcf5 \uc138\uc158 \ubc29\uc9c0)"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ub85c\uadf8\uc778 \uc0ac\uc6a9\uc790 ID. \uc11c\ubc84\uac00 auth.me() \uacb0\uacfc\ub85c\ub9cc \uae30\ub85d. \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc804\ub2ec\ud55c \uc0ac\uc6a9\uc790 ID\ub294 \uc2e0\ub8b0\ud558\uc9c0 \uc54a\uc74c"
+    },
+    "language": {
+      "type": "string",
+      "description": "\uac8c\uc784 \uc5b8\uc5b4",
+      "enum": [
+        "korean"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "theme": {
+      "type": "string",
+      "description": "\ub2e8\uc5b4 \ud14c\ub9c8(\uc608: \uc74c\uc2dd\uacfc \uc694\ub9ac)"
+    },
+    "status": {
+      "type": "string",
+      "description": "\uc138\uc158 \uc0c1\ud0dc. active: \uc9c4\ud589 \uc911, completed: \uc815\uc0c1 \uc885\ub8cc, expired: \uc2dc\uac04 \ucd08\uacfc, invalid: \ube44\uc815\uc0c1",
+      "enum": [
+        "active",
+        "completed",
+        "expired",
+        "invalid"
+      ],
+      "default": "active"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "description": "\uc81c\ud55c \uc2dc\uac04(\ucd08). 90",
+      "default": 90
+    },
+    "grace_seconds": {
+      "type": "number",
+      "description": "\ub124\ud2b8\uc6cc\ud06c \uc5ec\uc720 \uc2dc\uac04(\ucd08). 2",
+      "default": 2
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc11c\ubc84 \ud604\uc7ac \uc2dc\uac01 \uae30\uc900 \uc2dc\uc791 \uc2dc\uac01"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc11c\ubc84 \uae30\uc900 \ub9cc\ub8cc \uc2dc\uac01(started_at + duration + grace)"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc885\ub8cc \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "accepted_count": {
+      "type": "number",
+      "description": "\uc778\uc815 \ub2e8\uc5b4 \uc218(\ub0b4\ubd80 \uc2b9\uc778 \ub2e8\uc5b4)",
+      "default": 0
+    },
+    "rejected_count": {
+      "type": "number",
+      "description": "\uba85\ubc15\ud788 \uc798\ubabb\ub41c \uc785\ub825(\ube88\uac12/\uc22b\uc790\ub9cc/\uae30\ud638\ub9cc) \uc218",
+      "default": 0
+    },
+    "duplicate_count": {
+      "type": "number",
+      "description": "\uc911\ubcf5 \ub2e8\uc5b4 \uc218",
+      "default": 0
+    },
+    "total_input_count": {
+      "type": "number",
+      "description": "\uc804\uccb4 \uc785\ub825 \uc218(accepted+rejected+duplicate+pending)",
+      "default": 0
+    },
+    "current_combo": {
+      "type": "number",
+      "description": "\ud604\uc7ac \uc5f0\uc18d \uc778\uc815 \ucf64\ubcf4",
+      "default": 0
+    },
+    "max_combo": {
+      "type": "number",
+      "description": "\ucd5c\uace0 \ucf64\ubcf4",
+      "default": 0
+    },
+    "total_response_time_ms": {
+      "type": "number",
+      "description": "\ud310\uc815\ub41c \uc785\ub825 \uc751\ub2f5\uc2dc\uac04 \ud569\uacc4(ms)",
+      "default": 0
+    },
+    "judged_input_count": {
+      "type": "number",
+      "description": "\ud310\uc815\ub41c \uc785\ub825 \uc218(\uc751\ub2f5\uc2dc\uac04 \ud3c9\uade0 \ubd84\ubaa8)",
+      "default": 0
+    },
+    "accepted_words_json": {
+      "type": "string",
+      "description": "\uc815\uaddc\ud654\ub41c \uc778\uc815 \ub2e8\uc5b4 \ubc30\uc5f4 JSON(\ub0b4\ubd80 \uc2b9\uc744 \ub2e8\uc5b4)",
+      "default": "[]"
+    },
+    "rejected_words_json": {
+      "type": "string",
+      "description": "\uc815\uaddc\ud654\ub41c \uba85\ubc15\ud788 \uc798\ubabb\ub41c \uc785\ub825 \ub2e8\uc5b4 \ubc30\uc5f4 JSON",
+      "default": "[]"
+    },
+    "duplicate_words_json": {
+      "type": "string",
+      "description": "\uc815\uaddc\ud654\ub41c \uc911\ubcf5 \ub2e8\uc5b4 \ubc30\uc5f4 JSON",
+      "default": "[]"
+    },
+    "pending_words_json": {
+      "type": "string",
+      "description": "\uac8c\uc784 \uc911 \ub0b4\ubd80 \uc2b9\uc778 \ub2e8\uc5b4\uc5d0 \uc5c6\ub294 \uc815\uc0c1 \ud55c\uad6d\uc5b4 \ub2e8\uc5b4(original_word, normalized_word). \uc885\ub8cc \ud6c4 \ud45c\uc900\uad6d\uc5b4\ub300\uc0ac\uc804 \uc77c\uad34 \uac80\uc0ac \ub300\uc0c1",
+      "default": "[]"
+    },
+    "pending_count": {
+      "type": "number",
+      "description": "\uac80\ud1a0 \ubcf4\ub958(pending_review) \ub2e8\uc5b4 \uc218. API \uc7a5\uc560 \uc2dc \uc885\ub8cc \ud6c4\uc5d0\ub3c4 \ub0a8\uc544\uc788\ub294 \ub2e8\uc5b4",
+      "default": 0
+    },
+    "dictionary_confirmed_words_json": {
+      "type": "string",
+      "description": "\uc885\ub8cc \ud6c4 \ud45c\uc900\uad6d\uc5b4\ub300\uc0ac\uc804 \uc815\ud655 \uc77c\uce58 \ud655\uc778 \ub2e8\uc5b4 \ucd5c\uc18c \uc815\ubcf4(original_word, normalized_word, ambiguous, senses \ucd5c\uc18c). API \ud0a4/\uc6d0\ubcf8 \uc804\uccb4 \uc751\ub2f5 \ubbf8\ud3ec\ud568",
+      "default": "[]"
+    },
+    "dictionary_confirmed_count": {
+      "type": "number",
+      "description": "\uc0ac\uc804 \ud655\uc778\ub41c \ub2e8\uc5b4 \uc218(\ud14c\ub9c8 \uac80\ud1a0 \ub300\uc0c1, \uacf5\uc2dd \uae30\ub85d \ubbf8\ud3ec\ud568)",
+      "default": 0
+    },
+    "dictionary_not_found_words_json": {
+      "type": "string",
+      "description": "\uc885\ub8cc \ud6c4 \ud45c\uc900\uad6d\uc5b4\ub300\uc0ac\uc804 \uc815\ud655 \uc77c\uce58 \uacb0\uacfc \uc5c6\ub294 \ub2e8\uc5b4(original_word, normalized_word)",
+      "default": "[]"
+    },
+    "dictionary_not_found_count": {
+      "type": "number",
+      "description": "\ud655\uc778\ub418\uc9c0 \uc54a\uc740 \ub2e8\uc5b4 \uc218",
+      "default": 0
+    },
+    "dictionary_checked": {
+      "type": "boolean",
+      "description": "\uc885\ub8cc \ud6c4 \uc0ac\uc804 \uc77c\uad34 \uac80\uc0ac \uc644\ub8cc \uc5ec\ubd80(\uba31\ub4f1 \uc7ac\uc694\uccad \ud310\ubcc4\uc6a9)",
+      "default": false
+    },
+    "processed_submission_ids_json": {
+      "type": "string",
+      "description": "\uc774\ubbf8 \ucc98\ub9ac\ub41c submission_id \ubc30\uc5f4 JSON(\uba71\ub4f1\uc131)",
+      "default": "[]"
+    },
+    "attempts_json": {
+      "type": "string",
+      "description": "\ud310\uc815 \uc774\ub825 \ubc30\uc5f4 JSON(submission_id\u00b7original_word\u00b7normalized_word\u00b7verdict\u00b7response_time_ms\u00b7submitted_at). verdict: accepted|pending_review|dictionary_confirmed|dictionary_not_found|duplicate_word|rejected",
+      "default": "[]"
+    },
+    "version": {
+      "type": "number",
+      "description": "\ub099\uad00\uc801 \ub3d9\uc2dc\uc131 \uc81c\uc5b4\uc6a9 \ubc84\uc804. \uac31\uc2e0\ub9c8\ub2e4 \uc99d\uac00",
+      "default": 1
+    }
+  },
+  "required": [
+    "session_id",
+    "client_start_id",
+    "owner_user_id",
+    "language",
+    "difficulty",
+    "theme",
+    "status",
+    "duration_seconds",
+    "grace_seconds",
+    "started_at",
+    "expires_at",
+    "accepted_count",
+    "rejected_count",
+    "duplicate_count",
+    "total_input_count",
+    "current_combo",
+    "max_combo",
+    "total_response_time_ms",
+    "judged_input_count",
+    "accepted_words_json",
+    "rejected_words_json",
+    "duplicate_words_json",
+    "pending_words_json",
+    "pending_count",
+    "dictionary_confirmed_words_json",
+    "dictionary_confirmed_count",
+    "dictionary_not_found_words_json",
+    "dictionary_not_found_count",
+    "dictionary_checked",
+    "processed_submission_ids_json",
+    "attempts_json",
+    "version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

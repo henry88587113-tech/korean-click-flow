@@ -1,0 +1,52 @@
+{
+  "name": "TextbookLike",
+  "type": "object",
+  "description": "\uad50\uc7ac \uc88b\uc544\uc694 \uae30\ub85d. \uac19\uc740 \uc0ac\uc6a9\uc790 + \uac19\uc740 \uad50\uc7ac \uc870\ud569\uc740 1\uac1c\ub9cc \uc874\uc7ac(toggleTextbookLike Backend\uac00 \uac80\uc99d). \uc88b\uc544\uc694 \uc218\ub294 \ud56d\uc0c1 Backend\uac00 TextbookLike \uc9d1\uacc4\ub85c \uacc4\uc0b0\ud558\uba70 \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \ubcf4\ub0b8 \uc22b\uc790\ub294 \uc2e0\ub8b0\ud558\uc9c0 \uc54a\ub294\ub2e4. \uc9c1\uc811 \uc0dd\uc131/\uc218\uc815/\uc0ad\uc81c\ub294 \ubd88\uac00\ud558\uace0 Backend(asServiceRole)\ub9cc \uc218\ud589\ud55c\ub2e4.",
+  "properties": {
+    "textbook_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Textbook ID"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc88b\uc544\uc694\ud55c \uc0ac\uc6a9\uc790 ID. Backend\uac00 auth.me()\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc)."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc88b\uc544\uc694 \uc77c\uc2dc"
+    }
+  },
+  "required": [
+    "textbook_id",
+    "owner_user_id",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.owner_user_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

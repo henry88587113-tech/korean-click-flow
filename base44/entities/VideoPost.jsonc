@@ -1,0 +1,95 @@
+{
+  "name": "VideoPost",
+  "type": "object",
+  "description": "\ub9d0\ubb38\ud074\ub9ad TV \uc601\uc0c1 \uac8c\uc2dc\uae00. \uad00\ub9ac\uc790\ub9cc \ub4f1\ub85d\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ud558\uba70 YouTube URL\uacfc \uc601\uc0c1 ID\ub9cc \uc800\uc7a5\ud55c\ub2e4(raw iframe/HTML \uc800\uc7a5 \uae08\uc9c0). \uc77c\ubc18 \ud68c\uc6d0\uc740 getPublicVideos/getPublicVideo Backend \ud568\uc218\ub85c \uacf5\uac1c \uc601\uc0c1\ub9cc \uc870\ud68c\ud558\uace0 Entity \uc9c1\uc811 read\ub294 \uad00\ub9ac\uc790 \uc804\uc6a9\uc774\ub2e4.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "\uc601\uc0c1 \uc81c\ubaa9 (\uad00\ub9ac\uc790 \uc785\ub825 \uc6d0\ubb38 \uadf8\ub300\ub85c \ud45c\uc2dc)"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL\uc6a9 \uace0\uc720 \uc2ac\ub7ec\uadf8(/tv/:slug). Backend\uac00 category-videoId \uae30\ubc18\uc73c\ub85c \uc0dd\uc131\u00b7\uc911\ubcf5 \uac80\uc0ac\ud55c\ub2e4."
+    },
+    "category": {
+      "type": "string",
+      "description": "\uace0\uc815 \uce74\ud14c\uace0\ub9ac",
+      "enum": [
+        "student_review",
+        "game",
+        "class",
+        "textbook",
+        "battlelingo",
+        "news"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "description": "\uc601\uc0c1 \uc124\uba85 (\uc120\ud0dd, \uad00\ub9ac\uc790 \uc785\ub825 \uc6d0\ubb38 \uadf8\ub300\ub85c \ud45c\uc2dc)"
+    },
+    "youtube_url": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790\uac00 \uc785\ub825\ud55c \uc6d0\ubcf8 YouTube URL(\ud5c8\uc6a9 \ub3c4\uba54\uc778\ub9cc). HTML/iframe \ucf54\ub4dc \uc800\uc7a5 \uae08\uc9c0"
+    },
+    "youtube_video_id": {
+      "type": "string",
+      "description": "\uc11c\ubc84\uac00 URL\uc5d0\uc11c \ucd94\ucd9c\ud55c YouTube \uc601\uc0c1 ID. \uc784\ubca0\ub4dc\ub294 Frontend\uac00 \uc774 ID\ub85c \uc548\uc804\ud55c URL\uc744 \uc0dd\uc131\ud55c\ub2e4"
+    },
+    "custom_thumbnail_url": {
+      "type": "string",
+      "description": "\ucee4\uc2a4\ud140 \uc378\ub124\uc77c URL (\uc120\ud0dd). \uc5c6\uc73c\uba74 YouTube \uc601\uc0c1 ID \uae30\uc900 \uc790\ub3d9 \uc378\ub124\uc77c"
+    },
+    "is_published": {
+      "type": "boolean",
+      "default": false,
+      "description": "\uacf5\uac1c \uc5ec\ubd80. false\uba74 \uacf5\uac1c API\ub85c \uc808\ub300 \ubc18\ud658\ub418\uc9c0 \uc54a\ub294\ub2e4"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\ucd08 \uacf5\uac1c \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "sort_order": {
+      "type": "number",
+      "default": 0,
+      "description": "\uc815\ub82c \uc21c\uc11c (\uc791\uc744\uc218\ub85d \uc55e)"
+    },
+    "view_count": {
+      "type": "number",
+      "default": 0,
+      "description": "\uc870\ud68c\uc218 (\uc774\ubc88 \ubc84\uc804\uc5d0\uc11c\ub294 \uc99d\uac00 \ub85c\uc9c1 \uc5c6\uc74c, \uad00\ub9ac\uc790 \ucc38\uace0\uc6a9)"
+    }
+  },
+  "required": [
+    "title",
+    "slug",
+    "category",
+    "youtube_url",
+    "youtube_video_id",
+    "is_published",
+    "sort_order",
+    "view_count"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

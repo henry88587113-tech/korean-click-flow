@@ -1,0 +1,758 @@
+{
+  "version": "V5_SCENE_FACTS_1",
+  "image_count": 48,
+  "images": {
+    "IMG_001": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q01.png",
+      "scene_facts": [
+        { "key": "card_exchange", "fact": "파란색 셔츠를 입은 남성이 창구 직원에게 파란색 카드를 건네고 있다.", "confidence": "high" },
+        { "key": "staff_attire", "fact": "창구 직원은 남색 재킷과 패턴이 있는 스카프를 착용하고 있다.", "confidence": "high" },
+        { "key": "desk_objects", "fact": "상담 데스크 위에는 갈색 지갑, 서류 묶음, 모니터, 키보드, 필기구 통이 놓여 있다.", "confidence": "high" },
+        { "key": "queue_area", "fact": "왼쪽에는 사람들이 파란색 벨트 차단봉 뒤에 일렬로 서서 대기하고 있다.", "confidence": "high" },
+        { "key": "waiting_seats", "fact": "중앙 배경의 소파형 의자에 두 명의 사람이 앉아 개인 단말기를 확인하고 있다.", "confidence": "high" },
+        { "key": "atm_operation", "fact": "오른쪽 뒤편의 ATM 구역에서 한 인물이 기기를 조작하고 있다.", "confidence": "high" },
+        { "key": "glass_partition", "fact": "상담 데스크 위에는 투명한 유리 칸막이가 설치되어 있다.", "confidence": "high" },
+        { "key": "interior_elements", "fact": "실내에는 커다란 관엽 식물 화분과 벽에 걸린 풍경화 액자가 배치되어 있다.", "confidence": "high" },
+        { "key": "staff_posture", "fact": "창구 직원은 미소를 띠며 한 손을 내밀어 남성을 응대하고 있다.", "confidence": "high" },
+        { "key": "building_entrance", "fact": "배경에는 외부로 연결되는 대형 유리문 출입구가 보인다.", "confidence": "high" }
+      ]
+    },
+    "IMG_002": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q02.png",
+      "scene_facts": [
+        { "key": "counter_interaction", "fact": "한 여성이 카운터 위 디지털 저울에 골판지 상자를 올려놓고 있으며 맞은편의 여성이 상자에 손을 대고 있다.", "confidence": "high" },
+        { "key": "person_attire_left", "fact": "왼쪽의 여성은 베이지색 니트 상의와 청바지를 입고 갈색 숄더백을 메고 있으며 머리를 위로 묶은 상태다.", "confidence": "high" },
+        { "key": "person_attire_right", "fact": "카운터 안쪽의 여성은 하늘색 셔츠 위에 남색 조끼를 입고 머리를 뒤로 묶은 채 정면을 향하고 있다.", "confidence": "high" },
+        { "key": "digital_scale_details", "fact": "카운터 중앙에는 상자가 놓인 은색 상판의 검은색 디지털 저울이 배치되어 있다.", "confidence": "high" },
+        { "key": "stamp_display_unit", "fact": "카운터 우측 하단에는 투명한 진열대 안에 다양한 그림과 색상의 우표들이 꽂혀 있다.", "confidence": "high" },
+        { "key": "wall_graphics", "fact": "뒷벽 상단에는 빨간색과 파란색의 직선 띠와 함께 빨간색 삼 모양의 로고가 그려져 있다.", "confidence": "high" },
+        { "key": "storage_shelving", "fact": "배경의 금속제 선반에는 다수의 황색 봉투와 종이 상자들이 칸마다 나누어 정리되어 있다.", "confidence": "high" },
+        { "key": "office_accessories", "fact": "카운터 위에는 여러 개의 펜, 접착테이프, 흰색 봉투 묶음, 황색 대봉투가 놓여 있다.", "confidence": "high" },
+        { "key": "interior_elements", "fact": "벽면에는 원형 시계가 걸려 있고 카운터 너머로 흰 꽃이 꽂힌 투명 화병과 파란색 보관함이 보인다.", "confidence": "high" },
+        { "key": "window_view", "fact": "왼쪽 창 밖으로 녹색 잎이 달린 나무와 밝은 실외 풍경이 노출되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_003": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q03.png",
+      "scene_facts": [
+        { "key": "instructor_posture", "fact": "한 남성이 초록색 칠판 앞에 서서 한 손에 분필을 들고 앉아 있는 사람들을 향하고 있다.", "confidence": "high" },
+        { "key": "student_hand_raised", "fact": "노란색 상의를 입은 인물이 책상에 앉은 채 왼손을 위로 들어 올리고 있다.", "confidence": "high" },
+        { "key": "pink_hoodie_student", "fact": "화면 왼쪽 하단에는 분홍색 후드 티셔츠를 입고 공책에 필기를 하는 인물의 뒷모습이 보인다.", "confidence": "high" },
+        { "key": "beige_hoodie_student", "fact": "화면 오른쪽 하단에는 베이지색 상의를 입고 태을 굳 채 앞을 바라보는 인물의 뒷모습이 있다.", "confidence": "high" },
+        { "key": "classroom_furniture", "fact": "교실 내부에는 나무 상판 책상들과 파란색 플라스틱 의자들이 줄지어 배치되어 있다.", "confidence": "high" },
+        { "key": "globe_on_shelf", "fact": "왼쪽 창가 옆 수납장 위에 파란색 지구본과 여러 권의 책이 놓여 있다.", "confidence": "high" },
+        { "key": "bulletin_board_items", "fact": "왼쪽 벽면의 초록색 게시판에 해와 나무 그림, 그리고 여러 색상의 메모지가 붙어 있다.", "confidence": "high" },
+        { "key": "window_scenery", "fact": "왼쪽 벽면에 위치한 창문 밖으로 푸른 나무들과 맑은 하늘이 보인다.", "confidence": "high" },
+        { "key": "desk_supplies", "fact": "책상 위에 파란색 연필꽂이, 초록색 필통, 지우개, 펼쳐진 책 등 학용품이 놓여 있다.", "confidence": "high" },
+        { "key": "blue_backpack_floor", "fact": "오른쪽 하단 바닥에 캐릭터 인형이 달린 파란색 배낭이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_004": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q04.png",
+      "scene_facts": [
+        { "key": "location_setting", "fact": "편의점 내부의 계산대 구역이다.", "confidence": "high" },
+        { "key": "woman_clothing", "fact": "긴 머리의 여성이 흰색 니트 스웨터와 덧 판츠를 착용하고 있다.", "confidence": "high" },
+        { "key": "man_clothing", "fact": "남성이 회색 긴소매 티셔츠 위에 남색 조끼를 겹쳐 입고 있다.", "confidence": "high" },
+        { "key": "barcode_scanning", "fact": "남성이 오른손으로 바코드 스캐너를 쥐고 계산대 위 물건을 향해 대고 있다.", "confidence": "high" },
+        { "key": "items_on_counter", "fact": "계산대 상판 위에 과자 봉지, 컵라면 용기, 분홍색 액체가 담 병이 놓여 있다.", "confidence": "high" },
+        { "key": "purple_basket", "fact": "여성이 내용물이 들어 있는 보라색 플라스틱 쇼핑 바구니를 왼손으로 들고 있다.", "confidence": "high" },
+        { "key": "beverage_fridge", "fact": "배경에는 다양한 색상의 음료가 진열된 유리문 냉장고가 여러 대 위치하고 있다.", "confidence": "high" },
+        { "key": "snack_shelves", "fact": "화면 왼쪽 전면에 다양한 종류의 봉지 과자들이 층별로 진열된 매대가 있다.", "confidence": "high" },
+        { "key": "pos_equipment", "fact": "계산대에는 흰색 모니터, 카드 리더기, 출력된 영수증이 배치되어 있다.", "confidence": "high" },
+        { "key": "people_position", "fact": "두 사람이 계산대를 가운데 두고 서로 마주 보는 방향으로 서 있다.", "confidence": "high" },
+        { "key": "shelves_behind_man", "fact": "남성의 등 뒤로 작은 상자들이 정렬된 진열장이 벽면을 채우고 있다.", "confidence": "high" },
+        { "key": "man_expression", "fact": "남성이 입가에 미소를 띤 채 여성을 향해 시선을 두고 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_005": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q05.png",
+      "scene_facts": [
+        { "key": "two_women_in_room", "fact": "실내 공간에 두 명의 여성이 위치하고 있다.", "confidence": "high" },
+        { "key": "cutting_hair_action", "fact": "서 있는 여성이 가위를 손에 들고 앉아 있는 여성의 머리카락 일부를 잡고 있다.", "confidence": "high" },
+        { "key": "apron_and_tools", "fact": "서 있는 여성은 검은색 앞치마를 착용하고 있으며 앞치마 주머니에 여러 개의 빗이 꽂혀 있다.", "confidence": "high" },
+        { "key": "white_cape_detail", "fact": "의자에 앉아 있는 여성은 목 아래로 몸을 덮는 흰색 가운을 두르고 있다.", "confidence": "high" },
+        { "key": "table_objects", "fact": "왼쪽 나무 선반 위에 검은색 헤어드라이어와 폼식 용기들이 놓여 있다.", "confidence": "high" },
+        { "key": "mirror_reflection", "fact": "벽면의 대형 거울에 두 여성의 모습이 반사되어 나타난다.", "confidence": "high" },
+        { "key": "wooden_display_shelf", "fact": "배경의 나무 선반에 다양한 크기와 색상의 병들이 진열되어 있다.", "confidence": "high" },
+        { "key": "indoor_greenery", "fact": "실내 곳곳에 초록색 식물이 심어진 화분들이 놓여 있다.", "confidence": "high" },
+        { "key": "empty_salon_chair", "fact": "오른쪽 배경에 등받이가 있는 빈 갈색 가죽 의자가 배치되어 있다.", "confidence": "high" },
+        { "key": "standing_woman_hair", "fact": "서 있는 여성은 머리카락을 뒤로 묶어 올린 스타일을 하고 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_006": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q06.png",
+      "scene_facts": [
+        { "key": "location", "fact": "실내 공항 터미널의 체크인 카운터 구역이다.", "confidence": "high" },
+        { "key": "passenger_action", "fact": "베이지색 재킷을 입은 남성이 카운터의 직원에게 접은 파란색 수첩 형태의 문서를 건네고 있다.", "confidence": "high" },
+        { "key": "staff_attire", "fact": "카운터 뒤 여성 직원은 남색 정제 유니폼에 하늘색 스카프를 착용하고 있다.", "confidence": "high" },
+        { "key": "passenger_luggage", "fact": "남성 승객 옆 바닥에 세로 줄무늬가 있는 파란색 캐리어가 놓여 있다.", "confidence": "high" },
+        { "key": "conveyor_belt_luggage", "fact": "체크인 카운터 옆 컨베이어 벨트 위에 은색 하드 캐리어가 실려 있다.", "confidence": "high" },
+        { "key": "information_board", "fact": "배경 상단에 노란색과 흰색 텍스트가 표시된 대형 항공 운항 정보 전광판이 설치되어 있다.", "confidence": "high" },
+        { "key": "queue_poles", "fact": "화면 왼쪽 하단에 파란색 끈이 연결된 은색 금속 차단봉들이 설치되어 있다.", "confidence": "high" },
+        { "key": "passenger_backpack", "fact": "카운터 앞 남성은 등 뒤에 접은 파란색 배낭을 메고 있다.", "confidence": "high" },
+        { "key": "counter_equipment", "fact": "카운터 위에는 각각의 직원이 사용하는 검은색 컴퓨터 모니터들이 놓여 있다.", "confidence": "high" },
+        { "key": "airport_view", "fact": "오른쪽 배경의 창문 너머로 비행기의 꼬리 날개 일부분과 실외 풍경이 보인다.", "confidence": "high" },
+        { "key": "background_staff", "fact": "카운터 안쪽 후방에 넥타이와 정장을 착용한 또 다른 남성 직원이 서 있다.", "confidence": "high" },
+        { "key": "waiting_people", "fact": "왼쪽 배경에는 가방을 들고 줄을 서 있거나 이동 중인 여러 명의 사람들이 보인다.", "confidence": "high" }
+      ]
+    },
+    "IMG_007": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q07.png",
+      "scene_facts": [
+        { "key": "personnel_interaction", "fact": "하얀색 가운을 입은 남성이 청진기를 사용하여 하늘색 옷을 입은 남성의 가슴 부위를 진찰하고 있다.", "confidence": "high" },
+        { "key": "white_coat_man_posture", "fact": "하얀색 가운을 입은 남성은 검은색 회전의자에 앉아 상체를 앞으로 기울인 자세를 취하고 있다.", "confidence": "high" },
+        { "key": "blue_outfit_man_posture", "fact": "하늘색 상하의를 입은 남성은 파란색 매트가 깔린 진료용 침대 위에 걸터앉아 있다.", "confidence": "high" },
+        { "key": "medical_room_setting", "fact": "실내 공간은 의료용 침대, 모니터, 벽면 장비 등 병원 진료실의 구성을 갖추고 있다.", "confidence": "high" },
+        { "key": "tablet_display", "fact": "전경의 테이블 위 태블릿 화면에는 척추 부위의 엑스레이 이미지가 표시되어 있다.", "confidence": "high" },
+        { "key": "window_and_lighting", "fact": "왼쪽 벽면에 블라인드가 설치된 창문이 있으며 이를 통해 밝은 빛이 들어오고 있다.", "confidence": "high" },
+        { "key": "medical_monitor_equipment", "fact": "진료용 침대 우측에는 이동형 스탠드에 부착된 의료용 모니터와 바구니가 배치되어 있다.", "confidence": "high" },
+        { "key": "wall_mounted_devices", "fact": "배경의 하얀 벽면에는 청진기 형태의 도구와 혈압계 등 여러 의료 기구들이 부착되어 있다.", "confidence": "high" },
+        { "key": "cabinet_details", "fact": "목재 수납장 안에는 다양한 크기와 색상의 약병과 의료 용품들이 유리문 너머로 보인다.", "confidence": "high" },
+        { "key": "footwear_comparison", "fact": "침대에 앉은 남성은 회색 슬리퍼를 신고 있고 의자에 앉은 남성은 검은색 구두를 신고 있다.", "confidence": "high" },
+        { "key": "furniture_placement", "fact": "창가 옆 벽면 근처에 팔걸이가 있는 파란색 의자가 단독으로 놓여 있다.", "confidence": "high" },
+        { "key": "small_plant_object", "fact": "수납장 위에는 작은 녹색 식물이 심어진 하얀색 화분이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_008": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q08.png",
+      "scene_facts": [
+        { "key": "bus_interior_scene", "fact": "버스 내부에 여러 명의 승객이 좌석에 앉거나 통로에 서 있는 모습이다.", "confidence": "high" },
+        { "key": "bus_driver_action", "fact": "파란색 셔츠를 입은 남성이 운전석에 앉아 양손으로 운전대를 잡고 있다.", "confidence": "high" },
+        { "key": "seated_passenger_phone", "fact": "왼쪽 첫 번째 좌석에 앉은 여성이 두 손으로 스마트폰을 쥐고 응시하고 있다.", "confidence": "high" },
+        { "key": "standing_passenger_backpack", "fact": "베이지색 겉옷을 입은 남성이 검은색 배낭을 메고 노란색 기둥을 잡고 서 있다.", "confidence": "high" },
+        { "key": "bus_seat_color", "fact": "버스 안의 승객용 좌석은 파란색 시트로 덮여 있다.", "confidence": "high" },
+        { "key": "yellow_handrail", "fact": "버스 천장과 바닥을 연결하는 수직 지지대는 노란색이다.", "confidence": "high" },
+        { "key": "overhead_grab_handles", "fact": "버스 천장의 레일에 검은색 삼각형 모양의 손잡이들이 매달려 있다.", "confidence": "high" },
+        { "key": "card_payment_terminal", "fact": "통로 옆 노란색 기둥에 검은색 카드 단말기가 설치되어 있다.", "confidence": "high" },
+        { "key": "passenger_pink_cardigan", "fact": "분홍색 가디건을 입은 여성이 왼쪽 좌석에 앉아 정면을 바라보고 있다.", "confidence": "high" },
+        { "key": "bus_window_view", "fact": "투명한 유리창을 통해 외부의 가로수와 건물이 보인다.", "confidence": "high" }
+      ]
+    },
+    "IMG_009": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q09.png",
+      "scene_facts": [
+        { "key": "serving_action", "fact": "앞치마를 두른 남성이 식탁 위 케이크가 담긴 냅비를 내려놓고 있다.", "confidence": "high" },
+        { "key": "people_at_table", "fact": "식탁 주위에 앉은 세 명의 인물이 음식을 향해 시선을 두며 미소 짓고 있다.", "confidence": "high" },
+        { "key": "table_contents", "fact": "목재 식탁 위에는 케이크, 볶음 요리, 샐러드, 여러 종류의 반찬그릇이 차려져 있다.", "confidence": "high" },
+        { "key": "utensils_usage", "fact": "좌측의 여성과 우측의 남성은 손에 젓가락과 숟가락 등의 식사 도구를 들고 있다.", "confidence": "high" },
+        { "key": "restaurant_interior", "fact": "천장에는 구리색의 고기 구이용 환기 후드들이 여러 개 매달려 있다.", "confidence": "high" },
+        { "key": "foreground_grill", "fact": "이미지 하단부에는 원형의 금속 고기 불판이 식탁에 매립되어 있다.", "confidence": "high" },
+        { "key": "background_people", "fact": "배경에 위치한 다른 식탁들에도 사람들이 앉아 식사를 하는 모습이 보인다.", "confidence": "high" },
+        { "key": "clothing_details", "fact": "중앙의 어린이는 초록색과 흰색 가로 줄무늬가 있는 상의를 입고 있다.", "confidence": "high" },
+        { "key": "menu_location", "fact": "식탁의 오른쪽 하단 모서리에 음식 사진이 인쇄된 메뉴판이 펼쳐져 있다.", "confidence": "high" },
+        { "key": "lighting_condition", "fact": "실내 공간은 전반적으로 노란색 색조의 따뜻한 조명으로 밝혀져 있다.", "confidence": "medium" }
+      ]
+    },
+    "IMG_010": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%92/q010.png",
+      "scene_facts": [
+        { "key": "woman_watering_plants", "fact": "한 여성이 발코니에서 흰색 물뿌리개를 사용하여 화분에 물을 주고 있다.", "confidence": "high" },
+        { "key": "woman_clothing", "fact": "여성은 흰색 긴소매 셔츠 위에 어두운 색상의 덧 앞치마를 착용하고 있다.", "confidence": "high" },
+        { "key": "protective_gloves", "fact": "여성은 양손에 흰색 작업용 장갑을 끼고 있다.", "confidence": "high" },
+        { "key": "balcony_flooring_railing", "fact": "발코니 바닥은 나무 데크로 되어 있으며 은색 금속 난간이 설치되어 있다.", "confidence": "high" },
+        { "key": "diverse_potted_flowers", "fact": "바닥과 탁자 위에는 분홍색, 노란색, 보라색 등 다양한 색상의 꽃이 핀 화분들이 놓여 있다.", "confidence": "high" },
+        { "key": "wooden_furniture", "fact": "발코니 왼쪽에는 흰색 쿠션이 놓인 접이식 나무 의자와 작은 원형 나무 탁자가 있다.", "confidence": "high" },
+        { "key": "urban_background", "fact": "난간 너머 배경에는 일반 주택들과 고층 아파트 건물이 늘어선 도시 풍경이 보인다.", "confidence": "high" },
+        { "key": "extra_gardening_items", "fact": "바닥 매트 위에는 두 개의 모종삽이 있고 그 옆에 청록색 대형 물뿌리개가 놓여 있다.", "confidence": "high" },
+        { "key": "woman_hair_style", "fact": "여성은 머리카락을 정수리 부근에서 뭉게게 말아 묶은 형태의 머리 모양을 하고 있다.", "confidence": "high" },
+        { "key": "hanging_pots", "fact": "발코니 난간의 바깥쪽과 안쪽에는 흰색 플라스틱 행잉 화분들이 걸려 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_011": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q01.png",
+      "scene_facts": [
+        { "key": "woman_writing_action", "fact": "긴 생머리의 여성이 책상 앞에 앉아 펜으로 공책에 글을 쓰고 있다.", "confidence": "high" },
+        { "key": "man_in_background", "fact": "여성의 뒤편 책상에 회색 후드티를 입은 남성이 앉아 있다.", "confidence": "high" },
+        { "key": "background_bookshelves", "fact": "벽면을 따라 책이 가득 꽂힌 나무 소재의 책장들이 나열되어 있다.", "confidence": "high" },
+        { "key": "laptop_position", "fact": "여성의 왼편 책상 위에 화면이 열려 있는 은색 노트북이 놓여 있다.", "confidence": "high" },
+        { "key": "desk_lamp_on", "fact": "여성의 왼쪽에서 흰색 스탠드 조명이 켜져 책상을 비추고 있다.", "confidence": "high" },
+        { "key": "blue_pencil_case", "fact": "책상의 앞쪽 중앙에 파란색 지퍼 필통이 놓여 있다.", "confidence": "high" },
+        { "key": "stacked_books_right", "fact": "책상 오른쪽 끝에는 서너 권의 책이 층으로 쌓여 있다.", "confidence": "high" },
+        { "key": "transparent_water_bottle", "fact": "오른쪽 책상 위에 흰색 뚜껑이 달린 투명한 물병이 있다.", "confidence": "high" },
+        { "key": "window_scenery", "fact": "배경의 큰 창문 밖으로 초록색 잎이 무성한 나무들이 보인다.", "confidence": "high" },
+        { "key": "wall_clock_display", "fact": "오른쪽 상단 벽면에 숫자가 적힌 흰색 원형 시계가 걸려 있다.", "confidence": "high" },
+        { "key": "common_clothing_style", "fact": "여성과 남성 모두 편안한 후드 티셔츠 차림을 하고 있다.", "confidence": "high" },
+        { "key": "open_textbook_on_desk", "fact": "여성의 바로 앞에는 내용이 펼쳐진 두꺼운 책이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_012": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q02.png",
+      "scene_facts": [
+        { "key": "man_with_backpack", "fact": "검은색 배낭을 멘 남자가 창밖의 비행기를 바라보며 서 있다.", "confidence": "high" },
+        { "key": "travel_documents", "fact": "남자는 왼손에 파란색 여권과 종이 형태의 탑승권을 들고 있다.", "confidence": "high" },
+        { "key": "luggage_items", "fact": "남자의 옆에는 손잡이가 뽑힌 은색 캐리어가 놓여 있다.", "confidence": "high" },
+        { "key": "baggage_cart", "fact": "오른쪽 하단에는 여행 가방들이 실린 금속 재질의 카트가 있다.", "confidence": "high" },
+        { "key": "waiting_area_seats", "fact": "실내에 등받이가 파란색인 대기용 의자들이 열을 지어 설치되어 있다.", "confidence": "high" },
+        { "key": "person_sitting", "fact": "한 인물이 의자에 앉아 창밖의 활주로를 방향을 응시하고 있다.", "confidence": "high" },
+        { "key": "counter_staff_customer", "fact": "오른쪽 카운터에서 제복을 입은 인물과 가방을 멘 인물이 대면하고 있다.", "confidence": "high" },
+        { "key": "airplane_at_gate", "fact": "창밖으로 탑승교가 연결된 흰색 비행기가 주기되어 있다.", "confidence": "high" },
+        { "key": "airport_tower", "fact": "멀리 활주로 너머로 공항 관제탑 건물이 위치하고 있다.", "confidence": "high" },
+        { "key": "floor_reflection", "fact": "바닥면은 실내 인물들과 가방의 모습이 반사되는 재질이다.", "confidence": "medium" },
+        { "key": "weather_and_sky", "fact": "창밖의 하늘은 푸른색이며 흰 구름이 떠 있다.", "confidence": "high" },
+        { "key": "man_attire", "fact": "전경의 남자는 베이지색 상의와 청바지, 흰색 신발을 착용하고 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_013": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q03.png",
+      "scene_facts": [
+        { "key": "person_folding_clothes", "fact": "노란색 긴팔 상의를 입은 여성이 바닥에 앉아 파란색 의류를 양손으로 잡고 개고 있다.", "confidence": "high" },
+        { "key": "washing_machine_position", "fact": "여성 뒤편에 다이얼과 버튼이 있는 흰색 드럼 세탁기가 설치되어 있다.", "confidence": "high" },
+        { "key": "laundry_basket_details", "fact": "여성의 왼쪽 바닥에 있는 베이지색 격자무늬 바구니 안에 여러 색상의 의류가 담겨 있다.", "confidence": "high" },
+        { "key": "drying_rack_items", "fact": "창가 옆 건조대 상단에는 티셔츠가 걸려 있고 하단에는 연두색과 베이지색 수건이 걸려 있다.", "confidence": "high" },
+        { "key": "folded_laundry_stacks", "fact": "여성 앞쪽 바닥에 흰색, 노란색, 초록색 수건이 쌓여 있으며 그 옆에는 줄무늬 셔츠가 접혀 있다.", "confidence": "high" },
+        { "key": "cleaning_and_laundry_supplies", "fact": "세탁기 근처 바닥에 손잡이가 달린 파란색 세제 통과 파란색 빗자루가 세워져 있다.", "confidence": "high" },
+        { "key": "wooden_shelf_items", "fact": "오른쪽 나무 선반의 각 층에 접힌 수건들, 바구니, 그리고 흰색 플라스틱 수납함이 놓여 있다.", "confidence": "high" },
+        { "key": "floor_accessories", "fact": "나무 재질의 바닥 위에 회색 슬리퍼 한 쌍과 흰색 발 회색 양말들이 놓여 있다.", "confidence": "high" },
+        { "key": "indoor_plants", "fact": "세탁기 위 바구니 형태의 화분을 포함하여 실내 곳곳에 녹색 화분들이 배치되어 있다.", "confidence": "high" },
+        { "key": "room_lighting", "fact": "왼쪽에 위치한 큰 창문을 통해 외부에서 밝은 빛이 들어오고 있다.", "confidence": "medium" }
+      ]
+    },
+    "IMG_014": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q04.png",
+      "scene_facts": [
+        { "key": "woman_clothing", "fact": "검은 머리를 묶은 여성이 크림색 긴소매 상의 위에 파란색 덧 앞치마를 착용하고 있다.", "confidence": "high" },
+        { "key": "cooking_action", "fact": "여성이 오른손으로 나무 주걱을 사용해 프라이팬 안의 채소를 젓고 있으며 왼손으로 팬 손잡이를 잡고 있다.", "confidence": "high" },
+        { "key": "stove_items", "fact": "가스레인지 위에 채소가 담긴 검은색 프라이팬과 유리 뚜껑이 덮인 스테인리스 냄비가 놓여 있다.", "confidence": "high" },
+        { "key": "rising_steam", "fact": "조리 중인 프라이팬과 냄비에서 하얀 수증기가 피어오르고 있다.", "confidence": "high" },
+        { "key": "gas_burner_status", "fact": "프라이팬 아래의 가스레인지 화구에 파란색 불꽃이 활성화되어 있다.", "confidence": "high" },
+        { "key": "cutting_board_details", "fact": "나무 도마 위에 손질된 브로콜리, 주황색 파프리카, 애호박 조각들과 함께 식도 하나가 놓여 있다.", "confidence": "high" },
+        { "key": "fresh_vegetables", "fact": "카운터 앞쪽에 빨간색과 노란색 통파프리카, 초록색 잎채소가 가득 담긴 투명한 유리 볼이 있다.", "confidence": "high" },
+        { "key": "kitchen_appliances", "fact": "왼편에 스테인리스 소재의 대형 냉장고가 있으며 그 위에 초록색 냄비 식물이 놓여 있다.", "confidence": "high" },
+        { "key": "interior_elements", "fact": "흰색 주방 수납장과 열린 나무 선반에는 유리병과 화분 등 다양한 주방 소품이 배치되어 있다.", "confidence": "high" },
+        { "key": "sink_area", "fact": "오른쪽 배경에는 금속 수전이 설치된 싱크대가 있으며 창문을 통해 실외 나무가 보인다.", "confidence": "high" }
+      ]
+    },
+    "IMG_015": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q05.png",
+      "scene_facts": [
+        { "key": "location", "fact": "버스 정류장 표지판과 벤치가 있는 도심의 도로변 인도다.", "confidence": "high" },
+        { "key": "young_man_action", "fact": "회색 후드 티셔츠를 입은 남성이 왼쪽 손목의 시계를 내려다보고 있다.", "confidence": "high" },
+        { "key": "suit_man_posture", "fact": "검은색 정장을 입고 서류 가방을 든 남성이 도로 방향을 향해 서 있다.", "confidence": "high" },
+        { "key": "woman_gesture", "fact": "보라색 상의를 입은 여성이 도로 옆을 향해 오른손을 높이 들고 있다.", "confidence": "high" },
+        { "key": "bus_details", "fact": "파란색과 흰색 바탕의 버스가 도로 위에서 정류장 쪽으로 접근하고 있다.", "confidence": "high" },
+        { "key": "traffic_light_status", "fact": "도로 위쪽 신호등의 오른쪽 칸에 초록색 불이 점등되어 있다.", "confidence": "high" },
+        { "key": "bus_stop_sign_design", "fact": "기둥 위에 파란색 원형 배경과 흰색 버스 아이콘이 그려진 표지판이 있다.", "confidence": "high" },
+        { "key": "sidewalk_elements", "fact": "인도 바닥에는 횡단보도와 평행하게 노란색 점자 블록이 배치되어 있다.", "confidence": "high" },
+        { "key": "bench_description", "fact": "인도 한편에 나무 등받이와 좌석이 있는 금속 프레임 벤치가 놓여 있다.", "confidence": "high" },
+        { "key": "background_trees", "fact": "정류장 뒤편과 도로 건너편에 잎이 무성한 초록색 나무들이 늘어서 있다.", "confidence": "high" },
+        { "key": "crosswalk_lines", "fact": "아스팔트 도로 위에 흰색 페인트로 횡단보도가 표시되어 있다.", "confidence": "high" },
+        { "key": "sky_condition", "fact": "하늘은 밝으며 흰색 구름이 얕게 펴져 있는 맑은 날씨다.", "confidence": "high" }
+      ]
+    },
+    "IMG_016": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q06.png",
+      "scene_facts": [
+        { "key": "outdoor_location", "fact": "푸른 잔디밭과 나무가 있는 야외 공원 배경이다.", "confidence": "high" },
+        { "key": "people_present", "fact": "성인 여성 두 명과 여자 어린이 한 명이 돗자리에 앉아 있다.", "confidence": "high" },
+        { "key": "picnic_items", "fact": "빨간색과 흰색 체크무늬 돗자리 위에 샌드위치, 과일, 음료가 놓여 있다.", "confidence": "high" },
+        { "key": "pouring_action", "fact": "왼쪽의 여성이 유리병에 든 오렌지 주스를 유리잔에 따르고 있다.", "confidence": "high" },
+        { "key": "child_action", "fact": "가운데 앉은 어린이가 과일이 담긴 그릇 쪽으로 손을 대고 있다.", "confidence": "high" },
+        { "key": "golden_retriever", "fact": "돗자리 오른쪽 잔디 위에 골든 리트리버 개 한 마리가 앉아 있다.", "confidence": "high" },
+        { "key": "picnic_basket", "fact": "돗자리 왼쪽 끝에 파란색 체크 안감이 있는 갈색 바구니가 열린 채 놓여 있다.", "confidence": "high" },
+        { "key": "background_scenery", "fact": "배경에는 분수가 있는 연못과 원색의 놀이 시설이 있는 놀이터가 보인다.", "confidence": "high" },
+        { "key": "bicycle_position", "fact": "돗자리 뒤쪽 잔디밭에 바구니가 달린 파란색 자전거가 세워져 있다.", "confidence": "high" },
+        { "key": "toy_on_grass", "fact": "돗자리 앞쪽 잔디 위에 빨간색, 노란색, 파란색이 섞인 공이 놓여 있다.", "confidence": "high" },
+        { "key": "fruit_variety", "fact": "그릇과 용기에 딸기, 청포도, 적포도, 사과 등의 과일이 담겨 있다.", "confidence": "high" },
+        { "key": "weather_condition", "fact": "하늘에 구름이 조금 있고 햇빛이 밝게 비치는 맑은 날씨다.", "confidence": "high" }
+      ]
+    },
+    "IMG_017": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q07.png",
+      "scene_facts": [
+        { "key": "two_women_at_table", "fact": "두 명의 여성이 실내 카페의 나무 테이블에 마주 보고 앉아 있다.", "confidence": "high" },
+        { "key": "clothing_details", "fact": "왼쪽 여성은 베이지색 니트 상의를, 오른쪽 여성은 파란색 덧 셔츠를 입고 있다.", "confidence": "high" },
+        { "key": "laptop_interaction", "fact": "테이블 중앙에 열려 있는 노트북 화면을 덧 셔츠를 입은 여성이 손가락으로 가리키고 있다.", "confidence": "high" },
+        { "key": "desserts_on_table", "fact": "테이블 위에 초콜릿 케이크와 딸기가 올려진 생크림 케이크가 각각 접시에 담겨 있다.", "confidence": "high" },
+        { "key": "beverages_on_table", "fact": "테이블 위에는 흰색 도자기 잔에 담긴 커피와 투명한 유리 잔에 담긴 갈색 음료가 놓여 있다.", "confidence": "high" },
+        { "key": "staff_in_background", "fact": "배경의 카운터 안쪽에서 흰 셔츠와 검은 앞치마를 착용한 남성이 작업에 집중하고 있다.", "confidence": "high" },
+        { "key": "bakery_display_case", "fact": "카운터 우측에는 여러 종류의 케이크와 빵이 진열된 유리 쇼케이스가 위치한다.", "confidence": "high" },
+        { "key": "interior_decorations", "fact": "카운터 뒷벽면에 큰 칠판이 걸려 있으며 선반에는 다양한 크기의 유리병들이 나열되어 있다.", "confidence": "high" },
+        { "key": "lighting_and_plants", "fact": "천장에 두 개의 검은색 펜던트 조명이 매달려 있고 실내 곳곳에 초록색 식물 화분이 배치되어 있다.", "confidence": "high" },
+        { "key": "window_view", "fact": "왼쪽의 큰 창문을 통해 실외의 나무와 주차된 흰색 차량의 일부가 보인다.", "confidence": "high" }
+      ]
+    },
+    "IMG_018": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q08.png",
+      "scene_facts": [
+        { "key": "woman_at_board", "fact": "한 여성이 녹색 칠판 앞에 서서 앞을 향해 미소 짓고 있다.", "confidence": "high" },
+        { "key": "children_at_desks", "fact": "교실 책상에 네 명의 아이들이 앉아 칠판 쪽을 바라보고 있다.", "confidence": "high" },
+        { "key": "raised_hand", "fact": "왼쪽에 앉은 초록색 상의를 입은 아이가 왼손을 위로 들고 있다.", "confidence": "high" },
+        { "key": "triangle_diagram", "fact": "칠판에는 수직 점선이 포함된 흰색 삼각형 도형과 등호 기호가 그려져 있다.", "confidence": "high" },
+        { "key": "woman_gesturing", "fact": "여성은 왼손으로 칠판의 삼각형을 가리키며 오른손에는 검은색 펜을 쥐고 있다.", "confidence": "high" },
+        { "key": "wall_clock", "fact": "칠판 왼쪽 벽면에 10시 10분경을 가리키는 원형 아날로그 시계가 걸려 있다.", "confidence": "high" },
+        { "key": "bookshelf_items", "fact": "칠판 옆 나무 책장에 책, 작은 화분, 액자, 파란색 상자가 놓여 있다.", "confidence": "high" },
+        { "key": "writing_action", "fact": "보라색 상의를 입은 아이가 책상 위에 펼쳐진 공책에 연필로 적고 있다.", "confidence": "high" },
+        { "key": "window_view", "fact": "화면 왼쪽 창문을 통해 외부의 나무와 밝은 낮 풍경이 보인다.", "confidence": "high" },
+        { "key": "blue_chairs", "fact": "학생들이 앉아 있는 의자의 등받이와 시트는 파란색이다.", "confidence": "high" },
+        { "key": "student_attire", "fact": "앉아 있는 학생들은 각각 덧 재킷, 흰색 후드티, 보라색 스웨터를 입고 있다.", "confidence": "high" },
+        { "key": "stationery_on_desk", "fact": "책상 위에는 보라색 필통, 지우개, 펼쳐진 책들이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_019": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q09.png",
+      "scene_facts": [
+        { "key": "woman_holding_apple", "fact": "베이지색 니트 상의를 입은 여성이 왼손으로 빨간 사과를 하나 들고 있다.", "confidence": "high" },
+        { "key": "shopping_cart_contents", "fact": "여성이 잡고 있는 쇼핑 카트 안에는 바나나, 상추, 우유, 식빵, 방울토마토 등이 담겨 있다.", "confidence": "high" },
+        { "key": "produce_shelves_left", "fact": "화면 왼쪽 진열대에는 당근, 오렌지, 바나나, 여러 종류의 사과가 칸별로 나누어 진열되어 있다.", "confidence": "high" },
+        { "key": "man_browsing_snacks", "fact": "오른쪽 배경에 파란색 셔츠와 베이지색 바지를 입은 남성이 진열된 과자 봉지를 손에 들고 보고 있다.", "confidence": "high" },
+        { "key": "seafood_refrigerated_display", "fact": "오른쪽 하단에는 얼음 위에 놓인 연어 필레와 통새우, 새우 등이 냉장 진열되어 있다.", "confidence": "high" },
+        { "key": "checkout_area_background", "fact": "중앙 먼 배경에는 계산대 안쪽에서 앞치마를 입은 사람과 그 앞에 서 있는 손님의 모습이 보인다.", "confidence": "high" },
+        { "key": "woman_shoulder_bag", "fact": "중앙의 여성은 오른쪽 어깨에 긴 끈이 달린 갈색 가방을 메고 있다.", "confidence": "high" },
+        { "key": "shopping_cart_handle", "fact": "금속제 쇼핑 카트의 손잡이 부분은 빨간색 재질로 감싸져 있다.", "confidence": "high" },
+        { "key": "store_lighting_condition", "fact": "매장 천장에는 여러 개의 사각형 매립형 조명이 설치되어 실내를 밝게 비추고 있다.", "confidence": "high" },
+        { "key": "snack_aisle_right", "fact": "남성 옆의 진열대에는 노란색과 빨간색 등 다양한 색상의 과자 봉지들이 여러 단에 걸쳐 진열되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_020": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set001/q10.png",
+      "scene_facts": [
+        { "key": "sitting_arrangement", "fact": "성인 남성, 여자아이, 성인 여성이 나무 식탁에 둘러앉아 식사 중이다.", "confidence": "high" },
+        { "key": "table_food_items", "fact": "식탁 위에는 밥, 국, 계란프라이, 달걀말이, 각종 나물 반찬이 차려져 있다.", "confidence": "high" },
+        { "key": "man_action", "fact": "왼쪽에 앉은 파란색 스웨터 차림의 남성이 국자로 중앙의 검은 뚝배기에서 음식을 뜨고 있다.", "confidence": "high" },
+        { "key": "child_action", "fact": "노란색 옷을 입은 아이가 젓가락을 사용하여 음식을 입으로 가져가고 있다.", "confidence": "high" },
+        { "key": "woman_action", "fact": "오른쪽에 앉은 아이보리색 상의 차림의 여성이 밥공기를 손에 들고 있다.", "confidence": "high" },
+        { "key": "fruit_bowl_detail", "fact": "식탁 왼쪽 하단에 청포도, 딸기, 오렌지가 담긴 과일 그릇이 놓여 있다.", "confidence": "high" },
+        { "key": "beverage_detail", "fact": "식탁 위에 하얀색 액체가 담긴 투명한 유리병과 유리컵이 배치되어 있다.", "confidence": "high" },
+        { "key": "background_interior", "fact": "배경에는 창문과 화분, 주방 싱크대 및 냉장고가 위치해 있다.", "confidence": "high" },
+        { "key": "tableware_composition", "fact": "각 인원 앞에 밥공기와 국그릇, 나무 소재의 수저와 젓가락이 놓여 있다.", "confidence": "high" },
+        { "key": "lighting_source", "fact": "화면 뒤편의 창문을 통해 밝은 자연광이 들어와 실내를 비추고 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_021": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po01.png",
+      "scene_facts": [
+        { "key": "bus_interior_view", "fact": "버스 내부 공간이며 창밖으로 도시의 건물과 나무들이 보이는 주간 환경이다.", "confidence": "high" },
+        { "key": "elderly_woman_appearance", "fact": "보라색 카디건과 무늬가 있는 스카프를 착용한 노년 여성이 왼쪽 좌석에 앉아 있다.", "confidence": "high" },
+        { "key": "standing_man_details", "fact": "베이지색 셔츠와 청바지를 입은 젊은 남성이 서서 오른손으로 노란색 버스 손잡이를 잡고 있다.", "confidence": "high" },
+        { "key": "woman_at_card_reader", "fact": "푸른색 셔츠를 입은 여성이 뒷문 근처에 설치된 노란색 카드 단말기 앞에 서 있다.", "confidence": "high" },
+        { "key": "seated_woman_reading", "fact": "노란색 상의를 입은 여성이 오른쪽 좌석에 앉아 초록색 표지의 책을 양손으로 들고 읽고 있다.", "confidence": "high" },
+        { "key": "man_in_suit_action", "fact": "정장 차림의 남성이 좌석에 앉아 고개를 숙인 채 손에 든 스마트폰을 보고 있다.", "confidence": "high" },
+        { "key": "bus_fixtures_color", "fact": "버스 내부의 좌석 시트는 파란색이며 안전봉과 손잡이는 노란색으로 마감되어 있다.", "confidence": "high" },
+        { "key": "blue_umbrella_location", "fact": "통로 옆 안전봉 하단에 부착된 거치대에 파란색 장우산이 꽂혀 있다.", "confidence": "high" },
+        { "key": "man_with_backpack", "fact": "서 있는 남성은 검은색 백팩을 메고 있으며 흰색 운동화를 신고 있다.", "confidence": "high" },
+        { "key": "rear_view_mirror", "fact": "버스 천장 중앙의 뒷문 상단에 직사각형 모양의 작은 거울이 설치되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_022": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po014.png",
+      "scene_facts": [
+        { "key": "person_serving_food", "fact": "검은색 상의와 앞치마를 착용한 여성이 테이블에 음식을 내려놓고 있다.", "confidence": "high" },
+        { "key": "man_holding_menu", "fact": "파란색 셔츠를 입은 남성이 메뉴판을 손에 들고 있다.", "confidence": "high" },
+        { "key": "woman_with_chopsticks", "fact": "노란색 상의를 입은 여성이 젓가락을 들고 테이블 앞에 앉아 있다.", "confidence": "high" },
+        { "key": "food_on_table", "fact": "나무 재질의 테이블 위에 케이크, 밥, 반찬, 물컵 등 다양한 음식이 차려져 있다.", "confidence": "high" },
+        { "key": "pendant_lighting", "fact": "식당 내부 천장에 검은색 펜던트 조명이 설치되어 있다.", "confidence": "high" },
+        { "key": "window_and_natural_light", "fact": "왼쪽 배경에는 큰 창문이 있어 외부의 빛이 들어오고 있다.", "confidence": "high" },
+        { "key": "side_dishes_detail", "fact": "테이블 위의 작은 접시들에 김치와 나물 같은 반찬들이 담겨 있다.", "confidence": "high" },
+        { "key": "smiling_people_sitting", "fact": "두 사람이 마주 보고 앉아 있으며 웃는 표정을 짓고 있다.", "confidence": "high" },
+        { "key": "kitchen_shelves_background", "fact": "배경의 선반에는 여러 개의 그릇과 주방 도구들이 놓여 있다.", "confidence": "high" },
+        { "key": "potted_plants_interior", "fact": "실내 곳곳에 초록색 식물이 담긴 화분이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_023": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po02.png",
+      "scene_facts": [
+        { "key": "location_setting", "fact": "공항 터미널 내부의 체크인 카운터 또는 탑승 게이트 앞 공간이다.", "confidence": "high" },
+        { "key": "person_staff_attire", "fact": "짙은 남색 유니폼과 스카프를 착용한 여성이 카운터 안쪽에 서 있다.", "confidence": "high" },
+        { "key": "person_traveler_action", "fact": "베이지색 셔츠를 입은 남성이 카운터 너머로 여권과 탑승권을 건네고 있다.", "confidence": "high" },
+        { "key": "queueing_people", "fact": "파란색 차단봉 뒤로 두 명의 인원이 각자 캐리어를 소지한 채 줄을 서 있다.", "confidence": "high" },
+        { "key": "luggage_variety", "fact": "파란색, 하얀색, 검은색 등 다양한 크기와 색상의 여행용 캐리어가 배치되어 있다.", "confidence": "high" },
+        { "key": "luggage_cart_position", "fact": "오른쪽 하단에 은색 캐리어와 검은색 가방이 실린 수하물 카트가 놓여 있다.", "confidence": "high" },
+        { "key": "background_runway_view", "fact": "배경의 대형 유리창 너머로 활주로에 세워진 흰색 항공기와 탑승교가 보인다.", "confidence": "high" },
+        { "key": "counter_objects", "fact": "파란색과 은색이 혼합된 카운터 위에 컴퓨터 모니터와 작은 화분이 놓여 있다.", "confidence": "high" },
+        { "key": "weather_and_sky", "fact": "창밖으로 푸른 하늘과 흰 구름이 보이는 맑은 날씨의 실외 풍경이 펼쳐져 있다.", "confidence": "high" },
+        { "key": "interior_lighting", "fact": "천장의 조명과 외부의 자연광이 반사되어 바닥면이 밝게 빛나고 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_024": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po03.png",
+      "scene_facts": [
+        { "key": "setting_location", "fact": "실내 마트 혹은 식료품점의 채소 코너와 과일 코너 및 계산대 구역이다.", "confidence": "high" },
+        { "key": "woman_clothing", "fact": "여성이 흰색 긴소매 상의와 파란색 청바지, 흰색 운동화를 착용하고 있다.", "confidence": "high" },
+        { "key": "man_clothing", "fact": "남성이 흰색 폴로 셔츠 위에 녹색 앞치마를 착용하고 있다.", "confidence": "high" },
+        { "key": "woman_action", "fact": "여성이 왼손으로 쇼핑 카트를 잡고 오른손으로 빨간 사과 하나를 들어 올리고 있다.", "confidence": "high" },
+        { "key": "man_action", "fact": "남성이 계산대 뒤에서 우유병을 잡은 채 여성을 향해 시선을 두고 있다.", "confidence": "high" },
+        { "key": "shopping_cart_items", "fact": "금속 재질의 쇼핑 카트 안에 식빵, 바게트, 우유, 바나나, 파프리카, 양상추가 들어 있다.", "confidence": "high" },
+        { "key": "produce_shelves", "fact": "왼쪽 진열대에 사과, 오렌지, 포도, 브로콜리, 오이, 배추 등 다양한 신선 식품이 놓여 있다.", "confidence": "high" },
+        { "key": "checkout_items", "fact": "계산대 위에 모니터, 키보드, 그리고 식자재가 담긴 녹색 플라스틱 바구니가 있다.", "confidence": "high" },
+        { "key": "background_details", "fact": "배경에는 유제품이나 음료가 담 냉장고와 가공식품이 진열된 선반들이 배치되어 있다.", "confidence": "high" },
+        { "key": "woman_bag", "fact": "여성이 오른쪽 어깨에 베이지색 숄더백을 메고 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_025": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po05.png",
+      "scene_facts": [
+        { "key": "man_brushing_teeth", "fact": "검은 머리의 남성이 거울 앞에서 파란색 칫솔로 이를 닦고 있다.", "confidence": "high" },
+        { "key": "man_clothing", "fact": "남성은 흰색 반소매 티셔츠와 하늘색 긴 바지를 입고 있다.", "confidence": "high" },
+        { "key": "mirror_reflection", "fact": "벽에 걸린 직사각형 거울에 남성의 상반신 모습이 비치고 있다.", "confidence": "high" },
+        { "key": "bathroom_sink_items", "fact": "흰색 세면대 위에 폼식 세정제, 파란색 컵에 꽂힌 칫솔, 치약 튜브가 놓여 있다.", "confidence": "high" },
+        { "key": "shower_booth_details", "fact": "유리로 된 샤워 부스 안에 금속 소재의 샤워기와 파란색 샤워볼이 있다.", "confidence": "high" },
+        { "key": "toilet_and_window", "fact": "샤워 부스 오른쪽에 흰색 변기가 있고 그 위로 창문이 나 있다.", "confidence": "high" },
+        { "key": "wall_towel_ring", "fact": "거울 옆 벽면 고리에 파란색 수건이 하나 걸려 있다.", "confidence": "high" },
+        { "key": "bathroom_floor_rug", "fact": "타일 바닥 위에 파란색의 털이 긴 직사각형 매트가 깔려 있다.", "confidence": "high" },
+        { "key": "vanity_shelf_storage", "fact": "세면대 하부의 나무 선반에 파란색과 흰색 수건들이 쌓여 있다.", "confidence": "high" },
+        { "key": "indoor_plants", "fact": "세면대 왼쪽 끝과 창틀 위에 작은 초록색 화분들이 놓여 있다.", "confidence": "high" },
+        { "key": "silver_faucet_on_sink", "fact": "세면대에 은색 금속 수전이 설치되어 있다", "confidence": "high" }
+      ]
+    },
+    "IMG_026": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po06.png",
+      "scene_facts": [
+        { "key": "person_clothing", "fact": "긴 머리를 포니테일로 묶은 여성이 베이지색 상의에 덧 앞치마를 입고 있다.", "confidence": "high" },
+        { "key": "cooking_activity", "fact": "여성이 가스레인지 위 검은색 프라이팬에서 나무 주걱을 사용해 채소를 조리하고 있다.", "confidence": "high" },
+        { "key": "cutting_board_contents", "fact": "나무 도마 위에 칼과 함께 썰어놓은 오이, 당근, 빨간색과 노란색 파프리카가 놓여 있다.", "confidence": "high" },
+        { "key": "vegetables_bowl", "fact": "투명한 유리 볼에 브로콜리와 상추 등 초록색 채소가 담겨 있다.", "confidence": "high" },
+        { "key": "kitchen_appliances", "fact": "은색 스테인리스 냉장고와 조리대 위 가스레인지 후드가 설치되어 있다.", "confidence": "high" },
+        { "key": "stovetop_cookware", "fact": "가스레인지 화구 위에 검은색 프라이팬과 뚜껑이 덮인 연두색 냄비가 위치해 있다.", "confidence": "high" },
+        { "key": "sink_and_window", "fact": "주방 창문 앞에 스테인리스 싱크대와 수전이 설치되어 있으며 창밖으로 나무가 보인다.", "confidence": "high" },
+        { "key": "wall_hanging_utensils", "fact": "벽면 걸이에 나무 도마, 거품기, 국자 등 다양한 주방 도구들이 걸려 있다.", "confidence": "high" },
+        { "key": "dining_area", "fact": "왼쪽 전경에 나무 식탁과 의자가 있으며 식탁 위에는 물컵과 과일 바구니가 놓여 있다.", "confidence": "high" },
+        { "key": "interior_plants", "fact": "냉장고 위와 창틀에 작은 초록색 화분들이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_027": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po07.png",
+      "scene_facts": [
+        { "key": "person_activity", "fact": "검은 머리를 묶은 여성이 침대 위에 하늘색 이불을 펴는 동작을 하고 있다.", "confidence": "high" },
+        { "key": "person_clothing", "fact": "여성은 긴 소매의 크림색 상의와 회색 긴 바지, 흰색 양말을 착용하고 있다.", "confidence": "high" },
+        { "key": "bed_setting", "fact": "나무 프레임의 침대 위에는 흰색 매트리스와 두 개의 하늘색 베개가 놓여 있다.", "confidence": "high" },
+        { "key": "bedside_table_objects", "fact": "침대 옆 나무 탁자 위에는 갓이 있는 램프, 검은색 아날로그 시계, 작은 초록색 화분이 배치되어 있다.", "confidence": "high" },
+        { "key": "closet_interior", "fact": "열린 흰색 옷장 내부에는 옷걸이에 걸린 여러 벌의 상의와 상단 선반의 수납함들이 보인다.", "confidence": "high" },
+        { "key": "window_and_curtain", "fact": "창문 밖으로 푸른 하늘과 녹색 나뭇잎이 보이며 양옆으로 하늘색 커튼이 묶여 있다.", "confidence": "high" },
+        { "key": "floor_items", "fact": "침대 옆 흰색 러그 위에 회색 슬리퍼 한 쌍이 나란히 놓여 있다.", "confidence": "high" },
+        { "key": "wall_decoration", "fact": "오른쪽 벽면에 풍경이 그려진 것으로 보이는 액자가 하나 걸려 있다.", "confidence": "high" },
+        { "key": "furniture_placement", "fact": "침대 머리맡이 창문 쪽에 위치하고 있으며 침대 우측에는 내부 수납함이 포함된 옷장이 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_028": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po08.png",
+      "scene_facts": [
+        { "key": "people_in_living_room", "fact": "밝은 거실에 성인 남녀 각 한 명과 어린이가 남녀 각 한 명이 모여 있다.", "confidence": "high" },
+        { "key": "seating_posture", "fact": "성인 두 명과 여자 어린이는 흰색 소파에 앉아 있고, 남자 어린이는 바닥의 노란 방석 위에 앉아 있다.", "confidence": "high" },
+        { "key": "adult_male_clothing", "fact": "성인 남성은 녹색 긴소매 상의와 베이지색 바지를 입고 있다.", "confidence": "high" },
+        { "key": "adult_female_clothing", "fact": "성인 여성은 크림색 니트와 덧 바지를 착용하고 있다.", "confidence": "high" },
+        { "key": "coffee_table_items", "fact": "나무로 된 낮은 커피 테이블 위에 검은색 리모컨과 작은 식물 화분이 놓여 있다.", "confidence": "high" },
+        { "key": "interior_furnishings", "fact": "방 한편에는 책과 소품이 정리된 목재 책장이 있고 반대편에는 TV와 TV 수납장이 있다.", "confidence": "high" },
+        { "key": "natural_light_source", "fact": "배경의 큰 창문을 통해 햇빛이 들어오며 창밖으로 초록색 나무들이 보인다.", "confidence": "high" },
+        { "key": "large_indoor_plant", "fact": "TV 수납장 옆에 커다란 관엽 식물이 심어진 바구니 형태의 화분이 놓여 있다.", "confidence": "high" },
+        { "key": "floor_and_rug", "fact": "바닥은 나무 재질이며 소파 앞쪽으로 흰색의 털이 짧은 카펫트가 깔려 있다.", "confidence": "high" },
+        { "key": "tv_status", "fact": "검은색 대형 TV의 화면은 아무런 영상이 나오지 않는 상태로 꺼져 있다.", "confidence": "high" },
+        { "key": "interaction_gesture", "fact": "성인 남성이 한손을 펴서 내밀며 소파에 앉은 다른 사람들을 향해 고개를 돌리고 있다.", "confidence": "high" },
+        { "key": "girl_clothing", "fact": "여자 어린이는 보라색 긴소매 티셔츠를 입고 성인들 사이에 앉아 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_029": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po09.png",
+      "scene_facts": [
+        { "key": "woman_walking", "fact": "긴 소매 상의와 청바지를 입은 여성이 인도를 따라 걷고 있다.", "confidence": "high" },
+        { "key": "holding_shopping_bag", "fact": "여성이 오른손에 갈색 종이 쇼핑백을 들고 있다.", "confidence": "high" },
+        { "key": "blue_bus_on_road", "fact": "도로 위에서 파란색 시내버스가 주행 중이다.", "confidence": "high" },
+        { "key": "pedestrian_signal", "fact": "보행자 신호등에 초록색 보행 신호가 켜져 있다.", "confidence": "high" },
+        { "key": "bus_stop_sign", "fact": "인도에 파란색 버스 기호가 있는 버스 정류장 표지판이 세워져 있다.", "confidence": "high" },
+        { "key": "parked_bicycle", "fact": "오른쪽 가로수 옆에 바구니가 달린 미색 자전거가 주차되어 있다.", "confidence": "high" },
+        { "key": "clothing_store_display", "fact": "건물 1층 매장 유리창 안으로 마네킹과 진열된 옷들이 보인다.", "confidence": "high" },
+        { "key": "crosswalk_markings", "fact": "도로 바닥에 흰색의 횡단보도 선이 그려져 있다.", "confidence": "high" },
+        { "key": "street_trees", "fact": "인도를 따라 녹색 잎이 풍성한 나무들이 줄지어 서 있다.", "confidence": "high" },
+        { "key": "clear_sky", "fact": "하늘은 푸른색이며 맑은 흰색 구름이 비어져 있다.", "confidence": "high" },
+        { "key": "metal_bench", "fact": "버스 정류장 표지판 옆 인도에 금속 프레임의 벤치가 놓여 있다.", "confidence": "high" },
+        { "key": "store_awning", "fact": "상점 입구 위에 노란색과 흰색 줄무늬 어닝이 설치되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_030": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%93/po10.png",
+      "scene_facts": [
+        { "key": "person_description", "fact": "검은색 머리의 남성이 밝은 하늘색 셔츠를 입고 사무용 의자에 앉아 있다.", "confidence": "high" },
+        { "key": "person_action", "fact": "남성이 미소를 지으며 모니터를 향해 시선을 두고 양손을 키보드 위에 올리고 있다.", "confidence": "high" },
+        { "key": "desk_surface_items", "fact": "밝은 나무색 책상 위에 모니터, 키보드, 마우스, 서류, 펜, 머그컵 등이 놓여 있다.", "confidence": "high" },
+        { "key": "lamp_detail", "fact": "책상 왼쪽 앞부분에 검은색 관절형 데스크 스탠드가 설치되어 있다.", "confidence": "high" },
+        { "key": "bookshelf_background", "fact": "남성의 등 뒤로 파일, 책, 상자, 액자 등이 정리된 다단 목재 책장이 위치한다.", "confidence": "high" },
+        { "key": "window_and_blinds", "fact": "배경에 위치한 창문은 흰색 가로형 블라인드로 가려져 있다.", "confidence": "high" },
+        { "key": "indoor_plants", "fact": "창틀과 책장 위에 작은 초록색 식물이 담긴 화분이 놓여 있다.", "confidence": "high" },
+        { "key": "document_content", "fact": "책상 위 서류에는 파란색 계열의 원형 차트와 막대 그래프가 인쇄되어 있다.", "confidence": "high" },
+        { "key": "beverage_mug", "fact": "손잡이가 달린 흰색 머그컵 안에 검은색 액체가 담겨 있다.", "confidence": "medium" },
+        { "key": "stationery_items", "fact": "책상 위에 노란색과 청록색 접착 메모지, 검은색 펜케이스, 파란색 공책이 있다.", "confidence": "high" },
+        { "key": "office_chair", "fact": "남성은 머리 받침대가 있는 검은색 메쉬 소재의 사무용 의자에 앉아 있다.", "confidence": "high" },
+        { "key": "office_environment", "fact": "전체적으로 밝은 톤의 벽면과 가구로 구성된 실내 사무 공간이다.", "confidence": "high" }
+      ]
+    },
+    "IMG_031": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po1.png",
+      "scene_facts": [
+        { "key": "background_building", "fact": "배경 중앙에 흰색 둥 형태의 돔이 있는 붉은 벽돌 건물이 위치한다.", "confidence": "high" },
+        { "key": "people_on_bench", "fact": "오른쪽 전경의 나무 벤치에 두 명의 인물이 나란히 앉아 있다.", "confidence": "high" },
+        { "key": "activities_on_bench", "fact": "벤치에 앉은 한 명은 노트북을 사용 중이며 다른 한 명은 책을 읽고 있다.", "confidence": "high" },
+        { "key": "person_with_bicycle", "fact": "왼쪽 전경에 검은색 배낭을 멘 인물이 자전거를 잡고 서 있다.", "confidence": "high" },
+        { "key": "pathway_movement", "fact": "중앙의 포장된 길을 따라 여러 인물들이 각기 다른 방향으로 걷고 있다.", "confidence": "high" },
+        { "key": "right_side_building", "fact": "오른쪽 건물은 대형 유리창과 문으로 구성되어 있으며 내부에 서가가 보인다.", "confidence": "high" },
+        { "key": "environmental_lighting", "fact": "밝은 낮 시간대로 지면에 인물과 사물의 그림자가 짧게 드리워져 있다.", "confidence": "high" },
+        { "key": "street_fixture", "fact": "길가에 파란색 문양이 그려진 깃발이 달린 가로등이 서 있다.", "confidence": "high" },
+        { "key": "academic_items", "fact": "이동 중인 인물들 중 일부는 손에 책이나 노트를 들고 있다.", "confidence": "high" },
+        { "key": "vegetation_presence", "fact": "통로 주변과 건물 사이에 녹색 잎이 무성한 나무들이 배치되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_032": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po11.png",
+      "scene_facts": [
+        { "key": "beach_location", "fact": "모래사장 너머로 푸른 바다와 산 지형이 보이는 해변이다.", "confidence": "high" },
+        { "key": "walking_man", "fact": "흰색 티셔츠와 파란색 반바지를 입은 남성이 바닥가 모래 위를 걷고 있다.", "confidence": "high" },
+        { "key": "reading_woman", "fact": "밀짚모자를 쓴 사람이 파라솔 아래 의자에 앉아 책을 펼쳐 들고 있다.", "confidence": "high" },
+        { "key": "striped_umbrella", "fact": "파란색과 흰색이 교차하는 줄무늬 패턴의 대형 파라솔이 펼쳐져 있다.", "confidence": "high" },
+        { "key": "towel_and_items", "fact": "파란색 줄무늬 수건 위에 분홍색 슬리퍼 한 쌍과 선글라스가 놓여 있다.", "confidence": "high" },
+        { "key": "beach_toys_and_cooler", "fact": "의자 옆 모래 위에 비치볼, 음료가 올려진 파란색 아이스박스, 바구니가 있다.", "confidence": "high" },
+        { "key": "foreground_shells", "fact": "왼쪽 하단 전경의 모래 위에 여러 개의 소라 껍데기가 흩어져 있다.", "confidence": "high" },
+        { "key": "distant_sailboat", "fact": "수평선 부근 바다 위에 흰색 돛을 단 배 한 척이 떠 있다.", "confidence": "high" },
+        { "key": "sky_and_clouds", "fact": "파란 하늘에 흰색 구름 조각들이 떠 있는 맑은 날씨다.", "confidence": "high" },
+        { "key": "beach_chair", "fact": "사람이 앉아 있는 의자는 파란색과 흰색 줄무늬 천이 씌워진 목재 프레임 형태다.", "confidence": "high" }
+      ]
+    },
+    "IMG_033": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po2.png",
+      "scene_facts": [
+        { "key": "store_environment", "fact": "신발 매장 내부의 벽면 선반에 다양한 종류의 운동화, 구두, 부츠가 진열되어 있다.", "confidence": "high" },
+        { "key": "man_action", "fact": "녹색 상의와 청바지를 입은 남성이 갈색 벤치에 앉아 오른발에 흰색 운동화를 착용하고 있다.", "confidence": "high" },
+        { "key": "woman_holding_shoe", "fact": "하늘색 셔츠를 입은 여성이 서서 한 손에 흰색 운동화를 들고 남성을 향해 서 있다.", "confidence": "high" },
+        { "key": "bench_boxes", "fact": "남성이 앉아 있는 벤치 위에 남색과 갈색 신발 상자 두 개가 겹쳐져 놓여 있다.", "confidence": "high" },
+        { "key": "floor_box_and_shoes", "fact": "남성 앞쪽 바닥에는 열려 있는 검은색 신발 상자와 흰색, 검은색 운동화가 각각 한 쌍씩 놓여 있다.", "confidence": "high" },
+        { "key": "left_wall_sneakers", "fact": "왼쪽 벽면 선반에는 여러 층에 걸쳐 다양한 색상의 운동화들이 나란히 배치되어 있다.", "confidence": "high" },
+        { "key": "right_wall_dress_shoes", "fact": "오른쪽 벽면 선반에는 검은색과 갈색 계열의 가죽 구두 및 부츠들이 진열되어 있다.", "confidence": "high" },
+        { "key": "full_mirror", "fact": "여성의 뒤편으로 전신을 비출 수 있는 세로형 거울이 세워져 있다.", "confidence": "high" },
+        { "key": "potted_plants", "fact": "매장 내부 선반 곳곳에 초록색 식물이 심어진 화분들이 놓여 있다.", "confidence": "high" },
+        { "key": "foreground_display", "fact": "화면 우측 하단 선반에는 갈색 신들과 회색 구두 등 여러 쌍의 신발이 진열되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_034": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po3.png",
+      "scene_facts": [
+        { "key": "person_in_scrubs_action", "fact": "의료진 복장을 한 인물이 안내 데스크 뒤에서 클립보드에 무언가를 적고 있다.", "confidence": "high" },
+        { "key": "man_at_reception", "fact": "회색 머리의 남성이 안내 데스크 앞에 서서 데스크 안쪽의 인물을 마주보고 있다.", "confidence": "high" },
+        { "key": "foreground_wheelchair", "fact": "화면의 왼쪽 전경에는 검은색 휠체어가 배치되어 있다.", "confidence": "high" },
+        { "key": "stethoscope_and_clipboard", "fact": "하단 전경의 테이블 위에는 청진기와 서류가 꽂힌 클립보드가 놓여 있다.", "confidence": "high" },
+        { "key": "hospital_logo_wall", "fact": "안내 데스크 뒷벽면에는 하늘색 십자 형태의 병원 로고가 부착되어 있다.", "confidence": "high" },
+        { "key": "waiting_area_chairs", "fact": "복도 옆 공간에는 파란색 대기용 의자들이 일렬로 놓여 있다.", "confidence": "high" },
+        { "key": "medical_room_view", "fact": "열린 문 사이로 의료용 침대와 무영등이 설치된 진료실 내부가 보인다.", "confidence": "high" },
+        { "key": "medical_monitor_cart", "fact": "이동식 카트 위에 환자 상태를 표시하는 의료용 모니터 기기가 놓여 있다.", "confidence": "high" },
+        { "key": "anatomical_posters", "fact": "벽면에는 인체 해부도와 장기 구조가 그려진 포스터 두 장이 걸려 있다.", "confidence": "high" },
+        { "key": "iv_stand_location", "fact": "파란색 의자들 옆에는 수액 주머니와 조절기가 달린 이동식 수액 걸이가 서 있다.", "confidence": "high" },
+        { "key": "computer_monitor_on_reception_desk", "fact": "접수대 위에 검은색 컴퓨터 모니터가 놓여 있다", "confidence": "high" }
+      ]
+    },
+    "IMG_035": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po4.png",
+      "scene_facts": [
+        { "key": "woman_holding_cardigan", "fact": "긴 머리의 여성이 매장 중앙에서 연한 파란색 가디건을 들고 있다.", "confidence": "high" },
+        { "key": "woman_clothing", "fact": "여성은 크림색 셔츠와 청바지를 착용하고 있다.", "confidence": "high" },
+        { "key": "clothing_rack_left", "fact": "매장 왼쪽에는 다양한 색상의 상의가 걸려 있는 옷걸이가 행거가 있다.", "confidence": "high" },
+        { "key": "large_wall_mirror", "fact": "중앙 배경에 둥근 모서리의 대형 전신 거울이 설치되어 있다.", "confidence": "high" },
+        { "key": "mannequin_outfit", "fact": "오른쪽 마네킹은 꽃무늬 원피스와 베이지색 트렌치코트를 입고 있다.", "confidence": "high" },
+        { "key": "folded_clothes_on_table", "fact": "전면의 테이블 위에는 접힌 상태의 청바지와 니트류가 놓여 있다.", "confidence": "high" },
+        { "key": "blue_curtain_area", "fact": "매장 구석에 짙은 파란색 커튼이 처져 있는 공간이 있다.", "confidence": "high" },
+        { "key": "potted_plants_decor", "fact": "선반과 테이블 위에 작은 초록색 화분들이 배치되어 있다.", "confidence": "high" },
+        { "key": "wooden_hanger", "fact": "여성이 들고 있는 가디건은 나무 소재의 옷걸이에 걸려 있다.", "confidence": "high" },
+        { "key": "interior_lighting", "fact": "천장에는 여러 개의 조명이 설치되어 실내를 밝히고 있다.", "confidence": "medium" },
+        { "key": "handbags_on_display", "fact": "테이블 위에는 베이지색 계열의 핸드백이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_036": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po5.png",
+      "scene_facts": [
+        { "key": "woman_appearance", "fact": "긴 머리의 여성이 흰색 니트 스웨터와 청바지를 입고 있다.", "confidence": "high" },
+        { "key": "woman_action", "fact": "여성이 갈색 숄더백을 메고 분홍색 선물 상자를 두 손으로 들어 올리고 있다.", "confidence": "high" },
+        { "key": "gift_boxes_on_table", "fact": "전면의 목재 테이블 위에 다양한 색상과 패턴의 리본으로 포장된 선물 상자들이 진열되어 있다.", "confidence": "high" },
+        { "key": "plush_toys_in_basket", "fact": "오른쪽 하단 바구니에 여러 마리의 곰과 토끼 형태의 봉제 인형이 담겨 있다.", "confidence": "high" },
+        { "key": "display_shelves_background", "fact": "배경의 선반에는 머그컵, 향초, 스노우볼 등 다양한 인테리어 소품들이 배치되어 있다.", "confidence": "high" },
+        { "key": "greeting_cards_display", "fact": "왼쪽 진열대에는 그림이 그려진 여러 종류의 카드와 엽서들이 세워져 있다.", "confidence": "high" },
+        { "key": "ribbon_rolls_shelf", "fact": "오른쪽 선반 중간층에 다양한 색상의 리본 테이프 롤이 나란히 진열되어 있다.", "confidence": "high" },
+        { "key": "interior_plants", "fact": "선반 곳곳에 녹색 식물 화분과 꽃 장식들이 놓여 있다.", "confidence": "high" },
+        { "key": "small_items_basket", "fact": "왼쪽 하단 바구니들에 열쇠고리와 작은 기념품들이 나누어 담겨 있다.", "confidence": "high" },
+        { "key": "lighting_atmosphere", "fact": "매장 전체적으로 따뜻한 노란색 톤의 조명이 비추고 있다.", "confidence": "medium" }
+      ]
+    },
+    "IMG_037": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po6.png",
+      "scene_facts": [
+        { "key": "scene_setting", "fact": "지하철 전동차 내부 공간의 모습이다.", "confidence": "high" },
+        { "key": "passenger_distribution", "fact": "승객들이 좌석에 앉거나 통로 곳곳에 서 있는 상태다.", "confidence": "high" },
+        { "key": "left_seated_man", "fact": "좌측 전경에 검은색 외투를 입은 남성이 앉아서 스마트폰을 보고 있다.", "confidence": "high" },
+        { "key": "right_seated_woman", "fact": "우측 전경에 갈색 코트를 입은 여성이 앉아서 스마트폰을 사용하고 있다.", "confidence": "high" },
+        { "key": "standing_passenger_aisle", "fact": "중앙 통로에 백팩을 멘 남성이 뒤돌아 선 채 위치해 있다.", "confidence": "high" },
+        { "key": "smartphone_usage", "fact": "다수의 승객이 시선을 아래로 향한 채 스마트폰을 조작하고 있다.", "confidence": "high" },
+        { "key": "seat_color_detail", "fact": "열차 내부 좌석의 표면은 파란색이며 무늬가 있다.", "confidence": "high" },
+        { "key": "overhead_grab_handles", "fact": "천장 레일을 따라 삼각형 모양의 손잡이들이 나란히 걸려 있다.", "confidence": "high" },
+        { "key": "motion_blur_effect", "fact": "측면 창문을 통해 열차가 이동 중임을 보여주는 배경 흐림 효과가 나타난다.", "confidence": "high" },
+        { "key": "interior_lighting", "fact": "천장에 설치된 긴 형태의 조명들이 객실 내부를 환하게 비추고 있다.", "confidence": "high" },
+        { "key": "ceiling_information_display", "fact": "열차 칸 사이 천장 중앙에 검은색 직사각형 안내용 디스플레이 장치가 있다.", "confidence": "high" },
+        { "key": "floor_surface", "fact": "객실 바닥은 빛이 반사되는 매끄러운 청회색 재질로 되어 있다.", "confidence": "medium" }
+      ]
+    },
+    "IMG_038": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po7.png",
+      "scene_facts": [
+        { "key": "location_market", "fact": "지붕이 덮인 실내 전통 시장 내부의 모습이다.", "confidence": "high" },
+        { "key": "fruit_display_left", "fact": "화면 왼쪽 가판대에 사과, 귤, 포도 등 다양한 종류의 과일이 진열되어 있다.", "confidence": "high" },
+        { "key": "vegetable_display_right", "fact": "화면 오른쪽 가판대에 대파, 배추, 감자 등 여러 채소들이 쌓여 있다.", "confidence": "high" },
+        { "key": "seafood_bottom_right", "fact": "오른쪽 하단에 생선과 조개류 등 수산물이 담긴 용기들이 배치되어 있다.", "confidence": "high" },
+        { "key": "transaction_action", "fact": "왼쪽 앞쪽에서 상인이 손님에게 물건이 담긴 검은색 비닐봉투를 건네고 있다.", "confidence": "high" },
+        { "key": "customer_examining_produce", "fact": "분홍색 상의를 입은 한 여성이 오른쪽 채소 가판대에서 상품을 살펴보고 있다.", "confidence": "high" },
+        { "key": "overhead_lighting", "fact": "천장 구조물을 따라 여러 개의 둥근 전구가 불을 밝히며 매달려 있다.", "confidence": "high" },
+        { "key": "central_walkway_people", "fact": "시장 중앙의 통로를 따라 여러 명의 사람들이 이동하고 있다.", "confidence": "high" },
+        { "key": "storage_containers", "fact": "진열대 아래쪽에는 종이 상자와 플라스틱 상자들이 겹쳐서 쌓여 있다.", "confidence": "high" },
+        { "key": "blue_stool_placement", "fact": "왼쪽 하단 구석에 파란색 플라스틱 의자가 놓여 있다.", "confidence": "high" },
+        { "key": "vendor_arranging_goods", "fact": "오른쪽 끝에서 파란색 조끼를 입은 남성이 채소를 정리하고 있다.", "confidence": "high" },
+        { "key": "floor_drainage_detail", "fact": "중앙 바닥 통로에는 금속 재질의 격자형 배수구가 설치되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_039": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po8.png",
+      "scene_facts": [
+        { "key": "location_type", "fact": "백화점 내부의 의류 및 화장품 매장 공간이다.", "confidence": "high" },
+        { "key": "escalator_movement", "fact": "중앙에 위치한 에스컬레이터를 타고 여러 사람이 위층으로 이동하고 있다.", "confidence": "high" },
+        { "key": "woman_browsing_clothes", "fact": "전경 왼쪽의 긴 갈색 머리 여성이 행거에 걸린 밝은색 니트를 살펴보고 있다.", "confidence": "high" },
+        { "key": "man_at_cosmetic_counter", "fact": "전경 오른쪽에서 남성이 진열된 화장품 병을 손으로 만지며 살펴보고 있다.", "confidence": "high" },
+        { "key": "mannequin_display", "fact": "왼쪽에 베이지색 코트와 회색 상의를 입은 두 개의 전신 마네킹이 나란히 서 있다.", "confidence": "high" },
+        { "key": "tableware_display", "fact": "중앙 통로에 위치한 나무 선반 위에 접시, 컵, 꽃병 등 생활 잡화가 진열되어 있다.", "confidence": "high" },
+        { "key": "floor_material", "fact": "매장 바닥은 빛이 반사되는 밝은 타일의 대리석 타일로 마감되어 있다.", "confidence": "high" },
+        { "key": "ceiling_lighting", "fact": "천장에 매립된 여러 개의 작은 전구색 조명들이 실내를 밝게 비추고 있다.", "confidence": "high" },
+        { "key": "shopping_bags", "fact": "통로를 걷는 두 명의 여성이 손에 갈색 종이 쇼핑백을 들고 있다.", "confidence": "high" },
+        { "key": "cosmetic_shelves", "fact": "오른쪽 벽면 진열대에 다양한 크기의 흰색과 어두운색 화장품 용기들이 나열되어 있다.", "confidence": "high" },
+        { "key": "indoor_plant", "fact": "왼쪽 마네킹 뒤편에 화분에 심어진 작은 나무 한 그루가 배치되어 있다.", "confidence": "high" },
+        { "key": "digital_screen", "fact": "오른쪽 상단에 여성의 얼굴이 나오는 디지털 사이니지 화면이 켜져 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_040": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%94/po9.png",
+      "scene_facts": [
+        { "key": "store_environment", "fact": "밝은 조명이 켜진 현대적인 전자제품 매장 내부의 모습이다.", "confidence": "high" },
+        { "key": "person_presence", "fact": "어두운색 자켓과 베이지색 바지를 입은 한 남성이 제품을 바라보며 서 있다.", "confidence": "high" },
+        { "key": "tv_display", "fact": "왼쪽 벽면에 자연 풍경 영상이 재생되는 대형 TV 4대가 설치되어 있다.", "confidence": "high" },
+        { "key": "laptop_array", "fact": "중앙의 긴 흰색 테이블 위에 여러 대의 노트북이 일렬로 전시되어 있다.", "confidence": "high" },
+        { "key": "smartphone_shelf", "fact": "앞쪽 낮은 진열대에 다양한 색상의 스마트폰들이 전용 거치대에 세워져 있다.", "confidence": "high" },
+        { "key": "audio_equipment_shelf", "fact": "벽면 선반에 여러 종류의 헤드폰과 스피커들이 정돈되어 진열되어 있다.", "confidence": "high" },
+        { "key": "large_appliances", "fact": "오른쪽 구역에 대형 은색 냉장고와 흰색 드럼 세탁기가 배치되어 있다.", "confidence": "high" },
+        { "key": "cleaning_devices", "fact": "바닥에 진공청소기와 원형 로봇 청소기가 놓여 있다.", "confidence": "high" },
+        { "key": "ceiling_lighting", "fact": "천장에는 여러 개의 트랙 조명과 매립형 조명이 매장 내부를 밝히고 있다.", "confidence": "high" },
+        { "key": "furniture_material", "fact": "제품 진열대는 흰색 상판과 밝은 나무색 측면 소재로 이루어져 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_041": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p01.png",
+      "scene_facts": [
+        { "key": "interior_layout", "fact": "실내 공간에 책이 가득 찬 목재 책장들이 나란히 배치되어 있다.", "confidence": "high" },
+        { "key": "foreground_study", "fact": "전면의 목재 탁자 양옆에 두 사람이 앉아 각자 책과 노트를 펼쳐두고 필기하고 있다.", "confidence": "high" },
+        { "key": "desk_lamps", "fact": "탁자 위에는 금색 스탠드가 달린 초록색 갓의 전등이 비치되어 있다.", "confidence": "high" },
+        { "key": "book_cart", "fact": "한 인물이 책장 사이에 위치한 3단 형태의 흰색 이동식 도서 카트 옆에 서 있다.", "confidence": "high" },
+        { "key": "service_counter", "fact": "우측 배경의 곡선형 목재 카운터에서 두 사람이 서로를 향해 서 있다.", "confidence": "high" },
+        { "key": "reaching_for_book", "fact": "왼쪽 배경의 인물이 책장 높은 칸에 있는 책을 향해 한 손을 뻗고 있다.", "confidence": "high" },
+        { "key": "table_items", "fact": "앞쪽 탁자 위에는 여러 권의 책과 검은색 필통, 펜이 가지런히 놓여 있다.", "confidence": "high" },
+        { "key": "backpacks", "fact": "의자에 걸려 있거나 책상 아래 바닥에 놓인 검은색 가방들이 관찰된다.", "confidence": "high" },
+        { "key": "lighting_fixtures", "fact": "천장에는 매립형 사각 조명이 설치되어 있고 안내 데스크 위에는 별도의 펜던트 조명이 있다.", "confidence": "high" },
+        { "key": "window_and_plant", "fact": "왼쪽 벽면의 큰 창문 앞 선반에 초록색 잎이 있는 화분이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_042": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p02.png",
+      "scene_facts": [
+        { "key": "location_setting", "fact": "밝은 실내 조명과 흰 벽면으로 구성된 병원 내부의 모습이다.", "confidence": "high" },
+        { "key": "reception_area", "fact": "화면 왼쪽에는 곡선형 안내 데스크가 있으며 직원이 내방객과 마주 보고 있다.", "confidence": "high" },
+        { "key": "medical_professional_doctor", "fact": "흰색 가운을 입은 남성이 손에 태블릿을 들고 환자와 대화 중이다.", "confidence": "high" },
+        { "key": "patient_in_wheelchair", "fact": "환자복을 입은 남성이 휠체어에 앉아 있으며 오른팔에 보호대를 착용하고 있다.", "confidence": "high" },
+        { "key": "patient_in_bed", "fact": "뒤편 병상에는 환자복을 입은 여성이 천장을 보고 누워 있다.", "confidence": "high" },
+        { "key": "medical_professional_nurse", "fact": "파란색 수술복 형태의 의복을 입은 여성이 의료용 카트 옆에서 서서 물품을 정리하고 있다.", "confidence": "high" },
+        { "key": "waiting_area_furniture", "fact": "화면 하단에는 파란색 좌석이 연결된 긴 대기용 의자와 낮은 나무 탁자가 배치되어 있다.", "confidence": "high" },
+        { "key": "medical_equipment_cart", "fact": "여러 개의 서랍이 달린 이동식 의료 카트 위에 다양한 병과 의료 소모품이 놓여 있다.", "confidence": "high" },
+        { "key": "hospital_room_amenities", "fact": "병상 주변에는 환자 상태를 확인하는 모니터와 링거 스탠드, 간이용 커튼이 설치되어 있다.", "confidence": "high" },
+        { "key": "interior_details", "fact": "벽면에는 나무가 그려진 액자가 걸려 있고 창밖으로 도시 건물의 풍경이 보인다.", "confidence": "high" }
+      ]
+    },
+    "IMG_043": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p03.png",
+      "scene_facts": [
+        { "key": "stadium_overview", "fact": "관중들로 가득 찬 대형 야외 축구 경기장의 전경이 보인다.", "confidence": "high" },
+        { "key": "soccer_match_action", "fact": "빨간색과 파란색 유니폼을 입은 선수들이 초록색 잔디 위에서 축구 경기를 진행 중이다.", "confidence": "high" },
+        { "key": "substitute_players_bench", "fact": "경기장 측면의 파란색 벤치에 주황색 조끼를 입은 선수들이 앉아 있다.", "confidence": "high" },
+        { "key": "standing_man_on_sideline", "fact": "검은색 의상을 입은 남성이 팔짱을 낀 채 경기장 방향을 바라보며 서 있다.", "confidence": "high" },
+        { "key": "squatting_man_on_track", "fact": "남색 트랙수트를 입은 남성이 붉은색 트랙 위에 쪼그려 앉아 경기를 관찰하고 있다.", "confidence": "high" },
+        { "key": "sideline_items", "fact": "트랙 위에는 축구공 하나와 물병 두 개, 파란색 아이스박스, 검은색 가방이 놓여 있다.", "confidence": "high" },
+        { "key": "spectator_flags", "fact": "관중석 곳곳에 파란색과 흰색이 섞인 깃발들이 들려 있다.", "confidence": "high" },
+        { "key": "goalpost_and_goalkeeper", "fact": "경기장 한쪽 면에 흰색 골대가 위치하며 그 앞에 노란색 상의를 입은 선수가 서 있다.", "confidence": "high" },
+        { "key": "stadium_lights_and_sky", "fact": "구름이 섞인 푸른 하늘 아래 경기장 지붕의 조명들이 켜져 있다.", "confidence": "high" },
+        { "key": "dugout_canopy", "fact": "왼쪽 전면에 투명한 돔 형태의 가림막이 설치된 선수단 구역이 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_044": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p04.png",
+      "scene_facts": [
+        { "key": "venue_type", "fact": "실내 농구 경기장에서 농구 경기가 진행되고 있다.", "confidence": "high" },
+        { "key": "shooting_player", "fact": "빨간색 유니폼을 입은 선수가 공중에 뜬 공을 향해 농구공을 던지는 동작을 취하고 있다.", "confidence": "high" },
+        { "key": "defending_player", "fact": "흰색 유니폼을 입은 선수가 한 팔을 들어 슛을 방어하는 자세를 취하고 있다.", "confidence": "high" },
+        { "key": "court_colors", "fact": "농구 코트 바닥은 갈색 나무 소재이며 골대 아래 구역은 파란색이다.", "confidence": "high" },
+        { "key": "spectator_seats", "fact": "경기장 배경에 수많은 관중이 좌석을 가득 채우고 있다.", "confidence": "high" },
+        { "key": "bench_area", "fact": "왼쪽 하단에 회색과 검은색 옷을 입은 사람들이 벤치에 앉아 경기를 지켜보고 있다.", "confidence": "high" },
+        { "key": "match_official", "fact": "경기장 오른쪽에 검은색 바지와 회색 상의를 입은 심판이 서 있다.", "confidence": "high" },
+        { "key": "basketball_hoop", "fact": "코트 왼편에 파란색 지지대에 고정된 농구 골대와 백보드가 위치한다.", "confidence": "high" },
+        { "key": "ceiling_installation", "fact": "경기장 천장에는 대형 전광판 구조물과 여러 줄의 조명 시설이 설치되어 있다.", "confidence": "high" },
+        { "key": "table_foreground", "fact": "오른쪽 하단 테이블 위에 생수병, 흰색 수건, 검은색 가방 및 서류가 놓여 있다.", "confidence": "high" },
+        { "key": "player_jerseys", "fact": "선수들은 각각 번호가 적힌 빨간색 또는 흰색 유니폼을 착용하고 있다.", "confidence": "high" },
+        { "key": "court_lines", "fact": "코트 바닥에는 흰색으로 경기 구역을 구분하는 곡선과 직선 라인이 그려져 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_045": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p05.png",
+      "scene_facts": [
+        { "key": "exchange_action", "fact": "남성이 카운터 너머에 있는 여성에게 작은 갈색 상자를 건네고 있다.", "confidence": "high" },
+        { "key": "woman_attire", "fact": "여성은 하늘색 긴소매 셔츠 위에 남색 조끼를 착용하고 있다.", "confidence": "high" },
+        { "key": "man_attire", "fact": "남성은 어두운 남색 재킷과 베이지색 바지를 입고 등진 상태로 서 있다.", "confidence": "high" },
+        { "key": "mail_sorting_shelf", "fact": "여성의 뒷벽면에는 수많은 칸막이로 나뉜 흰색 수납장이 배치되어 있다.", "confidence": "high" },
+        { "key": "red_mailbox_symbol", "fact": "카운터 왼쪽 뒤편에 일본 우정 기호가 그려진 빨간색 우체통이 놓여 있다.", "confidence": "high" },
+        { "key": "counter_items", "fact": "카운터 위에는 컴퓨터 모니터, 펜케이스, 테이프 커터기, 서류 봉투 등이 놓여 있다.", "confidence": "high" },
+        { "key": "stamp_display", "fact": "카운터 한편에 다양한 색상과 무늬의 우표 또는 스티커가 담긴 투명 진열대가 있다.", "confidence": "high" },
+        { "key": "stacked_boxes", "fact": "화면 왼쪽 하단과 카운터 주변 곳곳에 여러 크기의 갈색 판지 상자들이 쌓여 있다.", "confidence": "high" },
+        { "key": "blue_plastic_crate", "fact": "오른쪽 하단에 포장용 테이프와 상자들이 담긴 파란색 플라스틱 상자가 놓여 있다.", "confidence": "high" },
+        { "key": "indoor_plant", "fact": "왼쪽 창가 선반 위에 초록색 잎이 있는 화분이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_046": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p06.png",
+      "scene_facts": [
+        { "key": "garage_environment", "fact": "내부에 빨간색 대형 차량과 장비 선반이 있는 차고지 형태의 공간이다.", "confidence": "high" },
+        { "key": "kneeling_person_action", "fact": "전경 중앙에서 베이지색 보호복을 입은 사람이 바닥에 놓인 호스를 양손으로 잡고 있다.", "confidence": "high" },
+        { "key": "red_truck_position", "fact": "이미지 오른쪽에 금속제 사다리가 실린 빨간색 대형 차량의 측면이 위치하고 있다.", "confidence": "high" },
+        { "key": "equipment_on_floor", "fact": "바닥 오른쪽 하단에 노란색 헬멧, 호흡기 장비, 빨간색 가방이 놓여 있다.", "confidence": "high" },
+        { "key": "standing_person_left", "fact": "왼쪽의 빨간색 선반 앞에서 한 사람이 선반에 놓인 검은색 헬멧을 만지고 있다.", "confidence": "high" },
+        { "key": "standing_person_right", "fact": "오른쪽 차량 옆에 선 사람이 차량 측면의 열린 수납공간 내부를 확인하고 있다.", "confidence": "high" },
+        { "key": "red_fire_hydrant", "fact": "이미지 왼쪽 하단 바닥에 빨간색 지상식 소화전이 배치되어 있다.", "confidence": "high" },
+        { "key": "background_person_action", "fact": "중앙 배경의 실외 통로에서 한 사람이 호스를 어깨에 메고 안쪽을 향해 걸어오고 있다.", "confidence": "high" },
+        { "key": "clothing_reflective_stripes", "fact": "인물들이 입은 베이지색 의복에는 가슴과 소매, 바지 하단에 노란색 반사 테이프가 부착되어 있다.", "confidence": "high" },
+        { "key": "boots_alignment", "fact": "왼쪽 선반의 맨 아래 칸에는 검은색 부츠들이 여러 쌍 나란히 정렬되어 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_047": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p07.png",
+      "scene_facts": [
+        { "key": "location_setting", "fact": "실내 공항 터미널의 체크인 카운터 구역이다.", "confidence": "high" },
+        { "key": "counter_interaction", "fact": "제복을 입은 여성이 카운터 너머로 남성에게 종이 형태의 탑승권을 건네고 있다.", "confidence": "high" },
+        { "key": "man_at_counter", "fact": "카운터 앞 남성은 베이지색 재킷과 청바지를 입고 검은색 배낭을 메고 있으며 은색 캐리어를 잡고 있다.", "confidence": "high" },
+        { "key": "luggage_cart_foreground", "fact": "화면 오른쪽 전경의 수하물 카트에 파란색 캐리어와 검은색 가방, 흰색 가방이 실려 있다.", "confidence": "high" },
+        { "key": "queue_area", "fact": "사람들이 파란색 끈이 연결된 금속 차단봉 뒤로 줄을 서서 대기하고 있다.", "confidence": "high" },
+        { "key": "outdoor_view_planes", "fact": "대형 통유리창을 통해 지상에 정차 중인 비행기와 하늘을 비행 중인 비행기가 보인다.", "confidence": "high" },
+        { "key": "overhead_monitors", "fact": "카운터 상단에 비행기 사진과 그래픽이 표시된 여러 대의 검은색 모니터가 설치되어 있다.", "confidence": "high" },
+        { "key": "waiting_passengers", "fact": "오른쪽 대기 좌석에 앉아 있는 사람들이 각자의 휴대전화를 바라보고 있다.", "confidence": "high" },
+        { "key": "distant_control_tower", "fact": "유리창 밖 먼 배경에 공항 관제탑 형태의 구조물이 위치해 있다.", "confidence": "medium" },
+        { "key": "counter_plant", "fact": "카운터 왼쪽 끝 부분에 작은 녹색 식물이 담긴 흰색 화분이 놓여 있다.", "confidence": "high" }
+      ]
+    },
+    "IMG_048": {
+      "image_url": "https://pub-328f1197cbe34c1eaf950e4ab5b13f43.r2.dev/image-game/scene-set00%EF%BC%95/p08.png",
+      "scene_facts": [
+        { "key": "uniformed_man_at_desk", "fact": "남색 제복을 입은 남성이 책상 뒤에 앉아 맞은편 사람을 바라보고 있다.", "confidence": "high" },
+        { "key": "civilian_seated_opposite", "fact": "베이지색 스웨터와 청바지를 입은 남성이 책상 앞 검은색 의자에 등을 보이고 앉아 있다.", "confidence": "high" },
+        { "key": "police_emblems", "fact": "벽면과 책상 전면에 황금색 독수리 형태의 경찰 표장이 부착되어 있다.", "confidence": "high" },
+        { "key": "cctv_monitoring_screens", "fact": "벽면 상단에 4개의 화면으로 구성된 CCTV 모니터가 설치되어 실시간 영상을 보여주고 있다.", "confidence": "high" },
+        { "key": "equipment_storage_shelf", "fact": "우측 금속 선반에 검은색 전술 조끼, 경찰모, 손전등, 흰색 헬멧, 수갑 등이 진열되어 있다.", "confidence": "high" },
+        { "key": "office_desk_items", "fact": "책상 위에는 컴퓨터 모니터, 서류가 고정된 클립보드, 필기구통, 작은 화분이 놓여 있다.", "confidence": "high" },
+        { "key": "bulletin_board_notices", "fact": "벽면 목재 게시판에 여러 장의 공고문과 인물 사진이 핀으로 고정되어 있다.", "confidence": "high" },
+        { "key": "waiting_area_chairs", "fact": "실내 중앙에 파란색 좌석 세 개가 연결된 대기용 의자가 배치되어 있다.", "confidence": "high" },
+        { "key": "bookshelf_with_binders", "fact": "제복 입은 남성 뒤편의 책장에 파란색 바인더들이 나란히 꽂혀 있다.", "confidence": "high" },
+        { "key": "writing_action", "fact": "제복을 입은 남성이 오른손에 펜을 쥐고 서류 위에 글을 쓰려는 자세를 취하고 있다.", "confidence": "high" }
+      ]
+    }
+  }
+}

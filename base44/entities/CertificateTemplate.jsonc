@@ -1,0 +1,195 @@
+{
+  "name": "CertificateTemplate",
+  "type": "object",
+  "description": "수료증 템플릿 및 과정별 발급 조건. 관리자가 PNG/JPG/PDF 템플릿을 업로드하고 좌표·수료 조건을 설정한다. status=active 템플릿만 학생 발급에 사용되며, 템플릿 파일이 없는 과정은 자동 발급이 금지된다. 동일 과정에 active 템플릿은 1개만 권장(isDefault 로 대표 표시).",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "템플릿 이름"
+    },
+    "courseName": {
+      "type": "string",
+      "description": "과정명(수료증에 합성됨)"
+    },
+    "language": {
+      "type": "string",
+      "description": "템플릿 언어(ko/en 등)",
+      "default": "ko"
+    },
+    "orientation": {
+      "type": "string",
+      "description": "용지 방향",
+      "enum": [
+        "landscape",
+        "portrait"
+      ],
+      "default": "landscape"
+    },
+    "fileUrl": {
+      "type": "string",
+      "description": "업로드된 템플릿 파일 URL(PNG/JPG/PDF). 없으면 발급 금지."
+    },
+    "fileType": {
+      "type": "string",
+      "description": "템플릿 파일 형식",
+      "enum": [
+        "png",
+        "jpg",
+        "jpeg",
+        "pdf"
+      ]
+    },
+    "fileWidth": {
+      "type": "number",
+      "description": "템플릿 가로 px(합성 캔버스 기준, 선택)"
+    },
+    "fileHeight": {
+      "type": "number",
+      "description": "템플릿 세로 px(합성 캔버스 기준, 선택)"
+    },
+    "status": {
+      "type": "string",
+      "description": "템플릿 상태. draft: 초안, active: 활성(발급 가능), archived: 보관.",
+      "enum": [
+        "draft",
+        "active",
+        "archived"
+      ],
+      "default": "draft"
+    },
+    "startAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "적용 시작일(선택)"
+    },
+    "endAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "적용 종료일(선택)"
+    },
+    "isDefault": {
+      "type": "boolean",
+      "description": "기본 템플릿 여부(동일 과정 대표)",
+      "default": false
+    },
+    "coordinatesJson": {
+      "type": "string",
+      "description": "합성 좌표(JSON 문자열). {name:{x,y,fontSize}, course, date, code, qr, signature, ...} 비어있으면 기본 좌표 사용."
+    },
+    "minCompletedGames": {
+      "type": "number",
+      "description": "최소 완료 게임 수(발급 조건)",
+      "default": 0
+    },
+    "minScore": {
+      "type": "number",
+      "description": "최소 누적 점수(발급 조건, 선택)",
+      "default": 0
+    },
+    "minAccuracy": {
+      "type": "number",
+      "description": "최소 평균 정확도 %(발급 조건)",
+      "default": 0
+    },
+    "minLearningDays": {
+      "type": "number",
+      "description": "최소 학습일 수(발급 조건)",
+      "default": 0
+    },
+    "minLearningSeconds": {
+      "type": "number",
+      "description": "최소 누적 학습 시간(초, 발급 조건)",
+      "default": 0
+    },
+    "minTotalQuestions": {
+      "type": "number",
+      "description": "최소 완료 문제 수(발급 조건)",
+      "default": 0
+    },
+    "requiredGameTypes": {
+      "type": "array",
+      "description": "필수 게임 유형 목록(발급 조건)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "requiredLevelAssessment": {
+      "type": "boolean",
+      "description": "공식 레벨평가 완료 필요 여부",
+      "default": false
+    },
+    "examPassScore": {
+      "type": "number",
+      "description": "필수 시험 합격 점수(발급 조건, 선택)",
+      "default": 0
+    },
+    "requireAdminApproval": {
+      "type": "boolean",
+      "description": "관리자 승인 필요 여부. false=조건 충족 시 자동 발급, true=학생 신청 후 관리자 승인.",
+      "default": false
+    },
+    "adminNote": {
+      "type": "string",
+      "description": "관리자 메모"
+    },
+    "uploadedBy": {
+      "type": "string",
+      "description": "업로드 관리자 이메일/ID"
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 1
+    },
+    "completionLevel": {
+      "type": "string",
+      "description": "수료증 메달에 표시할 과정 단계(초급 1~3, 중급 1~3, 고급 1~3 등)"
+    },
+    "affiliationLabel": {
+      "type": "string",
+      "description": "수료증 소속 기본 문구"
+    },
+    "educationPeriodLabel": {
+      "type": "string",
+      "description": "교육기간 기본 표시 문구"
+    },
+    "defaultFlagUrl": {
+      "type": "string",
+      "description": "국가 정보를 확인할 수 없을 때 사용할 기본 국기 URL"
+    }
+  },
+  "required": [
+    "name",
+    "courseName",
+    "status",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.status": "active"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

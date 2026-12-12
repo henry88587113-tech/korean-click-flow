@@ -1,0 +1,159 @@
+{
+  "name": "Review",
+  "type": "object",
+  "description": "\ud559\uc2b5\uc790 \ud6c4\uae30\u00b7\ubcc4\uc810. \uc11c\ube44\uc2a4 \uc804\uccb4 \ud6c4\uae30(review_scope=service)\uc640 \uac8c\uc784\ubcc4 \ud6c4\uae30(review_scope=game)\ub97c \uc9c0\uc6d0. \uc2e0\uaddc \uc0dd\uc131 \uc2dc status=pending\uc774\uba70 \uad00\ub9ac\uc790 publish \ud6c4 \uacf5\uac1c \ub178\ucd9c. \uc791\uc131\uc790 \ubcf8\uc778\uc740 \ubcf8\uc778 \ud6c4\uae30 \uc870\ud68c\u00b7\uc218\uc815(\uc11c\ubc84 \ud568\uc218 \uacbd\ub85c\ub85c\ub9cc, asServiceRole)\uc774 \uac00\ub2a5, \uad00\ub9ac\uc790\ub294 \uc804\uccb4 \uad00\ub9ac. \uc77c\ubc18 \uc0ac\uc6a9\uc790\uc758 \uc5d4\ud2f0\ud2f0 \uc9c1\uc811 update\u00b7create \uae08\uc9c0(\ubcf4\uc548: \uc791\uc131\uc790\uac00 status\u00b7is_featured\u00b7helpful_count\u00b7report_count\u00b7moderation \ud544\ub4dc\ub97c \uc9c1\uc811 \ud3ec\ud568\u00b7\ubcc0\uacbd\ud560 \uc218 \uc5c6\uc74c. \uc815\uc0c1 \ud6c4\uae30 \uc0dd\uc131\uc740 submitReview \uc11c\ubc84 \ud568\uc218 \uacbd\ub85c\ub85c\ub9cc \ud5c8\uc6a9).",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc791\uc131\uc790 \uc0ac\uc6a9\uc790 ID. \uc11c\ubc84\uac00 auth.me()\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uc785\ub825 \ubd88\uac00)."
+    },
+    "review_scope": {
+      "type": "string",
+      "description": "\ud6c4\uae30 \ubc94\uc704. service: \uc11c\ube44\uc2a4 \uc804\uccb4 \ud6c4\uae30, game: \uac8c\uc784\ubcc4 \ud6c4\uae30",
+      "enum": [
+        "service",
+        "game"
+      ]
+    },
+    "game_type": {
+      "type": "string",
+      "description": "\uac8c\uc784 \ud6c4\uae30\uc778 \uacbd\uc6b0 \uac8c\uc784 \ud0c0\uc785. \uc11c\ube44\uc2a4 \ud6c4\uae30\ub294 \ube48 \ubb38\uc790\uc5f4.",
+      "enum": [
+        "typing",
+        "fill_blank",
+        "sentence_order",
+        "image_click",
+        "listening",
+        "card_flip",
+        "word_rush",
+        "wrong_sentence",
+        "tikitaka",
+        "verb_typing",
+        "spelling",
+        "listening_dictation",
+        "image_word_typing"
+      ]
+    },
+    "rating": {
+      "type": "number",
+      "description": "\ubcc4\uc810 1~5 \uc815\uc218",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "title": {
+      "type": "string",
+      "description": "\ud6c4\uae30 \uc81c\ubaa9(\ucd5c\ub300 80\uc790)",
+      "maxLength": 80
+    },
+    "content": {
+      "type": "string",
+      "description": "\ud6c4\uae30 \ubcf8\ubb38(\ucd5c\uc18c 10\uc790, \ucd5c\ub300 1,000\uc790)",
+      "maxLength": 1000
+    },
+    "language_code": {
+      "type": "string",
+      "description": "\ud6c4\uae30 \uc791\uc131 \uc5b8\uc5b4 \ucf54\ub4dc(\uc120\ud0dd)"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "\uc791\uc131\uc790 \uad6d\uac00 \ucf54\ub4dc snapshot(\uc11c\ubc84\uc5d0\uc11c UserProfile\uc5d0\uc11c \ubcf5\uc0ac)"
+    },
+    "level_code": {
+      "type": "string",
+      "description": "\uc791\uc131\uc790 \ud559\uc2b5 \ub808\ubca8 snapshot(\uc11c\ubc84\uc5d0\uc11c UserAccountStatus\uc5d0\uc11c \ubcf5\uc0ac)"
+    },
+    "learning_snapshot_json": {
+      "type": "string",
+      "description": "\uc791\uc131 \uc2dc\uc810 \ud559\uc2b5 \ud1b5\uacc4 snapshot(JSON). \ucd1d \uc138\uc158\uc218\u00b7\ud3c9\uade0 \uc810\uc218 \ub4f1(\uc11c\ubc84 \uace0\uc815)."
+    },
+    "status": {
+      "type": "string",
+      "description": "\ud6c4\uae30 \uc0c1\ud0dc. pending: \uac80\ud1a0 \ub300\uae30, published: \uacf5\uac1c, hidden: \uc228\uae40, rejected: \ubc18\ub824",
+      "enum": [
+        "pending",
+        "published",
+        "hidden",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "is_featured": {
+      "type": "boolean",
+      "description": "\ucd94\ucc9c \ud6c4\uae30 \uc5ec\ubd80(\uad00\ub9ac\uc790 \uc9c0\uc815)",
+      "default": false
+    },
+    "helpful_count": {
+      "type": "number",
+      "description": "\ub3c4\uc6c0\ub3fc\uc694 \uc218",
+      "default": 0
+    },
+    "report_count": {
+      "type": "number",
+      "description": "\uc2e0\uace0 \ub204\uc801 \uc218",
+      "default": 0
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uacf5\uac1c \ucc98\ub9ac \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "moderated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uad00\ub9ac\uc790 \ucc98\ub9ac \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "moderated_by": {
+      "type": "string",
+      "description": "\ucc98\ub9ac \uad00\ub9ac\uc790 ID(\uc120\ud0dd)"
+    },
+    "moderation_note": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790 \ucc98\ub9ac \uc0ac\uc720(\ud559\uc2b5\uc790\uc5d0\uac8c \uacf5\uac1c \uac00\ub2a5, \ub0b4\ubd80 \uba54\ubaa8\ub294 \ubcc4\ub3c4 \ud544\ub4dc \uc0ac\uc6a9 \uae08\uc9c0)"
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 1,
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "review_scope",
+    "rating",
+    "content",
+    "status",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.status": "published"
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "name": "SentenceOrderCycle",
+  "type": "object",
+  "description": "\ud55c\uad6d\uc5b4 sentence_order \uc0ac\uc6a9\uc790\ubcc4 \ubb34\uc911\ubcf5 \uc21c\ud658 \ucd9c\uc81c\uc758 \uc0ac\uc774\ud074 \uc0c1\ud0dc. \uc0ac\uc6a9\uc790 + game_type=sentence_order + language=korean + difficulty\ubcc4\ub85c 1\ub808\ucf54\ub4dc. cycle_index\ub294 \ud574\ub2f9 \ub09c\uc774\ub3c4 \ud480\uc744 \ud55c \ubc14\ud034 \ub3cc \ub54c\ub9c8\ub2e4 \uc99d\uac00\ud558\uba70, last_game_codes\ub294 \ucd5c\uadfc \ucd5c\ub300 3\uac8c\uc784(30\ubb38\ud56d)\uc758 question_code\ub97c FIFO\ub85c \uc720\uc9c0\ud558\uc5ec cycle \uacbd\uacc4\uc5d0\uc11c\uc758 \uc989\uc2dc \ubc18\ubcf5\uc744 \ubc29\uc9c0\ud55c\ub2e4. version\uc740 CAS optimistic lock\uc6a9. \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc \uc218\ud589\ud558\uba70, \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc9c1\uc811 \ubcc0\uacbd\ud560 \uc218 \uc5c6\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc0ac\uc774\ud074 \uc18c\uc720 \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "game_type": {
+      "type": "string",
+      "description": "\uac8c\uc784 \ud0c0\uc785 \uace0\uc815\uac12",
+      "enum": [
+        "sentence_order"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "description": "\uc5b8\uc5b4 \uace0\uc815\uac12",
+      "enum": [
+        "korean"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4\ubcc4 \ub3c5\ub9bd \uc0ac\uc774\ud074",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "cycle_index": {
+      "type": "number",
+      "description": "\ud604\uc7ac \uc0ac\uc774\ud074 \ubc88\ud638. 0\ubd80\ud130 \uc2dc\uc791, \ud480\uc744 \ubaa8\ub450 \ubcf4\uba74 +1.",
+      "default": 0
+    },
+    "last_game_codes": {
+      "type": "array",
+      "description": "\ucd5c\uadfc \ubc1c\uae09 \uac8c\uc784\ub4e4\uc758 question_code. \ucd5c\uadfc 3\uac8c\uc784 \ucd5c\ub300 30\ubb38\ud56d FIFO. cycle \uacbd\uacc4\uc5d0\uc11c \uc989\uc2dc \ubc18\ubcf5 \ubc29\uc9c0\uc6a9.",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "version": {
+      "type": "number",
+      "description": "CAS optimistic lock \ubc84\uc804. \uac31\uc2e0 \uc2dc +1.",
+      "default": 0
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\uc885 \uac31\uc2e0 \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "game_type",
+    "language",
+    "difficulty",
+    "cycle_index",
+    "version",
+    "updated_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+import React,{useCallback,useEffect,useMemo,useState} from "react";
+import { AlertTriangle,RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card,CardContent,CardHeader,CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { manageQuestionIssues } from "@/services/adminOperationsService";
+import { toast } from "sonner";
+
+const STATUS={pending:"대기",review:"검토 중",resolved:"해결",rejected:"반려"};
+export default function QuestionIssueManagementPanel(){
+ const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[filter,setFilter]=useState("open");
+ const load=useCallback(async()=>{setLoading(true);try{const r=await manageQuestionIssues({action:"list"});if(!r?.ok)throw new Error();setRows(r.reports||[]);}catch{toast.error("오류 신고를 불러오지 못했습니다.");}finally{setLoading(false);}},[]);
+ useEffect(()=>{load();},[load]);
+ const visible=useMemo(()=>rows.filter(x=>filter==="all"||(["pending","review"].includes(x.status)&&filter==="open")||x.status===filter),[rows,filter]);
+ const update=async(row,status,note)=>{try{const r=await manageQuestionIssues({action:"update",id:row.id,status,admin_note:note??row.admin_note??""});if(!r?.ok)throw new Error();toast.success("처리 상태를 저장했습니다.");load();}catch{toast.error("상태 저장에 실패했습니다.");}};
+ return <Card className="border-slate-200"><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-red-500"/>문제 오류 신고</CardTitle><div className="flex gap-2"><select className="h-9 rounded-md border px-2 text-sm" value={filter} onChange={e=>setFilter(e.target.value)}><option value="open">미처리</option><option value="pending">대기</option><option value="review">검토 중</option><option value="resolved">해결</option><option value="rejected">반려</option><option value="all">전체</option></select><Button variant="outline" size="sm" onClick={load}><RefreshCw className="mr-1 h-4 w-4"/>새로고침</Button></div></div></CardHeader><CardContent className="space-y-3">{loading?<p className="py-8 text-center text-slate-400">불러오는 중...</p>:visible.length===0?<p className="py-8 text-center text-slate-400">해당 신고가 없습니다.</p>:visible.map(row=><IssueRow key={row.id} row={row} onUpdate={update}/>)}</CardContent></Card>;
+}
+function IssueRow({row,onUpdate}){const [note,setNote]=useState(row.admin_note||"");return <div className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-red-50 px-2 py-1 text-xs font-bold text-red-600">{STATUS[row.status]||row.status}</span><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{row.game_type}</span><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{row.difficulty}</span></div><p className="mt-2 font-bold text-slate-800">{row.question_code}</p><p className="mt-1 text-sm text-slate-600">{row.description}</p><p className="mt-2 text-xs text-slate-400">신고자 {row.reporter_email||"비로그인"} · {row.created_date?new Date(row.created_date).toLocaleString("ko-KR"):"-"}</p></div></div><Textarea className="mt-3" rows={2} placeholder="관리자 메모" value={note} onChange={e=>setNote(e.target.value)}/><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>onUpdate(row,"review",note)}>검토 중</Button><Button size="sm" onClick={()=>onUpdate(row,"resolved",note)}>해결 완료</Button><Button size="sm" variant="destructive" onClick={()=>onUpdate(row,"rejected",note)}>반려</Button></div></div>}

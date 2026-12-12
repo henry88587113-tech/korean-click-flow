@@ -1,0 +1,50 @@
+// 모든 언어 번역 사전을 한 곳에서 로드.
+// 사전이 작아 동기 번들링으로 처리 — 언어 변경 시 흰 화면 없이 즉시 전환.
+import ko from "./ko.json";
+import en from "./en.json";
+import my from "./my.json";
+import hi from "./hi.json";
+import vi from "./vi.json";
+import id from "./id.json";
+import th from "./th.json";
+import es from "./es.json";
+import ar from "./ar.json";
+import ja from "./ja.json";
+import { PREMIUM_TRANSLATIONS } from "../premium-translations";
+import { P5_TRANSLATIONS } from "../p5-translations";
+import { ABOUT_V2_TRANSLATIONS } from "../p5-aboutv2-translations";
+import { TV_TRANSLATIONS } from "../p5-tv-translations";
+
+// Premium 결제 시스템 신규 키를 각 언어 사전에 deep-merge.
+// 기존 JSON 파일은 수정하지 않고 런타임 병합만 수행한다.
+function deepMerge(target, source) {
+  const result = { ...target };
+  for (const key of Object.keys(source || {})) {
+    const val = source[key];
+    if (val && typeof val === "object" && !Array.isArray(val)) {
+      result[key] = deepMerge(result[key] || {}, val);
+    } else {
+      result[key] = val;
+    }
+  }
+  return result;
+}
+
+const rawLocales = { ko, en, my, hi, vi, id, th, es, ar, ja };
+
+const mergedLocales = {};
+for (const lang of Object.keys(rawLocales)) {
+  // P5_TRANSLATIONS는 각 언어별 { navGroups, about, classes } 내용만 담고 있으므로
+  // p5.* 네임스페이스 래퍼로 감싸서 병합한다.
+  const p5 = P5_TRANSLATIONS[lang] ? { p5: P5_TRANSLATIONS[lang] } : {};
+  // 2차 about 개편 신규 키 — { p5: { about: {...} } } 형태로 이어서 병합한다.
+  const aboutV2 = ABOUT_V2_TRANSLATIONS[lang] ? { p5: ABOUT_V2_TRANSLATIONS[lang] } : {};
+  // 말문클릭 TV 신규 키 — { p5: { navGroups: { tv }, tv: {...} } } 형태로 이어서 병합한다.
+  const tv = TV_TRANSLATIONS[lang] ? { p5: TV_TRANSLATIONS[lang] } : {};
+  mergedLocales[lang] = deepMerge(
+    deepMerge(deepMerge(deepMerge(rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2),
+    tv
+  );
+}
+
+export default mergedLocales;

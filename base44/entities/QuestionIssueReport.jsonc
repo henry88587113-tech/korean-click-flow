@@ -1,0 +1,27 @@
+{
+  "name": "QuestionIssueReport",
+  "type": "object",
+  "description": "학습자가 제출한 문제 오류 신고. 제출은 Backend Function, 검토는 관리자 전용이다.",
+  "properties": {
+    "question_code": { "type": "string" },
+    "game_type": { "type": "string" },
+    "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "unknown"], "default": "unknown" },
+    "reason_type": { "type": "string", "enum": ["wrong_answer", "translation", "audio", "typo", "duplicate", "other"] },
+    "description": { "type": "string" },
+    "page_path": { "type": "string" },
+    "reporter_user_id": { "type": "string" },
+    "reporter_email": { "type": "string" },
+    "status": { "type": "string", "enum": ["pending", "review", "resolved", "rejected"], "default": "pending" },
+    "admin_note": { "type": "string" },
+    "resolved_at": { "type": "string", "format": "date-time" },
+    "resolved_by": { "type": "string" },
+    "schema_version": { "type": "number", "default": 1 }
+  },
+  "required": ["question_code", "game_type", "difficulty", "reason_type", "description", "status", "schema_version"],
+  "rls": {
+    "read": { "user_condition": { "role": "admin" } },
+    "create": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

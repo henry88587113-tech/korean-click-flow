@@ -1,0 +1,992 @@
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { gradeTypingAnswer } from "@/lib/typingAnswerUtils";
+import { COMMON_GAME_RULES, POINTS_PER_CORRECT } from "@/lib/gameRulesConfig";
+import { createAnswerRecord } from "@/lib/gameEngine";
+import {
+  Keyboard,
+  Clock,
+  Trophy,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Home,
+  RotateCcw,
+  ArrowLeft,
+  Loader2,
+  Save,
+  FileSearch,
+} from "lucide-react";
+import { useGuestTrial } from "@/hooks/useGuestTrial";
+import { useGameResultSave } from "@/hooks/useGameResultSave";
+import GuestTrialLimitDialog from "@/components/auth/GuestTrialLimitDialog";
+import GuestTrialBadge from "@/components/games/GuestTrialBadge";
+import GuestAnswerReviewModal from "@/components/games/GuestAnswerReviewModal";
+import { RELAY_EXECUTION_MODE, normalizeRelayGameResult } from "@/lib/relayRunnerContract";
+import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
+import MeaningPronunciation from "@/components/games/MeaningPronunciation";
+import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60).toString().padStart(2, "0");
+  const s = Math.floor(seconds % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function generateClientId(prefix) {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).slice(2, 11);
+  return `${prefix}_${timestamp}_${random}`;
+}
+
+// 문제 항목을 공통 타이핑 표시 구조로 정규화
+function normalizeQuestion(q) {
+  if (typeof q === "string") {
+    return {
+      sentence: q,
+      meaning: "",
+      pronunciation: "",
+      pronunciation_symbol: "",
+      question_code: "",
+      source_batch_code: "",
+    };
+  }
+  return {
+    sentence: q.sentence ?? q.prompt ?? q.verb_prompt ?? "",
+    meaning: q.meaning ?? "",
+    pronunciation: q.pronunciation ?? "",
+    pronunciation_symbol: q.pronunciation_symbol ?? "",
+    question_code: q.question_code ?? "",
+    source_batch_code: q.source_batch_code ?? "",
+  };
+}
+
+// 난이도별 테마 (모든 클래스는 리터럴 문자열 — Tailwind purge 대상)
+const THEMES = {
+  beginner: {
+    logoBg: "bg-blue-600",
+    primaryBtn: "bg-blue-600 hover:bg-blue-700",
+    badge: "bg-blue-100 text-blue-700",
+    dot: "bg-blue-500",
+    progress: "bg-blue-500",
+    outlineBtn: "border-blue-200 text-blue-700 hover:bg-blue-50",
+    inputFocus: "focus:border-blue-400 focus:ring-blue-100",
+    trophyBg: "bg-amber-100",
+    trophyText: "text-amber-600",
+  },
+  intermediate: {
+    logoBg: "bg-amber-500",
+    primaryBtn: "bg-amber-500 hover:bg-amber-600",
+    badge: "bg-amber-100 text-amber-700",
+    dot: "bg-amber-500",
+    progress: "bg-amber-500",
+    outlineBtn: "border-amber-200 text-amber-700 hover:bg-amber-50",
+    inputFocus: "focus:border-amber-400 focus:ring-amber-100",
+    trophyBg: "bg-amber-100",
+    trophyText: "text-amber-600",
+  },
+  advanced: {
+    logoBg: "bg-emerald-600",
+    primaryBtn: "bg-emerald-600 hover:bg-emerald-700",
+    badge: "bg-emerald-100 text-emerald-700",
+    dot: "bg-emerald-600",
+    progress: "bg-emerald-600",
+    outlineBtn: "border-emerald-200 text-emerald-700 hover:bg-emerald-50",
+    inputFocus: "focus:border-emerald-400 focus:ring-emerald-100",
+    trophyBg: "bg-emerald-100",
+    trophyText: "text-emerald-600",
+  },
+};
+
+function GameHeader({ theme, title, onQuit = undefined }) {
+  return (
+    <header className="game-mobile-header sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+        <Link to="/" className="flex items-center gap-2 font-bold text-slate-800">
+          <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${theme.logoBg} text-white`}>
+            <Keyboard className="h-5 w-5" />
+          </span>
+          말문클릭
+        </Link>
+        <span className="text-sm font-semibold text-slate-600">{title}</span>
+        {onQuit && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onQuit}
+            className="text-red-500 hover:bg-red-50 hover:text-red-600"
+          >
+            게임 그만하기
+          </Button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export default function TypingGameRunner({ config, executionMode = "single", relayContext = null, questionsOverride = null, onRelayComplete = null }) {
+  const isRelay = executionMode === RELAY_EXECUTION_MODE;
+  const {
+    level,
+    title,
+    questions: configQuestions,
+    timeLimit,
+    scorePerQuestion = POINTS_PER_CORRECT,
+    questionSource = "static",
+    availableQuestionCount = 0,
+    gameType = "typing",
+    language = "korean",
+  } = config;
+
+  // 릴레이 모드: 서버가 미리 구성한 questionsOverride만 사용. 단판에서는 무시.
+  const questionsOverrideArray = Array.isArray(questionsOverride) ? questionsOverride : [];
+  const relayQuestionCount = relayContext?.question_count ?? 0;
+  const relayValid = !isRelay || (questionsOverrideArray.length === relayQuestionCount && relayQuestionCount > 0);
+  const relayInvalid = isRelay && !relayValid;
+  const questions = isRelay ? questionsOverrideArray : configQuestions;
+
+  const theme = THEMES[level] ?? THEMES.beginner;
+  const navigate = useNavigate();
+  const inputRef = useRef(null);
+  const isSubmittingRef = useRef(false);
+  const advanceTimerRef = useRef(null);
+
+  const { isGuest, trialState, canStart, markCompleted } = useGuestTrial();
+  const { saveState, saveResult, retrySave, resetSave } = useGameResultSave();
+  const [showLimitDialog, setShowLimitDialog] = useState(false);
+  const clientSessionIdRef = useRef(null);
+  const clientLearningSessionIdRef = useRef(null);
+  const hasMarkedCompletionRef = useRef(false);
+  const saveStartedRef = useRef(false);
+  const gameStartedAtRef = useRef(null);
+  const currentQuestionStartedAtRef = useRef(null);
+  const [answerRecords, setAnswerRecords] = useState([]);
+  const currentRecordedIndexRef = useRef(-1);
+  const userInputRef = useRef("");
+  const relayCompletionSentRef = useRef(false);
+
+  const normalizedQuestions = useMemo(
+    () => (questions || [])
+      .map(normalizeQuestion)
+      .filter((question) => question.sentence)
+      .slice(0, 10),
+    [questions]
+  );
+  const TOTAL_QUESTIONS = normalizedQuestions.length;
+  const backPath = gameType === "verb_typing" ? "/practice?game=verb_typing" : "/games/typing";
+
+  const [gameState, setGameState] = useState("intro");
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(timeLimit);
+  const [userInput, setUserInput] = useState("");
+  const [feedback, setFeedback] = useState(null);
+  const [, setAttemptCount] = useState(0);
+  const [inputDisabled, setInputDisabled] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [emptyWarning, setEmptyWarning] = useState(false);
+  const [showQuitConfirm, setShowQuitConfirm] = useState(false);
+  const [showGuestAnswerModal, setShowGuestAnswerModal] = useState(false);
+  const [startTime, setStartTime] = useState(null);
+  const [totalTime, setTotalTime] = useState(0);
+
+  // Timer countdown — setInterval 1개로 관리. retry·null일 때 계속 실행, 최종 정답·오답·시간종료 시 정지
+  useEffect(() => {
+    if (gameState !== "playing") return;
+    if (showQuitConfirm) return;
+
+    const isFinalFeedback =
+      feedback === "correct" ||
+      feedback === "wrong" ||
+      feedback === "timeout";
+
+    if (isFinalFeedback) return;
+
+    const intervalId = setInterval(() => {
+      setTimeLeft((previous) => {
+        if (previous <= 1) {
+          return 0;
+        }
+        return previous - 1;
+      });
+    }, 1000);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [gameState, showQuitConfirm, feedback]);
+
+  // Timeout handler — 문제당 1회
+  useEffect(() => {
+    if (
+      gameState === "playing" &&
+      timeLeft === 0 &&
+      feedback !== "correct" &&
+      feedback !== "wrong" &&
+      feedback !== "timeout"
+    ) {
+      if (currentRecordedIndexRef.current !== currentIndex) {
+        currentRecordedIndexRef.current = currentIndex;
+        const timeoutQuestion = normalizedQuestions[currentIndex];
+        const timeoutTarget = timeoutQuestion?.sentence ?? "";
+        const timeoutAnsweredAt = new Date().toISOString();
+        const timeoutTimeSpent = Math.max(
+          0,
+          Math.round((Date.now() - (currentQuestionStartedAtRef.current || Date.now())) / 1000)
+        );
+        setAnswerRecords((prev) => [
+          ...prev,
+          createAnswerRecord({
+            questionIndex: currentIndex,
+            prompt: timeoutTarget,
+            userAnswer: userInputRef.current,
+            correctAnswer: timeoutTarget,
+            isCorrect: false,
+            points: 0,
+            maxPoints: scorePerQuestion,
+            timeSpentSeconds: timeoutTimeSpent,
+            answeredAt: timeoutAnsweredAt,
+            errorType: "timeout",
+            errorDetail: "시간이 종료되었습니다.",
+            explanation: "시간이 종료되었습니다.",
+            answerStatus: "timeout",
+            languageType: language,
+            gameType,
+            level,
+            meaning: timeoutQuestion?.meaning,
+            pronunciation: timeoutQuestion?.pronunciation,
+            pronunciationSymbol: timeoutQuestion?.pronunciation_symbol,
+            questionCode: timeoutQuestion?.question_code,
+            sourceBatchCode: timeoutQuestion?.source_batch_code,
+          }),
+        ]);
+      }
+      setWrongCount((c) => c + 1);
+      setFeedback("timeout");
+      setInputDisabled(true);
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      // 자동 이동 없음, "다음 문제" 버튼 표시
+      }
+      }, [timeLeft, gameState, feedback, currentIndex]);
+
+  // Auto-focus input
+  useEffect(() => {
+    if (gameState === "playing" && !inputDisabled && feedback !== "correct" && !showQuitConfirm) {
+      inputRef.current?.focus();
+    }
+  }, [currentIndex, feedback, inputDisabled, gameState, showQuitConfirm]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (advanceTimerRef.current) {
+        clearTimeout(advanceTimerRef.current);
+      }
+    };
+  }, []);
+
+  useMobileGameViewport();
+
+  // 로그인 회원 결과 저장 (결과 화면 진입 시 1회만)
+  useEffect(() => {
+    if (gameState !== "result") return;
+    if (isRelay) return; // 릴레이 모드에서는 개별 저장 금지
+    if (isGuest) return;
+    if (saveStartedRef.current) return;
+    if (!clientSessionIdRef.current || !clientLearningSessionIdRef.current) return;
+    saveStartedRef.current = true;
+
+    const lastRecord = answerRecords[answerRecords.length - 1];
+    saveResult({
+      difficulty: level,
+      gameType,
+      totalQuestions: TOTAL_QUESTIONS,
+      answerRecords,
+      score,
+      correctCount,
+      wrongCount,
+      startedAt: gameStartedAtRef.current,
+      endedAt: lastRecord?.answeredAt || new Date().toISOString(),
+      clientSessionId: clientSessionIdRef.current,
+      clientLearningSessionId: clientLearningSessionIdRef.current,
+    });
+  }, [gameState]);
+
+  const handleStart = () => {
+    if (isGuest) {
+      const check = canStart();
+      if (!check.allowed) {
+        setShowLimitDialog(true);
+        return;
+      }
+    }
+    clientSessionIdRef.current = generateClientId("game");
+    clientLearningSessionIdRef.current = generateClientId("learning");
+    hasMarkedCompletionRef.current = false;
+    saveStartedRef.current = false;
+    relayCompletionSentRef.current = false;
+    resetSave();
+    setAnswerRecords([]);
+    currentRecordedIndexRef.current = -1;
+    setGameState("playing");
+    setCurrentIndex(0);
+    setScore(0);
+    setCorrectCount(0);
+    setWrongCount(0);
+    setTimeLeft(timeLimit);
+    setUserInput("");
+    userInputRef.current = "";
+    setFeedback(null);
+    setAttemptCount(0);
+    setInputDisabled(false);
+    setIsSubmitting(false);
+    isSubmittingRef.current = false;
+    setStartTime(Date.now());
+    setTotalTime(0);
+    gameStartedAtRef.current = Date.now();
+    currentQuestionStartedAtRef.current = Date.now();
+  };
+
+  // 릴레이 완료 — setTimeout 클로저가 이전 렌더의 answerRecords를 캡처할 수 있어
+  // 항상 호출 시점에 전달된 최신 records 배열을 우선 사용한다(stale state 방지).
+  const finishRelay = (records) => {
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+    if (relayCompletionSentRef.current) return;
+    relayCompletionSentRef.current = true;
+    const safeRecords = Array.isArray(records) ? records : answerRecords;
+    const lastRecord = safeRecords[safeRecords.length - 1];
+    const result = normalizeRelayGameResult({
+      gameType,
+      questions: normalizedQuestions,
+      answerRecords: safeRecords,
+      startedAt: gameStartedAtRef.current ? new Date(gameStartedAtRef.current).toISOString() : null,
+      endedAt: lastRecord?.answeredAt || new Date().toISOString(),
+    });
+    if (typeof onRelayComplete === "function") onRelayComplete(result);
+  };
+
+  const goToNextQuestion = (records) => {
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+    if (currentIndex >= TOTAL_QUESTIONS - 1) {
+      if (isRelay) {
+        finishRelay(records);
+        return;
+      }
+      setTotalTime(Math.floor((Date.now() - startTime) / 1000));
+      setGameState("result");
+      if (isGuest && clientSessionIdRef.current && !hasMarkedCompletionRef.current) {
+        hasMarkedCompletionRef.current = true;
+        markCompleted(clientSessionIdRef.current);
+      }
+      return;
+    }
+    setCurrentIndex((i) => i + 1);
+    setTimeLeft(timeLimit);
+    setFeedback(null);
+    setUserInput("");
+    userInputRef.current = "";
+    setAttemptCount(0);
+    setInputDisabled(false);
+    setIsSubmitting(false);
+    isSubmittingRef.current = false;
+    currentQuestionStartedAtRef.current = Date.now();
+  };
+
+  const handleSubmit = () => {
+    if (isSubmittingRef.current || inputDisabled) return;
+
+    const trimmed = userInput.trim();
+    if (trimmed === "") {
+      setEmptyWarning(true);
+      setTimeout(() => setEmptyWarning(false), 2000);
+      return;
+    }
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    const currentQuestion = normalizedQuestions[currentIndex];
+    const target = currentQuestion.sentence;
+    const result = gradeTypingAnswer(userInput, target);
+    const answeredAt = new Date().toISOString();
+    const timeSpentSeconds = Math.max(
+      0,
+      Math.round((Date.now() - (currentQuestionStartedAtRef.current || Date.now())) / 1000)
+    );
+
+    if (result.isCorrect) {
+      // 정답: 기록, 점수, 800ms 후 자동 이동
+      // 최신 records 배열을 명시적으로 만들어 setTimeout 클로저로 전달(stale state 방지).
+      let nextRecords = answerRecords;
+      if (currentRecordedIndexRef.current !== currentIndex) {
+        currentRecordedIndexRef.current = currentIndex;
+        const newRecord = createAnswerRecord({
+          questionIndex: currentIndex,
+          prompt: target,
+          userAnswer: userInput,
+          correctAnswer: target,
+          isCorrect: true,
+          points: scorePerQuestion,
+          maxPoints: scorePerQuestion,
+          timeSpentSeconds,
+          answeredAt,
+          normalizedUserAnswer: result.normalizedUserAnswer,
+          normalizedCorrectAnswer: result.normalizedCorrectAnswer,
+          errorType: "none",
+          errorDetail: result.errorDetail,
+          explanation: result.errorDetail,
+          answerStatus: "answered",
+          languageType: language,
+          gameType,
+          level,
+          meaning: currentQuestion.meaning,
+          pronunciation: currentQuestion.pronunciation,
+          pronunciationSymbol: currentQuestion.pronunciation_symbol,
+          questionCode: currentQuestion.question_code,
+          sourceBatchCode: currentQuestion.source_batch_code,
+        });
+        nextRecords = [...answerRecords, newRecord];
+        setAnswerRecords(nextRecords);
+      }
+      setFeedback("correct");
+      setCorrectCount((c) => c + 1);
+      setScore((s) => s + scorePerQuestion);
+      setInputDisabled(true);
+      // 판정 잠금 유지 — 같은 문제 중복 채점 방지 (goToNextQuestion에서 해제)
+      setIsSubmitting(false);
+      advanceTimerRef.current = setTimeout(() => {
+        goToNextQuestion(nextRecords);
+      }, COMMON_GAME_RULES.feedbackDelayMs);
+      return;
+    }
+
+    // 오답 처리 — 문제당 1회 판정, 재입력 금지, 1.2초 후 자동 이동
+    // 최신 records 배열을 명시적으로 만들어 setTimeout 클로저로 전달(stale state 방지).
+    let nextRecords = answerRecords;
+    if (currentRecordedIndexRef.current !== currentIndex) {
+      currentRecordedIndexRef.current = currentIndex;
+      const newRecord = createAnswerRecord({
+        questionIndex: currentIndex,
+        prompt: target,
+        userAnswer: userInput,
+        correctAnswer: target,
+        isCorrect: false,
+        points: 0,
+        maxPoints: scorePerQuestion,
+        timeSpentSeconds,
+        answeredAt,
+        normalizedUserAnswer: result.normalizedUserAnswer,
+        normalizedCorrectAnswer: result.normalizedCorrectAnswer,
+        errorType: result.errorType,
+        errorDetail: result.errorDetail,
+        explanation: result.errorDetail,
+        answerStatus: "answered",
+        languageType: language,
+        gameType,
+        level,
+        meaning: currentQuestion.meaning,
+        pronunciation: currentQuestion.pronunciation,
+        pronunciationSymbol: currentQuestion.pronunciation_symbol,
+        questionCode: currentQuestion.question_code,
+        sourceBatchCode: currentQuestion.source_batch_code,
+      });
+      nextRecords = [...answerRecords, newRecord];
+      setAnswerRecords(nextRecords);
+    }
+    setFeedback("wrong");
+    setWrongCount((c) => c + 1);
+    setInputDisabled(true);
+    // 판정 잠금 유지 — 같은 문제 중복 채점 방지 (goToNextQuestion에서 해제)
+    setIsSubmitting(false);
+    // 오답 후 1.2초 뒤 자동 이동 (정답 확인 시간)
+    advanceTimerRef.current = setTimeout(() => {
+      goToNextQuestion(nextRecords);
+    }, COMMON_GAME_RULES.wrongFeedbackDelayMs);
+    };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  };
+
+  const handleRestart = () => {
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+    hasMarkedCompletionRef.current = false;
+    saveStartedRef.current = false;
+    relayCompletionSentRef.current = false;
+    clientSessionIdRef.current = null;
+    clientLearningSessionIdRef.current = null;
+    gameStartedAtRef.current = null;
+    currentQuestionStartedAtRef.current = null;
+    resetSave();
+    setAnswerRecords([]);
+    currentRecordedIndexRef.current = -1;
+    setGameState("intro");
+    setCurrentIndex(0);
+    setScore(0);
+    setCorrectCount(0);
+    setWrongCount(0);
+    setTimeLeft(timeLimit);
+    setUserInput("");
+    userInputRef.current = "";
+    setFeedback(null);
+    setAttemptCount(0);
+    setInputDisabled(false);
+    setIsSubmitting(false);
+    isSubmittingRef.current = false;
+    setShowQuitConfirm(false);
+    setStartTime(null);
+    setTotalTime(0);
+  };
+
+  const handleViewAnswers = () => {
+    if (isGuest) {
+      setShowGuestAnswerModal(true);
+      return;
+    }
+    if (saveState !== "saved") return;
+    const sid = clientSessionIdRef.current;
+    if (!sid) return;
+    navigate(`/my-learning?view=answers&client_session_id=${encodeURIComponent(sid)}`);
+  };
+
+  const accuracy = TOTAL_QUESTIONS > 0 ? Math.round((correctCount / TOTAL_QUESTIONS) * 100) : 0;
+
+  const retryPolicyText = "문제당 1회 답변 · 오답 시 정답 공개";
+
+  // 릴레이 문제 구성 오류 — 실행하지 않고 명확한 오류 반환
+  if (relayInvalid) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white px-4">
+        <div className="max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+          <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
+          <h2 className="mt-3 text-lg font-bold text-slate-800">릴레이 문제 구성 오류</h2>
+          <p className="mt-2 text-sm text-slate-600">할당된 문제 수가 일치하지 않아 게임을 시작할 수 없습니다.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // -- INTRO SCREEN --
+  if (gameState === "intro") {
+    return (
+      <div className="min-h-screen bg-white">
+        <GameHeader theme={theme} title={title} />
+        <div className="mx-auto max-w-2xl px-4 py-12 md:py-16">
+          <div className="text-center">
+            <h1 className="text-3xl font-bold text-slate-800 md:text-4xl">{title}</h1>
+            <p className="mt-4 text-base text-slate-600 md:text-lg">
+              화면에 나온 문장을 띄어쓰기와 문장부호까지 똑같이 입력하세요.
+            </p>
+          </div>
+
+          <div className="mt-8 rounded-2xl border-2 border-slate-100 bg-slate-50 p-6">
+            <h2 className="text-sm font-bold text-slate-700">게임 정보</h2>
+            <ul className="mt-3 space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className={`h-1.5 w-1.5 rounded-full ${theme.dot}`} /> 총 {TOTAL_QUESTIONS}문제
+              </li>
+              <li className="flex items-center gap-2">
+                <span className={`h-1.5 w-1.5 rounded-full ${theme.dot}`} /> 문제당 {timeLimit}초
+              </li>
+              <li className="flex items-center gap-2">
+                <span className={`h-1.5 w-1.5 rounded-full ${theme.dot}`} /> {retryPolicyText}
+              </li>
+              <li className="flex items-center gap-2">
+                <span className={`h-1.5 w-1.5 rounded-full ${theme.dot}`} /> 띄어쓰기 포함 완전 일치 판정
+              </li>
+            </ul>
+          </div>
+
+          {questionSource === "question-bank" && (
+            <p className="mt-5 text-center text-xs font-medium text-emerald-600">
+              승인된 교재 문제은행 {availableQuestionCount.toLocaleString()}개 중 무작위 10문제
+            </p>
+          )}
+
+          {questionSource === "fallback" && (
+            <p className="mt-5 text-center text-xs font-medium text-amber-600">
+              활성 교재가 없어 현재는 기본 샘플 10문제로 진행합니다.
+            </p>
+          )}
+
+          {isGuest && (
+            <div className="mt-6 text-center">
+              <GuestTrialBadge
+                completedPlayCount={trialState.completedPlayCount}
+                remainingPlayCount={trialState.remainingPlayCount}
+              />
+            </div>
+          )}
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Button onClick={handleStart} className={`rounded-xl px-8 py-3 text-base ${theme.primaryBtn}`}>
+              게임 시작
+            </Button>
+            <Link to={backPath}>
+              <Button variant="outline" className={`w-full rounded-xl px-8 py-3 text-base sm:w-auto ${theme.outlineBtn}`}>
+                <ArrowLeft className="mr-2 h-5 w-5" />
+                난이도 선택으로 돌아가기
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // -- RESULT SCREEN --
+  if (gameState === "result") {
+    return (
+      <div className="min-h-screen bg-white">
+        <GameHeader theme={theme} title={title} />
+        <div className="mx-auto max-w-2xl px-4 py-12 md:py-16">
+          <div className="text-center">
+            <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${theme.trophyBg}`}>
+              <Trophy className={`h-8 w-8 ${theme.trophyText}`} />
+            </div>
+            <h1 className="mt-5 text-2xl font-bold text-slate-800 md:text-3xl">{title} 결과</h1>
+          </div>
+
+          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border-2 border-slate-100 bg-white p-4 text-center shadow-sm">
+              <p className="text-xs font-medium text-slate-500">총 문제</p>
+              <p className="mt-1 text-2xl font-bold text-slate-800">{TOTAL_QUESTIONS}</p>
+            </div>
+            <div className="rounded-2xl border-2 border-emerald-100 bg-emerald-50 p-4 text-center shadow-sm">
+              <p className="text-xs font-medium text-emerald-600">정답 수</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-700">{correctCount}</p>
+            </div>
+            <div className="rounded-2xl border-2 border-red-100 bg-red-50 p-4 text-center shadow-sm">
+              <p className="text-xs font-medium text-red-600">오답 수</p>
+              <p className="mt-1 text-2xl font-bold text-red-700">{wrongCount}</p>
+            </div>
+            <div className="rounded-2xl border-2 border-blue-100 bg-blue-50 p-4 text-center shadow-sm">
+              <p className="text-xs font-medium text-blue-600">정확도</p>
+              <p className="mt-1 text-2xl font-bold text-blue-700">{accuracy}%</p>
+            </div>
+            <div className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-4 text-center shadow-sm">
+              <p className="text-xs font-medium text-amber-600">최종 점수</p>
+              <p className="mt-1 text-2xl font-bold text-amber-700">{score}</p>
+            </div>
+            <div className="rounded-2xl border-2 border-slate-100 bg-white p-4 text-center shadow-sm">
+              <p className="text-xs font-medium text-slate-500">총 걸린 시간</p>
+              <p className="mt-1 text-2xl font-bold text-slate-800">{formatTime(totalTime)}</p>
+            </div>
+          </div>
+
+          {/* 저장 상태 */}
+          <div className="mt-6">
+            {isGuest ? (
+              <p className="rounded-xl bg-slate-50 px-4 py-3 text-center text-sm text-slate-500">
+                비회원 체험 결과는 서버에 저장되지 않습니다.
+              </p>
+            ) : saveState === "saving" ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-center text-sm font-medium text-blue-700">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                학습 기록을 저장하고 있습니다.
+              </div>
+            ) : saveState === "saved" ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700">
+                <CheckCircle2 className="h-4 w-4" />
+                학습 기록이 저장되었습니다.
+              </div>
+            ) : saveState === "error" ? (
+              <div className="rounded-xl border-2 border-red-100 bg-red-50 px-4 py-3 text-center">
+                <div className="flex items-center justify-center gap-2 text-sm font-medium text-red-600">
+                  <AlertCircle className="h-4 w-4" />
+                  학습 기록을 모두 저장하지 못했습니다.
+                </div>
+                <Button
+                  onClick={() => {
+                    const lastRecord = answerRecords[answerRecords.length - 1];
+                    retrySave({
+                      difficulty: level,
+                      gameType,
+                      totalQuestions: TOTAL_QUESTIONS,
+                      answerRecords,
+                      score,
+                      correctCount,
+                      wrongCount,
+                      startedAt: gameStartedAtRef.current,
+                      endedAt: lastRecord?.answeredAt || new Date().toISOString(),
+                      clientSessionId: clientSessionIdRef.current,
+                      clientLearningSessionId: clientLearningSessionIdRef.current,
+                    });
+                  }}
+                  variant="outline"
+                  className="mt-3 h-11 rounded-xl border-red-200 px-6 text-red-600 hover:bg-red-50"
+                >
+                  <Save className="mr-2 h-4 w-4" />
+                  저장 다시 시도
+                </Button>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <WrongAnswerPractice records={answerRecords} />
+            <Button onClick={handleRestart} className={`rounded-xl px-8 py-3 text-base ${theme.primaryBtn}`}>
+              <RotateCcw className="mr-2 h-5 w-5" />
+              다시 하기
+            </Button>
+            {isGuest ? (
+              <Button
+                onClick={handleViewAnswers}
+                variant="outline"
+                className="h-11 w-full rounded-xl px-8 py-3 text-base sm:w-auto"
+              >
+                <FileSearch className="mr-2 h-5 w-5" />
+                오답보기
+              </Button>
+            ) : saveState === "saving" ? (
+              <Button
+                disabled
+                variant="outline"
+                className="h-11 w-full rounded-xl px-8 py-3 text-base text-slate-400 sm:w-auto"
+              >
+                <FileSearch className="mr-2 h-5 w-5" />
+                저장 완료 후 확인할 수 있습니다.
+              </Button>
+            ) : saveState === "saved" ? (
+              <Button
+                onClick={handleViewAnswers}
+                variant="outline"
+                className={`h-11 w-full rounded-xl px-8 py-3 text-base sm:w-auto ${theme.outlineBtn}`}
+              >
+                <FileSearch className="mr-2 h-5 w-5" />
+                오답보기
+              </Button>
+            ) : (
+              <Button
+                disabled
+                variant="outline"
+                className="h-11 w-full rounded-xl px-8 py-3 text-base text-slate-400 sm:w-auto"
+              >
+                <FileSearch className="mr-2 h-5 w-5" />
+                오답보기
+              </Button>
+            )}
+            <Link to="/#games">
+              <Button variant="ghost" className="w-full rounded-xl px-8 py-3 text-base text-slate-600 hover:bg-slate-100 sm:w-auto">
+                <Home className="mr-2 h-5 w-5" />
+                게임 목록으로 돌아가기
+              </Button>
+            </Link>
+          </div>
+
+          <GuestAnswerReviewModal
+            open={showGuestAnswerModal}
+            onClose={() => setShowGuestAnswerModal(false)}
+            answerRecords={answerRecords}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // -- PLAYING SCREEN --
+  const currentQuestion = normalizedQuestions[currentIndex];
+  const target = currentQuestion.sentence;
+  const timeColor = timeLeft <= 10 ? "text-red-500" : "text-slate-700";
+  const displayedTime = formatTime(Number(timeLeft));
+
+  return (
+    <div className="game-mobile-shell game-viewport-shell bg-white" style={{ minHeight: "var(--game-viewport-height, 100dvh)" }}>
+      <GameHeader theme={theme} title={title} onQuit={() => setShowQuitConfirm(true)} />
+
+      <div className="game-mobile-content game-viewport-inner mx-auto max-w-2xl px-4 py-6 md:py-10">
+        {/* Game info bar */}
+        <div className="game-mobile-meta game-compact-header flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-100 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${theme.badge}`}>{title.replace(" 타이핑 게임", "")}</span>
+            <span className="text-sm font-semibold text-slate-700">
+              문제 {currentIndex + 1} / {TOTAL_QUESTIONS}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+              <Trophy className="h-4 w-4 text-amber-500" />
+              {score}점
+            </div>
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-emerald-600">
+              <CheckCircle2 className="h-4 w-4" />
+              정답 {correctCount}
+            </div>
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-red-500">
+              <XCircle className="h-4 w-4" />
+              오답 {wrongCount}
+            </div>
+            <div className={`flex items-center gap-1.5 text-sm font-bold ${timeColor}`}>
+              <Clock className="h-4 w-4" />
+              <span aria-live="off">{displayedTime}</span>
+            </div>
+          </div>
+        </div>
+
+        {isGuest && (
+          <p className="mt-2 text-center text-xs text-slate-400">
+            비회원 무료 체험 · {trialState.remainingPlayCount}회 남음 ({trialState.completedPlayCount}/5)
+          </p>
+        )}
+
+        {/* Progress bar */}
+        <div className="game-mobile-secondary game-progress mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${theme.progress}`}
+            style={{ width: `${((currentIndex + 1) / TOTAL_QUESTIONS) * 100}%` }}
+          />
+        </div>
+
+        {/* Problem area */}
+        <div className="game-mobile-problem game-problem-frame game-text-problem mt-6 rounded-2xl border-2 border-slate-100 bg-slate-50 p-6 md:p-8">
+          <p className="text-sm font-medium text-slate-500">아래 문장을 그대로 입력하세요.</p>
+          <p className="mt-4 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl">
+            {target}
+          </p>
+          <MeaningPronunciation
+            meaning={currentQuestion.meaning}
+            pronunciation={currentQuestion.pronunciation}
+            pronunciationSymbol={currentQuestion.pronunciation_symbol}
+            language={language}
+            speakText={target}
+            speakLanguage={language === "english" ? "en-US" : "ko-KR"}
+            hintText={currentQuestion.meaning || currentQuestion.pronunciation || ""}
+          />
+        </div>
+
+        {/* Input area */}
+        <div className="game-mobile-input game-input-dock mt-6">
+          <input
+            ref={inputRef}
+            type="text"
+            value={userInput}
+            onChange={(e) => {
+              setUserInput(e.target.value);
+              userInputRef.current = e.target.value;
+            }}
+            onKeyDown={handleKeyDown}
+            disabled={inputDisabled}
+            placeholder="여기에 문장을 입력하세요."
+            className={`w-full rounded-xl border-2 border-slate-200 bg-white px-4 py-4 text-lg text-slate-800 shadow-sm focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-400 ${theme.inputFocus}`}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="done"
+          />
+
+          {/* Empty warning */}
+          {emptyWarning && (
+            <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-amber-600">
+              <AlertCircle className="h-4 w-4" />
+              문장을 입력해 주세요.
+            </p>
+          )}
+
+          {/* Feedback area */}
+          {feedback === "correct" && (
+            <div className="mt-4 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-4">
+              <p className="flex items-center gap-2 font-bold text-emerald-700">
+                <CheckCircle2 className="h-5 w-5" />
+                정답입니다!
+              </p>
+            </div>
+          )}
+
+          {feedback === "wrong" && (
+            <div className="mt-4 rounded-xl border-2 border-red-200 bg-red-50 p-4">
+              <p className="flex items-center gap-2 font-bold text-red-600">
+                <XCircle className="h-5 w-5" />
+                오답입니다.
+              </p>
+              <p className="mt-2 text-sm text-slate-500">정답:</p>
+              <p className="mt-1 text-lg font-bold text-slate-800">{target}</p>
+            </div>
+          )}
+
+          {feedback === "timeout" && (
+            <div className="mt-4 rounded-xl border-2 border-red-200 bg-red-50 p-4">
+              <p className="flex items-center gap-2 font-bold text-red-600">
+                <Clock className="h-5 w-5" />
+                시간이 끝났습니다.
+              </p>
+              <p className="mt-2 text-sm text-slate-500">정답:</p>
+              <p className="mt-1 text-lg font-bold text-slate-800">{target}</p>
+            </div>
+          )}
+
+          {/* Action buttons */}
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Button
+              onClick={handleSubmit}
+              disabled={isSubmitting || inputDisabled}
+              className={`w-full rounded-xl py-3 text-base disabled:opacity-50 sm:w-auto sm:px-8 ${theme.primaryBtn}`}
+            >
+              제출
+            </Button>
+            {(feedback === "wrong" || feedback === "timeout") && (
+              <Button
+                onClick={() => goToNextQuestion()}
+                className={`w-full rounded-xl py-3 text-base sm:w-auto sm:px-8 ${theme.primaryBtn}`}
+              >
+                다음 문제
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => setShowQuitConfirm(true)}
+              className="w-full rounded-xl border-red-200 py-3 text-base text-red-600 hover:bg-red-50 sm:w-auto sm:px-8"
+            >
+              게임 그만하기
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <GuestTrialLimitDialog
+        open={showLimitDialog}
+        onClose={() => setShowLimitDialog(false)}
+      />
+
+      {/* Quit confirm dialog */}
+      {showQuitConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="mx-4 w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-800">게임을 그만하시겠어요?</h3>
+            <p className="mt-2 text-sm text-slate-600">현재 진행 내용은 저장되지 않습니다.</p>
+            <div className="mt-6 flex gap-3">
+              <Button
+                variant="outline"
+                className="flex-1 rounded-xl py-3"
+                onClick={() => setShowQuitConfirm(false)}
+              >
+                계속하기
+              </Button>
+              <Button
+                className="flex-1 rounded-xl bg-red-500 py-3 hover:bg-red-600"
+                onClick={() => navigate("/games/typing")}
+              >
+                그만하기
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

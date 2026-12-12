@@ -1,0 +1,146 @@
+{
+  "name": "Textbook",
+  "type": "object",
+  "description": "\uad50\uc7ac \ub77c\uc774\ube0c\ub7ec\ub9ac \uad50\uc7ac \ub808\ucf54\ub4dc. external_embed_url(\uc678\ubd80 \ubdf0\uc5b4 URL)\uc774 \ud3ec\ud568\ub418\ubbc0\ub85c \uc77c\ubc18 \uc0ac\uc6a9\uc790\uc758 \uc9c1\uc811 read\ub97c \uae08\uc9c0\ud558\uba70, \uacf5\uac1c \uc815\ubcf4\ub294 getTextbookCatalog Backend Function\uc774 sanitized DTO\ub85c\ub9cc \uc81c\uacf5\ud55c\ub2e4. \uc77c\ubc18 \uc0ac\uc6a9\uc790\uc758 Entity \uc9c1\uc811 \uc870\ud68c\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \ubd88\uac00\ud558\uace0, \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\u00b7\uacf5\uac1c\uc804\ud658\uc740 manageTextbook Backend Function\uc774 \uc11c\ubc84\uc5d0\uc11c role=admin\uc744 \uac80\uc99d\ud55c \ub4a4 \uc218\ud589\ud55c\ub2e4. view_count\ub294 Backend Function\uc5d0\uc11c\ub9cc \uac31\uc2e0\ub41c\ub2e4.",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "URL\uc6a9 \uace0\uc720 \uc2ac\ub7ec\uadf8(\uc608: korean-a1-1). DB unique \uc81c\uc57d\uc774 \ud655\uc778\ub418\uc9c0 \uc54a\uc544 manageTextbook\uc774 \uc911\ubcf5\uc744 \uac80\uc0ac\ud55c\ub2e4."
+    },
+    "title": {
+      "type": "string",
+      "description": "\uad50\uc7ac \uc81c\ubaa9. \uad00\ub9ac\uc790\uac00 \ub4f1\ub85d\ud55c \uc6d0\ubb38 \uadf8\ub300\ub85c \ud45c\uc2dc(\uc790\ub3d9 \ubc88\uc5ed \uc5c6\uc74c)."
+    },
+    "subtitle": {
+      "type": "string",
+      "description": "\ubd80\uc81c (\uc120\ud0dd)"
+    },
+    "subject": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc5b8\uc5b4",
+      "enum": [
+        "korean",
+        "english",
+        "myanmar_korean",
+        "other"
+      ]
+    },
+    "level": {
+      "type": "string",
+      "description": "\ub808\ubca8",
+      "enum": [
+        "intro",
+        "beginner",
+        "elementary",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "level_label": {
+      "type": "string",
+      "description": "\uc138\ubd80 \ud45c\uc2dc\uba85(\uc608: A1-1, A2). \uad00\ub9ac\uc790 \uc785\ub825 (\uc120\ud0dd)"
+    },
+    "book_type": {
+      "type": "string",
+      "description": "\uad50\uc7ac \uc720\ud615",
+      "enum": [
+        "main",
+        "appendix",
+        "gamebook",
+        "speaking",
+        "topik"
+      ]
+    },
+    "series_name": {
+      "type": "string",
+      "description": "\uc2dc\ub9ac\uc988\uba85 (\uc120\ud0dd)"
+    },
+    "cover_image_url": {
+      "type": "string",
+      "description": "\ud45c\uc9c0 \uc774\ubbf8\uc9c0 URL. \uc5c6\uc73c\uba74 placeholder \ud45c\uc2dc (\uc120\ud0dd)"
+    },
+    "viewer_type": {
+      "type": "string",
+      "description": "\ubdf0\uc5b4 \uc720\ud615. heyzine: \uc678\ubd80 iframe \ubdf0\uc5b4, internal: \ud5a5\ud6c4 \uc790\uccb4 \ubdf0\uc5b4(\uc900\ube44 \uc911).",
+      "enum": [
+        "heyzine",
+        "internal"
+      ]
+    },
+    "external_embed_url": {
+      "type": "string",
+      "description": "\uc678\ubd80 \ubdf0\uc5b4 URL(Heyzine). \uce74\ud0c8\ub85c\uadf8 \uc751\ub2f5\uc5d0 \uc808\ub300 \ud3ec\ud568 \uae08\uc9c0. \uad8c\ud55c \ud1b5\uacfc \uc2dc getTextbookReaderAccess\ub9cc \ubc18\ud658 (\uc120\ud0dd)"
+    },
+    "access_type": {
+      "type": "string",
+      "description": "\uc811\uadfc \uad8c\ud55c. public: \ube44\ub85c\uadf8\uc778 \uac00\ub2a5, member: \ub85c\uadf8\uc778 \ud68c\uc6d0, premium: Premium \ud68c\uc6d0 \uc804\uc6a9(\uc11c\ubc84\uac00 UserAccountStatus\ub85c \ud310\uc815).",
+      "enum": [
+        "public",
+        "member",
+        "premium"
+      ]
+    },
+    "is_published": {
+      "type": "boolean",
+      "description": "\uacf5\uac1c \uc5ec\ubd80. false\uba74 \uce74\ud0c8\ub85c\uadf8\u00b7Reader \ubaa8\ub450 \ub178\ucd9c\ub418\uc9c0 \uc54a\ub294\ub2e4.",
+      "default": false
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uacf5\uac1c \uc77c\uc2dc (\uc120\ud0dd)"
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "\uad00\ub9ac\uc790 \uc9c0\uc815 \uc815\ub82c \uc21c\uc11c. \uc791\uc744\uc218\ub85d \uc55e.",
+      "default": 0
+    },
+    "view_count": {
+      "type": "number",
+      "description": "\ub204\uc801 \uc5f4\ub78c \uc218. Backend Function\ub9cc \uac31\uc2e0\ud558\uba70 \ud074\ub77c\uc774\uc5b8\ud2b8 \uc9c1\uc811 \uc218\uc815\uc740 \uae08\uc9c0.",
+      "default": 0
+    },
+    "description": {
+      "type": "string",
+      "description": "\uad50\uc7ac \uc124\uba85 (\uc120\ud0dd)"
+    },
+    "page_count": {
+      "type": "number",
+      "description": "\ud398\uc774\uc9c0 \uc218 (\uc120\ud0dd)"
+    }
+  },
+  "required": [
+    "slug",
+    "title",
+    "subject",
+    "level",
+    "book_type",
+    "viewer_type",
+    "access_type",
+    "is_published",
+    "sort_order",
+    "view_count"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

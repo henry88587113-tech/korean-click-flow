@@ -1,0 +1,72 @@
+{
+  "name": "ExamShareEvent",
+  "type": "object",
+  "description": "\ud83d\udd17 \uc2dc\ud5d8 \uacf5\uc720\u00b7\uc720\uc785 \uc9d1\uacc4. \uacf5\uc720 \ubc84\ud2bc \uc0ac\uc6a9(share_click)\uacfc \uacf5\uc720 \ub9c1\ud06c \ubc29\ubb38(link_visit)\uc744 \uae30\ub85d\ud558\uba70, \uac19\uc740 \uc0ac\ub78c(\ud68c\uc6d0 ID \ub610\ub294 \uc775\uba85 \ubc29\ubb38 \ud0a4)\uc774 \uac19\uc740 \uc2dc\ud5d8\uc5d0\uc11c \uac19\uc740 \ub0a0(KST) \uc5ec\ub7ec \ubc88 \ub20c\ub7ec\ub3c4 1\uac74\ub9cc \uc800\uc7a5\ud55c\ub2e4(trackExamShare \uc11c\ubc84 \uc911\ubcf5 \uc81c\uac70). \uac1c\uc778 \uc2dd\ubcc4 \uc815\ubcf4(\uc774\ub984\u00b7\uc774\uba54\uc77c\u00b7IP \uc6d0\ubb38)\ub294 \uc800\uc7a5\ud558\uc9c0 \uc54a\uace0, \uc911\ubcf5 \uc81c\uac70\uc6a9 \uc775\uba85 \ud0a4(actor_key)\ub9cc \ubcf4\uad00\ud55c\ub2e4. \ube44\uacf5\uac1c\u00b7\ub808\ubca8\ud14c\uc2a4\ud2b8 \uc2dc\ud5d8\uc740 \uae30\ub85d\ud558\uc9c0 \uc54a\ub294\ub2e4. \uc0dd\uc131\uc740 Backend \uc804\uc6a9, \uc870\ud68c\u00b7\uc9d1\uacc4\ub294 \uad00\ub9ac\uc790\ub9cc.",
+  "properties": {
+    "exam_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Exam ID (\uacf5\uac1c\ub41c \uc77c\ubc18 \uc2dc\ud5d8\ub9cc)"
+    },
+    "event_type": {
+      "type": "string",
+      "description": "\uc774\ubca4\ud2b8 \uc720\ud615. share_click: \uacf5\uc720 \ubc84\ud2bc \uc0ac\uc6a9, link_visit: \uacf5\uc720 \ub9c1\ud06c \ubc29\ubb38",
+      "enum": [
+        "share_click",
+        "link_visit"
+      ]
+    },
+    "channel": {
+      "type": "string",
+      "description": "\uacf5\uc720 \uacbd\ub85c. kakao: \uce74\uce74\uc624\ud1a1, copy: \ub9c1\ud06c \ubcf5\uc0ac, native: \uae30\uae30 \uae30\ubcf8 \uacf5\uc720, direct: \ub9c1\ud06c \ubc29\ubb38/\uae30\ud0c0",
+      "enum": [
+        "kakao",
+        "copy",
+        "native",
+        "direct"
+      ],
+      "default": "direct"
+    },
+    "actor_key": {
+      "type": "string",
+      "description": "\uc911\ubcf5 \uc81c\uac70\uc6a9 \uc775\uba85 \ud0a4(u:<user_id> \ub610\ub294 v:<\ubc29\ubb38 \ud0a4 \ud574\uc2dc>). \uac1c\uc778\uc815\ubcf4 \uc6d0\ubb38 \uc800\uc7a5 \uae08\uc9c0."
+    },
+    "dedupe_day": {
+      "type": "string",
+      "description": "\uc911\ubcf5 \uc81c\uac70 \uae30\uc900\uc77c(\ud55c\uad6d \uc2dc\uac04 YYYY-MM-DD)"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804",
+      "default": 1
+    }
+  },
+  "required": [
+    "exam_id",
+    "event_type",
+    "actor_key",
+    "dedupe_day",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

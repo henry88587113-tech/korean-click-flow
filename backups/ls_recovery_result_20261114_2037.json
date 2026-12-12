@@ -1,0 +1,117 @@
+{
+  "created_at": "2026-11-14T11:38:18.965Z",
+  "kind": "game_result_ls_recovery_result",
+  "backup_file": "/app/backups/ls_recovery_backup_20261114_2037.json",
+  "created_count": 15,
+  "skipped_count": 0,
+  "failed_count": 0,
+  "created": [
+    {
+      "ls_id": "6af84808b500229379254d37",
+      "game_session": "6a9af7bf6532122feba7c6c3",
+      "cid": "learning_1788540807570_t1vr1giar",
+      "owner": "6a76a4c1ebb162784519c901",
+      "points": 100
+    },
+    {
+      "ls_id": "6af84809680736553167fe3f",
+      "game_session": "6ab233c5ce9730793e1bdc66",
+      "cid": "learning_1790063472318_6piowjd28",
+      "owner": "6a7dfacc34b8e236b182a4a5",
+      "points": 90
+    },
+    {
+      "ls_id": "6af84809c20b5a3fd6014960",
+      "game_session": "6ab24675667e7ae3e381d7e4",
+      "cid": "ls-83d31b56-5bf3-402e-baa0-9af2561ec7ff",
+      "owner": "6a809e1fb38fe823934a9ad6",
+      "points": 100
+    },
+    {
+      "ls_id": "6af8480afe9c6e87ecb6b545",
+      "game_session": "6ab24c8f83067bdc8d4c56db",
+      "cid": "ls-b0ff1130-cd7e-4e6c-86b2-dc8f12d4cac2",
+      "owner": "6a809e1fb38fe823934a9ad6",
+      "points": 90
+    },
+    {
+      "ls_id": "6af8480a9b98f6799194dec0",
+      "game_session": "6ab28dfa0417c82e616617e5",
+      "cid": "ls-eff80194-7d9c-4280-b8ef-3028ba1e9e4c",
+      "owner": "6a7d1d07c7e7b97c36e46979",
+      "points": 100
+    },
+    {
+      "ls_id": "6af8480b6586886b03830ea2",
+      "game_session": "6ab2c0d9ffc11181a5a26515",
+      "cid": "ls-c8a31225-8ff9-4dbd-a149-8b06ece66ef2",
+      "owner": "6a7efc015b1db03efa83d300",
+      "points": 100
+    },
+    {
+      "ls_id": "6af8480b9bb1b7ea3d0e6939",
+      "game_session": "6ab2e64f168ebaee6ec4b987",
+      "cid": "ls-84b0a1df-9574-4083-83c3-8ee44ab1d587",
+      "owner": "6a809e1fb38fe823934a9ad6",
+      "points": 90
+    },
+    {
+      "ls_id": "6af8480c213ab32a93e6ecad",
+      "game_session": "6ab30597d3754824689402ad",
+      "cid": "ls-8407ca81-a3a7-402a-ad03-f75e5e9c25b5",
+      "owner": "6a7ec537b3d31224f8fcebac",
+      "points": 100
+    },
+    {
+      "ls_id": "6af8480ccbee8152ff441d92",
+      "game_session": "6ab322db52f69ae85fab7601",
+      "cid": "ls-fa3126c6-21c2-4011-97a2-caee69c50db2",
+      "owner": "6a7dfede57f2670cce51028b",
+      "points": 100
+    },
+    {
+      "ls_id": "6af8480d3f52990d87ae7336",
+      "game_session": "6ab3469ceb467e3c116931b9",
+      "cid": "ls-a770aaf2-c552-44a5-8b61-69aa699479e9",
+      "owner": "6a768a018b891a84aeaef6de",
+      "points": 100
+    },
+    {
+      "ls_id": "6af8480d9fa7396ba33ee22c",
+      "game_session": "6ab346d468f8607dae4f0d80",
+      "cid": "ls-894747fd-f88f-47b6-be73-f15930da46d7",
+      "owner": "6a768a018b891a84aeaef6de",
+      "points": 90
+    },
+    {
+      "ls_id": "6af8480e44070b706ca02e1d",
+      "game_session": "6ab350a16b36571021e308c3",
+      "cid": "ls-ef24c9ab-e60f-4824-9643-a5d7441761d0",
+      "owner": "6a76a4c1ebb162784519c901",
+      "points": 90
+    },
+    {
+      "ls_id": "6af8480ebb4e5148964126a7",
+      "game_session": "6ab3b108022efb4e35a5f4ca",
+      "cid": "st_acd62fe9-d9b1-4bf9-aa64-c2548ad8f4f9",
+      "owner": "6a768a018b891a84aeaef6de",
+      "points": 100
+    },
+    {
+      "ls_id": "6af8480ed04f32563fa2b551",
+      "game_session": "6ac8103655a7f3525cbccc3b",
+      "cid": "ls-6a0926ef-640d-466e-9c4e-9d6ea037732b",
+      "owner": "6a7f293162019d9737d1a0cb",
+      "points": 90
+    },
+    {
+      "ls_id": "6af8480f0f1ab3bfdeb650cf",
+      "game_session": "6add8a451f03ff7b2579e2b6",
+      "cid": "st_260fb470-b219-4e28-894b-3257347d6227",
+      "owner": "6a768a018b891a84aeaef6de",
+      "points": 100
+    }
+  ],
+  "rollback_note": "위 15개 ls_id만 삭제하면 복구 전 상태로 완전 복원(다른 기록 무접촉)",
+  "published": false
+}

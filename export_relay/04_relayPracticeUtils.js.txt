@@ -1,0 +1,83 @@
+// 릴레이 V2 클라이언트 미리보기 유틸리티.
+// 서버 계약(base44/shared/relayPracticeContract.ts)과 동일한 배분 알고리즘을 구현하지만,
+// 이 클라이언트 계산은 화면 미리보기용으로만 사용한다.
+// 실제 문제 개수와 최종 검증은 반드시 서버(createRelayPracticePlan) 결과를 신뢰한다.
+
+export const RELAY_TOTAL_QUESTIONS = 10;
+export const RELAY_MIN_GAMES = 2;
+export const RELAY_MAX_GAMES = 5;
+export const RELAY_POINTS_PER_CORRECT = 10;
+export const RELAY_MAX_SCORE = 100;
+
+// 이번 릴레이 지원 대상. verb_typing과 미완성 게임은 제외.
+export const RELAY_SUPPORTED_GAMES = [
+  "typing",
+  "fill_blank",
+  "sentence_order",
+  "tikitaka",
+  "listening",
+  "listening_dictation",
+];
+
+const SUPPORTED_SET = new Set(RELAY_SUPPORTED_GAMES);
+
+/**
+ * 릴레이 전체 10문제를 선택 게임 수에 따라 배분한다(미리보기용).
+ * - 2개 → [5, 5]
+ * - 3개 → [4, 3, 3]
+ * - 4개 → [3, 3, 2, 2]
+ * - 5개 → [2, 2, 2, 2, 2]
+ * 합계 항상 10, 각 게임 최소 1개, 입력 순서 유지.
+ * 중복 game_type, 2개 미만/5개 초과, 미지원 game_type은 거부.
+ * 반환: { ok: true, counts } | { ok: false, error }
+ */
+export function allocateRelayQuestionCounts(selectedGames) {
+  if (!Array.isArray(selectedGames)) return { ok: false, error: "invalid_games" };
+
+  const games = [];
+  for (const g of selectedGames) {
+    const s = String(g ?? "").toLowerCase();
+    if (s.length === 0) return { ok: false, error: "invalid_games" };
+    games.push(s);
+  }
+  if (games.length < RELAY_MIN_GAMES) return { ok: false, error: "min_games_required" };
+  if (games.length > RELAY_MAX_GAMES) return { ok: false, error: "max_games_exceeded" };
+
+  const seen = new Set();
+  for (const g of games) {
+    if (seen.has(g)) return { ok: false, error: "duplicate_game" };
+    seen.add(g);
+  }
+  for (const g of games) {
+    if (!SUPPORTED_SET.has(g)) return { ok: false, error: "unsupported_game" };
+  }
+
+  const n = games.length;
+  const base = Math.floor(RELAY_TOTAL_QUESTIONS / n);
+  const remainder = RELAY_TOTAL_QUESTIONS - base * n;
+  const counts = new Array(n).fill(base);
+  for (let i = 0; i < remainder; i++) counts[i] += 1;
+
+  const sum = counts.reduce((a, b) => a + b, 0);
+  if (sum !== RELAY_TOTAL_QUESTIONS) return { ok: false, error: "allocation_failed" };
+  if (counts.some((c) => c < 1)) return { ok: false, error: "allocation_failed" };
+
+  return { ok: true, counts };
+}
+
+// 미리보기용 배분 결과 + 선택 게임 묶음. 서버 결과가 있으면 서버값을 우선 사용한다.
+export function buildRelayPreview(selectedGames) {
+  const result = allocateRelayQuestionCounts(selectedGames);
+  if (!result.ok) return { ok: false, error: result.error };
+  const games = selectedGames.map((g) => String(g).toLowerCase());
+  const distribution = games.map((gameType, i) => ({
+    game_type: gameType,
+    question_count: result.counts[i],
+  }));
+  return {
+    ok: true,
+    total_questions: RELAY_TOTAL_QUESTIONS,
+    max_score: RELAY_MAX_SCORE,
+    distribution,
+  };
+}

@@ -1,0 +1,106 @@
+{
+  "name": "PartnerReferral",
+  "type": "object",
+  "description": "\ucd94\ucc9c \uadc0\uc18d \uae30\ub85d. \uc2e0\uaddc \ud68c\uc6d0\uc774 ref \ud30c\ub77c\ubbf8\ud130\ub85c \uac00\uc785\ud558\uba74 Backend(claimPartnerReferral)\uac00 \uc0dd\uc131\ud558\uba70, \ud3c9\uc0dd \uadc0\uc18d(locked=true)\ub41c\ub2e4. \uadc0\uc18d \ubcc0\uacbd\uc740 \uad00\ub9ac\uc790\ub9cc(reassignPartnerReferral) \uac00\ub2a5. partner_user_id \uae30\uc900\uc73c\ub85c \ud30c\ud2b8\ub108\uac00 \ubcf8\uc778 \ucd94\ucc9c \ub0b4\uc5ed\uc744, owner_user_id \uae30\uc900\uc73c\ub85c \ucd94\ucc9c\ubc1b\uc740 \ud68c\uc6d0\uc774 \ubcf8\uc778 \uadc0\uc18d\uc744 \uc870\ud68c. \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ucd94\ucc9c\ubc1b\uc740(\uac00\uc785) \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900. \ud3c9\uc0dd \uadc0\uc18d."
+    },
+    "partner_id": {
+      "type": "string",
+      "description": "\uadc0\uc18d StudentPartner ID"
+    },
+    "partner_user_id": {
+      "type": "string",
+      "description": "\ud30c\ud2b8\ub108 \uc0ac\uc6a9\uc790 ID(\uc870\ud68c\uc6a9)"
+    },
+    "partner_code": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\ub41c \ud30c\ud2b8\ub108 \ucd08\ub300 \ucf54\ub4dc snapshot"
+    },
+    "referral_code_used": {
+      "type": "string",
+      "description": "\uc2e4\uc81c \uc785\ub825\ub41c ref \ucf54\ub4dc \uc6d0\ubb38"
+    },
+    "locked": {
+      "type": "boolean",
+      "description": "\ud3c9\uc0dd \uadc0\uc18d \uc7a0\uae08. true=\ubcc0\uacbd \ubd88\uac00, \uad00\ub9ac\uc790\ub9cc false/\uc7ac\uadc0\uc18d \uac00\ub2a5.",
+      "default": true
+    },
+    "status": {
+      "type": "string",
+      "description": "\uadc0\uc18d \uc0c1\ud0dc. active: \uadc0\uc18d, reassigned: \uad00\ub9ac\uc790\uc5d0 \uc758\ud574 \ub2e4\ub978 \ud30c\ud2b8\ub108\ub85c \ubcc0\uacbd\ub428.",
+      "enum": [
+        "active",
+        "reassigned"
+      ],
+      "default": "active"
+    },
+    "signup_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uac00\uc785 \uadc0\uc18d \uc77c\uc2dc"
+    },
+    "reassigned_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uadc0\uc18d \ubcc0\uacbd \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "reassigned_by": {
+      "type": "string",
+      "description": "\uadc0\uc18d \ubcc0\uacbd \uad00\ub9ac\uc790 User ID(\uc120\ud0dd)"
+    },
+    "reassign_reason": {
+      "type": "string",
+      "description": "\uadc0\uc18d \ubcc0\uacbd \uc0ac\uc720(\uc120\ud0dd)",
+      "maxLength": 500
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc0dd\uc131 \uc77c\uc2dc"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "partner_id",
+    "partner_user_id",
+    "partner_code",
+    "status",
+    "signup_at",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.partner_user_id": "{{user.id}}"
+        },
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

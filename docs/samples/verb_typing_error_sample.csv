@@ -1,0 +1,8 @@
+game_type,language,level_group,tense,prompt,answer,verb_base,is_active
+typing,korean,beginner,base,가다,가다,가다,true
+verb_typing,spanish,beginner,base,가다,가다,가다,true
+verb_typing,korean,beginner,conditional,가다,가다,가다,true
+verb_typing,korean,beginner,base,,가다,가다,true
+verb_typing,korean,beginner,base,가다,,가다,true
+verb_typing,korean,beginner,base,가다,가다,,true
+verb_typing,korean,beginner,base,가다,가다,가다,false

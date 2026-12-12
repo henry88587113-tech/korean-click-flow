@@ -1,0 +1,47 @@
+{
+  "name": "NotificationRead",
+  "type": "object",
+  "description": "\uc0ac\uc6a9\uc790\ubcc4 \uc54c\ub9bc \uc77d\uc74c \uae30\ub85d. \uc54c\ub9bc \ubcf8\ubb38(Notification) 1\uac74\ub2f9 \uc0ac\uc6a9\uc790\ubcc4\ub85c 1\uac74\ub9cc \uc0dd\uc131\ub418\uba70, \uc0dd\uc131 \uc2dc created_by_id\uac00 \uc18c\uc720\uc790\ub85c \uc124\uc815\ub41c\ub2e4. \ubcf8\uc778\ub9cc \uc790\uc2e0\uc758 \uc77d\uc74c \uc0c1\ud0dc\ub97c \uc0dd\uc131/\uc870\ud68c\ud560 \uc218 \uc788\uace0, \ub2e4\ub978 \uc0ac\uc6a9\uc790\uc758 \uc77d\uc74c \uc0c1\ud0dc\ub294 \uc811\uadfc\ud560 \uc218 \uc5c6\ub2e4. \uad00\ub9ac\uc790\ub294 \uc6b4\uc601 \ubaa9\uc801\uc73c\ub85c\ub9cc \uc870\ud68c\ud55c\ub2e4.",
+  "properties": {
+    "notification_id": {
+      "type": "string",
+      "description": "Notification ID \ucc38\uc870"
+    },
+    "read_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc77d\uc740 \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "notification_id",
+    "read_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

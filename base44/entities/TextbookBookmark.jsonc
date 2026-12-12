@@ -1,0 +1,58 @@
+{
+  "name": "TextbookBookmark",
+  "type": "object",
+  "description": "\uad50\uc7ac \ub2f4\uc544\ub450\uae30(\ubd81\ub9c8\ud06c) \uae30\ub85d. \uac19\uc740 \uc0ac\uc6a9\uc790 + \uac19\uc740 \uad50\uc7ac \uc870\ud569\uc740 1\uac1c\ub9cc \uc874\uc7ac(toggleTextbookBookmark Backend\uac00 \uac80\uc99d). owner_user_id\ub294 \ud56d\uc0c1 Backend\uac00 auth.me()\ub85c \uace0\uc815\ud558\uba70 \uc77c\ubc18 \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc784\uc758 \uc9c0\uc815\ud560 \uc218 \uc5c6\ub2e4. \uc0dd\uc131/\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc \uc218\ud589\ud558\uace0, \uc77c\ubc18 \uc0ac\uc6a9\uc790\ub294 \ubcf8\uc778 \uae30\ub85d\ub9cc \uc77d\uae30 \uac00\ub2a5\ud558\uba70 Entity \uc9c1\uc811 \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \ubd88\uac00\ud558\ub2e4.",
+  "properties": {
+    "textbook_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Textbook ID"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ub2f4\uc544\ub454 \uc0ac\uc6a9\uc790 ID. Backend\uac00 auth.me()\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc)."
+    },
+    "bookmark_key": {
+      "type": "string",
+      "description": "owner_user_id|textbook_id \ub17c\ub9ac \ud0a4(\uc911\ubcf5 \ubc29\uc9c0\uc6a9). DB unique \uc81c\uc57d\uc740 \uc5c6\uc73c\uba70 Backend\uac00 \uc0dd\uc131 \uc804 \uac80\uc99d\ud55c\ub2e4."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub2f4\uc544\ub450\uae30 \uc77c\uc2dc"
+    }
+  },
+  "required": [
+    "textbook_id",
+    "owner_user_id",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

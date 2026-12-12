@@ -1,0 +1,95 @@
+{
+  "name": "ImageWordTypingIssuance",
+  "type": "object",
+  "description": "image_word_typing \uac8c\uc784 \ubc1c\uae09 \ub2e8\uc704 \uae30\ub85d. \ub3d9\uc77c issuance_id \uc7ac\uc694\uccad(\uc0c8\ub85c\uace0\uce68/\uc911\ubcf5\uc694\uccad) \uc2dc \ub3d9\uc77c \uc774\ubbf8\uc9c0 \uc138\ud2b8\ub97c \ubc18\ud658\ud558\uae30 \uc704\ud55c \uba71\ub4f1\uc131 \uce90\uc2dc. sentence_order\uc758 SentenceOrderIssuance\uacfc \uc644\uc804\ud788 \ub3c5\ub9bd\ub41c \uc804\uc6a9 Entity. issued_keys\ub294 \ubc1c\uae09\ub41c common_image_key \ubaa9\ub85d, issued_questions_json\uc740 \ud074\ub77c\uc774\uc5b8\ud2b8\uc5d0 \ubc18\ud658\ud560 DTO\ub97c \uce90\uc2dc. seen_marked\ub294 \ubc1c\uae09 \ud6c4 ImageWordTypingSeen \uae30\ub85d \uc644\ub8cc \uc5ec\ubd80(\uc790\uac00\ubcf5\uad6c\uc6a9). \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc.",
+  "properties": {
+    "issuance_id": {
+      "type": "string",
+      "description": "\ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc0dd\uc131\ud55c \ubc1c\uae09 \uc694\uccad \ub2e8\uc704 \uace0\uc720 ID. \ub3d9\uc77c ID \uc7ac\uc694\uccad \uc2dc \ub3d9\uc77c \uc138\ud2b8 \ubc18\ud658."
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "language": {
+      "type": "string",
+      "description": "\uc5b8\uc5b4 \uace0\uc815\uac12",
+      "enum": [
+        "korean"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "cycle_index": {
+      "type": "number",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 cycle \ubc88\ud638"
+    },
+    "issued_keys": {
+      "type": "array",
+      "description": "\ubc1c\uae09\ub41c common_image_key \ubaa9\ub85d",
+      "items": {
+        "type": "string"
+      }
+    },
+    "issued_questions_json": {
+      "type": "string",
+      "description": "\ubc1c\uae09\ub41c \uc804\uccb4 \ubb38\uc81c DTO\ub97c JSON \ubb38\uc790\uc5f4\ub85c \uce90\uc2dc. \uc7ac\uc694\uccad \uc2dc \uc7ac\uc870\ud68c \uc5c6\uc774 \ubc18\ud658."
+    },
+    "seen_marked": {
+      "type": "boolean",
+      "description": "\ubc1c\uae09 \ud6c4 ImageWordTypingSeen \uae30\ub85d \uc644\ub8cc \uc5ec\ubd80. false\uba74 \uc7ac\uc694\uccad \uc2dc \uc790\uac00\ubcf5\uad6c.",
+      "default": false
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubc1c\uae09 \uae30\ub85d \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "issuance_id",
+    "owner_user_id",
+    "language",
+    "difficulty",
+    "cycle_index",
+    "issued_keys",
+    "seen_marked",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

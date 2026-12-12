@@ -1,0 +1,88 @@
+{
+  "name": "ReviewReport",
+  "type": "object",
+  "description": "\ud6c4\uae30 \uc2e0\uace0 \uae30\ub85d. \uac19\uc740 \uc0ac\uc6a9\uc790\uac00 \uac19\uc740 \ud6c4\uae30\ub97c \uc911\ubcf5 \uc2e0\uace0\ud558\uc9c0 \ubabb\ud558\uba70, \uc2e0\uace0\uc790 \uc815\ubcf4\ub294 \uacf5\uac1c\ud558\uc9c0 \uc54a\ub294\ub2e4. \uad00\ub9ac\uc790\uac00 \uac80\ud1a0 \ud6c4 \ucc98\ub9ac\ud55c\ub2e4.",
+  "properties": {
+    "review_id": {
+      "type": "string",
+      "description": "\uc2e0\uace0 \ub300\uc0c1 Review ID"
+    },
+    "reporter_user_id": {
+      "type": "string",
+      "description": "\uc2e0\uace0\uc790 \uc0ac\uc6a9\uc790 ID. \uc11c\ubc84\uac00 auth.me()\ub85c \uace0\uc815."
+    },
+    "reason_type": {
+      "type": "string",
+      "description": "\uc2e0\uace0 \uc0ac\uc720 \uc720\ud615",
+      "enum": [
+        "spam",
+        "abuse",
+        "false_information",
+        "privacy",
+        "other"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "description": "\uc2e0\uace0 \uc0c1\uc138 \uc124\uba85(\uc120\ud0dd)",
+      "maxLength": 500
+    },
+    "status": {
+      "type": "string",
+      "description": "\uc2e0\uace0 \ucc98\ub9ac \uc0c1\ud0dc. pending: \ub300\uae30, reviewed: \uac80\ud1a0 \uc644\ub8cc, dismissed: \uae30\uac01, actioned: \uc870\uce58\ub428",
+      "enum": [
+        "pending",
+        "reviewed",
+        "dismissed",
+        "actioned"
+      ],
+      "default": "pending"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc2e0\uace0 \uac80\ud1a0 \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "reviewed_by": {
+      "type": "string",
+      "description": "\uac80\ud1a0 \uad00\ub9ac\uc790 ID(\uc120\ud0dd)"
+    },
+    "admin_note": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790 \ub0b4\ubd80 \uba54\ubaa8(\uacf5\uac1c \uae08\uc9c0)"
+    }
+  },
+  "required": [
+    "review_id",
+    "reporter_user_id",
+    "reason_type",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.reporter_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.reporter_user_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "name": "ImageWordTypingCycle",
+  "type": "object",
+  "description": "image_word_typing \uac8c\uc784 \uc0ac\uc6a9\uc790\ubcc4\u00b7\ub09c\uc774\ub3c4\ubcc4 \ubb34\uc911\ubcf5 \uc21c\ud658 \ucd9c\uc81c \uc0c1\ud0dc. sentence_order\uc758 SentenceOrderCycle\uacfc \uc644\uc804\ud788 \ub3c5\ub9bd\ub41c \uc804\uc6a9 Entity. game_type\uc740 image_word_typing\uc73c\ub85c \uace0\uc815\ub418\ubbc0\ub85c \ubcc4\ub3c4 \ud544\ub4dc \ubd88\ud544\uc694. owner_user_id + language + difficulty\ubcc4 1\ub808\ucf54\ub4dc. cycle_index\ub294 \ud574\ub2f9 \ub09c\uc774\ub3c4\uc758 \uacf5\uc6a9 \uc774\ubbf8\uc9c0 \ud480(IMG_001~IMG_048)\uc744 \ubaa8\ub450 \uc18c\uc9c4\ud558\uba74 +1. last_game_keys\ub294 \ucd5c\uadfc \ubc1c\uae09 common_image_key FIFO(cycle \uacbd\uacc4 \uc989\uc2dc \ubc18\ubcf5 \ubc29\uc9c0). version\uc740 CAS optimistic lock. \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc \uc218\ud589\ud558\uba70, \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc9c1\uc811 \ubcc0\uacbd \ubd88\uac00.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "language": {
+      "type": "string",
+      "description": "\uc5b8\uc5b4 \uace0\uc815\uac12",
+      "enum": [
+        "korean"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4. beginner/intermediate/advanced \uac01\uac01 \ub3c5\ub9bd cycle.",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "cycle_index": {
+      "type": "number",
+      "description": "\ud604\uc7ac cycle \ubc88\ud638. 0\ubd80\ud130 \uc2dc\uc791, 48\uac1c \ubaa8\ub450 \uc18c\uc9c4 \uc2dc +1.",
+      "default": 0
+    },
+    "last_game_keys": {
+      "type": "array",
+      "description": "\ucd5c\uadfc \ubc1c\uae09 common_image_key FIFO. cycle \uacbd\uacc4 \uc989\uc2dc \ubc18\ubcf5 \ubc29\uc9c0\uc6a9.",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "version": {
+      "type": "number",
+      "description": "CAS optimistic lock \ubc84\uc804. \uac31\uc2e0 \uc2dc +1.",
+      "default": 0
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\uc885 \uac31\uc2e0 \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "language",
+    "difficulty",
+    "cycle_index",
+    "version",
+    "updated_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

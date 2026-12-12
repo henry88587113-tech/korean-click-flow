@@ -1,0 +1,180 @@
+{
+  "name": "ExamAttempt",
+  "type": "object",
+  "description": "\ud83d\udcdd \ud559\uc2b5\uc790 \uc2dc\ud5d8 \uc751\uc2dc \uae30\ub85d. \uc0dd\uc131\u00b7\uc218\uc815\uc740 \uc751\uc2dc/\ucc44\uc810 Backend(startExamAttempt, saveExamAttemptAnswer, submitExamAttempt) \uc804\uc6a9\uc774\uba70 \uc77c\ubc18 \ud559\uc2b5\uc790\uc758 \uc9c1\uc811 create\u00b7update\u00b7delete\ub294 \uae08\uc9c0\ub41c\ub2e4(owner_user_id\ub294 \uc11c\ubc84\uac00 auth.me()\ub85c \uace0\uc815). \ud559\uc2b5\uc790\ub294 \ubcf8\uc778 \uae30\ub85d\ub9cc \uc77d\uc744 \uc218 \uc788\uace0, \ucc44\uc810 \uacb0\uacfc\ub294 \uc11c\ubc84 \ud568\uc218\uac00 \uacc4\uc0b0\ud574 \uc800\uc7a5\ud55c\ub2e4. exam_version\uc740 \uc751\uc2dc \uc2dc\uc791 \uc2dc\uc810\uc758 \uc2dc\ud5d8 \ubc84\uc804 \uc2a4\ub0c5\uc0f7\uc73c\ub85c, \uc774\ud6c4 \uad00\ub9ac\uc790\uac00 \ubb38\ud56d/\uc815\ub2f5\uc744 \uc218\uc815\ud574\ub3c4 \uc774\ubbf8 \uc81c\ucd9c\ub41c \uc131\uc801\uc774 \ubc14\ub00c\uc9c0 \uc54a\ub294\ub2e4. question_count\u00b7max_score\ub294 \uc751\uc2dc \uc2dc\uc810 \uac12\uc758 \uc2a4\ub0c5\uc0f7\uc774\ub2e4. is_test_attempt=true\ub294 \uad00\ub9ac\uc790 \ud14c\uc2a4\ud2b8 \uc751\uc2dc \ubaa8\ub4dc(\ube44\uacf5\uac1c \uc2dc\ud5d8 \uc5f0\uc2b5 \uc751\uc2dc)\ub85c \uc0dd\uc131\ub41c \uae30\ub85d\uc774\uba70, \uad00\ub9ac\uc790 \uc6b4\uc601 \uc9c0\ud45c(\uc751\uc2dc \uac74\uc218\u00b7\ud3c9\uade0 \uc810\uc218\u00b7\uc751\uc2dc \uc774\ub825) \uc9d1\uacc4\uc5d0\uc11c \uc81c\uc678\ub41c\ub2e4. \ud559\uc2b5\uc790 \uc751\uc2dc \uae30\ub85d\uc5d0\ub294 \ud56d\uc0c1 false\ub2e4. time_limit_minutes\u00b7deadline_at\uc740 \uc751\uc2dc \uc2dc\uc791 \uc2dc\uc810\uc758 \uc81c\ud55c\uc2dc\uac04 \uc2a4\ub0c5\uc0f7\uacfc \uc11c\ubc84\uac00 \uacc4\uc0b0\ud55c \uc751\uc2dc \uc885\ub8cc \uc608\uc815 \uc2dc\uac01\uc73c\ub85c, \ub0a8\uc740 \uc2dc\uac04 \ud45c\uc2dc\uc640 \uc81c\ud55c\uc2dc\uac04 \ub9c8\uac10(\uc790\ub3d9 \ucc44\uc810)\uc774 \uc774 \uac12\ub9cc \uae30\uc900\uc73c\ub85c \ub3d9\uc791\ud55c\ub2e4. time_limit_minutes\uac00 0\uc774\uba74 \uc2dc\uac04 \ubb34\uc81c\ud55c\uc774\ub2e4. is_level_test\u00b7level_code\u00b7set_label\uc740 \uc751\uc2dc \uc2dc\uc810 Exam\uc758 \ub808\ubca8\ud14c\uc2a4\ud2b8 \ubd84\ub958 \uc2a4\ub0c5\uc0f7\uc73c\ub85c, \uac19\uc740 \uc2dc\ud5d8 \uc5d4\uc9c4\uc744 \uc4f0\uba74\uc11c \ub808\ubca8\ud14c\uc2a4\ud2b8 \uacb0\uacfc\ub9cc \ub530\ub85c \ube44\uad50(\ucd5c\ucd08\u00b7\ucd5c\uadfc\u00b7\uc7ac\uc9c4\ub2e8)\ud558\uae30 \uc704\ud55c \uac12\uc774\ub2e4.",
+  "properties": {
+    "exam_id": {
+      "type": "string",
+      "description": "\uc751\uc2dc\ud55c Exam ID"
+    },
+    "exam_version": {
+      "type": "number",
+      "description": "\uc751\uc2dc \uc2dc\uc810 \uc2dc\ud5d8 \ubc84\uc804 \uc2a4\ub0c5\uc0f7",
+      "default": 1
+    },
+    "exam_title": {
+      "type": "string",
+      "description": "\uc751\uc2dc \uc2dc\uc810 \uc2dc\ud5d8\uba85 \uc2a4\ub0c5\uc0f7"
+    },
+    "is_level_test": {
+      "type": "boolean",
+      "description": "\ub808\ubca8\ud14c\uc2a4\ud2b8 \uc138\ud2b8 \uc751\uc2dc \uc5ec\ubd80 \uc2a4\ub0c5\uc0f7(\uc751\uc2dc \uc2dc\uc791 \uc2dc \uc11c\ubc84\uac00 Exam\uc5d0\uc11c \ubcf5\uc0ac). true\uc778 \uae30\ub85d\ub9cc \ub808\ubca8\ud14c\uc2a4\ud2b8 \ucd5c\ucd08\u00b7\ucd5c\uadfc \ube44\uad50\uc5d0 \uc0ac\uc6a9\ub418\uace0, \uc77c\ubc18 \uc2dc\ud5d8 \uae30\ub85d\u00b7\uc6b4\uc601 \uc9c0\ud45c\uc640 \uc11e\uc774\uc9c0 \uc54a\ub294\ub2e4.",
+      "default": false
+    },
+    "level_code": {
+      "type": "string",
+      "description": "\ub808\ubca8\ud14c\uc2a4\ud2b8 \ub2e8\uacc4 \ucf54\ub4dc \uc2a4\ub0c5\uc0f7(diagnostic/absolute_beginner/beginner/intermediate/advanced). \uc77c\ubc18 \uc2dc\ud5d8 \uc751\uc2dc \uae30\ub85d\uc5d0\ub294 \uc5c6\ub2e4.",
+      "enum": [
+        "diagnostic",
+        "absolute_beginner",
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "set_label": {
+      "type": "string",
+      "description": "\ub808\ubca8\ud14c\uc2a4\ud2b8 \uc138\ud2b8(A/B) \uc2a4\ub0c5\uc0f7. \uacf5\ud1b5 \uc9c4\ub2e8\uc740 \ube44\uc5b4 \uc788\ub2e4.",
+      "enum": [
+        "A",
+        "B"
+      ]
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc751\uc2dc\uc790 \uc0ac\uc6a9\uc790 ID (\uc11c\ubc84\uac00 auth.me() \uae30\uc900\uc73c\ub85c \uace0\uc815, \ud074\ub77c\uc774\uc5b8\ud2b8 \uc785\ub825 \ubb34\uc2dc)"
+    },
+    "status": {
+      "type": "string",
+      "description": "\uc751\uc2dc \uc0c1\ud0dc. in_progress: \uc751\uc2dc\uc911, submitted: \uc81c\ucd9c\uc644\ub8cc, graded: \ucc44\uc810\uc644\ub8cc, abandoned: \uc911\ub2e8",
+      "enum": [
+        "in_progress",
+        "submitted",
+        "graded",
+        "abandoned"
+      ],
+      "default": "in_progress"
+    },
+    "is_test_attempt": {
+      "type": "boolean",
+      "description": "\uad00\ub9ac\uc790 \ud14c\uc2a4\ud2b8 \uc751\uc2dc \uc5ec\ubd80. startExamAttempt\uac00 test_mode=true(\uad00\ub9ac\uc790 \uc804\uc6a9)\ub85c \uc0dd\uc131\ud560 \ub54c\ub9cc true\uac00 \ub418\uba70, \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc784\uc758\ub85c \uc9c0\uc815\ud560 \uc218 \uc5c6\ub2e4. true\uc778 \uae30\ub85d\uc740 \uad00\ub9ac\uc790 \uc6b4\uc601 \uc9c0\ud45c(\uc751\uc2dc \uac74\uc218\u00b7\ud3c9\uade0 \uc810\uc218\u00b7\uc751\uc2dc \uc774\ub825) \uc9d1\uacc4\uc5d0\uc11c \uc81c\uc678\ub418\uace0, \uacb0\uacfc\u00b7\uae30\ub85d \ud654\uba74\uc5d0\ub294 '\ud14c\uc2a4\ud2b8 \uc751\uc2dc'\ub85c \ud45c\uc2dc\ub41c\ub2e4. \ud559\uc2b5\uc790 \uc751\uc2dc \uae30\ub85d\uc740 \ud56d\uc0c1 false.",
+      "default": false
+    },
+    "time_limit_minutes": {
+      "type": "number",
+      "description": "\uc751\uc2dc \uc2dc\uc791 \uc2dc\uc810\uc758 \uc81c\ud55c\uc2dc\uac04(\ubd84) \uc2a4\ub0c5\uc0f7. \uc2dc\ud5d8\uc758 duration_minutes\ub97c \uc11c\ubc84\uac00 \ubcf5\uc0ac\ud574 \uc800\uc7a5\ud558\uba70, 0\uc774\uba74 \uc2dc\uac04 \ubb34\uc81c\ud55c(deadline \uc5c6\uc74c)\uc774\ub2e4. \uc751\uc2dc \ub3c4\uc911 \uad00\ub9ac\uc790\uac00 \uc2dc\ud5d8 \uc2dc\uac04\uc744 \ubc14\uafd4\ub3c4 \uc9c4\ud589 \uc911\uc778 \uc751\uc2dc\uc758 \uc81c\ud55c\uc2dc\uac04\uc740 \ubc14\ub00c\uc9c0 \uc54a\ub294\ub2e4.",
+      "default": 0
+    },
+    "deadline_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc751\uc2dc \uc885\ub8cc \uc608\uc815 \uc2dc\uac01(\uc11c\ubc84 \uacc4\uc0b0 = started_at + time_limit_minutes). \ub0a8\uc740 \uc2dc\uac04 \ud45c\uc2dc\uc640 \uc81c\ud55c\uc2dc\uac04 \ub9c8\uac10\uc740 \uc774 \uac12\ub9cc \uae30\uc900\uc73c\ub85c \ud55c\ub2e4. \uc774 \uc2dc\uac01 \uc774\ud6c4\uc5d0\ub294 \ub2f5\uc548 \uc800\uc7a5\uc774 \uac70\ubd80\ub418\uace0, \uc800\uc7a5\ub41c \ub2f5\uc548\uc73c\ub85c \uc11c\ubc84\uac00 \uc790\ub3d9 \ucc44\uc810(\ubbf8\uc751\ub2f5 0\uc810)\ud55c\ub2e4. \uc2dc\uac04 \ubb34\uc81c\ud55c\uc774\uba74 null."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc751\uc2dc \uc2dc\uc791 \uc2dc\uac01"
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\uc885 \uc81c\ucd9c \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "graded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc11c\ubc84 \ucc44\uc810 \uc644\ub8cc \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "question_count": {
+      "type": "number",
+      "description": "\uc751\uc2dc \uc2dc\uc810 \ubb38\ud56d \uc218 \uc2a4\ub0c5\uc0f7",
+      "default": 0
+    },
+    "answered_count": {
+      "type": "number",
+      "description": "\ub2f5\ud55c \ubb38\ud56d \uc218",
+      "default": 0
+    },
+    "correct_count": {
+      "type": "number",
+      "description": "\uc815\ub2f5 \ubb38\ud56d \uc218",
+      "default": 0
+    },
+    "wrong_count": {
+      "type": "number",
+      "description": "\uc624\ub2f5 \ubb38\ud56d \uc218(\ub2f5\ud588\uc9c0\ub9cc \ud2c0\ub9b0 \ubb38\ud56d)",
+      "default": 0
+    },
+    "unanswered_count": {
+      "type": "number",
+      "description": "\ubbf8\uc751\ub2f5 \ubb38\ud56d \uc218(0\uc810 \ucc98\ub9ac)",
+      "default": 0
+    },
+    "total_score": {
+      "type": "number",
+      "description": "\ud68d\ub4dd \uc810\uc218 \ud569\uacc4 (\uc11c\ubc84 \uacc4\uc0b0)",
+      "default": 0
+    },
+    "max_score": {
+      "type": "number",
+      "description": "\ud574\ub2f9 \ubc84\uc804\uc758 \ucd1d\uc810",
+      "default": 0
+    },
+    "score_percent": {
+      "type": "number",
+      "description": "0~100 \ud658\uc0b0 \uc810\uc218",
+      "default": 0
+    },
+    "reveal_answers": {
+      "type": "boolean",
+      "description": "\ucc44\uc810 \uc2dc\uc810\uc758 \uc815\ub2f5\u00b7\ud574\uc124 \uacf5\uac1c \uc124\uc815 \uc2a4\ub0c5\uc0f7 (\uad00\ub9ac\uc790 \uc124\uc815\uc774 \uc6b0\uc120)",
+      "default": false
+    },
+    "client_attempt_id": {
+      "type": "string",
+      "description": "\ub3d9\uc77c \uc751\uc2dc \uc911\ubcf5 \uc800\uc7a5 \uac80\uc0ac\uc6a9 \ud074\ub77c\uc774\uc5b8\ud2b8 \ud0a4 (\uc120\ud0dd)"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804",
+      "default": 3
+    }
+  },
+  "required": [
+    "exam_id",
+    "exam_version",
+    "owner_user_id",
+    "status",
+    "started_at",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

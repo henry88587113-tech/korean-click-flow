@@ -1,0 +1,126 @@
+{
+  "name": "PromotionVideo",
+  "type": "object",
+  "description": "\uba54\uc778 \ud398\uc774\uc9c0 \ud64d\ubcf4\uc601\uc0c1. \uad00\ub9ac\uc790\ub9cc \ub4f1\ub85d\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ud558\uba70, isPublished=true \uc601\uc0c1\ub9cc \uacf5\uac1c \ub178\ucd9c\ub41c\ub2e4. status='draft'\uc740 \uc784\uc2dc\uc800\uc7a5(\ucd08\uc548)\uc73c\ub85c \uc0ac\uc6a9\uc790 \ud654\uba74\uc5d0 \ub178\ucd9c\ub418\uc9c0 \uc54a\ub294\ub2e4. placement/startAt/endAt/targetAudience/linkUrl\ub294 \uad00\ub9ac\uc790 \ub178\ucd9c \uc81c\uc5b4\uc6a9 \ubd80\uac00 \ud544\ub4dc\uc774\uba70 \ud559\uc0dd \uba54\uc778 \ub178\ucd9c \ub85c\uc9c1\uc740 \uae30\uc874 \ud544\ub4dc(isPublished/sortOrder \ub4f1)\ub97c \uadf8\ub300\ub85c \uc0ac\uc6a9\ud55c\ub2e4.",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "\uc601\uc0c1 \uc81c\ubaa9"
+    },
+    "description": {
+      "type": "string",
+      "description": "\uc601\uc0c1 \uc544\ub798 \ud45c\uc2dc\ud560 \uc9e7\uc740 \uc124\uba85"
+    },
+    "youtubeUrl": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790\uac00 \uc785\ub825\ud55c \uc6d0\ubcf8 YouTube URL"
+    },
+    "youtubeVideoId": {
+      "type": "string",
+      "description": "URL\uc5d0\uc11c \ucd94\ucd9c\ud55c YouTube \uc601\uc0c1 ID"
+    },
+    "embedUrl": {
+      "type": "string",
+      "description": "\uc548\uc804\ud55c YouTube embed URL (youtube-nocookie)"
+    },
+    "thumbnailUrl": {
+      "type": "string",
+      "description": "\uc378\ub124\uc77c URL (\ube44\uc5b4 \uc788\uc73c\uba74 YouTube \uae30\ubcf8 \uc378\ub124\uc77c \uc790\ub3d9 \uc0dd\uc131)"
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": false,
+      "description": "\uba54\uc778 \ud398\uc774\uc9c0 \uacf5\uac1c \uc5ec\ubd80"
+    },
+    "status": {
+      "type": "string",
+      "description": "\uc800\uc7a5 \uc0c1\ud0dc. draft: \uc784\uc2dc\uc800\uc7a5(\ucd08\uc548, \uc0ac\uc6a9\uc790 \ud654\uba74 \ubbf8\ub178\ucd9c), published: \uc815\uc0c1 \uc800\uc7a5 \uc644\ub8cc. \uac12\uc774 \uc5c6\uc73c\uba74 \uae30\uc874 isPublished \uae30\uc900\uc73c\ub85c \ud574\uc11d",
+      "enum": [
+        "draft",
+        "published"
+      ]
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0,
+      "description": "\uc815\ub82c \uc21c\uc11c = \uc6b0\uc120\uc21c\uc704 (\uc791\uc744\uc218\ub85d \uc6b0\uc120)"
+    },
+    "updatedBy": {
+      "type": "string",
+      "description": "\ucd5c\uc885 \uc218\uc815 \uad00\ub9ac\uc790 \uc774\uba54\uc77c"
+    },
+    "placement": {
+      "type": "string",
+      "description": "\ub178\ucd9c \uc704\uce58. main_top: \uba54\uc778 \uc0c1\ub2e8, main_mid: \uba54\uc778 \uc911\uac04, game_learning: \uac8c\uc784 \ud559\uc2b5, mypage: \ub9c8\uc774\ud398\uc774\uc9c0, other: \uae30\ud0c0",
+      "enum": [
+        "main_top",
+        "main_mid",
+        "game_learning",
+        "mypage",
+        "other"
+      ],
+      "default": "main_top"
+    },
+    "startAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub178\ucd9c \uc2dc\uc791 \uc2dc\uac01(\uc120\ud0dd). \ube44\uc5b4 \uc788\uc73c\uba74 \uc989\uc2dc \ub178\ucd9c \ub300\uc0c1."
+    },
+    "endAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub178\ucd9c \uc885\ub8cc \uc2dc\uac01(\uc120\ud0dd). \ube44\uc5b4 \uc788\uba74 \uc885\ub8cc \uc5c6\uc74c."
+    },
+    "targetAudience": {
+      "type": "string",
+      "description": "\ub300\uc0c1 \ud68c\uc6d0. all: \uc804\uccb4 \ud559\uc2b5\uc790, free: \ubb34\ub8cc\ud68c\uc6d0, premium: \ud504\ub9ac\ubbf8\uc5c4 \ud68c\uc6d0, free_education: \ubb34\ub8cc\uad50\uc721 \uc2b9\uc778 \ud68c\uc6d0, level: \ub808\ubca8\ubcc4, country: \uad6d\uac00\ubcc4",
+      "enum": [
+        "all",
+        "free",
+        "premium",
+        "free_education",
+        "level",
+        "country"
+      ],
+      "default": "all"
+    },
+    "linkUrl": {
+      "type": "string",
+      "description": "\uc5f0\uacb0 \ud398\uc774\uc9c0 URL(\uc120\ud0dd). \ud559\uc0dd \ud654\uba74\uc758 \uc601\uc0c1 \uce74\ub4dc\uc5d0\uc11c \uc774\ub3d9 \ubc84\ud2bc\uc73c\ub85c \uc0ac\uc6a9."
+    }
+  },
+  "required": [
+    "title",
+    "isPublished",
+    "sortOrder"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.isPublished": true
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

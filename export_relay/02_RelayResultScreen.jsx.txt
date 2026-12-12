@@ -1,0 +1,211 @@
+import React, { useState } from "react";
+import { Trophy, CheckCircle2, XCircle, Clock, ListChecks, Home, Loader2, Save, ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
+
+const GAME_LABELS = {
+  typing: "타이핑",
+  fill_blank: "빈칸 채우기",
+  sentence_order: "문장 순서",
+  tikitaka: "티키타카",
+  listening: "듣기",
+  listening_dictation: "듣기 받아쓰기",
+};
+
+function formatDuration(ms) {
+  const s = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+function getDisplayPrompt(snap) {
+  if (!snap || typeof snap !== "object") return "";
+  if (typeof snap.sentence === "string" && snap.sentence) return snap.sentence;
+  if (typeof snap.prompt === "string" && snap.prompt) return snap.prompt;
+  if (Array.isArray(snap.parts)) return snap.parts.join(" ");
+  return "";
+}
+
+function getString(snap, key) {
+  if (!snap || typeof snap !== "object") return "";
+  const v = snap[key];
+  return typeof v === "string" ? v : "";
+}
+
+export default function RelayResultScreen({ aggregated, saveState = "idle", onRetrySave, onExit }) {
+  const a = aggregated || {};
+  const gameResults = Array.isArray(a.game_results) ? a.game_results : [];
+  const allAnswers = Array.isArray(a.answers) ? a.answers : [];
+  // 게임별 오답만 보기 토글 (게임 인덱스 → boolean). 데이터가 없으면 빈값으로 안전 처리.
+  const [wrongOnlyByGame, setWrongOnlyByGame] = useState({});
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-3xl px-4 py-8 md:py-12">
+        {/* 헤더 */}
+        <div className="text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100">
+            <Trophy className="h-8 w-8 text-amber-600" />
+          </div>
+          <h1 className="mt-4 text-2xl font-bold text-slate-800 md:text-3xl">릴레이 종합 결과</h1>
+        </div>
+
+        {/* 종합 점수 카드 (기존 유지) */}
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm">
+            <p className="text-xs font-medium text-slate-500">릴레이 총점</p>
+            <p className="mt-1 text-2xl font-bold text-amber-700">{a.score ?? 0}<span className="text-base text-slate-400"> / {a.max_score ?? 100}</span></p>
+          </div>
+          <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-center shadow-sm">
+            <p className="text-xs font-medium text-emerald-600">정답 수</p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700">{a.correct_count ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-center shadow-sm">
+            <p className="text-xs font-medium text-red-600">오답 수</p>
+            <p className="mt-1 text-2xl font-bold text-red-700">{a.wrong_count ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-center shadow-sm">
+            <p className="text-xs font-medium text-blue-600">정확도</p>
+            <p className="mt-1 text-2xl font-bold text-blue-700">{a.accuracy ?? 0}%</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm">
+            <p className="text-xs font-medium text-slate-500">총 문제</p>
+            <p className="mt-1 text-2xl font-bold text-slate-800">{a.total_questions ?? 0}</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm">
+            <p className="flex items-center justify-center gap-1 text-xs font-medium text-slate-500"><Clock className="h-3.5 w-3.5" />총 소요시간</p>
+            <p className="mt-1 text-2xl font-bold text-slate-800">{formatDuration(a.duration_ms)}</p>
+          </div>
+        </div>
+
+        {/* 선택 게임 순서 (기존 유지) */}
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-slate-700"><ListChecks className="h-4 w-4" />선택한 게임 순서</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(a.selected_games || []).map((g, i) => (
+              <span key={`${g}-${i}`} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                {i + 1}. {GAME_LABELS[g] || g}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* 게임별 오답노트 — 선택 게임 순서 유지, 게임별 접기/펼치기 + 전체/오답 토글 */}
+        <div className="mt-6 space-y-3">
+          {gameResults.map((gr, i) => {
+            const gameAnswers = allAnswers.filter((x) => x && x.relay_game_index === i);
+            const wrongOnly = !!wrongOnlyByGame[i];
+            const visible = wrongOnly ? gameAnswers.filter((x) => !x.is_correct) : gameAnswers;
+            const accuracy = gr.question_count > 0 ? Math.round((gr.correct_count / gr.question_count) * 100) : 0;
+            return (
+              <Collapsible key={`${gr.game_type}-${i}`} defaultOpen className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex items-center justify-between gap-2 p-4">
+                  <CollapsibleTrigger asChild>
+                    <button type="button" className="flex flex-1 items-center gap-2 text-left focus-visible:outline-none">
+                      <ChevronDown className="h-4 w-4 text-slate-500 transition-transform group-data-[state=closed]:-rotate-90" />
+                      <h3 className="text-sm font-bold text-slate-800 md:text-base">
+                        {i + 1}. {GAME_LABELS[gr.game_type] || gr.game_type}
+                      </h3>
+                    </button>
+                  </CollapsibleTrigger>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-600">정답 {gr.correct_count}</span>
+                    <span className="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-600">오답 {gr.wrong_count}</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">{gr.score}점</span>
+                    <span className="rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">{accuracy}%</span>
+                  </div>
+                </div>
+                <CollapsibleContent>
+                  <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+                    <div className="mb-3 flex justify-end gap-2">
+                      <Button size="sm" variant={!wrongOnly ? "default" : "outline"} onClick={() => setWrongOnlyByGame((p) => ({ ...p, [i]: false }))}>전체 답변</Button>
+                      <Button size="sm" variant={wrongOnly ? "destructive" : "outline"} onClick={() => setWrongOnlyByGame((p) => ({ ...p, [i]: true }))}>오답만 보기</Button>
+                    </div>
+                    {visible.length === 0 ? (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-500">표시할 답변이 없습니다.</div>
+                    ) : (
+                      <div className="space-y-3">
+                        {visible.map((ans, ai) => {
+                          const snap = ans.public_question_snapshot || {};
+                          const prompt = getDisplayPrompt(snap);
+                          const meaning = getString(snap, "meaning");
+                          const pronunciation = getString(snap, "pronunciation");
+                          const pronunciationSymbol = getString(snap, "pronunciation_symbol");
+                          const hint = getString(snap, "hint");
+                          const example = getString(snap, "example");
+                          const explanation = typeof ans.explanation === "string" ? ans.explanation : "";
+                          const isTikitaka = gr.game_type === "tikitaka";
+                          return (
+                            <div key={`${ans.question_code}-${ai}`} className={`rounded-xl border-2 p-4 ${ans.is_correct ? "border-emerald-200 bg-emerald-50" : "border-red-200 bg-red-50"}`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-slate-500">문제 {ai + 1}</span>
+                                {ans.is_correct ? (
+                                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-700"><CheckCircle2 className="h-4 w-4" />정답</span>
+                                ) : (
+                                  <span className="flex items-center gap-1 text-xs font-bold text-red-600"><XCircle className="h-4 w-4" />오답</span>
+                                )}
+                              </div>
+                              {isTikitaka && example && (
+                                <div className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
+                                  <p className="text-xs font-bold text-blue-500">완성된 대화</p>
+                                  <p className="mt-1 break-keep text-sm font-semibold text-blue-800">{example}</p>
+                                </div>
+                              )}
+                              {prompt && <p className="mt-2 break-keep text-sm font-semibold text-slate-800">{prompt}</p>}
+                              {hint && <p className="mt-1 text-xs text-slate-500">힌트: {hint}</p>}
+                              {meaning && <p className="mt-1 text-xs text-slate-500">뜻: {meaning}</p>}
+                              {(pronunciation || pronunciationSymbol) && (
+                                <p className="mt-1 text-xs text-slate-500">발음: {pronunciation}{pronunciationSymbol ? ` [${pronunciationSymbol}]` : ""}</p>
+                              )}
+                              <div className="mt-2 space-y-1 text-sm">
+                                <p className="text-slate-600">내 답: <span className="font-semibold text-slate-800">{ans.user_answer || "(빈 답)"}</span></p>
+                                <p className="text-slate-600">올바른 답: <span className="font-semibold text-emerald-700">{ans.correct_answer || ""}</span></p>
+                              </div>
+                              {explanation && (
+                                <p className="mt-2 break-keep text-xs text-slate-600"><span className="font-bold">설명: </span>{explanation}</p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            );
+          })}
+        </div>
+
+        {/* 학습 이력 저장 상태 (기존 유지) */}
+        <div className="mt-6">
+          {saveState === "saved" && (
+            <div className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-700">
+              학습 이력이 저장되었습니다.
+            </div>
+          )}
+          {saveState === "saving" && (
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-center text-sm font-medium text-slate-600">
+              <Loader2 className="h-4 w-4 animate-spin" />학습 이력을 저장하고 있습니다...
+            </div>
+          )}
+          {saveState === "error" && (
+            <div className="rounded-xl bg-red-50 px-4 py-3 text-center text-sm font-semibold text-red-700">
+              학습 이력 저장에 실패했습니다.
+            </div>
+          )}
+        </div>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {saveState === "error" && typeof onRetrySave === "function" && (
+            <Button onClick={onRetrySave} className="rounded-xl px-8 py-3">
+              <Save className="mr-2 h-4 w-4" />저장 다시 시도
+            </Button>
+          )}
+          <Button variant="outline" onClick={onExit} className="rounded-xl px-8 py-3">
+            <Home className="mr-2 h-4 w-4" />게임 목록으로
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

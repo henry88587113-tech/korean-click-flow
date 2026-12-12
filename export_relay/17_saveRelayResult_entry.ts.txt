@@ -1,0 +1,192 @@
+import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
+
+/**
+ * 릴레이 최종 종합 결과 저장 Backend Function (Phase 1).
+ *
+ * - 기존 saveGameResult의 중복 방지 구조(client_learning_session_id 기준)를 재사용한다.
+ * - 각 게임 중간 결과는 저장하지 않고, 릴레이 전체 종료 시 1회만 LearningSession(relay)을 생성한다.
+ * - Entity/Firebase 스키마는 수정하지 않는다. 상세 game_results/answers는 기존 result_summary(문자열) 필드에 JSON으로 보관한다.
+ * - ranking_eligible은 릴레이를 연습으로 취급해 false로 고정한다(랭킹 검증/공식 점수와 분리).
+ */
+function json(data: unknown, status = 200): Response {
+  return Response.json(data, { status });
+}
+
+function clampNonNegative(value: number): number {
+  if (!Number.isFinite(value) || value < 0) return 0;
+  return value;
+}
+
+function clampPercent(value: number): number {
+  if (!Number.isFinite(value) || value < 0) return 0;
+  if (value > 100) return 100;
+  return value;
+}
+
+function toIsoString(value: unknown): string {
+  if (!value) return new Date().toISOString();
+  const d = new Date(value as any);
+  if (isNaN(d.getTime())) return new Date().toISOString();
+  return d.toISOString();
+}
+
+const ALLOWED_RELAY_GAMES = new Set([
+  "typing",
+  "fill_blank",
+  "sentence_order",
+  "tikitaka",
+  "listening",
+  "listening_dictation",
+]);
+
+const RELAY_MIN_GAMES = 2;
+const RELAY_MAX_GAMES = 5;
+const RELAY_TOTAL_QUESTIONS = 10;
+const RELAY_MAX_SCORE = 100;
+
+export default async function (req: Request): Promise<Response> {
+  try {
+    if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+
+    const base44 = createClientFromRequest(req);
+
+    // 1. 인증 — 게스트 자동 차단
+    let user;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      return json({ ok: false, error: "unauthenticated" }, 401);
+    }
+    if (!user || !user.id) return json({ ok: false, error: "unauthenticated" }, 401);
+
+    // 2. payload 파싱
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, error: "invalid_payload" }, 400);
+    }
+
+    const clientLearningSessionId = String(body?.clientLearningSessionId || "");
+    if (!clientLearningSessionId) {
+      return json({ ok: false, error: "client_learning_session_id_required" }, 400);
+    }
+
+    const selectedGames: string[] = Array.isArray(body?.selectedGames)
+      ? body.selectedGames.map((g: any) => String(g || "").toLowerCase())
+      : [];
+    if (selectedGames.length < RELAY_MIN_GAMES || selectedGames.length > RELAY_MAX_GAMES) {
+      return json({ ok: false, error: "invalid_game_count" }, 400);
+    }
+    for (const g of selectedGames) {
+      if (!ALLOWED_RELAY_GAMES.has(g)) {
+        return json({ ok: false, error: "unsupported_game", game: g }, 400);
+      }
+    }
+
+    const difficulty = String(body?.difficulty || "");
+    if (!difficulty) return json({ ok: false, error: "difficulty_required" }, 400);
+
+    const totalGames = clampNonNegative(Number(body?.totalGames) || selectedGames.length);
+    const totalQuestions = clampNonNegative(Number(body?.totalQuestions) || 0);
+    const correctCount = clampNonNegative(Number(body?.correctCount) || 0);
+    const wrongCount = clampNonNegative(Number(body?.wrongCount) || 0);
+    const score = clampNonNegative(Number(body?.score) || 0);
+    const maxScore = clampNonNegative(Number(body?.maxScore) || RELAY_MAX_SCORE);
+    const accuracy = clampPercent(Number(body?.accuracy || 0));
+    const startedAt = toIsoString(body?.startedAt);
+    const endedAt = toIsoString(body?.endedAt);
+    const durationMs = clampNonNegative(Number(body?.durationMs) || 0);
+    const gameResults = Array.isArray(body?.gameResults) ? body.gameResults : [];
+    const answers = Array.isArray(body?.answers) ? body.answers : [];
+
+    if (totalQuestions !== RELAY_TOTAL_QUESTIONS) {
+      return json({ ok: false, error: "invalid_total_questions" }, 400);
+    }
+    if (correctCount + wrongCount !== totalQuestions) {
+      return json({ ok: false, error: "answer_count_mismatch" }, 400);
+    }
+
+    // 3. 중복 확인 — client_learning_session_id 기준(새로고침·중복 클릭 방지)
+    const existing = await base44.entities.LearningSession.filter(
+      { client_learning_session_id: clientLearningSessionId },
+      "-created_date",
+      5
+    );
+    if (existing && existing.length > 0) {
+      return json({
+        ok: true,
+        duplicate: true,
+        learningSessionId: existing[0].id,
+        rankingEligible: false,
+      });
+    }
+
+    const elapsedSeconds = clampNonNegative(Math.round(durationMs / 1000));
+    const scorePercent = clampPercent(maxScore > 0 ? (score / maxScore) * 100 : 0);
+
+    // 상세 릴레이 결과(게임별 결과·전체 답변)는 기존 result_summary 문자열 필드에 JSON으로 보관.
+    // 새 JSON 전용 필드가 없으므로 기존 문자열 필드를 사용한다(Entity 수정 없음).
+    const resultSummary = JSON.stringify({
+      execution_mode: "relay",
+      selected_games: selectedGames,
+      game_count: totalGames,
+      total_question_count: totalQuestions,
+      correct_count: correctCount,
+      incorrect_count: wrongCount,
+      total_score: score,
+      max_score: maxScore,
+      accuracy,
+      total_elapsed_ms: durationMs,
+      game_results: gameResults,
+      answers,
+    });
+
+    const payload = {
+      session_mode: "relay",
+      source: "standard",
+      game_types: selectedGames,
+      difficulty,
+      total_games: totalGames,
+      completed_games: totalGames,
+      total_questions: totalQuestions,
+      answered_count: totalQuestions,
+      correct_count: correctCount,
+      wrong_count: wrongCount,
+      skipped_count: 0,
+      total_raw_score: score,
+      total_max_score: maxScore,
+      score_percent: scorePercent,
+      ranking_points: Math.min(RELAY_MAX_SCORE, Math.round(score)),
+      accuracy_percent: accuracy,
+      started_at: startedAt,
+      ended_at: endedAt,
+      active_duration_seconds: elapsedSeconds,
+      elapsed_duration_seconds: elapsedSeconds,
+      completion_status: "completed",
+      ranking_eligible: false,
+      scoring_version: 1,
+      schema_version: 1,
+      client_learning_session_id: clientLearningSessionId,
+      result_summary: resultSummary,
+    };
+
+    const learningSession = await base44.entities.LearningSession.create(payload);
+
+    return json({
+      ok: true,
+      duplicate: false,
+      learningSessionId: learningSession?.id || null,
+      rankingEligible: false,
+    });
+  } catch (error) {
+    return json(
+      {
+        ok: false,
+        error: "internal_error",
+        message: error instanceof Error ? error.message : "unknown",
+      },
+      500
+    );
+  }
+}

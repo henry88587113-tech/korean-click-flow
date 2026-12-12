@@ -1,0 +1,90 @@
+{
+  "name": "AttributionEvent",
+  "type": "object",
+  "description": "\uad11\uace0 \uc804\ud658 \ud37c\ub110\uc6a9 \ud074\ub77c\uc774\uc5b8\ud2b8 \uc774\ubca4\ud2b8 \uae30\ub85d. trackAttributionEvent Backend Function(asServiceRole)\ub9cc \uc0dd\uc131\ud558\uba70, \ube44\ub85c\uadf8\uc778 \ubc29\ubb38\uc790(\uac8c\uc2a4\ud2b8)\uc758 \uc774\ubca4\ud2b8\ub3c4 \uae30\ub85d\ub41c\ub2e4. event_type: game_start(\uac8c\uc784 \uc2e4\ud589 \ud398\uc774\uc9c0 \uc9c4\uc785) / game_complete(\uac8c\uc784 \uc644\ub8cc) / signup_page_view(\ud68c\uc6d0\uac00\uc785 \ud398\uc774\uc9c0 \uc9c4\uc785) / signup_click(\ud68c\uc6d0\uac00\uc785 CTA \ud074\ub9ad) / signup_submit(\ud68c\uc6d0\uac00\uc785 \uc591\uc2dd \uc81c\ucd9c \uc131\uacf5) / signup_complete(\ud68c\uc6d0\uac00\uc785 \uc644\ub8cc \u2014 saveSignupAttribution\uc774 \ud68c\uc6d0\ub2f9 \ucd5c\ucd08 1\ud68c\ub9cc \uc11c\ubc84 \uc0dd\uc131\ud558\uba70 \ud074\ub77c\uc774\uc5b8\ud2b8 \uc9c1\uc811 \ubc1c\uc1a1\uc740 \ucc28\ub2e8). \uac01 \uc774\ubca4\ud2b8\uc5d0\ub294 \ucd5c\ucd08 \uc720\uc785 UTM\uc774 \ud568\uaed8 \uc800\uc7a5\ub418\uc5b4 \ucea0\ud398\uc778\ubcc4 \ud37c\ub110 \uc9d1\uacc4\uc5d0 \uc0ac\uc6a9\ub41c\ub2e4. \uc870\ud68c\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \uad00\ub9ac\uc790\ub9cc \uac00\ub2a5\ud558\ub2e4.",
+  "properties": {
+    "visitor_key": {
+      "type": "string",
+      "description": "\ube0c\ub77c\uc6b0\uc800 \ub2e8\uc704 \uc775\uba85 \uc2dd\ubcc4\ud0a4(localStorage). VisitorSession\uacfc \ub3d9\uc77c \ud0a4."
+    },
+    "event_type": {
+      "type": "string",
+      "description": "\uc774\ubca4\ud2b8 \uc720\ud615",
+      "enum": [
+        "game_start",
+        "game_complete",
+        "signup_click",
+        "signup_page_view",
+        "signup_submit",
+        "signup_complete"
+      ]
+    },
+    "utm_source": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM source"
+    },
+    "utm_medium": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM medium"
+    },
+    "utm_campaign": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM campaign"
+    },
+    "utm_content": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc720\uc785 UTM content"
+    },
+    "page_path": {
+      "type": "string",
+      "description": "\uc774\ubca4\ud2b8 \ubc1c\uc0dd \uacbd\ub85c"
+    },
+    "device_type": {
+      "type": "string",
+      "description": "\uae30\uae30 \uc720\ud615(mobile/tablet/desktop)",
+      "enum": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "game_type": {
+      "type": "string",
+      "description": "\uac8c\uc784 \uc720\ud615(game_start/game_complete\uc5d0\uc11c \uc0ac\uc6a9, \uc120\ud0dd)"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc774\ubca4\ud2b8 \ubc1c\uc0dd \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "visitor_key",
+    "event_type",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

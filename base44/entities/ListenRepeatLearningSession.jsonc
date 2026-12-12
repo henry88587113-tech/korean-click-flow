@@ -1,0 +1,138 @@
+{
+  "name": "ListenRepeatLearningSession",
+  "type": "object",
+  "description": "\ud83c\udfa7 \ub4e3\uace0 \ub530\ub77c \ub9d0\ud558\uae30 \ud559\uc2b5 \uc138\uc158 \uae30\ub85d. \uccab TTS \uc7ac\uc0dd \uc2dc\uc791 \uc2dc\uc810\uc5d0 \uc0dd\uc131\ub418\uba70, \uc0dd\uc131\u00b7\uac31\uc2e0\uc740 \ubc18\ub4dc\uc2dc saveListenRepeatSession Backend Function(asServiceRole) \uacbd\ub85c\ub85c\ub9cc \uc774\ub8e8\uc5b4\uc9c4\ub2e4(owner_user_id\ub294 \uc11c\ubc84\uac00 auth.me()\ub85c \uace0\uc815, \ud074\ub77c\uc774\uc5b8\ud2b8 \uc785\ub825 \ubb34\uc2dc). \uc77c\ubc18 \uc0ac\uc6a9\uc790\uc758 Entity \uc9c1\uc811 create\u00b7update\u00b7delete\ub294 \uae08\uc9c0. \uac1c\uc778 \uc5c5\ub85c\ub4dc(source_type=personal_upload)\ub294 \ud1b5\uacc4 \uce74\uc6b4\ud130\ub9cc \uc800\uc7a5\ud558\uba70 \ud30c\uc77c\uba85\u00b7\uc6d0\ubb38\u00b7OCR RAW\u00b7base64\ub294 \uc808\ub300 \uc800\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4. \ube0c\ub77c\uc6b0\uc800\uc5d0\uc11c \ub204\uc801 \ud6c4 checkpoint(30\ucd08 \uc8fc\uae30\u00b7pause/stop/pagehide) \uc2dc UPDATE\ub418\uc5b4 DB write\ub97c \ucd5c\uc18c\ud654\ud55c\ub2e4. textbook_id/textbook_title\uc740 ListenRepeatBook\uc774 \uc77c\ubc18\uad50\uc7ac(Textbook)\uc5d0 \uc5f0\uacb0\ub41c \uacbd\uc6b0 \uc11c\ubc84\uac00 ListenRepeatBook\uc5d0\uc11c \ud655\uc815\ud574 \uae30\ub85d\ud55c\ub2e4(\uc77c\ubc18\uad50\uc7ac \ud559\uc2b5\uc774\ub825 \uc5f0\uacb0\uc6a9, \ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc).",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc0ac\uc6a9\uc790 ID. Backend\uac00 auth.me() \uae30\uc900\uc73c\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc)."
+    },
+    "client_session_id": {
+      "type": "string",
+      "description": "\ube0c\ub77c\uc6b0\uc800\uac00 \ud559\uc2b5 \ud750\ub984(\ud55c \ud654\uba74 \ud559\uc2b5 \ud750\ub984 1\uac1c)\ub9c8\ub2e4 \uc0dd\uc131\ud558\ub294 \uba71\ub4f1 \ud0a4. \ub3d9\uc77c \ud0a4 \uc7ac\uc694\uccad \uc2dc \uae30\uc874 \uc138\uc158 \uac31\uc2e0(\uc911\ubcf5 \uc0dd\uc131 \uc5c6\uc74c)."
+    },
+    "source_type": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \ucd9c\ucc98. official_book: \uacf5\uc2dd \uad50\uc7ac, personal_upload: \uac1c\uc778 \uc774\ubbf8\uc9c0/PDF(\ud1b5\uacc4\ub9cc \uc800\uc7a5).",
+      "enum": [
+        "official_book",
+        "personal_upload"
+      ]
+    },
+    "book_id": {
+      "type": "string",
+      "description": "\uacf5\uc2dd \uad50\uc7ac ListenRepeatBook ID(\uacf5\uc2dd \uc804\uc6a9, \uc120\ud0dd)"
+    },
+    "book_title": {
+      "type": "string",
+      "description": "\uacf5\uc2dd \uad50\uc7ac \uc81c\ubaa9 snapshot(\uc11c\ubc84\uac00 DB\uc5d0\uc11c \ud655\uc815\ud574 \uc800\uc7a5)"
+    },
+    "textbook_id": {
+      "type": "string",
+      "description": "\uc77c\ubc18\uad50\uc7ac(Textbook) ID. \uc5f0\uacb0\ub41c ListenRepeatBook\uc73c\ub85c \ud559\uc2b5\ud55c \uacbd\uc6b0 \uc11c\ubc84\uac00 \ud655\uc815\ud574 \uae30\ub85d(\uc120\ud0dd). \uc77c\ubc18\uad50\uc7ac \ud559\uc2b5\uc774\ub825\uacfc \ub4e3\uae30 \ud559\uc2b5\uc744 \uc5f0\uacb0\ud558\ub294 \ub370 \uc0ac\uc6a9."
+    },
+    "textbook_title": {
+      "type": "string",
+      "description": "\uc77c\ubc18\uad50\uc7ac \uc81c\ubaa9 snapshot(\uc11c\ubc84\uac00 \ud655\uc815, \uc120\ud0dd)"
+    },
+    "page_numbers": {
+      "type": "array",
+      "description": "\ud559\uc2b5\ud55c PAGE(step_number) \ubaa9\ub85d(\uacf5\uc2dd \uc804\uc6a9, \uc120\ud0dd)",
+      "items": {
+        "type": "number"
+      }
+    },
+    "set_numbers": {
+      "type": "array",
+      "description": "\ud559\uc2b5\ud55c SET \ubc88\ud638 \ubaa9\ub85d(\uacf5\uc2dd \uc804\uc6a9, \uc120\ud0dd)",
+      "items": {
+        "type": "number"
+      }
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uccab TTS \uc7ac\uc0dd \uc2dc\uc791 \uc2dc\uac01(\uc11c\ubc84 \uc2dc\uac01). \ud398\uc774\uc9c0 \uc9c4\uc785\ub9cc\uc73c\ub85c\ub294 \uc138\uc158\uc774 \uc0dd\uae30\uc9c0 \uc54a\ub294\ub2e4."
+    },
+    "ended_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9c8\uc9c0\ub9c9 \uc800\uc7a5(\uac31\uc2e0) \uc2dc\uac01(\uc120\ud0dd)"
+    },
+    "listened_seconds": {
+      "type": "number",
+      "description": "\uc2e4\uc81c TTS \uc7ac\uc0dd \uc2dc\uac04 \ub204\uc801(\ucd08). pause\u00b7\uc815\uc9c0\u00b7\ud0ed \ubc29\uce58 \uc2dc\uac04\uc740 \ud3ec\ud568\ub418\uc9c0 \uc54a\ub294\ub2e4.",
+      "default": 0
+    },
+    "sentence_play_count": {
+      "type": "number",
+      "description": "\ubb38\uc7a5 \ub05d\uae4c\uc9c0 \uc7ac\uc0dd \ud69f\uc218(\uac19\uc740 \ubb38\uc7a5 \uc7ac\uccad\uc74c\ub3c4 +1)",
+      "default": 0
+    },
+    "completed_play_count": {
+      "type": "number",
+      "description": "\ub05d\uae4c\uc9c0 \uc644\ub8cc\ub41c \uc7ac\uc0dd \ud69f\uc218",
+      "default": 0
+    },
+    "unique_sentence_count": {
+      "type": "number",
+      "description": "\uc774 \uc138\uc158\uc5d0\uc11c \ucc98\uc74c \ub4e4\uc740 \uace0\uc720 \ubb38\uc7a5 \uc218(\uc7ac\uccad\uc74c\uc740 \ubbf8\uac00\uc0b0)",
+      "default": 0
+    },
+    "repeat_setting": {
+      "type": "string",
+      "description": "\uc138\uc158\ub2f9 \ubc18\ubcf5 \uc124\uc815(\uc608: \"3\", \"infinite\")"
+    },
+    "playback_rate": {
+      "type": "number",
+      "description": "\uc7ac\uc0dd \uc18d\ub3c4(\uae30\ubcf8 1)",
+      "default": 1
+    },
+    "source_count": {
+      "type": "number",
+      "description": "\ud559\uc2b5 \ub300\uc0c1 \ubb38\uc7a5 \uc218(\uacf5\uc2dd: \ud559\uc2b5 \ubc94\uc704 \ubb38\uc7a5 \uc218, \uac1c\uc778: \ucd94\ucd9c \ubb38\uc7a5 \uc218). \ubb38\uc7a5 \uc6d0\ubb38\uc740 \uc800\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+      "default": 0
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804",
+      "default": 1
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "client_session_id",
+    "source_type",
+    "started_at",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

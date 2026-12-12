@@ -1,0 +1,28 @@
+rules_version = '2';
+// 말문클릭(korean-click-flow) — Firebase Spark(무료) 정적 앱용 규칙
+// 읽기는 학습 콘텐츠·랭킹·교재 반응까지 공개(개인정보 없음),
+// 쓰기는 콘텐츠=관리자, 사용자 기록=로그인 사용자 본인, 그 밖의 경로는 모두 거부.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function admin() {
+      return request.auth != null && request.auth.token.email in ['henry88587113@gmail.com','admin@malmunclick.com'];
+    }
+    function mine() {
+      return request.auth != null && resource.data.owner_user_id == request.auth.uid;
+    }
+    function contentCols() {
+      return ['textbooks','exams','exam_questions','notices','video_posts','promotion_videos','listen_repeat_books','listen_repeat_steps','pricing_tiers','faq_knowledges','question_banks','question_material_batches','surveys','certificate_records','notifications'];
+    }
+    function guestCols() {
+      return ['visitor_sessions','visitor_presences','attribution_events','exam_trial_sessions','support_inquiries','survey_responses'];
+    }
+    match /{col}/{doc} {
+      allow read: if true;
+      allow create: if admin() || ((col in guestCols() || request.auth != null) && !(col in contentCols()));
+      allow update, delete: if admin() || (col in guestCols() ? true : (mine() && !(col in contentCols())));
+    }
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

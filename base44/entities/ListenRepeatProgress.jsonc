@@ -1,0 +1,113 @@
+{
+  "name": "ListenRepeatProgress",
+  "type": "object",
+  "description": "\ud83c\udfa7 \uacf5\uc2dd \ub4e3\uace0 \ub530\ub77c \ub9d0\ud558\uae30 \uad50\uc7ac\ubcc4 \ud559\uc2b5 \uc9c4\ub3c4 aggregate(\ud559\uc0dd+\uad50\uc7ac\ub2f9 1\uac1c). progress_key(owner_user_id|book_id) \uae30\uc900\uc73c\ub85c saveListenRepeatSession Backend\uac00 \uba71\ub4f1 \uad00\ub9ac\ud55c\ub2e4. completed_sentence_refs\ub294 \"stepNumber:\ubb38\uc7a5\uc778\ub371\uc2a4\" \ud615\uc2dd\uc758 \uace0\uc720 \uccad\ucde8 \uae30\ub85d\ub9cc \uc800\uc7a5\ud558\uba70 \ubb38\uc7a5 \uc6d0\ubb38\uc740 \uc800\uc7a5\ud558\uc9c0 \uc54a\ub294\ub2e4. PAGE \uc644\ub8cc \ud310\uc815\uc740 \uc2e4\uc81c ListenRepeatStep.sentences \uac1c\uc218\uc640 \ube44\uad50\ud574 \uc11c\ubc84\uc5d0\uc11c \uacc4\uc0b0\ud55c\ub2e4(100% \ucd08\uacfc \uae08\uc9c0). textbook_id/textbook_title\uc740 ListenRepeatBook\uc774 \uc77c\ubc18\uad50\uc7ac(Textbook)\uc5d0 \uc5f0\uacb0\ub41c \uacbd\uc6b0 \uc11c\ubc84\uac00 \ud655\uc815\ud574 \uae30\ub85d\ud55c\ub2e4(\uc77c\ubc18\uad50\uc7ac \ud559\uc2b5\uc774\ub825 \uc5f0\uacb0\uc6a9, \ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc). \uc0dd\uc131\u00b7\uc218\uc815\uc740 Backend(asServiceRole) \uc804\uc6a9\uc774\uba70, \uc77c\ubc18 \uc0ac\uc6a9\uc790\ub294 \ubcf8\uc778 \uae30\ub85d\ub9cc \uc77d\uc744 \uc218 \uc788\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc0ac\uc6a9\uc790 ID. Backend\uac00 auth.me() \uae30\uc900\uc73c\ub85c \uace0\uc815."
+    },
+    "book_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 ListenRepeatBook ID"
+    },
+    "textbook_id": {
+      "type": "string",
+      "description": "\uc77c\ubc18\uad50\uc7ac(Textbook) ID. \uc5f0\uacb0\ub41c \uad50\uc7ac \ud559\uc2b5 \uc2dc \uc11c\ubc84\uac00 \ud655\uc815\ud574 \uae30\ub85d(\uc120\ud0dd)."
+    },
+    "textbook_title": {
+      "type": "string",
+      "description": "\uc77c\ubc18\uad50\uc7ac \uc81c\ubaa9 snapshot(\uc11c\ubc84\uac00 \ud655\uc815, \uc120\ud0dd)"
+    },
+    "progress_key": {
+      "type": "string",
+      "description": "owner_user_id|book_id \ub17c\ub9ac \ud0a4. \ud559\uc0dd+\uad50\uc7ac\ub2f9 1\uac1c \ub808\ucf54\ub4dc \ubcf4\uc7a5\uc6a9."
+    },
+    "completed_sentence_refs": {
+      "type": "array",
+      "description": "\ub05d\uae4c\uc9c0 \ud55c \ubc88 \uc774\uc0c1 \ub4e4\uc740 \uace0\uc720 \ubb38\uc7a5 \ucc38\uc870 \ubaa9\ub85d(\"stepNumber:index\"), \ub204\uc801 union",
+      "items": {
+        "type": "string"
+      }
+    },
+    "completed_pages": {
+      "type": "array",
+      "description": "PAGE \ub0b4 \uc804\uccb4 \ubb38\uc7a5\uc744 \ubaa8\ub450 \ub4e4\uc740 PAGE(step_number) \ubaa9\ub85d. \ubc18\ubcf5 \uc7ac\uc0dd\uc740 \uc644\ub8cc\uc728\uc744 \ub192\uc774\uc9c0 \uc54a\ub294\ub2e4.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "studied_unique_sentence_count": {
+      "type": "number",
+      "description": "\ub204\uc801 \uace0\uc720 \ud559\uc2b5 \ubb38\uc7a5 \uc218(completed_sentence_refs \uac1c\uc218)",
+      "default": 0
+    },
+    "listened_seconds": {
+      "type": "number",
+      "description": "\uc774 \uad50\uc7ac \ub204\uc801 \uc2e4\uc81c \uc7ac\uc0dd \uc2dc\uac04(\ucd08)",
+      "default": 0
+    },
+    "sentence_play_count": {
+      "type": "number",
+      "description": "\uc774 \uad50\uc7ac \ub204\uc801 \ubb38\uc7a5 \uc7ac\uc0dd \ud69f\uc218",
+      "default": 0
+    },
+    "first_studied_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uccab \ud559\uc2b5 \uc2dc\uac01"
+    },
+    "last_studied_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9c8\uc9c0\ub9c9 \ud559\uc2b5 \uc2dc\uac01"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804",
+      "default": 1
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "book_id",
+    "progress_key",
+    "completed_sentence_refs",
+    "completed_pages",
+    "studied_unique_sentence_count",
+    "listened_seconds",
+    "sentence_play_count",
+    "first_studied_at",
+    "last_studied_at",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

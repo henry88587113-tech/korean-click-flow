@@ -1,0 +1,44 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "recurring_notification_sender",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "process_recurring": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "processRecurringNotifications"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "\ubc18\ubcf5 \uc54c\ub9bc \uc790\ub3d9 \ubc1c\uc1a1",
+            "description": "\ub3c4\ub798\ud55c \ubc18\ubcf5 \uc54c\ub9bc \ud68c\ucc28 \ubc1c\uc1a1"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Recurring Notification Sender",
+  "description": "5\ubd84\ub9c8\ub2e4 \ubc18\ubcf5 \uc54c\ub9bc(send_method=recurring, recurrence_status=active) \uc911 next_run_at\uc774 \ub3c4\ub798\ud55c \ud68c\ucc28\ub97c \uc790\ub3d9 \ubc1c\uc1a1\ud569\ub2c8\ub2e4. \uae30\uc874 \uc608\uc57d \ubc1c\uc1a1 \uc6cc\ud06c\ud50c\ub85c\uc6b0\uc640 \ub3c5\ub9bd\uc801\uc73c\ub85c \ub3d9\uc791\ud569\ub2c8\ub2e4.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "Asia/Seoul",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  }
+}

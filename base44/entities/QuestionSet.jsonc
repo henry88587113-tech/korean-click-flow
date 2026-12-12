@@ -1,0 +1,144 @@
+{
+  "name": "QuestionSet",
+  "type": "object",
+  "description": "\uacf5\uc2dd \uac8c\uc784\uc5d0\uc11c \uc0ac\uc6a9\ud558\ub294 \ubb38\uc81c \ubaa9\ub85d, \ubb38\uc81c revision, \ubb38\uc81c \uc21c\uc11c, \ubc30\uc810\uacfc \uc138\ud2b8 \ubc84\uc804\uc744 \uace0\uc815\ud558\ub294 \uc800\uc7a5\uc18c. \uad00\ub9ac\uc790\uc640 Backend(asServiceRole)\ub9cc \uc811\uadfc \uac00\ub2a5\ud558\uba70, \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc9c1\uc811 \uc870\ud68c\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \ud5a5\ud6c4 issueGameAttempt Backend Function\uc774 QuestionSet\uc744 \uc77d\uace0 \uacf5\uac1c \ubb38\uc81c DTO\ub9cc \ud68c\uc6d0\uc5d0\uac8c \ubc18\ud658\ud569\ub2c8\ub2e4. \u2500\u2500 \ubb38\uc81c \ucc38\uc870 \uc815\ucc45: ordered_question_refs_json\uc758 \ud5a5\ud6c4 Backend \uac80\uc99d \uaddc\uce59: (1) position\uc740 1\ubd80\ud130 \uc2dc\uc791 (2) position \uc911\ubcf5 \uae08\uc9c0 (3) question_code + revision \uc911\ubcf5 \uae08\uc9c0 (4) \ucc38\uc870\ud55c QuestionBank \ub808\ucf54\ub4dc\uac00 \uc874\uc7ac\ud574\uc57c \ud568 (5) published QuestionSet\uc5d0\ub294 published \ubb38\uc81c\ub9cc \ud3ec\ud568 (6) retired \ubb38\uc81c\ub294 \uc2e0\uaddc \uc138\ud2b8\uc5d0 \ud3ec\ud568 \uae08\uc9c0 (7) total_questions\uc640 \ucc38\uc870 \uac1c\uc218\uac00 \uc77c\uce58\ud574\uc57c \ud568 (8) max_points \ud569\uacc4\uac00 max_score\uc640 \uc77c\uce58\ud574\uc57c \ud568 (9) \ub2e8\ud310 \uae30\ubcf8 \uc138\ud2b8\ub294 \ucd1d 10\ubb38\uc81c, \ucd5c\ub300 1000\uc810. \uc774\ubc88 Entity \ub2e8\uacc4\uc5d0\uc11c\ub294 \uc2e4\uc81c \uac80\uc99d \ucf54\ub4dc\ub97c \ub9cc\ub4e4\uc9c0 \uc54a\uc74c. \u2500\u2500 \ubc84\uc804 \ubcf4\uc874 \uc815\ucc45: (1) published QuestionSet\uc744 \uc9c1\uc811 \ub36e\uc5b4\uc4f0\uc9c0 \uc54a\uc74c (2) \ubb38\uc81c\u00b7\uc21c\uc11c\u00b7\ubc30\uc810 \ubcc0\uacbd \uc2dc version \uc99d\uac00 (3) \uc0c8 question_set_version_key \uc0dd\uc131 (4) \uacfc\uac70 GameAttempt\uac00 \ucc38\uc870\ud55c version\uc740 \uc0ad\uc81c\ud558\uc9c0 \uc54a\uc74c (5) \uc0ad\uc81c\ubcf4\ub2e4 retired \uc0c1\ud0dc \uc804\ud658 \uad8c\uc7a5 (6) \ud5a5\ud6c4 \uad00\ub9ac\uc790 Backend\uc5d0\uc11c \uc0c8 version \uc0dd\uc131 \uc815\ucc45 \uac15\uc81c. \u2500\u2500 \uacf5\uac1c \ubcf4\uc548 \uc815\ucc45: (1) \uc77c\ubc18 \ud68c\uc6d0\uc774 QuestionSet Entity\ub97c \uc9c1\uc811 \uc77d\uc9c0 \uc54a\uc74c (2) ordered_question_refs_json \uc804\uccb4\ub97c \uc784\uc758 \uc870\ud68c\ud558\uc9c0 \ubabb\ud558\uac8c \ud568 (3) Backend\uac00 \uc138\ud2b8\ub97c \uc77d\uc5b4 ClientQuestionPayload\ub9cc \ubc18\ud658 (4) QuestionBank\uc758 secret_answer_payload_json\uc740 \ubc18\ud658 \uae08\uc9c0 (5) Entity \uc6d0\ubcf8 \uac1d\uccb4 \uc804\uccb4\ub97c \ud074\ub77c\uc774\uc5b8\ud2b8\uc5d0 \ubc18\ud658\ud558\uc9c0 \uc54a\uc74c (6) SDK fields \uc635\uc158\uc744 \ubcf4\uc548 \uc218\ub2e8\uc73c\ub85c \uc0ac\uc6a9\ud558\uc9c0 \uc54a\uc74c. \u2500\u2500 \uc911\ubcf5 \uc81c\ud55c: Base44\uc5d0\uc11c DB unique\u00b7compound unique\u00b7index\u00b7primaryKey \uc9c0\uc6d0\uc774 \ud655\uc778\ub418\uc9c0 \uc54a\uc558\uc73c\ubbc0\ub85c \uc774 Entity\uc5d0 \ud574\ub2f9 \ud0a4\ub97c \uc0ac\uc6a9\ud558\uc9c0 \uc54a\uc74c. question_set_version_key \uc911\ubcf5\uc740 \ud5a5\ud6c4 Backend\uac00 filter \ud6c4 \uac80\uc0ac\ud558\uace0, \uc911\ubcf5 \ucda9\ub3cc\uc740 \uad00\ub9ac\uc790 \uac80\ud1a0 \ub300\uc0c1\uc73c\ub85c \ucc98\ub9ac. DB\uac00 \ubcf4\uc7a5\ud558\uc9c0 \uc54a\ub294 \uace0\uc720\uc131\uc744 \uc644\uc804\ud788 \ubcf4\uc7a5\ud558\uc9c0 \uc54a\uc74c. \u2500\u2500 JSON \ubb38\uc790\uc5f4 \uc800\uc7a5 \uc815\ucc45: ordered_question_refs_json\uc740 \uc720\ud6a8\ud55c JSON \ubb38\uc790\uc5f4\uc774\uc5b4\uc57c \ud558\ub098, Entity \ub2e8\uacc4\uc5d0\uc11c\ub294 \ubb38\uc790\uc5f4 \ub0b4\ubd80 JSON \uad6c\uc870\ub97c \uac80\uc99d\ud558\uc9c0 \uc54a\uc74c. \ud5a5\ud6c4 Backend\uc5d0\uc11c JSON.parse \u2192 officialQuestionContract \uac80\uc99d \u2192 QuestionReference \uac01 \ud56d\ubaa9 \uac80\uc99d \u2192 position \uc911\ubcf5 \uac80\uc0ac \u2192 question_code+revision \uc911\ubcf5 \uac80\uc0ac \u2192 total_questions \uc77c\uce58 \ud655\uc778 \u2192 max_score \ud569\uacc4 \ud655\uc778 \uc21c\uc11c\ub85c \uac80\uc99d \uc608\uc815.",
+  "properties": {
+    "question_set_version_key": {
+      "type": "string",
+      "description": "question_set_code\uc640 version\uc744 \uacb0\ud569\ud55c \uac80\uc0c9\uc6a9 \ud0a4 (\uc608: typing_korean_beginner_set_001|1). DB unique \uc81c\uc57d\uc740 \uc5c6\uc73c\ubbc0\ub85c Backend\uc5d0\uc11c \uc911\ubcf5 \uac80\uc0ac \uc608\uc815"
+    },
+    "question_set_code": {
+      "type": "string",
+      "description": "\uc138\ud2b8 \ub17c\ub9ac \uc2dd\ubcc4\uc790 (\uc608: typing_korean_beginner_set_001)"
+    },
+    "version": {
+      "type": "number",
+      "description": "\uac19\uc740 question_set_code \ub0b4\uc6a9 \ubcc0\uacbd \uc2dc \uc99d\uac00\ud558\ub294 1 \uc774\uc0c1\uc758 \uc815\uc218. Entity \ub2e8\uacc4\uc5d0\uc11c minimum \uac80\uc99d\uc744 \uc0ac\uc6a9\ud558\uc9c0 \uc54a\uc73c\uba70 \uc571\u00b7Backend \uacc4\uc57d\uc5d0\uc11c 1 \uc774\uc0c1 \uac80\uc99d"
+    },
+    "game_type": {
+      "type": "string",
+      "description": "\uacf5\uc2dd \uac8c\uc784 \ud0c0\uc785 \ucf54\ub4dc. GameSession.game_types enum\uacfc \uc815\ud655\ud788 \uc77c\uce58",
+      "enum": [
+        "typing",
+        "fill_blank",
+        "sentence_order",
+        "image_click",
+        "listening",
+        "card_flip",
+        "word_rush",
+        "wrong_sentence",
+        "tikitaka",
+        "verb_typing",
+        "spelling",
+        "listening_dictation",
+        "image_word_typing"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "description": "\ubb38\uc81c \uc5b8\uc5b4",
+      "enum": [
+        "korean",
+        "english"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "ordered_question_refs_json": {
+      "type": "string",
+      "description": "\ubb38\uc81c \ucc38\uc870 \ubc30\uc5f4\uc744 JSON \ubb38\uc790\uc5f4\ub85c \uc800\uc7a5. \uc608\uc2dc \uad6c\uc870: [{\"question_code\":\"typing_korean_beginner_0001\",\"revision\":1,\"position\":1,\"max_points\":100}]. Entity \ub2e8\uacc4\uc5d0\uc11c\ub294 JSON \ub0b4\ubd80 \uad6c\uc870\ub97c \uac80\uc99d\ud558\uc9c0 \uc54a\uc74c. \ud5a5\ud6c4 Backend\uac00 \ud30c\uc2f1\ud558\uc5ec ClientQuestionPayload\ub9cc \ubc18\ud658"
+    },
+    "total_questions": {
+      "type": "number",
+      "description": "\uc804\uccb4 \ubb38\uc81c \uc218. \ub2e8\ud310 \uae30\ubcf8\uac12\uc740 10. \uc2e4\uc81c \uac12 \uac80\uc99d\uc740 \ud5a5\ud6c4 Backend\uc5d0\uc11c \uc218\ud589"
+    },
+    "max_score": {
+      "type": "number",
+      "description": "\uc138\ud2b8 \ucd5c\ub300 \uc810\uc218. \uacf5\uc2dd \ub2e8\ud310 \uc138\ud2b8\ub294 1000\uc810. \uc2e4\uc81c \ud569\uacc4 \uac80\uc99d\uc740 \ud5a5\ud6c4 Backend\uc5d0\uc11c \uc218\ud589"
+    },
+    "content_hash": {
+      "type": "string",
+      "description": "ordered_question_refs\uc640 \uc138\ud2b8 \uc8fc\uc694 \ud544\ub4dc\uc758 \ubb34\uacb0\uc131 \ud574\uc2dc. \ud5a5\ud6c4 Backend\uc5d0\uc11c canonical JSON + SHA-256\uc73c\ub85c \uc0dd\uc131. \uc774\ubc88 \uc791\uc5c5\uc5d0\uc11c\ub294 hash \uc0dd\uc131 \uae30\ub2a5\uc744 \ub9cc\ub4e4\uc9c0 \uc54a\uc74c"
+    },
+    "status": {
+      "type": "string",
+      "description": "\uac8c\uc2dc \uc0c1\ud0dc. draft: \uc791\uc131 \uc911(\uac8c\uc784 \uc0ac\uc6a9 \ubd88\uac00), published: \uacf5\uc2dd \uac8c\uc2dc(\uac8c\uc784 \ucd9c\uc81c \uac00\ub2a5), retired: \uc740\ud1f4(\uc2e0\uaddc \ubc1c\uae09 \ubd88\uac00, \uacfc\uac70 attempt \uac80\uc99d\uc744 \uc704\ud574 \ubcf4\uc874)",
+      "enum": [
+        "draft",
+        "published",
+        "retired"
+      ]
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804. \ucd5c\ucd08 1"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc0dd\uc131 \uc2dc\uac01 (ISO 8601)"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uac8c\uc2dc \uc2dc\uac01 (published \uc2dc\uc5d0\ub9cc) (\uc120\ud0dd)"
+    },
+    "retired_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc740\ud1f4 \uc2dc\uac01 (retired \uc2dc\uc5d0\ub9cc) (\uc120\ud0dd)"
+    },
+    "source_batch_code": {
+      "type": "string",
+      "description": "CSV \uc5c5\ub85c\ub4dc \ub610\ub294 \ubb38\uc81c\uc138\ud2b8 \uc0dd\uc131 \uc2dd\ubcc4 \ucf54\ub4dc (\uc120\ud0dd)"
+    },
+    "admin_note": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790 \ub0b4\ubd80 \uba54\ubaa8. \uc77c\ubc18 \ud68c\uc6d0\uc5d0\uac8c \ubc18\ud658 \uae08\uc9c0 (\uc120\ud0dd)"
+    }
+  },
+  "required": [
+    "question_set_version_key",
+    "question_set_code",
+    "version",
+    "game_type",
+    "language",
+    "difficulty",
+    "ordered_question_refs_json",
+    "total_questions",
+    "max_score",
+    "content_hash",
+    "status",
+    "schema_version",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

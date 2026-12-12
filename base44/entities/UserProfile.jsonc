@@ -1,0 +1,104 @@
+{
+  "name": "UserProfile",
+  "type": "object",
+  "properties": {
+    "nickname": {
+      "type": "string",
+      "description": "\ub2c9\ub124\uc784"
+    },
+    "english_name": {
+      "type": "string",
+      "description": "\uacf5\uc2dd \uc601\ubb38 \uc774\ub984(\ud559\uc0dd\uc99d NAME \uc6d0\ucc9c). \uc601\ubb38 \uc774\ub984\uc774 \uc5c6\uc73c\uba74 \ud559\uc0dd\uc99d \uc2e0\uccad \ubd88\uac00."
+    },
+    "ui_language": {
+      "type": "string",
+      "description": "UI \ud45c\uc2dc \uc5b8\uc5b4"
+    },
+    "ranking_visibility": {
+      "type": "string",
+      "description": "\ub7ad\ud0b9 \uacf5\uac1c \uc5ec\ubd80",
+      "enum": [
+        "public",
+        "private"
+      ]
+    },
+    "profile_completed": {
+      "type": "boolean",
+      "description": "\ud504\ub85c\ud544 \uc791\uc131 \uc644\ub8cc \uc5ec\ubd80"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804"
+    },
+    "profile_image_url": {
+      "type": "string",
+      "description": "\ud504\ub85c\ud544 \uc774\ubbf8\uc9c0 URL (\uc120\ud0dd)"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "\uad6d\uac00 \ucf54\ub4dc (\uc120\ud0dd). \ud559\uc0dd\uc99d NATL \uc6d0\ucc9c."
+    },
+    "native_language": {
+      "type": "string",
+      "description": "\ubaa8\uad6d\uc5b4 (\uc120\ud0dd)"
+    },
+    "timezone": {
+      "type": "string",
+      "description": "\uc2dc\uac04\ub300 (\uc120\ud0dd)"
+    },
+    "level_test_pre_answers_json": {
+      "type": "string",
+      "description": "\ub808\ubca8\ud14c\uc2a4\ud2b8 \uc0ac\uc804 \ud559\uc2b5 \uacbd\ud5d8 \ud655\uc778(\uc790\uae30\ud3c9\uac00 4\ubb38\ud56d)\uc758 \ucd5c\uadfc \uc751\ub2f5 JSON \ubb38\uc790\uc5f4 {hangul, reading, vocabulary, study, answeredAt}. \uc800\uc7a5\uc740 saveLevelTestPreAssessment Backend Function\uc73c\ub85c\ub9cc \uc218\ud589\ud558\uba70, '\ub2f5\ubcc0 \uc218\uc815' \uc2dc \uc774 \uac12\ub9cc \uac31\uc2e0\ub41c\ub2e4. \uc2dc\ud5d8 \uc810\uc218\u00b7\ucc44\uc810\u00b7\ub808\ubca8 \ud310\uc815\uacfc\ub294 \ubb34\uad00\ud55c \ucc38\uace0 \uc815\ubcf4\uc774\ub2e4."
+    },
+    "level_test_pre_first_json": {
+      "type": "string",
+      "description": "\ub808\ubca8\ud14c\uc2a4\ud2b8 \uc0ac\uc804 \ud559\uc2b5 \uacbd\ud5d8 \ud655\uc778\uc758 \ucd5c\ucd08 \uc751\ub2f5 JSON \ubb38\uc790\uc5f4. \ucd5c\ucd08 1\ud68c\ub9cc \uc800\uc7a5\ub418\uace0 \uc774\ud6c4 '\ub2f5\ubcc0 \uc218\uc815'\uc744 \ud574\ub3c4 \ubcc0\uacbd\ub418\uc9c0 \uc54a\ub294\ub2e4(\ucd5c\ucd08\u00b7\ucd5c\uadfc \ubcc0\ud654 \ube44\uad50\uc6a9)."
+    },
+    "level_test_pre_answered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub808\ubca8\ud14c\uc2a4\ud2b8 \uc0ac\uc804 \ud559\uc2b5 \uacbd\ud5d8 \ud655\uc778\uc758 \ucd5c\uadfc \uc751\ub2f5 \uc77c\uc2dc(\uc11c\ubc84 \uc2dc\uac01)."
+    }
+  },
+  "required": [
+    "nickname",
+    "ui_language",
+    "ranking_visibility",
+    "profile_completed",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "name": "ExamTrialSet",
+  "type": "object",
+  "description": "\ud83c\udfab \ube44\ud68c\uc6d0 \ubb34\ub8cc \uccb4\ud5d8(5\ubb38\ud56d) \ubb38\uc81c \uc138\ud2b8. \uc2dc\ud5d8(Exam) 1\uac1c\ub2f9 1\ub808\ucf54\ub4dc\uc774\uba70 \uad00\ub9ac\uc790\ub9cc \uc791\uc131\u00b7\uc218\uc815\ud55c\ub2e4. \uc815\uc2dd \uc2dc\ud5d8\uc758 \ubb38\uc81c\uc9c0(\uc6f9\uc9c4\u00b7PDF)\uc640 \uc815\ub2f5 CSV(ExamQuestion)\uc640\ub294 \uc644\uc804\ud788 \ubd84\ub9ac\ub41c \ubcc4\ub3c4 \uc2b9\uc778 \ubb38\ud56d\uc73c\ub85c, \uad00\ub9ac\uc790\uac00 active=true\ub85c \uacf5\uac1c \uc2b9\uc778\ud588\uc744 \ub54c\ub9cc \ube44\ud68c\uc6d0 \uccb4\ud5d8\uc5d0 \uc0ac\uc6a9\ub41c\ub2e4. questions\uc5d0\ub294 \uccb4\ud5d8\uc6a9 \ubb38\ud56d 5\uac1c(\ubb38\uc81c \ubb38\uc7a5\u00b7\ubcf4\uae30 4\uac1c\u00b7\uc815\ub2f5 \ubc88\ud638)\ub9cc \uc800\uc7a5\ud558\uba70, \uc815\ub2f5 \ubc88\ud638\ub294 \uc11c\ubc84 \ud568\uc218(examTrial)\uac00 \uc808\ub300 \uadf8\ub300\ub85c \ub0b4\ub824\uc8fc\uc9c0 \uc54a\ub294\ub2e4. \uc774 \uc5d4\ud2f0\ud2f0\ub294 \uad00\ub9ac\uc790\ub9cc \uc77d\uc744 \uc218 \uc788\uc73c\ubbc0\ub85c \uc815\ub2f5\uc774 \ud074\ub77c\uc774\uc5b8\ud2b8\ub85c \uc720\ucd9c\ub418\uc9c0 \uc54a\ub294\ub2e4. \ub808\ubca8\ud14c\uc2a4\ud2b8 \uc138\ud2b8\uc640 \ube44\uacf5\uac1c \uc2dc\ud5d8\uc740 \uccb4\ud5d8 \ub300\uc0c1\uc774 \uc544\ub2c8\ub2e4.",
+  "properties": {
+    "exam_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Exam ID (\uc77c\ubc18 \uacf5\uac1c \uc2dc\ud5d8 \uc804\uc6a9, \ub808\ubca8\ud14c\uc2a4\ud2b8 \uc81c\uc678)"
+    },
+    "active": {
+      "type": "boolean",
+      "description": "\uccb4\ud5d8 \uacf5\uac1c \uc2b9\uc778 \uc5ec\ubd80. false\uba74 \uc18c\uac1c \ud398\uc774\uc9c0\uc5d0 '\uccb4\ud5d8 \uc900\ube44 \uc911'\uc73c\ub85c \ud45c\uc2dc\ub418\uace0 \uccb4\ud5d8 API\uac00 \ubb38\ud56d\uc744 \ub0b4\ub824\uc8fc\uc9c0 \uc54a\ub294\ub2e4.",
+      "default": false
+    },
+    "intro_text": {
+      "type": "string",
+      "description": "\uccb4\ud5d8 \uc2dc\uc791 \ud654\uba74 \uc548\ub0b4 \ubb38\uad6c (\uc120\ud0dd)"
+    },
+    "questions": {
+      "type": "array",
+      "description": "\uccb4\ud5d8\uc6a9 \ubb38\ud56d 5\uac1c. \uac01 \ud56d\ubaa9\uc740 {prompt, options(4\uac1c), correct_choice(1~4), explanation(\uc120\ud0dd)}\uc774\uba70 \uc815\ub2f5\uc740 \uc11c\ubc84 \uc804\uc6a9\uc774\ub2e4.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "\ubb38\uc81c \ubb38\uc7a5"
+          },
+          "options": {
+            "type": "array",
+            "description": "\ubcf4\uae30 4\uac1c(\u2460\u2461\u2462\u2463 \uc21c\uc11c)",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correct_choice": {
+            "type": "number",
+            "description": "\uc815\ub2f5 \ubc88\ud638 1~4 (\uc11c\ubc84 \uc804\uc6a9, \ud074\ub77c\uc774\uc5b8\ud2b8 \uc751\ub2f5\uc5d0 \ud3ec\ud568\ud558\uc9c0 \uc54a\uc74c)"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "\ud574\uc124 (\uc120\ud0dd, \uacf5\uac1c\ud558\uc9c0 \uc54a\uc74c)"
+          }
+        }
+      }
+    },
+    "question_count": {
+      "type": "number",
+      "description": "\uccb4\ud5d8 \ubb38\ud56d \uc218 \uc2a4\ub0c5\uc0f7(\uc2b9\uc778 \uc2dc 5)",
+      "default": 0
+    },
+    "updated_by": {
+      "type": "string",
+      "description": "\ucd5c\uc885 \uc800\uc7a5 \uad00\ub9ac\uc790 ID"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804",
+      "default": 1
+    }
+  },
+  "required": [
+    "exam_id",
+    "active",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

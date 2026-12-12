@@ -1,0 +1,166 @@
+{
+  "name": "StudentCard",
+  "type": "object",
+  "description": "\ubc1c\uae09 \uc644\ub8cc\ub41c \ud559\uc0dd\uc99d \uae30\ub85d. \uad00\ub9ac\uc790 \ubc1c\uae09(issueStudentCard) \uc2dc\uc5d0\ub9cc \uc0dd\uc131\ub418\uba70, \ud559\uc0dd\uc740 \ubcf8\uc778 \uce74\ub4dc\ub9cc \uc77d\uc744 \uc218 \uc788\ub2e4. \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \uad00\ub9ac\uc790 \uc804\uc6a9. \uc720\ud6a8\uae30\uac04 1\ub144. \ubc1c\uae09 \uc2dc\uc810\uc758 \uc774\ub984\u00b7\uad6d\uac00\u00b7\ub808\ubca8\u00b7\uc0ac\uc9c4\u00b7\uad6d\uae30\u00b7\uc0ac\uc9c4 \uc870\uc815\uac12\uc740 snapshot\uc73c\ub85c \uace0\uc815\ub418\uc5b4 \uc774\ud6c4 \ud504\ub85c\ud544 \ubcc0\uacbd\uacfc \ubb34\uad00\ud558\uac8c \uc720\uc9c0\ub41c\ub2e4. verification_code \ub294 \uacf5\uac1c \uac80\uc99d \ud398\uc774\uc9c0(/verify/student-card/{code})\uc6a9 \uace0\uc720\uac12\uc774\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uce74\ub4dc \uc18c\uc720\uc790 \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "application_id": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uadfc\uac70 StudentCardApplication ID (\uc120\ud0dd)"
+    },
+    "card_serial": {
+      "type": "string",
+      "description": "\uce74\ub4dc \uace0\uc720 \uc77c\ub828\ubc88\ud638(MC-{\uc5f0\ub3c4}-{6\uc790\ub9ac}). \uc11c\ubc84 StudentCardSequence \uc6d0\uc790 \uc99d\uac00\ub85c \uc0dd\uc131."
+    },
+    "verification_code": {
+      "type": "string",
+      "description": "\uacf5\uac1c \uac80\uc99d\uc6a9 \uace0\uc720 \ucf54\ub4dc. /verify/student-card/{code} \uc5d0\uc11c \uc0ac\uc6a9. \ubc1c\uae09 \uc2dc \uc11c\ubc84 \uc0dd\uc131."
+    },
+    "status": {
+      "type": "string",
+      "description": "\uce74\ub4dc \uc0c1\ud0dc. active: \uc720\ud6a8, expired: \ub9cc\ub8cc, revoked: \ucde8\uc18c(\uad00\ub9ac\uc790 \ud68c\uc218).",
+      "enum": [
+        "active",
+        "expired",
+        "revoked"
+      ],
+      "default": "active"
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubc1c\uae09 \uc77c\uc2dc(\uc11c\ubc84 \uc2dc\uac01)"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9cc\ub8cc \uc77c\uc2dc(\ubc1c\uae09 \ud6c4 365\uc77c)"
+    },
+    "eligibility_snapshot_json": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uc790\uaca9 \uc2a4\ub0c5\uc0f7(JSON \ubb38\uc790\uc5f4, \uc120\ud0dd)"
+    },
+    "eligibility_version": {
+      "type": "string",
+      "description": "\uc790\uaca9 \uacc4\uc0b0 \uc5d4\uc9c4 \ubc84\uc804(\uc120\ud0dd)"
+    },
+    "design_version": {
+      "type": "string",
+      "description": "\ud559\uc0dd\uc99d \ub514\uc790\uc778/\ub80c\ub354\ub7ec \ubc84\uc804(\uc120\ud0dd). \uc608: student_card_design_v1"
+    },
+    "holder_name": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uc601\ubb38 \uc774\ub984 snapshot(UserProfile.english_name). \uc774\ud6c4 \ud504\ub85c\ud544 \ubcc0\uacbd\uacfc \ubb34\uad00."
+    },
+    "nationality_code": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uad6d\uac00 \ucf54\ub4dc snapshot(UserProfile.country_code)"
+    },
+    "nationality_label": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uad6d\uac00\uba85 snapshot(\uad6d\uac00 \ucf54\ub4dc \ub9e4\ud551 \uacb0\uacfc)"
+    },
+    "flag_url": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uad6d\uae30 \uc774\ubbf8\uc9c0 URL snapshot. \uc11c\ubc84\uac00 resolveFlagUrl(\uad6d\uac00 \ucf54\ub4dc/\uba85, \uae30\ubcf8 \ud15c\ud50c\ub9bf default_flag_url)\ub85c \ud655\uc815 \uc800\uc7a5. KR/\uc54c \uc218 \uc5c6\ub294 \uad6d\uac00\ub294 \uae30\ubcf8 \ud0dc\uadf9\uae30, \uadf8 \uc678 \uad6d\uac00\ub294 flagcdn \ud574\ub2f9 \uad6d\uac00 \uad6d\uae30. \uc774\ud6c4 \ud504\ub85c\ud544 \ubcc0\uacbd\uacfc \ubb34\uad00\ud558\uac8c \ub80c\ub354\ub7ec\uc5d0 \uadf8\ub300\ub85c \uc0ac\uc6a9\ub41c\ub2e4."
+    },
+    "level_code": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \ub808\ubca8 \ucf54\ub4dc snapshot(LevelAssessment \uacf5\uc2dd \uacb0\uacfc \uae30\ubc18 6\ub2e8\uacc4). \uc608: intermediate_1"
+    },
+    "level_label": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \ub808\ubca8 \ud45c\uc2dc\uba85 snapshot. \uc608: INTERMEDIATE 1"
+    },
+    "photo_url": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2b9\uc778 \uc0ac\uc9c4 URL(StudentCardApplication.photo_url). \ubc1c\uae09 \ud6c4 \uc790\ub3d9 \ubcc0\uacbd \uae08\uc9c0."
+    },
+    "photo_transform_json": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uc0ac\uc9c4 \ud504\ub808\uc784 \ub0b4 \ubbf8\uc138 \uc870\uc815\uac12 snapshot(JSON \ubb38\uc790\uc5f4): {x,y,scale,rotate}. StudentCardApplication.photo_transform_json\uc744 \uc11c\ubc84\uc5d0\uc11c \uc7ac\uac80\uc99d\u00b7\uc815\uaddc\ud654 \ud6c4 \ubcf5\uc0ac \uc800\uc7a5. \ud544\ub4dc \ubd80\uc7ac\u00b7invalid JSON\u00b7\ubc94\uc704 \ucd08\uacfc\ub294 \ub80c\ub354\ub7ec\uac00 \uae30\ubcf8\uac12(x=0,y=0,scale=1,rotate=0)\uc73c\ub85c \ub80c\ub354\ud558\ubbc0\ub85c migration/backfill \ubd88\ud544\uc694. \ubc1c\uae09 \ud6c4 \uc790\ub3d9 \ubcc0\uacbd \uae08\uc9c0."
+    },
+    "issued_by": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uad00\ub9ac\uc790 ID (\uc120\ud0dd)"
+    },
+    "png_generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\uadfc PNG \ub2e4\uc6b4\ub85c\ub4dc \uc0dd\uc131 \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "pdf_generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\uadfc PDF \ub2e4\uc6b4\ub85c\ub4dc \uc0dd\uc131 \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "download_count": {
+      "type": "number",
+      "description": "\ub204\uc801 \ub2e4\uc6b4\ub85c\ub4dc \ud69f\uc218",
+      "default": 0
+    },
+    "last_downloaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucd5c\uadfc \ub2e4\uc6b4\ub85c\ub4dc \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "revoked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud68c\uc218 \uc77c\uc2dc (\uc120\ud0dd)"
+    },
+    "revoked_by": {
+      "type": "string",
+      "description": "\ud68c\uc218 \uad00\ub9ac\uc790 ID (\uc120\ud0dd)"
+    },
+    "revocation_reason": {
+      "type": "string",
+      "description": "\ud68c\uc218 \uc0ac\uc720 (\uc120\ud0dd)"
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 2,
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "card_serial",
+    "status",
+    "issued_at",
+    "expires_at",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

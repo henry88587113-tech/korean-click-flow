@@ -1,0 +1,78 @@
+{
+  "name": "ExamQuestion",
+  "type": "object",
+  "description": "\ud83d\udcdd \uc2dc\ud5d8 \ubb38\ud56d\ubcc4 \uc815\ub2f5\u00b7\ubc30\uc810. \uc815\ub2f5 \uc815\ubcf4\uc774\ubbc0\ub85c \uad00\ub9ac\uc790(\ubc0f \uc11c\ubc84 \ud568\uc218) \uc804\uc6a9\uc774\uba70 \uc77c\ubc18 \ud559\uc2b5\uc790\ub294 read \ubd88\uac00. \uad00\ub9ac\uc790\uac00 \uc5c5\ub85c\ub4dc\ud55c \uc815\ub2f5 CSV\ub97c \uc11c\ubc84(manageExam)\uac00 \uac80\uc99d\ud55c \ub4a4 exam_id + exam_version \ub2e8\uc704\ub85c \uc800\uc7a5\ud55c\ub2e4. \ubb38\ud56d\u00b7\ubc30\uc810\uc774 \ubcc0\uacbd\ub418\uba74 Exam.current_version\uc774 \uc99d\uac00\ud558\uace0 \uc0c8 \ubc84\uc804 \ud589\uc774 \ucd94\uac00\ub418\ubbc0\ub85c, \uc774\uc804 \uc751\uc2dc \uae30\ub85d\uc758 \ucc44\uc810 \uadfc\uac70\ub294 \uadf8\ub300\ub85c \ubcf4\uc874\ub41c\ub2e4. area\ub294 \uc815\ub2f5 CSV\uc758 \uc120\ud0dd 6\ubc88\uc9f8 \uc5f4(\ud3c9\uac00\uc601\uc5ed)\ub85c, 5\uc5f4 CSV\ub9cc \uc0ac\uc6a9\ud558\uba74 \ube44\uc5b4 \uc788\uc73c\uba70 \ubb38\ud56d\ubcc4 \uc57d\uc810 \ubd84\uc11d\uc5d0\ub9cc \uc0ac\uc6a9\ub41c\ub2e4.",
+  "properties": {
+    "exam_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Exam ID"
+    },
+    "exam_version": {
+      "type": "number",
+      "description": "\uc774 \ubb38\ud56d \uc138\ud2b8\uc758 \ubc84\uc804 (Exam.current_version\uacfc \ub300\uc751)",
+      "default": 1
+    },
+    "question_number": {
+      "type": "number",
+      "description": "\ubb38\uc81c \ubc88\ud638(1\ubc88\ubd80\ud130 \uc21c\ucc28). CSV \uc21c\uc11c \uac80\uc99d \uae30\uc900"
+    },
+    "question_id": {
+      "type": "string",
+      "description": "\ubb38\ud56d \uace0\uc720 ID(CSV). \uc2dc\ud5d8 \ub0b4 \uc911\ubcf5 \uae08\uc9c0"
+    },
+    "correct_choice": {
+      "type": "number",
+      "description": "\uc815\ub2f5 \ubc88\ud638 (1~4)",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "points": {
+      "type": "number",
+      "description": "\ubc30\uc810 (0\ubcf4\ub2e4 \ud070 \uac12)"
+    },
+    "explanation": {
+      "type": "string",
+      "description": "\ud574\uc124 (\uc120\ud0dd, \uad00\ub9ac\uc790 \uc804\uc6a9)"
+    },
+    "area": {
+      "type": "string",
+      "description": "\ud3c9\uac00\uc601\uc5ed (\uc120\ud0dd). \uc815\ub2f5 CSV 6\ubc88\uc9f8 \uc5f4(\uc608: \uc5b4\ud718, \ubb38\ubc95, \uc77d\uae30, \ub4e3\uae30, \uc4f0\uae30). \uac12\uc774 \uc5c6\uc73c\uba74 \uc57d\uc810 \ubd84\uc11d\uc5d0\uc11c '\uc601\uc5ed \ubbf8\uc9c0\uc815'\uc73c\ub85c \uc9d1\uacc4\ub41c\ub2e4. 5\uc5f4 CSV\uc640 \uc644\uc804 \ud638\ud658."
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804",
+      "default": 1
+    }
+  },
+  "required": [
+    "exam_id",
+    "exam_version",
+    "question_number",
+    "question_id",
+    "correct_choice",
+    "points",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

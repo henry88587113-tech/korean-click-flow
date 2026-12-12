@@ -1,0 +1,116 @@
+{
+  "name": "StudentPartner",
+  "type": "object",
+  "description": "\uc2b9\uc778\ub41c Student Partner \ub808\ucf54\ub4dc. \uad00\ub9ac\uc790 \uc2b9\uc778 \uc2dc \uc790\ub3d9 \uc0dd\uc131\ub418\uba70 \uace0\uc720 partner_code\ub97c \ubc1c\uae09\ubc1b\ub294\ub2e4. total_clicks/total_signups\ub294 Backend\uac00 \ucd94\ucc9c \ub9c1\ud06c \ud074\ub9ad\u00b7\uac00\uc785 \uadc0\uc18d \uc2dc \uc99d\uac00\uc2dc\ud0a8\ub2e4. commission_rate\ub294 Premium \uc804\ud658 1\uac74\ub2f9 \uc218\uc218\ub8cc(\uc6d0, \uacc4\uc0b0\uc6a9)\ub85c \uad00\ub9ac\uc790\uac00 \uc218\uc815 \uac00\ub2a5\ud558\ub2e4. \ubcf8\uc778 \ud30c\ud2b8\ub108 \ub808\ucf54\ub4dc\ub9cc \uc870\ud68c, \uad00\ub9ac\uc790 \uc804\uccb4 \uc870\ud68c\u00b7\uc218\uc815.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ud30c\ud2b8\ub108 \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "partner_code": {
+      "type": "string",
+      "description": "\uace0\uc720 \ucd08\ub300 \ucf54\ub4dc(\uc790\ub3d9 \uc0dd\uc131, \uc608: SP-XXXXXX). \uc804\uc5ed \uc720\uc77c."
+    },
+    "partner_status": {
+      "type": "string",
+      "description": "\ud30c\ud2b8\ub108 \uc0c1\ud0dc. active: \ud65c\uc131, suspended: \uc815\uc9c0, inactive: \ube44\ud65c\uc131.",
+      "enum": [
+        "active",
+        "suspended",
+        "inactive"
+      ],
+      "default": "active"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "\ud30c\ud2b8\ub108 \uad6d\uac00 \ucf54\ub4dc snapshot(\uc120\ud0dd)"
+    },
+    "country_name": {
+      "type": "string",
+      "description": "\ud30c\ud2b8\ub108 \uad6d\uac00\uba85 snapshot(\uc120\ud0dd)"
+    },
+    "application_id": {
+      "type": "string",
+      "description": "\uc2b9\uc778\ub41c PartnerApplication ID(\uc120\ud0dd)"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "\uc2b9\uc778 \uad00\ub9ac\uc790 User ID"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc2b9\uc778 \uc77c\uc2dc"
+    },
+    "total_clicks": {
+      "type": "number",
+      "description": "\ub204\uc801 \ucd94\ucc9c \ub9c1\ud06c \ud074\ub9ad \uc218",
+      "default": 0
+    },
+    "total_signups": {
+      "type": "number",
+      "description": "\ub204\uc801 \uac00\uc785(\ucd94\ucc9c \uadc0\uc18d) \uc218",
+      "default": 0
+    },
+    "commission_rate": {
+      "type": "number",
+      "description": "Premium \uc804\ud658 1\uac74\ub2f9 \uc218\uc218\ub8cc(\uc6d0, \uacc4\uc0b0\uc6a9). \uad00\ub9ac\uc790 \uc218\uc815 \uac00\ub2a5. \uae30\ubcf8 5000.",
+      "default": 5000
+    },
+    "suspended_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc815\uc9c0 \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "suspended_by": {
+      "type": "string",
+      "description": "\uc815\uc9c0 \uad00\ub9ac\uc790 User ID(\uc120\ud0dd)"
+    },
+    "suspend_reason": {
+      "type": "string",
+      "description": "\uc815\uc9c0 \uc0ac\uc720(\uc120\ud0dd)",
+      "maxLength": 500
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud30c\ud2b8\ub108 \ub4f1\ub85d \uc77c\uc2dc"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "partner_code",
+    "partner_status",
+    "approved_at",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

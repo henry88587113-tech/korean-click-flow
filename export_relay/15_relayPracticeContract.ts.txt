@@ -1,0 +1,70 @@
+// Relay V2 공통 서버 계약 — 단판·릴레이 공통 실행 구조의 단일 원본.
+// 이 파일은 릴레이 문제 배분·점수·지원 게임의 단일 원본이다.
+// 기존 게임 러너·결과 저장·학습 기록은 이번 단계에서 이 계약을 직접 사용하지 않는다.
+
+export const RELAY_TOTAL_QUESTIONS = 10;
+export const RELAY_MIN_GAMES = 2;
+export const RELAY_MAX_GAMES = 5;
+export const RELAY_POINTS_PER_CORRECT = 10;
+export const RELAY_MAX_SCORE = 100;
+
+// 이번 릴레이 지원 대상. verb_typing과 미완성 게임은 제외.
+export const RELAY_SUPPORTED_GAMES = [
+  "typing",
+  "fill_blank",
+  "sentence_order",
+  "tikitaka",
+  "listening",
+  "listening_dictation",
+] as const;
+
+export type RelayGameType = (typeof RELAY_SUPPORTED_GAMES)[number];
+
+export type AllocationResult =
+  | { ok: true; counts: number[] }
+  | { ok: false; error: string };
+
+/**
+ * 릴레이 전체 10문제를 선택 게임 수에 따라 배분한다.
+ * 규칙: Math.floor(10 / n) 기본 배정, 나머지를 선택 순서 앞쪽부터 1개씩 추가.
+ * - 2개 → [5, 5]
+ * - 3개 → [4, 3, 3]
+ * - 4개 → [3, 3, 2, 2]
+ * - 5개 → [2, 2, 2, 2, 2]
+ * 합계는 항상 10, 각 게임 최소 1개, 입력 순서 유지.
+ * 중복 game_type, 2개 미만/5개 초과, 미지원 game_type은 거부.
+ */
+export function allocateRelayQuestionCounts(selectedGames: unknown): AllocationResult {
+  if (!Array.isArray(selectedGames)) return { ok: false, error: "invalid_games" };
+
+  const games: string[] = [];
+  for (const g of selectedGames) {
+    const s = String(g ?? "").toLowerCase();
+    if (s.length === 0) return { ok: false, error: "invalid_games" };
+    games.push(s);
+  }
+  if (games.length < RELAY_MIN_GAMES) return { ok: false, error: "min_games_required" };
+  if (games.length > RELAY_MAX_GAMES) return { ok: false, error: "max_games_exceeded" };
+
+  const seen = new Set<string>();
+  for (const g of games) {
+    if (seen.has(g)) return { ok: false, error: "duplicate_game" };
+    seen.add(g);
+  }
+  const supported = new Set<string>(RELAY_SUPPORTED_GAMES);
+  for (const g of games) {
+    if (!supported.has(g)) return { ok: false, error: "unsupported_game" };
+  }
+
+  const n = games.length;
+  const base = Math.floor(RELAY_TOTAL_QUESTIONS / n);
+  const remainder = RELAY_TOTAL_QUESTIONS - base * n;
+  const counts = new Array<number>(n).fill(base);
+  for (let i = 0; i < remainder; i++) counts[i] += 1;
+
+  const sum = counts.reduce((a, b) => a + b, 0);
+  if (sum !== RELAY_TOTAL_QUESTIONS) return { ok: false, error: "allocation_failed" };
+  if (counts.some((c) => c < 1)) return { ok: false, error: "allocation_failed" };
+
+  return { ok: true, counts };
+}

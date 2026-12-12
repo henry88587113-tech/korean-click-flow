@@ -1,0 +1,52 @@
+{
+  "name": "ReviewHelpfulVote",
+  "type": "object",
+  "description": "\ud6c4\uae30 \ub3c4\uc6c0\ub3fc\uc694 \ud22c\ud45c \uae30\ub85d. \uac19\uc740 \uc0ac\uc6a9\uc790\uac00 \uac19\uc740 \ud6c4\uae30\uc5d0 \uc911\ubcf5 \ud22c\ud45c\ud560 \uc218 \uc5c6\uc73c\uba70, \ubcf8\uc778 \ud6c4\uae30\uc5d0\ub294 \ud22c\ud45c\ud560 \uc218 \uc5c6\ub2e4. \uc11c\ubc84\uac00 \ud22c\ud45c\ub97c \uac80\uc99d\ud558\uace0 Review.helpful_count\ub97c \uac31\uc2e0\ud55c\ub2e4.",
+  "properties": {
+    "review_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Review ID"
+    },
+    "voter_user_id": {
+      "type": "string",
+      "description": "\ud22c\ud45c\uc790 \uc0ac\uc6a9\uc790 ID. \uc11c\ubc84\uac00 auth.me()\ub85c \uace0\uc815."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud22c\ud45c \uc77c\uc2dc"
+    }
+  },
+  "required": [
+    "review_id",
+    "voter_user_id",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.voter_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.voter_user_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

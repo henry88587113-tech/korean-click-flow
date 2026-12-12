@@ -1,0 +1,190 @@
+{
+  "name": "CertificateRecord",
+  "type": "object",
+  "description": "\uc218\ub8cc\uc99d \ubc1c\uae09 \uae30\ub85d(\ub2e8\uc77c \uc6d0\ucc9c). \ud559\uc0dd\uc740 \ubcf8\uc778 \uae30\ub85d\ub9cc \uc870\ud68c\u00b7\ub2e4\uc6b4\ub85c\ub4dc\ud560 \uc218 \uc788\uace0, \uad00\ub9ac\uc790\ub294 \uc804\uccb4 \uc870\ud68c\u00b7\uc7ac\ubc1c\uae09\u00b7\ucde8\uc18c\ud560 \uc218 \uc788\ub2e4. verification_code \ub294 \uacf5\uac1c \uac80\uc99d \ud398\uc774\uc9c0\uc6a9 \uace0\uc720 \ub09c\uc218\uc774\uba70 certificate_number \ub294 \uc804\uccb4 \ubc1c\uae09 \uae30\ub85d\uc5d0\uc11c \uace0\uc720\ud558\ub2e4. QR \uac80\uc99d\u00b7\uacf5\uac1c \uc694\uc57d\u00b7\ubcf8\uc778 \uc0c1\uc138 \uc131\uc801\ud45c \ubaa8\ub450 \uc774 \ud55c \uac74\uc758 CertificateRecord snapshot \ud544\ub4dc\ub9cc\uc744 \uc6d0\ucc9c\uc73c\ub85c \uc0ac\uc6a9\ud55c\ub2e4(\uc2e4\uc2dc\uac04 LearningSession \uc7ac\uc870\ud68c \uae08\uc9c0). owner_user_id/\uc774\uba54\uc77c\uc740 QR URL\uc5d0 \ub178\ucd9c\ub418\uc9c0 \uc54a\ub294\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc218\ub8cc\uc99d \uc18c\uc720\uc790 \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900. \uc11c\ubc84\uac00 auth.me()\ub85c \uace0\uc815. QR URL\uc5d0 \ub178\ucd9c \uae08\uc9c0."
+    },
+    "template_id": {
+      "type": "string",
+      "description": "\ubc1c\uae09\uc5d0 \uc0ac\uc6a9\ub41c CertificateTemplate ID"
+    },
+    "holder_name": {
+      "type": "string",
+      "description": "\uc218\ub8cc\uc790 \ud55c\uae00 \uc774\ub984 snapshot(\ud559\uc0dd \uc774\ub984 \uc6d0\ucc9c). \uacf5\uac1c \uac80\uc99d \uc2dc \ub9c8\uc2a4\ud0b9 \ucc98\ub9ac."
+    },
+    "english_name": {
+      "type": "string",
+      "description": "\uc218\ub8cc\uc790 \uc601\ubb38 \uc774\ub984 snapshot(\ud30c\uc77c\uba85\u00b7\ud569\uc131\uc5d0 \uc0ac\uc6a9)"
+    },
+    "course_name": {
+      "type": "string",
+      "description": "\uacfc\uc815\uba85 snapshot"
+    },
+    "grade": {
+      "type": "string",
+      "description": "\uc218\ub8cc \ub4f1\uae09(\uc608: \uc218\ub8cc, \uc6b0\uc218, \ucd5c\uc6b0\uc218)"
+    },
+    "language": {
+      "type": "string",
+      "description": "\uc218\ub8cc\uc99d \uc5b8\uc5b4(ko/en \ub4f1)",
+      "default": "ko"
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubc1c\uae09\uc77c(\uc11c\ubc84 \uc2dc\uac01)"
+    },
+    "verification_code": {
+      "type": "string",
+      "description": "\uacf5\uac1c \uac80\uc99d\uc6a9 \uace0\uc720 \ub09c\uc218 \ucf54\ub4dc. \uc608\uce21 \ubd88\uac00. /verify/certificate/{code} \uc5d0\uc11c \uc0ac\uc6a9. \uc804\uccb4 \uae30\ub85d\uc5d0\uc11c \uace0\uc720(\uc0dd\uc131 \uc2dc \uc911\ubcf5 \uc870\ud68c \ud6c4 \ucda9\ub3cc \uc2dc \uc7ac\uc0dd\uc131)."
+    },
+    "verification_url": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uacf5\uac1c \uac80\uc99d URL snapshot. /verify/certificate/{verification_code} \ud615\uc2dd. QR\uc5d0 \uc778\ucf54\ub529\ub418\uba70 owner_user_id/\uc774\uba54\uc77c \ubbf8\ud3ec\ud568."
+    },
+    "certificate_number": {
+      "type": "string",
+      "description": "\ubc1c\uae09\ubc88\ud638(\ud45c\uc2dc\uc6a9, MCERT-YYYY-NNNNNN \ud615\uc2dd). \uc804\uccb4 \ubc1c\uae09 \uae30\ub85d\uc5d0\uc11c \uace0\uc720(\uc0dd\uc131 \uc2dc \uc911\ubcf5 \uc870\ud68c \ud6c4 \ucda9\ub3cc \uc2dc \uc7ac\uc0dd\uc131). \uc218\ub8cc\uc99d \uc774\ubbf8\uc9c0/PDF\u00b7QR \uac80\uc99d \ud398\uc774\uc9c0\u00b7\ub9c8\uc774\ud398\uc774\uc9c0 \uce74\ub4dc\uac00 \ub3d9\uc77c \uac12\uc744 \uc0ac\uc6a9\ud55c\ub2e4."
+    },
+    "status": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc0c1\ud0dc. active: \uc720\ud6a8, superseded: \uc7ac\ubc1c\uae09\uc73c\ub85c \ub300\uccb4\ub428, revoked: \ucde8\uc18c/\ubb34\ud6a8, expired: \ub9cc\ub8cc.",
+      "enum": [
+        "active",
+        "superseded",
+        "revoked",
+        "expired"
+      ],
+      "default": "active"
+    },
+    "pdf_url": {
+      "type": "string",
+      "description": "\uc0dd\uc131\ub41c PDF URL(\uc120\ud0dd, \ud074\ub77c\uc774\uc5b8\ud2b8 \uc0dd\uc131 \uc2dc \uc800\uc7a5 \uac00\ub2a5)"
+    },
+    "png_url": {
+      "type": "string",
+      "description": "\uc0dd\uc131\ub41c PNG URL(\uc120\ud0dd)"
+    },
+    "total_learning_seconds": {
+      "type": "number",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \ub204\uc801 \ud559\uc2b5 \uc2dc\uac04(\ucd08) snapshot. \uacf5\uac1c/\uc0c1\uc138 \uc131\uc801\ud45c\uc758 \ucd1d \ud559\uc2b5\uc2dc\uac04 \uc6d0\ucc9c.",
+      "default": 0
+    },
+    "total_questions": {
+      "type": "number",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \ub204\uc801 \uc644\ub8cc \ubb38\uc81c \uc218 snapshot(\uc644\ub8cc \ubb38\uc81c \uc6d0\ucc9c).",
+      "default": 0
+    },
+    "avg_accuracy": {
+      "type": "number",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \ud3c9\uade0 \uc815\ud655\ub3c4 % snapshot(\ud3c9\uade0 \uc815\ud655\ub3c4 \uc6d0\ucc9c).",
+      "default": 0
+    },
+    "completed_games": {
+      "type": "number",
+      "description": "\ubc1c\uae09 \uc2dc\uc810 \uc644\ub8cc \uac8c\uc784 \uc218 snapshot(\uc644\ub8cc \uac8c\uc784 \uc6d0\ucc9c).",
+      "default": 0
+    },
+    "representative_results_snapshot": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \ub300\ud45c \uc131\uacfc \uc694\uc57d JSON snapshot(\ubb38\uc790\uc5f4). \uacf5\uac1c \uac80\uc99d\u00b7\uc0c1\uc138 \uc131\uc801\ud45c\uc758 \ub300\ud45c \uc131\uacfc \uc6d0\ucc9c. \uc2e4\uc2dc\uac04 LearningSession \uc7ac\uc870\ud68c \uae08\uc9c0. \uc608: {level,completedGames,totalQuestions,avgAccuracy,learningDays,totalLearningMinutes,hasLevelAssessment,gameTypes,grade}"
+    },
+    "issued_by": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \uc8fc\uccb4. auto(\uc790\ub3d9) \ub610\ub294 \uad00\ub9ac\uc790 ID"
+    },
+    "issue_mode": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ubc29\uc2dd. auto: \uc870\uac74 \ucda9\uc871 \uc790\ub3d9, admin_approved: \uad00\ub9ac\uc790 \uc2b9\uc778.",
+      "enum": [
+        "auto",
+        "admin_approved"
+      ],
+      "default": "auto"
+    },
+    "revoked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ucde8\uc18c \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "revoked_by": {
+      "type": "string",
+      "description": "\ucde8\uc18c \uad00\ub9ac\uc790 ID(\uc120\ud0dd)"
+    },
+    "revoked_reason": {
+      "type": "string",
+      "description": "\ucde8\uc18c \uc0ac\uc720(\uc120\ud0dd)"
+    },
+    "superseded_by": {
+      "type": "string",
+      "description": "\uc7ac\ubc1c\uae09\ub41c \uc2e0\uaddc CertificateRecord ID(\uc120\ud0dd)"
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 2
+    },
+    "nationality_code": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \uad6d\uac00 ISO2 snapshot"
+    },
+    "nationality_label": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \uad6d\uac00\uba85 snapshot"
+    },
+    "flag_url": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \uad6d\uac00 \uad6d\uae30 URL snapshot"
+    },
+    "affiliation": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \uc18c\uc18d(\ubc1c\uae09\uae30\uad00) snapshot"
+    },
+    "education_period": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \uad50\uc721\uae30\uac04 snapshot"
+    },
+    "completion_level": {
+      "type": "string",
+      "description": "\uba54\ub2ec\uc5d0 \ud45c\uc2dc\ub418\ub294 \ucd08\uae09/\uc911\uae09/\uace0\uae09 \ub2e8\uacc4 snapshot"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "verification_code",
+    "status",
+    "issued_at",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

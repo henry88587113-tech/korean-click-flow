@@ -1,0 +1,162 @@
+{
+  "name": "SupportInquiry",
+  "type": "object",
+  "description": "\uc0ac\uc6a9\uc790 \ubb38\uc758. \uc81c\ucd9c\uc740 Backend Function, \uc5f4\ub78c\u00b7\ub2f5\ubcc0\uc740 \uad00\ub9ac\uc790 \uc804\uc6a9\uc774\ub2e4. AI \ucc57\ubd07 \ub2f5\ubcc0 \uacb0\uacfc, \ud55c\uad6d\uc5b4 \ubc88\uc5ed, \uad00\ub9ac\uc790 \uc804\ud658 \uc5ec\ubd80, FAQ \uc2b9\uaca9 \uc5f0\uacb0 \uc815\ubcf4\ub97c \ucd94\uac00\ub85c \ubcf4\uad00\ud55c\ub2e4. status\ub294 pending(\ubbf8\ub2f5\ubcc0)/in_progress(\ucc98\ub9ac \uc911)/answered(\ub2f5\ubcc0 \uc644\ub8cc)/closed(\uc885\ub8cc) 4\ub2e8\uacc4 \uc815\ucc45\uc744 \uc0ac\uc6a9\ud55c\ub2e4.",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": [
+        "account",
+        "payment",
+        "game",
+        "learning",
+        "certificate",
+        "other"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "contact_email": {
+      "type": "string"
+    },
+    "requester_user_id": {
+      "type": "string"
+    },
+    "requester_name": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "description": "\ubb38\uc758 \ucd9c\ucc98. faq_chatbot: AI \uc0c1\ub2f4\ubd07, support_center: \uace0\uac1d\uc9c0\uc6d0\uc13c\ud130, other: \uc77c\ubc18 \ubb38\uc758 (\uc120\ud0dd, \uae30\uc874 \ub370\uc774\ud130\ub294 \ube48 \ubb38\uc790\uc5f4)",
+      "enum": [
+        "faq_chatbot",
+        "support_center",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "answered",
+        "closed"
+      ],
+      "default": "pending",
+      "description": "\ubb38\uc758 \uc0c1\ud0dc. pending: \ubbf8\ub2f5\ubcc0, in_progress: \ucc98\ub9ac \uc911, answered: \ub2f5\ubcc0 \uc644\ub8cc, closed: \uc885\ub8cc"
+    },
+    "admin_answer": {
+      "type": "string"
+    },
+    "admin_answer_translated": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790 \ub2f5\ubcc0 \uc6d0\ubb38 \uc5b8\uc5b4 \ubc88\uc5ed (\uc120\ud0dd)"
+    },
+    "answered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "answered_by": {
+      "type": "string",
+      "description": "\ub2f5\ubcc0 \uad00\ub9ac\uc790 \uc2dd\ubcc4(\ud558\uc704 \ud638\ud658, \uc774\uba54\uc77c/ID \ubb38\uc790\uc5f4)"
+    },
+    "answered_by_user_id": {
+      "type": "string",
+      "description": "\ub2f5\ubcc0 \uad00\ub9ac\uc790 User ID (\uc120\ud0dd)"
+    },
+    "answered_by_name": {
+      "type": "string",
+      "description": "\ub2f5\ubcc0 \uad00\ub9ac\uc790 \ud45c\uc2dc\uba85 (\uc120\ud0dd, \ud559\uc0dd\uc5d0\uac8c\ub294 \ub178\ucd9c\ud558\uc9c0 \uc54a\uc74c)"
+    },
+    "answer_read_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud559\uc0dd\uc774 \uad00\ub9ac\uc790 \ub2f5\ubcc0\uc744 \ucc98\uc74c \uc77d\uc740 \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "student_last_viewed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud559\uc0dd\uc774 \ubb38\uc758\ub97c \ub9c8\uc9c0\ub9c9\uc73c\ub85c \uc870\ud68c\ud55c \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "language_code": {
+      "type": "string",
+      "description": "\ubb38\uc758 \uc791\uc131 \uc5b8\uc5b4 \ucf54\ub4dc (\uc120\ud0dd)"
+    },
+    "korean_translation": {
+      "type": "string",
+      "description": "\uc6d0\ubb38 \ud55c\uad6d\uc5b4 \ubc88\uc5ed (\uc120\ud0dd)"
+    },
+    "ai_answer": {
+      "type": "string",
+      "description": "\ucc57\ubd07\uc774 \uc81c\uc2dc\ud55c \ub2f5\ubcc0 (\uc120\ud0dd)"
+    },
+    "ai_confidence": {
+      "type": "number",
+      "description": "\ucc57\ubd07 \ucd5c\uace0 \uc2e0\ub8b0\ub3c4 0~1 (\uc120\ud0dd)"
+    },
+    "ai_matched_faq_ids_json": {
+      "type": "string",
+      "description": "\uac80\uc0c9\ub41c FAQ \ud6c4\ubcf4 ID \ubc30\uc5f4 (JSON \ubb38\uc790\uc5f4, \uc120\ud0dd)"
+    },
+    "ai_resolved": {
+      "type": "boolean",
+      "description": "\ud559\uc0dd\uc774 AI \ub2f5\ubcc0\uc73c\ub85c \ud574\uacb0\ub428 \ud45c\uc2dc \uc5ec\ubd80 (\uc120\ud0dd)"
+    },
+    "ai_evaluated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "AI \ub2f5\ubcc0 \ud3c9\uac00 \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "turned_to_admin_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "AI \ubbf8\ud574\uacb0 \u2192 \uad00\ub9ac\uc790 \ubb38\uc758 \uc804\ud658 \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "promoted_to_faq_id": {
+      "type": "string",
+      "description": "FAQ\ub85c \uc2b9\uaca9\ub41c FaqKnowledge ID (\uc120\ud0dd)"
+    },
+    "current_path": {
+      "type": "string",
+      "description": "\ubb38\uc758 \uc81c\ucd9c \uc2dc \ud604\uc7ac \ud398\uc774\uc9c0 \uacbd\ub85c (\uc120\ud0dd)"
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 2
+    }
+  },
+  "required": [
+    "category",
+    "subject",
+    "message",
+    "contact_email",
+    "status",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

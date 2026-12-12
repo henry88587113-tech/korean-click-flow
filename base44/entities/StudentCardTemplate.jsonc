@@ -1,0 +1,100 @@
+{
+  "name": "StudentCardTemplate",
+  "type": "object",
+  "description": "\uad00\ub9ac\uc790 \uae30\ubcf8 \ud559\uc0dd\uc99d \ud15c\ud50c\ub9bf(\ubc30\uacbd\u00b7\ub85c\uace0\u00b7\uae30\ubcf8 \ud0dc\uadf9\uae30 \uc774\ubbf8\uc9c0 URL + \uc88c\ud45c + \uae00\uaf34\u00b7\uc0c9\uc0c1\u00b7\uce74\ub4dc\ud06c\uae30). isDefault=true \ub808\ucf54\ub4dc 1\uac74\ub9cc \ub2e8\uc77c \uc6d0\ucc9c\uc73c\ub85c \uc0ac\uc6a9\ub418\uba70, \uc5b4\uc81c \uc5c5\ub85c\ub4dc\ud55c \ud15c\ud50c\ub9bf\uc744 \ub9e4\ubc88 \ub2e4\uc2dc \uc62c\ub9ac\uc9c0 \uc54a\ub3c4\ub85d DB\uc5d0 \uc601\uad6c \uc800\uc7a5\u00b7\uc790\ub3d9 \ub85c\ub4dc\ud55c\ub2e4. \uae30\ubcf8 \ud15c\ud50c\ub9bf(isDefault=true)\uc740 \uc778\uc99d \uc0ac\uc6a9\uc790(\ud559\uc0dd \ud3ec\ud568)\ub3c4 \uc77d\uc744 \uc218 \uc788\uc5b4 \ub80c\ub354\ub7ec \uc790\uc0b0\uc73c\ub85c \uc0ac\uc6a9\ub418\uba70, \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \uad00\ub9ac\uc790 \uc804\uc6a9\uc774\ub2e4. StudentCardRenderer \ub514\uc790\uc778\u00b7\uc88c\ud45c\u00b7\ucd9c\ub825 \ube44\uc728\uc740 \ubcc0\uacbd\ud558\uc9c0 \uc54a\ub294\ub2e4.",
+  "properties": {
+    "background_url": {
+      "type": "string",
+      "description": "\ube48 \ubc30\uacbd \ud15c\ud50c\ub9bf \uc774\ubbf8\uc9c0 URL(UploadFile \uacb0\uacfc). \uc5c6\uc73c\uba74 \ud770 \ubc30\uacbd."
+    },
+    "logo_url": {
+      "type": "string",
+      "description": "\ucf54\ub9ac\uc5b8\ud074\ub9ad \ub85c\uace0 \uc774\ubbf8\uc9c0 URL(UploadFile \uacb0\uacfc)."
+    },
+    "default_flag_url": {
+      "type": "string",
+      "description": "\uae30\ubcf8 \uad6d\uae30(\ud0dc\uadf9\uae30) \uc774\ubbf8\uc9c0 URL(UploadFile \uacb0\uacfc). KR \uad6d\uc801 \ubc0f \uc54c \uc218 \uc5c6\ub294 \uad6d\uac00\uc758 fallback \uad6d\uae30\ub85c \uc0ac\uc6a9\ub41c\ub2e4."
+    },
+    "layout_json": {
+      "type": "string",
+      "description": "\uc88c\ud45c(JSON \ubb38\uc790\uc5f4): {logo,flag,title,info,photo,watermark} \uac01 {x,y,w,h,...}. HIGH_RES_DEFAULT_LAYOUT\uacfc \ub3d9\uc77c \uad6c\uc870."
+    },
+    "title_text": {
+      "type": "string",
+      "description": "\uce74\ub4dc \uc81c\ubaa9 \ud14d\uc2a4\ud2b8(\uae30\ubcf8 STUDENT ID CARD)",
+      "default": "STUDENT ID CARD"
+    },
+    "info_font_size": {
+      "type": "number",
+      "description": "\ud559\uc0dd\uc815\ubcf4 \ud589(\ub77c\ubca8/\uac12) \uae00\uaf34 \ud06c\uae30(\uae30\ubcf8 27)",
+      "default": 27
+    },
+    "title_color": {
+      "type": "string",
+      "description": "\uc81c\ubaa9 \uc0c9\uc0c1(\uae30\ubcf8 #211c70)",
+      "default": "#211c70"
+    },
+    "info_color": {
+      "type": "string",
+      "description": "\ud559\uc0dd\uc815\ubcf4 \ud589 \uc0c9\uc0c1(\uae30\ubcf8 #111111)",
+      "default": "#111111"
+    },
+    "card_width": {
+      "type": "number",
+      "description": "\uce74\ub4dc \uac00\ub85c px(\uae30\ubcf8 1020)",
+      "default": 1020
+    },
+    "card_height": {
+      "type": "number",
+      "description": "\uce74\ub4dc \uc138\ub85c px(\uae30\ubcf8 642)",
+      "default": 642
+    },
+    "isDefault": {
+      "type": "boolean",
+      "description": "\uae30\ubcf8 \ud15c\ud50c\ub9bf \uc5ec\ubd80. true \ub808\ucf54\ub4dc 1\uac74\ub9cc \ub2e8\uc77c \uc6d0\ucc9c\uc73c\ub85c \uc790\ub3d9 \ub85c\ub4dc\ub41c\ub2e4. \ub3d9\uc2dc\uc5d0 1\uac1c\ub9cc \ud65c\uc131\ud654.",
+      "default": true
+    },
+    "updated_by": {
+      "type": "string",
+      "description": "\ucd5c\uc885 \uc800\uc7a5 \uad00\ub9ac\uc790 ID(\uac10\uc0ac\uc6a9)"
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 1,
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804"
+    }
+  },
+  "required": [
+    "isDefault",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.isDefault": true
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "StudentCardSequence",
+  "type": "object",
+  "description": "\ud559\uc0dd\uc99d \ubc88\ud638 \uc5f0\ub3c4\ubcc4 \uc21c\ubc88 \uce74\uc6b4\ud130. \uad00\ub9ac\uc790(\ubc1c\uae09 Backend asServiceRole)\ub9cc \uc811\uadfc \uac00\ub2a5\ud558\uba70, issueStudentCard\uac00 \uc6d0\uc790\uc801 \uc99d\uac00\ub85c MC-{\uc5f0\ub3c4}-{6\uc790\ub9ac} \uc77c\ub828\ubc88\ud638\ub97c \uc0dd\uc131\ud55c\ub2e4. \ub3d9\uc2dc \ubc1c\uae09 \uc911\ubcf5 \ubc29\uc9c0\ub294 CAS(updateMany \uc870\uac74\ubd80) + card_serial \uc911\ubcf5 \uc7ac\uc870\ud68c\ub85c \ubcf4\uc7a5\ud55c\ub2e4.",
+  "properties": {
+    "year": {
+      "type": "number",
+      "description": "\ubc1c\uae09 \uc5f0\ub3c4(\uc608: 2026)"
+    },
+    "last_sequence": {
+      "type": "number",
+      "description": "\ud574\ub2f9 \uc5f0\ub3c4\uc5d0 \ub9c8\uc9c0\ub9c9\uc73c\ub85c \ubc1c\uae09\ud55c \uc21c\ubc88",
+      "default": 0
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9c8\uc9c0\ub9c9 \uc99d\uac00 \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "year",
+    "last_sequence",
+    "updated_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

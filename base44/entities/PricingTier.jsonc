@@ -1,0 +1,117 @@
+{
+  "name": "PricingTier",
+  "type": "object",
+  "description": "\uad6d\uac00\ubcc4 \uac00\uaca9 \uadf8\ub8f9(A/B/C/D/K)\uc758 \uae30\uac04\ubcc4 \uc0c1\ud488 \uac00\uaca9. \uad00\ub9ac\uc790\uac00 \uac00\uaca9\uc744 \ubcc0\uacbd\ud560 \uc218 \uc788\uc73c\uba70, getPrisingData Backend Function\uc774 asServiceRole\ub85c \uc870\ud68c\ud558\uc5ec \ud074\ub77c\uc774\uc5b8\ud2b8\uc5d0 \uacf5\uac1c DTO\ub9cc \ubc18\ud658\ud55c\ub2e4. \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc9c1\uc811 \uc870\ud68c\ud560 \uc218 \uc5c6\ub2e4.",
+  "properties": {
+    "tier_code": {
+      "type": "string",
+      "description": "\uac00\uaca9 \uadf8\ub8f9 \ucf54\ub4dc",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "K"
+      ]
+    },
+    "tier_name": {
+      "type": "string",
+      "description": "\uac00\uaca9 \uadf8\ub8f9 \ud45c\uc2dc\uba85"
+    },
+    "currency": {
+      "type": "string",
+      "description": "\ud1b5\ud654 \ucf54\ub4dc (USD, KRW \ub4f1)"
+    },
+    "currency_symbol": {
+      "type": "string",
+      "description": "\ud1b5\ud654 \uae30\ud638 ($, \u20a9 \ub4f1)",
+      "default": "$"
+    },
+    "plan_1m_code": {
+      "type": "string",
+      "description": "1\uac1c\uc6d4 \ud50c\ub79c \ucf54\ub4dc",
+      "default": "1m"
+    },
+    "plan_1m_label": {
+      "type": "string",
+      "description": "1\uac1c\uc6d4 \ud50c\ub79c \ud45c\uc2dc\uba85",
+      "default": "1\uac1c\uc6d4"
+    },
+    "plan_1m_price": {
+      "type": "number",
+      "description": "1\uac1c\uc6d4 \uac00\uaca9"
+    },
+    "plan_6m_code": {
+      "type": "string",
+      "description": "6\uac1c\uc6d4 \ud50c\ub79c \ucf54\ub4dc",
+      "default": "6m"
+    },
+    "plan_6m_label": {
+      "type": "string",
+      "description": "6\uac1c\uc6d4 \ud50c\ub79c \ud45c\uc2dc\uba85",
+      "default": "6\uac1c\uc6d4"
+    },
+    "plan_6m_price": {
+      "type": "number",
+      "description": "6\uac1c\uc6d4 \uac00\uaca9"
+    },
+    "plan_12m_code": {
+      "type": "string",
+      "description": "12\uac1c\uc6d4 \ud50c\ub79c \ucf54\ub4dc",
+      "default": "12m"
+    },
+    "plan_12m_label": {
+      "type": "string",
+      "description": "12\uac1c\uc6d4 \ud50c\ub79c \ud45c\uc2dc\uba85",
+      "default": "12\uac1c\uc6d4"
+    },
+    "plan_12m_price": {
+      "type": "number",
+      "description": "12\uac1c\uc6d4 \uac00\uaca9"
+    },
+    "is_active": {
+      "type": "boolean",
+      "description": "\ud65c\uc131 \uc5ec\ubd80. false\uba74 \uacb0\uc81c \ud398\uc774\uc9c0\uc5d0 \ub178\ucd9c\ub418\uc9c0 \uc54a\ub294\ub2e4.",
+      "default": true
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "\uc815\ub82c \uc21c\uc11c",
+      "default": 0
+    },
+    "updated_by": {
+      "type": "string",
+      "description": "\ucd5c\uc885 \uc218\uc815 \uad00\ub9ac\uc790 ID (\uac10\uc0ac\uc6a9)"
+    }
+  },
+  "required": [
+    "tier_code",
+    "currency",
+    "plan_1m_price",
+    "plan_6m_price",
+    "plan_12m_price",
+    "is_active"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

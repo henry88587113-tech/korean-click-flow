@@ -1,0 +1,199 @@
+{
+  "name": "GameSession",
+  "type": "object",
+  "properties": {
+    "session_mode": {
+      "type": "string",
+      "description": "\ub2e8\ud310(single), \ub9b4\ub808\uc774(relay), \ub808\ubca8 \uc2dc\ud5d8(level_exam)",
+      "enum": [
+        "single",
+        "relay",
+        "level_exam"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "\ubb38\uc81c \ucd9c\ucc98: \ud45c\uc900, \uc0ac\uc6a9\uc790 \ub9de\ucda4 \uc5f0\uc2b5, \ucd94\ucc9c, \ub808\ubca8 \uc2dc\ud5d8",
+      "enum": [
+        "standard",
+        "custom_practice",
+        "recommended",
+        "level_exam"
+      ]
+    },
+    "game_types": {
+      "type": "array",
+      "description": "\uc774 \uc138\uc158\uc5d0 \ud3ec\ud568\ub41c \uac8c\uc784 \ucf54\ub4dc. \ub2e8\ud310\uc740 1\uac1c, \ub9b4\ub808\uc774\ub294 1~5\uac1c",
+      "items": {
+        "type": "string",
+        "enum": [
+          "typing",
+          "fill_blank",
+          "sentence_order",
+          "card_flip",
+          "spelling",
+          "image_click",
+          "verb_typing",
+          "tikitaka",
+          "word_rush",
+          "listening",
+          "wrong_sentence",
+          "listening_dictation",
+          "image_word_typing",
+          "sentence_transform",
+          "word_match",
+          "word_puzzle"
+        ]
+      }
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "intermediate_advanced"
+      ]
+    },
+    "total_questions": {
+      "type": "number",
+      "description": "\uc804\uccb4 \ubb38\uc81c \uc218"
+    },
+    "answered_count": {
+      "type": "number",
+      "description": "\ub2f5\ubcc0\ud55c \ubb38\uc81c \uc218"
+    },
+    "correct_count": {
+      "type": "number",
+      "description": "\uc815\ub2f5 \uc218"
+    },
+    "wrong_count": {
+      "type": "number",
+      "description": "\uc624\ub2f5 \uc218"
+    },
+    "skipped_count": {
+      "type": "number",
+      "description": "\uc2dc\uac04 \uc885\ub8cc \ub610\ub294 \ubbf8\uc751\ub2f5 \ubb38\uc81c \uc218"
+    },
+    "raw_score": {
+      "type": "number",
+      "description": "\uac8c\uc784\uc5d0\uc11c \uc5bb\uc740 \uc6d0\ub798 \uc810\uc218"
+    },
+    "max_score": {
+      "type": "number",
+      "description": "\ud574\ub2f9 \uac8c\uc784\uc758 \ucd5c\ub300 \uc810\uc218"
+    },
+    "score_percent": {
+      "type": "number",
+      "description": "0~100 \uae30\uc900\uc73c\ub85c \ud658\uc0b0\ud55c \uc810\uc218"
+    },
+    "accuracy_percent": {
+      "type": "number",
+      "description": "0~100 \uae30\uc900 \uc815\ud655\ub3c4"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uac8c\uc784 \uc2dc\uc791 \uc2dc\uac01"
+    },
+    "ended_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uac8c\uc784 \uc885\ub8cc \uc2dc\uac01"
+    },
+    "active_duration_seconds": {
+      "type": "number",
+      "description": "\uc2e4\uc81c \ubb38\uc81c\ub97c \ud480\uba70 \ud65c\ub3d9\ud55c \uc2dc\uac04(\ucd08)"
+    },
+    "elapsed_duration_seconds": {
+      "type": "number",
+      "description": "\uc2dc\uc791\ubd80\ud130 \uc885\ub8cc\uae4c\uc9c0 \uc804\uccb4 \uacbd\uacfc\uc2dc\uac04(\ucd08)"
+    },
+    "completion_status": {
+      "type": "string",
+      "description": "\uc138\uc158 \uc885\ub8cc \uc0c1\ud0dc",
+      "enum": [
+        "completed",
+        "quit",
+        "timeout",
+        "error"
+      ]
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804. \ucd5c\ucd08 1"
+    },
+    "question_set_ids": {
+      "type": "array",
+      "description": "\uc0ac\uc6a9\ud55c \ubb38\uc81c \uc138\ud2b8 ID \ubaa9\ub85d",
+      "items": {
+        "type": "string"
+      }
+    },
+    "client_session_id": {
+      "type": "string",
+      "description": "\ub3d9\uc77c \uc138\uc158 \uc911\ubcf5 \uc800\uc7a5 \uac80\uc0ac\uc6a9 \uac12"
+    },
+    "client_learning_session_id": {
+      "type": "string",
+      "description": "\ub2e8\ud310 \ub610\ub294 \ub9b4\ub808\uc774 \ubb38\uc81c\ud480\uc774 \uc804\uccb4 \ubb36\uc74c\uc758 LearningSession.client_learning_session_id\uc640 \ub3d9\uc77c\ud55c \uac12. \ub2e8\ud310\uacfc \ub9b4\ub808\uc774 \uc5ec\ubd80\uc640 \uad00\uacc4\uc5c6\uc774 \ubb38\uc81c\ud480\uc774 \uc804\uccb4 \uacb0\uacfc\uc640 \uac8c\uc784\ubcc4 \uacb0\uacfc\ub97c \ud568\uaf10 \uc870\ud68c\ud560 \ub54c \uc0ac\uc6a9. \uac1c\uc778\uc815\ubcf4 \ubbf8\ud3ec\ud568 (\uc120\ud0dd)"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uae30\ub85d \uc18c\uc720 \uc0ac\uc6a9\uc790 ID. \uc11c\ubc84\uac00 auth.me().id\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc). \uae30\uc874 legacy \uae30\ub85d\uc740 created_by_id \uae30\uc900. \uc18c\uc720 \ud310\uc815\uc740 effectiveOwnerId(owner_user_id || created_by_id) \uc0ac\uc6a9. \uc120\ud0dd"
+    }
+  },
+  "required": [
+    "session_mode",
+    "source",
+    "game_types",
+    "difficulty",
+    "total_questions",
+    "answered_count",
+    "correct_count",
+    "wrong_count",
+    "skipped_count",
+    "raw_score",
+    "max_score",
+    "score_percent",
+    "accuracy_percent",
+    "started_at",
+    "ended_at",
+    "active_duration_seconds",
+    "elapsed_duration_seconds",
+    "completion_status",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

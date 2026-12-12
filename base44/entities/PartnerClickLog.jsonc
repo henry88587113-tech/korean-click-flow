@@ -1,0 +1,73 @@
+{
+  "name": "PartnerClickLog",
+  "type": "object",
+  "description": "\ucd94\ucc9c \ub9c1\ud06c \ud074\ub9ad \ub85c\uadf8. ?ref=PARTNERCODE \uc811\uc18d \uc2dc trackPartnerClick(Backend)\uac00 asServiceRole\ub85c \uc0dd\uc131. \ud30c\ud2b8\ub108 \ub300\uc2dc\ubcf4\ub4dc\uc758 \uc624\ub298/\uc774\ubc88\ub2ec/\ub204\uc801 \ud074\ub9ad \ud1b5\uacc4 \uc6d0\ucc9c. \ud30c\ud2b8\ub108\ub294 \ubcf8\uc778 \ud074\ub9ad \ub85c\uadf8\ub9cc \uc870\ud68c, \uad00\ub9ac\uc790 \uc804\uccb4 \uc870\ud68c. \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc.",
+  "properties": {
+    "partner_id": {
+      "type": "string",
+      "description": "\ud074\ub9ad\ub41c StudentPartner ID"
+    },
+    "partner_code": {
+      "type": "string",
+      "description": "\ud074\ub9ad\ub41c \ud30c\ud2b8\ub108 \ucf54\ub4dc"
+    },
+    "partner_user_id": {
+      "type": "string",
+      "description": "\ud30c\ud2b8\ub108 \uc0ac\uc6a9\uc790 ID(\uc870\ud68c\uc6a9)"
+    },
+    "ref_code": {
+      "type": "string",
+      "description": "\uc2e4\uc81c \uc785\ub825\ub41c ref \ucf54\ub4dc \uc6d0\ubb38"
+    },
+    "visitor_key": {
+      "type": "string",
+      "description": "\ubc29\ubb38\uc790 \uc2dd\ubcc4\ud0a4(\uc120\ud0dd)"
+    },
+    "is_authenticated": {
+      "type": "boolean",
+      "description": "\ud074\ub9ad \uc2dc\uc810 \ub85c\uadf8\uc778 \uc5ec\ubd80",
+      "default": false
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud074\ub9ad \uc77c\uc2dc"
+    }
+  },
+  "required": [
+    "partner_id",
+    "partner_code",
+    "partner_user_id",
+    "ref_code",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.partner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

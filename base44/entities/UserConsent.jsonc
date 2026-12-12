@@ -1,0 +1,84 @@
+{
+  "name": "UserConsent",
+  "type": "object",
+  "description": "\ud544\uc218 \uc57d\uad00 \ub3d9\uc758 \uae30\ub85d. \uc0dd\uc131\uc740 recordUserConsent Backend Function(asServiceRole) \uacbd\ub85c\ub85c\ub9cc \uac00\ub2a5\ud558\uba70 \uc77c\ubc18 \uc0ac\uc6a9\uc790\uc758 Entity \uc9c1\uc811 create\u00b7update\u00b7delete\ub294 \ucc28\ub2e8\ub41c\ub2e4. owner_user_id\u00b7terms_version\u00b7privacy_version\u00b7agreed_at\uc740 \ubaa8\ub450 \uc11c\ubc84\uc5d0\uc11c \uace0\uc815\ub418\uc5b4 \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc704\uc870\ud560 \uc218 \uc5c6\ub2e4. \ub3d9\uc77c \uc0ac\uc6a9\uc790+\ub3d9\uc77c \uc815\ucc45 \ubc84\uc804\uc5d0 \ub300\ud55c \uc911\ubcf5 \ub808\ucf54\ub4dc\ub294 Backend\uac00 \uac80\uc0ac\ud558\uc5ec \uc0dd\uc131\ud558\uc9c0 \uc54a\ub294\ub2e4. Backfill(\uae30\uc874 \ud68c\uc6d0 \uacfc\uac70 \ub3d9\uc758 \uc784\uc758 \uc0dd\uc131)\uc740 \uae08\uc9c0\ub418\uc5b4 \uc788\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ub3d9\uc758\ud55c \uc0ac\uc6a9\uc790 ID. Backend\uac00 auth.me() \uae30\uc900\uc73c\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uc785\ub825 \ubb34\uc2dc)."
+    },
+    "terms_agreed": {
+      "type": "boolean",
+      "description": "\uc774\uc6a9\uc57d\uad00 \ud544\uc218 \ub3d9\uc758 \uc5ec\ubd80. \uc815\uc0c1 \uacbd\ub85c\uc5d0\uc11c\ub294 \ud56d\uc0c1 true."
+    },
+    "privacy_agreed": {
+      "type": "boolean",
+      "description": "\uac1c\uc778\uc815\ubcf4\ucc98\ub9ac\ubc29\uce68 \ud544\uc218 \ub3d9\uc758 \uc5ec\ubd80. \uc815\uc0c1 \uacbd\ub85c\uc5d0\uc11c\ub294 \ud56d\uc0c1 true."
+    },
+    "terms_version": {
+      "type": "string",
+      "description": "\ub3d9\uc758 \uc2dc\uc810\uc758 \uc774\uc6a9\uc57d\uad00 \ubc84\uc804(\uc11c\ubc84 \ucf54\ub4dc \uc0c1\uc218, \uc608: 2026-10-18)."
+    },
+    "privacy_version": {
+      "type": "string",
+      "description": "\ub3d9\uc758 \uc2dc\uc810\uc758 \uac1c\uc778\uc815\ubcf4\ucc98\ub9ac\ubc29\uce68 \ubc84\uc804(\uc11c\ubc84 \ucf54\ub4dc \uc0c1\uc218, \uc608: 2026-10-18)."
+    },
+    "agreed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub3d9\uc758 \uae30\ub85d \uc0dd\uc131 \uc2dc\uac01(\uc11c\ubc84 \uc2dc\uac01)."
+    },
+    "consent_source": {
+      "type": "string",
+      "description": "\ub3d9\uc758\uac00 \uc774\ub8e8\uc5b4\uc9c4 \uac00\uc785 \uacbd\ub85c.",
+      "enum": [
+        "email_signup",
+        "google_signup"
+      ]
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 1,
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "terms_agreed",
+    "privacy_agreed",
+    "terms_version",
+    "privacy_version",
+    "agreed_at",
+    "consent_source",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "name": "PartnerReassignAudit",
+  "type": "object",
+  "description": "\uad00\ub9ac\uc790 \ucd94\ucc9c \uadc0\uc18d \ubcc0\uacbd(\uc7ac\uadc0\uc18d) \uac10\uc0ac\ub85c\uadf8. reassignPartnerReferral \uc2e4\ud589 \uc2dc \uae30\uc874 \ud30c\ud2b8\ub108 \uc815\ubcf4\uac00 \ubcc0\uacbd \ud6c4 \ud30c\ud2b8\ub108 \uc815\ubcf4\ub85c \ub36e\uc5b4\uc4f0\uae30\ub418\uc5b4 \uc0ac\ub77c\uc9c0\uc9c0 \uc54a\ub3c4\ub85d, \ubcc0\uacbd \uc804\ud6c4 \ud30c\ud2b8\ub108/\ub300\uc0c1 \uc0ac\uc6a9\uc790/\uc2e4\ud589 \uad00\ub9ac\uc790/\uc77c\uc2dc/\uc0ac\uc720\ub97c append-only\ub85c \uc601\uad6c \ubcf4\uc874\ud55c\ub2e4. \uae30\uc874 PartnerReferral \uc5d4\ud2f0\ud2f0\ub294 \uc218\uc815\ud558\uc9c0 \uc54a\uace0 \ubcc4\ub3c4 \uac10\uc0ac \uc5d4\ud2f0\ud2f0\ub85c \ubd84\ub9ac\ud558\uc5ec \uae30\uc874 \uadc0\uc18d \ub85c\uc9c1\uc5d0 \uc601\ud5a5\uc744 \uc8fc\uc9c0 \uc54a\ub294\ub2e4. \uad00\ub9ac\uc790 \uc804\uc6a9(\uc0dd\uc131\uc740 reassignPartnerReferral\uc774 asServiceRole\ub85c, \uc77d\uae30/\uc218\uc815/\uc0ad\uc81c\ub294 \uad00\ub9ac\uc790\ub9cc).",
+  "properties": {
+    "referral_id": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \ub300\uc0c1 PartnerReferral ID"
+    },
+    "target_user_id": {
+      "type": "string",
+      "description": "\uadc0\uc18d \ubcc0\uacbd \ub300\uc0c1 \uc0ac\uc6a9\uc790(\ucd94\ucc9c\ud68c\uc6d0) ID. PartnerReferral.owner_user_id\uc640 \ub3d9\uc77c."
+    },
+    "previous_partner_id": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \uc804(\uae30\uc874) \ud30c\ud2b8\ub108 StudentPartner ID"
+    },
+    "previous_partner_code": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \uc804(\uae30\uc874) \ud30c\ud2b8\ub108 \ucf54\ub4dc snapshot"
+    },
+    "new_partner_id": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \ud6c4(\uc2e0\uaddc) \ud30c\ud2b8\ub108 StudentPartner ID"
+    },
+    "new_partner_code": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \ud6c4(\uc2e0\uaddc) \ud30c\ud2b8\ub108 \ucf54\ub4dc snapshot"
+    },
+    "changed_by_admin_id": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \uc2e4\ud589 \uad00\ub9ac\uc790 User ID"
+    },
+    "changed_by_admin_name": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \uc2e4\ud589 \uad00\ub9ac\uc790 \ud45c\uc2dc\uba85 snapshot(full_name \uc6b0\uc120, \uc5c6\uc73c\uba74 email)"
+    },
+    "reason": {
+      "type": "string",
+      "description": "\ubcc0\uacbd \uc0ac\uc720",
+      "maxLength": 500
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubcc0\uacbd \uc77c\uc2dc"
+    }
+  },
+  "required": [
+    "referral_id",
+    "target_user_id",
+    "previous_partner_id",
+    "previous_partner_code",
+    "new_partner_id",
+    "new_partner_code",
+    "changed_by_admin_id",
+    "changed_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "name": "LevelAssessment",
+  "type": "object",
+  "properties": {
+    "assessment_type": {
+      "type": "string",
+      "description": "\ud3c9\uac00 \uc720\ud615: \ucd5c\ucd08, \uc7ac\uac80\uc0ac, \uad00\ub9ac\uc790 \uc694\uccad",
+      "enum": [
+        "initial",
+        "retest",
+        "admin_requested"
+      ]
+    },
+    "start_level_code": {
+      "type": "string",
+      "description": "\ud14c\uc2a4\ud2b8 \uc2dc\uc791 \ub2e8\uacc4 \ucf54\ub4dc",
+      "enum": [
+        "beginner_2"
+      ]
+    },
+    "completion_status": {
+      "type": "string",
+      "description": "\ud3c9\uac00 \uc885\ub8cc \uc0c1\ud0dc",
+      "enum": [
+        "in_progress",
+        "completed",
+        "quit",
+        "timeout",
+        "error"
+      ]
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud3c9\uac00 \uc2dc\uc791 \uc2dc\uac01"
+    },
+    "total_questions": {
+      "type": "number",
+      "description": "\uc804\uccb4 \ubb38\uc81c \uc218"
+    },
+    "answered_count": {
+      "type": "number",
+      "description": "\ub2f5\ubcc0\ud55c \ubb38\uc81c \uc218"
+    },
+    "correct_count": {
+      "type": "number",
+      "description": "\uc815\ub2f5 \uc218"
+    },
+    "accuracy_percent": {
+      "type": "number",
+      "description": "0~100 \uae30\uc900 \uc815\ud655\ub3c4"
+    },
+    "average_response_seconds": {
+      "type": "number",
+      "description": "\ubb38\uc81c\ub2f9 \ud3c9\uade0 \uc751\ub2f5 \uc2dc\uac04(\ucd08)"
+    },
+    "final_level_code": {
+      "type": "string",
+      "description": "\ucd5c\uc885 \ubc30\uce58\ub41c 9\ub2e8\uacc4 \ub808\ubca8 \ucf54\ub4dc. pending\uc740 \uacb0\uacfc \ubbf8\ud655\uc815",
+      "enum": [
+        "pending",
+        "beginner_1",
+        "beginner_2",
+        "beginner_3",
+        "intermediate_1",
+        "intermediate_2",
+        "intermediate_3",
+        "advanced_1",
+        "advanced_2",
+        "advanced_3"
+      ]
+    },
+    "final_level_group": {
+      "type": "string",
+      "description": "\ucd5c\uc885 \ub808\ubca8 \ub300\ubd84\ub958. pending\uc740 \uacb0\uacfc \ubbf8\ud655\uc815",
+      "enum": [
+        "pending",
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "final_sublevel": {
+      "type": "number",
+      "description": "\ucd5c\uc885 \uc138\ubd80 \ub2e8\uacc4. \uacb0\uacfc \ubbf8\ud655\uc815\uc774\uba74 0, \ud655\uc815\uc774\uba74 1\u00b72\u00b73 \uc911 \ud558\ub098"
+    },
+    "algorithm_version": {
+      "type": "number",
+      "description": "\uc801\uc751\ud615 \uc54c\uace0\ub9ac\uc998 \ubc84\uc804. \ucd5c\ucd08 1"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804"
+    },
+    "ended_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud3c9\uac00 \uc885\ub8cc \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "current_probe_level_code": {
+      "type": "string",
+      "description": "\ud604\uc7ac \ud0d0\uc0c9 \uc911\uc778 \ub2e8\uacc4 \ucf54\ub4dc (\uc120\ud0dd)",
+      "enum": [
+        "beginner_1",
+        "beginner_2",
+        "intermediate_1",
+        "intermediate_2",
+        "advanced_1",
+        "advanced_2"
+      ]
+    },
+    "tested_level_codes": {
+      "type": "array",
+      "description": "\ud14c\uc2a4\ud2b8\uc5d0\uc11c \uc2e4\uc81c \ud655\uc778\ud55c \ub2e8\uacc4 \uacbd\ub85c (\uc120\ud0dd)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "vocabulary_score": {
+      "type": "number",
+      "description": "\uc5b4\ud718 \uc601\uc5ed \uc810\uc218 (\uc120\ud0dd)"
+    },
+    "grammar_score": {
+      "type": "number",
+      "description": "\ubb38\ubc95 \uc601\uc5ed \uc810\uc218 (\uc120\ud0dd)"
+    },
+    "sentence_order_score": {
+      "type": "number",
+      "description": "\ubb38\uc7a5 \ubc30\uc5f4 \uc601\uc5ed \uc810\uc218 (\uc120\ud0dd)"
+    },
+    "listening_score": {
+      "type": "number",
+      "description": "\ub4e3\uae30 \uc601\uc5ed \uc810\uc218 (\uc120\ud0dd)"
+    },
+    "typing_score": {
+      "type": "number",
+      "description": "\ud0c0\uc774\ud551 \uc601\uc5ed \uc810\uc218 (\uc120\ud0dd)"
+    },
+    "result_summary": {
+      "type": "string",
+      "description": "\ud3c9\uac00 \uacb0\uacfc \uc694\uc57d (\uc120\ud0dd)"
+    },
+    "client_assessment_id": {
+      "type": "string",
+      "description": "\ub3d9\uc77c \ud3c9\uac00 \uc911\ubcf5 \uc800\uc7a5 \uac80\uc0ac\uc6a9 \uac12 (\uc120\ud0dd)"
+    }
+  },
+  "required": [
+    "assessment_type",
+    "start_level_code",
+    "completion_status",
+    "started_at",
+    "total_questions",
+    "answered_count",
+    "correct_count",
+    "accuracy_percent",
+    "average_response_seconds",
+    "final_level_code",
+    "final_level_group",
+    "final_sublevel",
+    "algorithm_version",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

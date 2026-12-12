@@ -1,0 +1,59 @@
+{
+  "name": "AnalyticsUserTag",
+  "type": "object",
+  "description": "\ud559\uc2b5 \uc131\uc7a5 \ubd84\uc11d\uc6a9 \uacc4\uc815 \ubd84\ub958 \ud0dc\uadf8(\uad00\ub9ac\uc790 \uba85\uc2dc \uc9c0\uc815). owner_user_id\ubcc4 1\ub808\ucf54\ub4dc. user_type='internal'\uc774\uba74 \ud14c\uc2a4\ud2b8/\ub0b4\ubd80 \uacc4\uc815\uc73c\ub85c, 'learner'\uc774\uba74 \uc2e4\uc81c \ud559\uc2b5\uc790\ub85c \ubd84\ub958\ud55c\ub2e4. \ud0dc\uadf8\uac00 \uc5c6\ub294 \uc0ac\uc6a9\uc790\ub294 User.role \uae30\ubc18 \uc790\ub3d9 \ubd84\ub958(role='admin' \u2192 \ub0b4\ubd80, \uadf8 \uc678 \u2192 \uc2e4\uc81c \ud559\uc2b5\uc790)\ub85c \ud310\uc815\ub41c\ub2e4. \ubd84\ub958\ub294 \uc5b8\uc81c\ub4e0 \ubcc0\uacbd/\ud574\uc81c \uac00\ub2a5\ud558\uba70 \ub370\uc774\ud130 \uc790\uccb4\ub294 \uc0ad\uc81c\ud558\uc9c0 \uc54a\ub294\ub2e4. \ubaa8\ub4e0 \uc791\uc5c5\uc740 \uad00\ub9ac\uc790(Backend \ud3ec\ud568)\ub9cc \uac00\ub2a5\ud558\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ubd84\ub958 \ub300\uc0c1 \uc0ac\uc6a9\uc790 ID"
+    },
+    "user_type": {
+      "type": "string",
+      "description": "\uacc4\uc815 \ubd84\ub958. learner=\uc2e4\uc81c \ud559\uc2b5\uc790, internal=\ud14c\uc2a4\ud2b8/\ub0b4\ubd80 \uacc4\uc815.",
+      "enum": [
+        "learner",
+        "internal"
+      ]
+    },
+    "target_email": {
+      "type": "string",
+      "description": "\ubd84\ub958 \ub300\uc0c1 \uc0ac\uc6a9\uc790 \uc774\uba54\uc77c snapshot(\ud45c\uc2dc\uc6a9)"
+    },
+    "updated_by_name": {
+      "type": "string",
+      "description": "\ub9c8\uc9c0\ub9c9 \ubd84\ub958 \ubcc0\uacbd \uad00\ub9ac\uc790 \ud45c\uc2dc\uba85 snapshot"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9c8\uc9c0\ub9c9 \ubd84\ub958 \ubcc0\uacbd \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "user_type",
+    "updated_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

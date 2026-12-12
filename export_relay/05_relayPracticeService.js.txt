@@ -1,0 +1,62 @@
+import { base44 } from "@/api/base44Client";
+
+// 정답 비밀 필드 노출 검사 — response에 정답 관련 키가 있으면 relay_plan_invalid
+const SECRET_KEY_PATTERN = /answer|correct|secret|accepted|is_correct/i;
+
+function objectHasSecretField(obj, depth = 0) {
+  if (!obj || typeof obj !== "object" || depth > 4) return false;
+  for (const key of Object.keys(obj)) {
+    if (SECRET_KEY_PATTERN.test(key)) return true;
+    const val = obj[key];
+    if (val && typeof val === "object" && !Array.isArray(val) && objectHasSecretField(val, depth + 1)) return true;
+  }
+  return false;
+}
+
+/**
+ * createRelayPracticePlan을 호출하고 응답을 검증한다.
+ * 반환: { ok: true, plan } | { ok: false, error, shortages? }
+ */
+export async function fetchRelayPracticePlan({ selectedGames, difficulty, language = "korean" }) {
+  let response;
+  try {
+    const res = await base44.functions.invoke("createRelayPracticePlan", {
+      selected_games: selectedGames,
+      difficulty,
+      language,
+    });
+    response = res?.data ?? res;
+  } catch {
+    return { ok: false, error: "relay_plan_load_failed" };
+  }
+
+  if (!response || response.ok === false) {
+    // 서버가 relay_questions_insufficient 등을 그대로 전달
+    return { ok: false, error: response?.error || "relay_plan_load_failed", shortages: response?.shortages };
+  }
+
+  // 응답 정책 검증
+  if (response.session_mode !== "relay") return { ok: false, error: "relay_plan_invalid" };
+  if (response.total_questions !== 10) return { ok: false, error: "relay_plan_invalid" };
+  if (response.max_score !== 100) return { ok: false, error: "relay_plan_invalid" };
+  if (!Array.isArray(response.allocations)) return { ok: false, error: "relay_plan_invalid" };
+
+  const games = (selectedGames || []).map((g) => String(g).toLowerCase());
+  if (response.allocations.length !== games.length) return { ok: false, error: "relay_plan_invalid" };
+
+  let totalCount = 0;
+  for (let i = 0; i < response.allocations.length; i++) {
+    const a = response.allocations[i];
+    if (!a || String(a.game_type) !== games[i]) return { ok: false, error: "relay_plan_invalid" };
+    if (typeof a.question_count !== "number" || !Array.isArray(a.questions)) return { ok: false, error: "relay_plan_invalid" };
+    if (a.questions.length !== a.question_count) return { ok: false, error: "relay_plan_invalid" };
+    totalCount += a.question_count;
+    // 정답 비밀 필드 포함 여부 — 있으면 거부
+    for (const q of a.questions) {
+      if (objectHasSecretField(q)) return { ok: false, error: "relay_plan_invalid" };
+    }
+  }
+  if (totalCount !== 10) return { ok: false, error: "relay_plan_invalid" };
+
+  return { ok: true, plan: response };
+}

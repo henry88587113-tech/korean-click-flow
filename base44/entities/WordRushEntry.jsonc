@@ -1,0 +1,153 @@
+{
+  "name": "WordRushEntry",
+  "type": "object",
+  "description": "\ub2e8\uc5b4 \ud3ed\uc8fc \uc2e4\uc2dc\uac04 \uc0ac\uc804 \ud310\uc815 \uc9c4\uc2e4 \uc6d0\ubcf8. \uac01 \ub2e8\uc5b4 \uc81c\ucd9c\ub9c8\ub2e4 1\uac1c \ub808\ucf54\ub4dc\uac00 \uc0dd\uc131\ub418\uba70, \ub0b4\ubd80 \uc2b9\uc778 \uc989\uc2dc \ud310\uc815 \ub610\ub294 \ud45c\uc900\uad6d\uc5b4\ub300\uc0ac\uc804 \ube44\ub3d9\uae30 \ud310\uc815 \uacb0\uacfc\ub97c \uc800\uc7a5\ud55c\ub2e4. WordRushSession\uc740 \uc18c\uc720\uc790\u00b7\ud14c\ub9c8\u00b7\uc2dc\uac04\u00b7\uc0c1\ud0dc\u00b7\ucd5c\uc885 \uc9d1\uacc4\ub9cc \uad00\ub9ac\ud558\uace0, \ub2e8\uc5b4\ubcc4 \ud310\uc815 \uc0c1\ud0dc\ub294 \uc774 Entity\uac00 \uc9c4\uc2e4 \uc6d0\ubcf8\uc774\ub2e4. \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc790\uc2e0\uc758 entry\ub9cc \uc77d\uc744 \uc218 \uc788\uace0 \uc9c1\uc811 create/update/delete\ud560 \uc218 \uc5c6\uc73c\uba70, \uc624\uc9c1 Backend Function(asServiceRole)\ub9cc \uae30\ub85d\ud55c\ub2e4. owner_user_id\ub294 auth.me() \uacb0\uacfc\ub85c\ub9cc \uc124\uc815\ud55c\ub2e4.",
+  "properties": {
+    "entry_id": {
+      "type": "string",
+      "description": "\uc11c\ubc84\uac00 \uc0dd\uc131\ud558\ub294 \uace0\uc720 entry \uc2dd\ubcc4\uc790"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "WordRushSession.session_id \ucc38\uc870"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ub85c\uadf8\uc778 \uc0ac\uc6a9\uc790 ID. \uc11c\ubc84\uac00 auth.me() \uacb0\uacfc\ub85c\ub9cc \uae30\ub85d. \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc804\ub2ec\ud55c \uac12\uc740 \uc2e0\ub8b0\ud558\uc9c0 \uc54a\uc74c"
+    },
+    "submission_id": {
+      "type": "string",
+      "description": "\ud074\ub77c\uc774\uc5b8\ud2b8\uac00 1\ud68c \uc0dd\uc131\ud558\ub294 \uc81c\ucd9c \uc2dd\ubcc4\uc790. \uac19\uc740 session+submission_id \uc694\uccad\uc740 \uae30\uc874 entry \ubc18\ud658(\uba71\ub4f1)"
+    },
+    "theme": {
+      "type": "string",
+      "description": "\uc138\uc158 \ud14c\ub9c8(\uc608: \uc74c\uc2dd\uacfc \uc694\ub9ac). \ud310\uc815 \uc2dc \uc11c\ubc84\uac00 \uc138\uc158\uc5d0\uc11c \ubcf5\uc0ac"
+    },
+    "original_word": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\uc790 \uc6d0\ubcf8 \uc785\ub825"
+    },
+    "normalized_word": {
+      "type": "string",
+      "description": "NFKC \uc815\uaddc\ud654\u00b7\uacf5\ubc31\u00b7\ubb38\uc7a5\ubd80\ud638 \uc81c\uac70 \uacb0\uacfc. \ud55c\uae00 \uc790\uccb4\uac00 \ub2e4\ub974\uba74 \ub2e4\ub978 \ub2e8\uc5b4"
+    },
+    "verdict": {
+      "type": "string",
+      "description": "\ud310\uc815 \uacb0\uacfc",
+      "enum": [
+        "accepted",
+        "checking",
+        "theme_accepted",
+        "theme_rejected",
+        "theme_uncertain",
+        "dictionary_not_found",
+        "duplicate_word",
+        "rejected",
+        "check_failed"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "\ud310\uc815 \ucd9c\ucc98",
+      "enum": [
+        "internal_approved",
+        "stdict",
+        "validation",
+        "duplicate",
+        "cache"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "description": "\ud310\uc815 \uc9c4\ud589 \uc0c1\ud0dc. pending: \uc0ac\uc804 \ud655\uc778 \uc911, resolved: \ud310\uc815 \uc644\ub8cc, failed: \uc0ac\uc804 \uc5f0\uacb0 \ubb38\uc81c",
+      "enum": [
+        "pending",
+        "resolved",
+        "failed"
+      ],
+      "default": "pending"
+    },
+    "response_time_ms": {
+      "type": "number",
+      "description": "\ud574\ub2f9 \ub2e8\uc5b4 \uc751\ub2f5 \uc2dc\uac04(ms)",
+      "default": 0
+    },
+    "ambiguous": {
+      "type": "boolean",
+      "description": "\uc0ac\uc804 \ub3d9\uc74c\uc774\uc758\uc5b4\u00b7\ub2e4\uc758\uc5b4 \uc5ec\ubd80",
+      "default": false
+    },
+    "dictionary_match_count": {
+      "type": "number",
+      "description": "\ud45c\uc900\uad6d\uc5b4\ub300\uc0ac\uc804 \uc815\ud655 \uc77c\uce58 \ud45c\uc81c\uc5b4 \uc218",
+      "default": 0
+    },
+    "dictionary_senses_json": {
+      "type": "string",
+      "description": "\uc0ac\uc804 \ub73b\ud480\uc774 \ucd5c\uc18c \uc815\ubcf4(definition\u00b7sense_order) \ubc30\uc5f4 JSON. \uc6d0\ubcf8 API \uc804\uccb4 \uc751\ub2f5\uc740 \uc800\uc7a5\ud558\uc9c0 \uc54a\uc74c",
+      "default": "[]"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "entry \uc0dd\uc131 \uc2dc\uac01"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud310\uc815 \uc644\ub8cc \uc2dc\uac01(\uc120\ud0dd)"
+    },
+    "version": {
+      "type": "number",
+      "description": "\ub099\uad00\uc801 \ub3d9\uc2dc\uc131 \uc81c\uc5b4\uc6a9 \ubc84\uc804",
+      "default": 1
+    }
+  },
+  "required": [
+    "entry_id",
+    "session_id",
+    "owner_user_id",
+    "submission_id",
+    "theme",
+    "original_word",
+    "normalized_word",
+    "verdict",
+    "source",
+    "status",
+    "response_time_ms",
+    "ambiguous",
+    "dictionary_match_count",
+    "dictionary_senses_json",
+    "created_at",
+    "version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

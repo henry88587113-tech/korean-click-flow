@@ -1,0 +1,273 @@
+{
+  "name": "GameAttempt",
+  "type": "object",
+  "description": "Backend\uac00 \uc778\uc99d \ud68c\uc6d0\uc5d0\uac8c \ubc1c\uae09\ud558\ub294 \uacf5\uc2dd \uac8c\uc784 \uc2dc\ub3c4\uc774\uba70, \uc11c\ubc84 \uc7ac\ucc44\uc810\uc774 \uc644\ub8cc\ub41c \ub4a4 \uacf5\uc2dd \ub7ad\ud0b9\uc810\uc218\ub97c \uc800\uc7a5\ud558\ub294 \ub2e8\uc77c \uc2e0\ub8b0 \uc6d0\ubcf8\uc785\ub2c8\ub2e4. \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc9c1\uc811 create\u00b7update\u00b7delete\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \u2500\u2500 \uacf5\uc2dd \ub7ad\ud0b9 \uc6d0\ubcf8 \uc815\ucc45: (1) \uacf5\uc2dd \ub7ad\ud0b9\uc740 GameAttempt\ub9cc \uc2e0\ub8b0 (2) status=verified\uc778 \uae30\ub85d\ub9cc \uacf5\uc2dd \uc810\uc218 \ud6c4\ubcf4 (3) verified_ranking_points\ub9cc \uacf5\uc2dd \ud569\uc0b0 (4) LearningSession.ranking_points\ub294 \uac1c\uc778 \ud559\uc2b5\uc810\uc218\uc6a9 (5) LearningSession.ranking_eligible\uc740 \uacf5\uc2dd \uc0c1\ud0dc\uc758 \ubbf8\ub7ec \uac12 (6) VerificationAudit\uc740 \uac10\uc0ac \uae30\ub85d\uc774\uba70 \uacf5\uc2dd \ud569\uc0b0 \uc6d0\ubcf8\uc774 \uc544\ub2d8 (7) \uac19\uc740 attempt_code\uac00 \uc5ec\ub7ec \uac1c\uba74 \uacf5\uc2dd \uc9d1\uacc4 \ub2e8\uacc4\uc5d0\uc11c \uc911\ubcf5 \uac80\uc0ac (8) \uc911\ubcf5 \uac80\uc99d \uacb0\uacfc\uac00 \uc644\uc804\ud788 \uac19\uc744 \ub54c\ub9cc 1\ud68c \uc778\uc815 (9) \uc911\ubcf5 \uacb0\uacfc\uac00 \ub2e4\ub974\uba74 duplicate_attempt_conflict\ub85c \uc804\uccb4 \uc81c\uc678. \u2500\u2500 \uc870\uac74\ubd80 \uc0c1\ud0dc \uc804\ud658 \uc815\ucc45: \ud5a5\ud6c4 Backend\ub294 updateMany({ attempt_code, owner_user_id, status: 'completed' }, { $set: { status: 'verifying', verification_started_at: now } }) \ud615\ud0dc\uc758 \uc870\uac74\ubd80 \uc0c1\ud0dc \ubcc0\uacbd\uc744 CAS \ud6c4\ubcf4\ub85c \uc0ac\uc6a9. updated===1\uc778 \uc694\uccad\ub9cc \uac80\uc99d \uc9c4\ud589, updated===0\uc774\uba74 \uac80\uc99d \uc2dc\uc791 \uae08\uc9c0. \uc2e4\uc81c \uc11c\ubc84 \uc6d0\uc790\uc131\uc740 \ub7f0\ud0c0\uc784 \uaca9\ub9ac \ud14c\uc2a4\ud2b8 \uc804 \ud655\uc815\ud558\uc9c0 \uc54a\uc74c. \ub7f0\ud0c0\uc784 \ud14c\uc2a4\ud2b8 \uc2e4\ud328 \uc2dc \uacf5\uc2dd \ub7ad\ud0b9 \ud65c\uc131\ud654 \uae08\uc9c0. Entity \uc0dd\uc131 \ub2e8\uacc4\uc5d0\uc11c\ub294 updateMany \ucf54\ub4dc\ub97c \uad6c\ud604\ud558\uc9c0 \uc54a\uc74c. \u2500\u2500 verifying \ubcf5\uad6c \uc815\ucc45: (1) verification_started_at\uc73c\ub85c \uac80\uc99d \uc2dc\uc791 \uc2dc\uac01 \uae30\ub85d (2) \uc7a5\uc2dc\uac04 verifying\uc774\uba74 stale \uac80\uc99d\uc73c\ub85c \ud310\ub2e8 \uac00\ub2a5 (3) \uc77c\ubc18 \uc0ac\uc6a9\uc790\uac00 \ubcf5\uad6c\ud560 \uc218 \uc5c6\uc74c (4) \uad00\ub9ac\uc790 \ub610\ub294 \uc804\uc6a9 Backend\ub9cc \ubcf5\uad6c (5) \uc790\ub3d9 verified \ucc98\ub9ac \uae08\uc9c0 (6) \uc2e4\uc81c \uac80\uc99d \uacb0\uacfc\uac00 \uc5c6\ub2e4\uba74 completed\ub85c \ubcf5\uad6c\ud558\uac70\ub098 rejected \ucc98\ub9ac (7) \uc815\ud655\ud55c stale \uc2dc\uac04\uc740 \uc6b4\uc601 \uc124\uc815\uc5d0\uc11c \uacb0\uc815. \u2500\u2500 DB \uace0\uc720 \uc81c\uc57d: Base44\uc5d0\uc11c DB unique\u00b7compound unique\u00b7index\u00b7primaryKey \uc9c0\uc6d0\uc774 \ud655\uc778\ub418\uc9c0 \uc54a\uc558\uc73c\ubbc0\ub85c \uc774 Entity\uc5d0 \ud574\ub2f9 \ud0a4\ub97c \uc0ac\uc6a9\ud558\uc9c0 \uc54a\uc74c. attempt_code\uc758 DB \uace0\uc720\uc131\uc740 \ubcf4\uc7a5\ub418\uc9c0 \uc54a\uc74c. \uc911\ubcf5 \ubc29\uc9c0\ub294 Backend \uacb0\uc815\uc801 HMAC attempt_code, \uae30\uc874 \uae30\ub85d \uc870\ud68c, \uc870\uac74\ubd80 \uc0c1\ud0dc \uc804\ud658, \uacf5\uc2dd \uc9d1\uacc4 \uc2dc attempt_code dedupe, \uc911\ubcf5 \uac80\uc99d\uac12 \ucda9\ub3cc \uc2dc \uacf5\uc2dd \ub7ad\ud0b9 \uc81c\uc678\ub85c \ucc98\ub9ac. DB\uac00 \uc911\ubcf5 \uc0dd\uc131\uc744 \uc644\uc804\ud788 \ub9c9\ub294\ub2e4\uace0 \ubcf4\uace0\ud558\uc9c0 \uc54a\uc74c. \u2500\u2500 JSON \ubb38\uc790\uc5f4 \uc815\ucc45: ordered_question_refs_json\uacfc verified_question_content_hashes_json\uc740 JSON \ubb38\uc790\uc5f4\ub85c \uc800\uc7a5\ud558\uba70 Entity\uac00 \ub0b4\ubd80 JSON \uad6c\uc870\ub97c \uac80\uc99d\ud55c\ub2e4\uace0 \uc8fc\uc7a5\ud558\uc9c0 \uc54a\uc74c. \ud5a5\ud6c4 Backend\uc5d0\uc11c JSON.parse \u2192 officialQuestionContract \uac80\uc99d \u2192 question_code\u00b7revision\u00b7position \uac80\uc99d \u2192 QuestionSet\u00b7QuestionBank \uc6d0\ubcf8\uacfc \ube44\uad50 \u2192 content_hash \ube44\uad50 \uc21c\uc11c\ub85c \uac80\uc99d. \u2500\u2500 \uc18c\uc720\uad8c \uc815\ucc45: owner_user_id\ub97c \uacf5\uc2dd \uc18c\uc720\uad8c \uae30\uc900\uc73c\ub85c \uc0ac\uc6a9. \uc11c\ube44\uc2a4 \uad8c\ud55c create \uc2dc created_by_id \uac12\uc774 \ubd88\ud655\uc2e4\ud558\ubbc0\ub85c created_by_id\ub97c \uc18c\uc720\uad8c \uae30\uc900\uc73c\ub85c \uc0ac\uc6a9\ud558\uc9c0 \uc54a\uc74c. owner_user_id\ub294 required.",
+  "properties": {
+    "attempt_code": {
+      "type": "string",
+      "description": "Backend\uac00 HMAC-SHA-256\uc73c\ub85c \uc0dd\uc131\ud560 \uacf5\uc2dd \uc2dc\ub3c4 \ucf54\ub4dc. \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc9c1\uc811 \uc0dd\uc131\ud558\uc9c0 \uc54a\uc74c. \ud5a5\ud6c4 ATTEMPT_CODE_HMAC_SECRET \uc0ac\uc6a9. DB unique \uc81c\uc57d\uc740 \uc5c6\uc73c\ubbc0\ub85c \uc644\uc804\ud55c \uace0\uc720\uc131\uc744 \uc8fc\uc7a5\ud558\uc9c0 \uc54a\uc74c"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "Backend\uac00 \uc778\uc99d \uc0ac\uc6a9\uc790 ID\ub85c \uc124\uc815. \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc9c1\uc811 \ubcf4\ub0b4\uac70\ub098 \ubcc0\uacbd\ud558\uc9c0 \uc54a\uc74c. \uacf5\uc2dd \uc18c\uc720\uad8c \uae30\uc900 \ud544\ub4dc"
+    },
+    "client_session_id": {
+      "type": "string",
+      "description": "\uae30\uc874 GameSession\uacfc \uc5f0\uacb0\ud558\ub294 \ud074\ub77c\uc774\uc5b8\ud2b8 \uac8c\uc784 \ucf54\ub4dc"
+    },
+    "client_learning_session_id": {
+      "type": "string",
+      "description": "\uae30\uc874 LearningSession \ub610\ub294 \ub9b4\ub808\uc774 \uc804\uccb4\uc640 \uc5f0\uacb0\ud558\ub294 \ucf54\ub4dc"
+    },
+    "session_mode": {
+      "type": "string",
+      "description": "\uc138\uc158 \ubaa8\ub4dc",
+      "enum": [
+        "single",
+        "relay"
+      ]
+    },
+    "game_type": {
+      "type": "string",
+      "description": "\uacf5\uc2dd \uac8c\uc784 \ud0c0\uc785 \ucf54\ub4dc. GameSession.game_types enum\uacfc \uc815\ud655\ud788 \uc77c\uce58",
+      "enum": [
+        "typing",
+        "fill_blank",
+        "sentence_order",
+        "image_click",
+        "listening",
+        "card_flip",
+        "word_rush",
+        "wrong_sentence",
+        "tikitaka",
+        "verb_typing",
+        "spelling",
+        "listening_dictation"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "description": "\ubb38\uc81c \uc5b8\uc5b4",
+      "enum": [
+        "korean",
+        "english"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "question_set_code": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \uc0ac\uc6a9\ud55c QuestionSet\uc758 \ub17c\ub9ac \uc2dd\ubcc4\uc790"
+    },
+    "question_set_version": {
+      "type": "number",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc QuestionSet\uc758 \ubc84\uc804"
+    },
+    "question_set_version_key": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc QuestionSet\uc758 \uac80\uc0c9\uc6a9 \ubcf5\ud569\ud0a4 (\uc608: typing_korean_beginner_set_001|1)"
+    },
+    "question_set_content_hash": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc QuestionSet.content_hash\ub97c \uc800\uc7a5. \ubb38\uc81c\uc138\ud2b8\uac00 \ub098\uc911\uc5d0 \ubcc0\uacbd\ub418\uc5c8\ub294\uc9c0 \uac80\uc99d\ud558\ub294 \uae30\uc900"
+    },
+    "ordered_question_refs_json": {
+      "type": "string",
+      "description": "\ubc1c\uae09 \ub2f9\uc2dc \ubb38\uc81c \ucf54\ub4dc\u00b7revision\u00b7\uc21c\uc11c\u00b7\ubc30\uc810\uc744 JSON \ubb38\uc790\uc5f4\ub85c \uace0\uc815. \uc77c\ubc18 \ud68c\uc6d0\uc774 \uc774 \uac12\uc744 \ubcc0\uacbd\ud560 \uc218 \uc5c6\uc74c. \ud5a5\ud6c4 Backend\uac00 QuestionSet\uc5d0\uc11c \ubcf5\uc0ac\ud558\uc5ec \uc800\uc7a5. Entity \ub2e8\uacc4\uc5d0\uc11c\ub294 JSON \ub0b4\ubd80 \uad6c\uc870\ub97c \uac80\uc99d\ud558\uc9c0 \uc54a\uc74c"
+    },
+    "status": {
+      "type": "string",
+      "description": "\uc2dc\ub3c4 \uc0c1\ud0dc. \uacf5\uc2dd \ud750\ub984: issued \u2192 started \u2192 completed \u2192 verifying \u2192 verified \ub610\ub294 rejected. \ubcc4\ub3c4 \ud750\ub984: issued \ub610\ub294 started \u2192 expired. \uac80\uc99d\uc744 \uc2dc\uc791\ud560 \uc218 \uc788\ub294 \uc0c1\ud0dc\ub294 completed \ud558\ub098\ubfd0. verifying\uc740 \uc774\ubbf8 \uac80\uc99d \uc911\uc774\uba70 \uc0c8\ub85c\uc6b4 \uac80\uc99d \uc2dc\uc791 \ubd88\uac00",
+      "enum": [
+        "issued",
+        "started",
+        "completed",
+        "verifying",
+        "verified",
+        "rejected",
+        "expired"
+      ]
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubc1c\uae09 \uc2dc\uac01 (ISO 8601)"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9cc\ub8cc \uc2dc\uac01 (ISO 8601)"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc2dc\uc791 \uc2dc\uac01 (ISO 8601) (\uc120\ud0dd)"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc644\ub8cc \uc2dc\uac01 (ISO 8601) (\uc120\ud0dd)"
+    },
+    "verification_started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uac80\uc99d \uc2dc\uc791 \uc2dc\uac01 (verifying \uc9c4\uc785 \uc2dc \uae30\ub85d, ISO 8601) (\uc120\ud0dd)"
+    },
+    "verified_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uac80\uc99d \uc644\ub8cc \uc2dc\uac01 (ISO 8601) (\uc120\ud0dd)"
+    },
+    "rejected_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uac70\ubd80 \uc2dc\uac01 (ISO 8601) (\uc120\ud0dd)"
+    },
+    "expired_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9cc\ub8cc \ucc98\ub9ac \uc2dc\uac01 (ISO 8601) (\uc120\ud0dd)"
+    },
+    "verified_answer_count": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \uc7ac\ucc44\uc810 \ub2f5\uc548 \uc218. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_correct_count": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \uc7ac\ucc44\uc810 \uc815\ub2f5 \uc218. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_wrong_count": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \uc7ac\ucc44\uc810 \uc624\ub2f5 \uc218. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_skipped_count": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \uc7ac\ucc44\uc810 \uac74\ub108\ub6f4 \uc218. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_raw_score": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \uc7ac\uacc4\uc0b0 \uc6d0\uc810\uc218. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_max_score": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \uc7ac\uacc4\uc0b0 \ucd5c\ub300 \uc810\uc218. \uacf5\uc2dd \ub2e8\ud310\uc5d0\uc11c 1,000\uc810. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_score_percent": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \ud658\uc0b0 \uc810\uc218\uc728 (0~100). Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_accuracy_percent": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \ud658\uc0b0 \uc815\ud655\ub3c4 (0~100). Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_ranking_points": {
+      "type": "number",
+      "description": "\uacf5\uc2dd \ub7ad\ud0b9 \uc810\uc218 (0~1,000). \uacf5\uc2dd \ud569\uc0b0\uc758 \ub2e8\uc77c \uc6d0\ubcf8. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "verified_question_content_hashes_json": {
+      "type": "string",
+      "description": "\uac80\uc99d\uc5d0 \uc0ac\uc6a9\ub41c \uac01 QuestionBank.content_hash \ubaa9\ub85d\uc744 JSON \ubb38\uc790\uc5f4\ub85c \uc800\uc7a5. Backend\ub9cc \uae30\ub85d (\uc120\ud0dd)"
+    },
+    "rejection_code": {
+      "type": "string",
+      "description": "\uac80\uc99d \uc2e4\ud328 \uc0ac\uc720 \ucf54\ub4dc. status=rejected\uc778 \uacbd\uc6b0 \ud5a5\ud6c4 Backend\uac00 \ud544\uc218\ub85c \uac80\uc0ac. status=verified\uc778 \uacbd\uc6b0 \uc5c6\uc5b4\uc57c \ud568. shared \uacc4\uc57d\uc758 RejectionCode\uc640 \uc815\ud655\ud788 \uc77c\uce58 (\uc120\ud0dd)",
+      "enum": [
+        "unauthenticated",
+        "owner_mismatch",
+        "attempt_not_found",
+        "attempt_expired",
+        "attempt_already_verified",
+        "attempt_already_rejected",
+        "question_set_not_found",
+        "question_version_not_found",
+        "answer_count_mismatch",
+        "duplicate_question",
+        "invalid_question_order",
+        "invalid_answer_payload",
+        "score_mismatch",
+        "duplicate_session",
+        "unsupported_game_type",
+        "internal_error",
+        "verification_in_progress",
+        "verification_lock_timeout",
+        "verification_state_conflict",
+        "duplicate_attempt_conflict",
+        "verified_payload_incomplete"
+      ]
+    },
+    "verification_version": {
+      "type": "number",
+      "description": "\uac80\uc99d \uc54c\uace0\ub9ac\uc998 \ubc84\uc804. \ud604\uc7ac \uae30\ubcf8\uac12 \uac1c\ub150\uc740 1. \uc2e4\uc81c \uac12\uc740 Backend\uc5d0\uc11c \uc124\uc815"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804. \ucd5c\ucd08 1"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc0dd\uc131 \uc2dc\uac01 (ISO 8601)"
+    },
+    "admin_note": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790 \ub0b4\ubd80 \uba54\ubaa8. \uacf5\uc2dd \uac80\uc99d \uacb0\uacfc\ub85c \uc0ac\uc6a9\ud558\uc9c0 \uc54a\uc74c (\uc120\ud0dd)"
+    }
+  },
+  "required": [
+    "attempt_code",
+    "owner_user_id",
+    "client_session_id",
+    "client_learning_session_id",
+    "session_mode",
+    "game_type",
+    "language",
+    "difficulty",
+    "question_set_code",
+    "question_set_version",
+    "question_set_version_key",
+    "question_set_content_hash",
+    "ordered_question_refs_json",
+    "status",
+    "issued_at",
+    "expires_at",
+    "verification_version",
+    "schema_version",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

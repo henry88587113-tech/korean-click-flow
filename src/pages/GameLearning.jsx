@@ -1,0 +1,273 @@
+import React, { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Clock, ArrowRight, CheckCircle2, Lock } from "lucide-react";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/I18nContext";
+import {
+  AVAILABLE_GAMES,
+  COMING_GAMES,
+  LEVEL_FILTERS,
+  AREA_FILTERS,
+  LEVEL_LABELS,
+  recommendedLevelLabel,
+} from "@/lib/gameCatalog";
+import { getGameNameKey } from "@/lib/gameDisplayNames";
+import GameReviewPreview from "@/components/games/GameReviewPreview";
+
+// 카탈로그의 내부 값(한국어 코드)은 필터 비교용으로 그대로 유지하고,
+// 화면에 출력되는 문자열만 t()로 변환한다. game key·URL·available은 변경하지 않는다.
+const AREA_KEY_BY_LABEL = {
+  "단어": "game.area.word",
+  "문장": "game.area.sentence",
+  "문법": "game.area.grammar",
+  "듣기": "game.area.listening",
+  "말하기": "game.area.speaking",
+};
+const LEVEL_KEY_BY_LABEL = {
+  "초급자": "p2.game.lvBeginner",
+  "중급자": "p2.game.lvIntermediate",
+  "고급자": "p2.game.lvAdvanced",
+};
+const LEVEL_MIX_KEYS = {
+  "초급자 · 중·고급자": "p2.catalog.levelMixBegIntAdv",
+  "초급 · 중·고급": "p2.catalog.levelMixBegIntAdvShort",
+  "초급 · 중급 · 고급": "p2.catalog.levelBegIntAdvPlain",
+  "중·고급자": "p2.catalog.levelIntAdvLearner",
+};
+
+function translateLevelText(text, t) {
+  if (LEVEL_MIX_KEYS[text]) return t(LEVEL_MIX_KEYS[text]);
+  const parts = String(text).split(" · ");
+  if (parts.length > 1 && parts.every((p) => LEVEL_KEY_BY_LABEL[p])) {
+    return parts.map((p) => t(LEVEL_KEY_BY_LABEL[p])).join(" · ");
+  }
+  return text;
+}
+
+function translateFilterLabel(label, t) {
+  if (label === "전체") return t("common.all");
+  if (AREA_KEY_BY_LABEL[label]) return t(AREA_KEY_BY_LABEL[label]);
+  if (LEVEL_KEY_BY_LABEL[label]) return t(LEVEL_KEY_BY_LABEL[label]);
+  return label;
+}
+
+function FilterChips({ items, active, onChange, label, formatLabel }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+      {items.map((it) => {
+        const isActive = it === active;
+        return (
+          <button
+            key={it}
+            type="button"
+            onClick={() => onChange(it)}
+            aria-pressed={isActive}
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${
+              isActive
+                ? "border-blue-600 bg-blue-600 text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700"
+            }`}
+          >
+            {formatLabel ? formatLabel(it, t) : it}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function resolveGameStartHref(game) {
+  // sentence_transform은 자체 소개/난이도 선택 화면을 사용한다.
+  // catalog.route가 누락되거나 이전 Preview 상태가 남아 있어도
+  // /games/start/sentence_transform fallback으로 빠지지 않도록 진입점을 고정한다.
+  if (game?.code === "sentence_transform") return "/games/sentence-transform";
+  return game?.route || `/games/start/${game?.code}`;
+}
+
+function GameCard({ game }) {
+  const { t } = useI18n();
+  const Icon = game.Icon;
+  const rawLevelText = game.recommendedLevelText || recommendedLevelLabel(game.levels);
+  const levelText = translateLevelText(rawLevelText, t);
+  const nameKey = getGameNameKey(game.code);
+  const name = nameKey ? t(nameKey) : game.name;
+  return (
+    <div className="flex h-full flex-col rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+      <div className="flex items-center justify-between">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+          <Icon className="h-6 w-6" />
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">
+          <CheckCircle2 className="h-3 w-3" /> {t("p2.catalog.available")}
+        </span>
+      </div>
+      <h3 className="mt-4 text-lg font-bold text-slate-800">
+        {name}
+        {game.pilot && (
+          <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">{t("p2.catalog.pilot")}</span>
+        )}
+      </h3>
+      <p className="mt-2 flex-1 break-keep text-sm leading-relaxed text-slate-600">{t(`game.catalog.${game.code}.desc`)}</p>
+
+      <dl className="mt-4 space-y-1.5 text-xs text-slate-500">
+        <div className="flex items-center gap-1.5">
+          <span className="font-semibold text-slate-600">{t("p2.catalog.recommendedLevel")}</span>
+          <span>{levelText}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Clock className="h-3.5 w-3.5" />
+          <span className="font-semibold text-slate-600">{t("p2.catalog.estimatedTime")}</span>
+          <span>{t("p2.catalog.aboutMin", { n: game.estMinutes })}</span>
+        </div>
+      </dl>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {game.areas.map((a) => (
+          <span key={a} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+            {t(AREA_KEY_BY_LABEL[a] || a)}
+          </span>
+        ))}
+      </div>
+
+      <Link to={resolveGameStartHref(game)} className="mt-5" aria-label={t("p2.catalog.startGameAria", { name })}>
+        <Button className="w-full bg-blue-600 hover:bg-blue-700">
+          {t("p2.common.start")} <ArrowRight className="ml-2 h-4 w-4" />
+        </Button>
+      </Link>
+    </div>
+  );
+}
+
+function ComingCard({ game }) {
+  const { t } = useI18n();
+  const Icon = game.Icon;
+  const nameKey = getGameNameKey(game.code);
+  const name = nameKey ? t(nameKey) : game.name;
+  return (
+    <div className="flex h-full flex-col rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6">
+      <div className="flex items-center justify-between">
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+          <Icon className="h-6 w-6" />
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+          <Lock className="h-3 w-3" /> {t("game.comingSoon")}
+        </span>
+      </div>
+      <h3 className="mt-4 text-base font-bold text-slate-600">{name}</h3>
+      <p className="mt-2 flex-1 break-keep text-sm leading-relaxed text-slate-500">{t(`game.catalog.${game.code}.desc`)}</p>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {game.areas.map((a) => (
+          <span key={a} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+            {t(AREA_KEY_BY_LABEL[a] || a)}
+          </span>
+        ))}
+      </div>
+      <Button
+        disabled
+        variant="outline"
+        className="mt-5 w-full border-slate-200 bg-white text-slate-400"
+      >
+        {t("game.comingSoon")}
+      </Button>
+    </div>
+  );
+}
+
+export default function GameLearning() {
+  const { t } = useI18n();
+  const [levelFilter, setLevelFilter] = useState("전체");
+  const [areaFilter, setAreaFilter] = useState("전체");
+
+  const filteredAvailable = useMemo(() => {
+    return AVAILABLE_GAMES.filter((g) => {
+      if (levelFilter !== "전체") {
+        const code = Object.entries(LEVEL_LABELS).find(([, v]) => v === levelFilter)?.[0];
+        if (code && !g.levels.includes(code)) return false;
+      }
+      if (areaFilter !== "전체" && !g.areas.includes(areaFilter)) return false;
+      return true;
+    });
+  }, [levelFilter, areaFilter]);
+
+  const resetFilters = () => {
+    setLevelFilter("전체");
+    setAreaFilter("전체");
+  };
+
+  return (
+    <div className="min-h-screen bg-white">
+      <SiteHeader />
+      <main>
+        {/* 헤더 영역 */}
+        <section className="bg-gradient-to-b from-blue-50 to-white">
+          <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+            <h1 className="break-keep text-3xl font-bold text-slate-800 md:text-4xl">{t("p2.catalog.titleHero")}</h1>
+            <p className="mt-4 max-w-2xl break-keep text-base leading-relaxed text-slate-600 md:text-lg">
+              {t("p2.catalog.titleDesc")}
+            </p>
+          </div>
+        </section>
+
+        {/* 필터 */}
+        <section className="sticky top-16 z-30 border-y border-slate-100 bg-white/95 backdrop-blur">
+          <div className="mx-auto max-w-6xl space-y-3 px-4 py-4">
+            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
+              <span className="text-xs font-bold text-slate-500 md:w-16">{t("p2.catalog.levelFilter")}</span>
+              <FilterChips items={LEVEL_FILTERS} active={levelFilter} onChange={setLevelFilter} label={t("p2.catalog.levelFilterAria")} formatLabel={translateFilterLabel} />
+            </div>
+            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
+              <span className="text-xs font-bold text-slate-500 md:w-16">{t("p2.catalog.areaFilter")}</span>
+              <FilterChips items={AREA_FILTERS} active={areaFilter} onChange={setAreaFilter} label={t("p2.catalog.areaFilterAria")} formatLabel={translateFilterLabel} />
+            </div>
+          </div>
+        </section>
+
+        {/* 지금 바로 학습할 수 있는 게임 */}
+        <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+          <h2 className="break-keep text-xl font-bold text-slate-800 md:text-2xl">{t("p2.catalog.availableSection")}</h2>
+          <div aria-live="polite">
+            {filteredAvailable.length > 0 ? (
+              <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredAvailable.map((g) => (
+                  <GameCard key={g.code} game={g} />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-8 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center">
+                <p className="text-sm text-slate-500">{t("p2.catalog.noMatch")}</p>
+                <p className="mt-1 text-xs text-slate-400">{t("p2.catalog.noMatchSub")}</p>
+                <Button
+                  variant="outline"
+                  onClick={resetFilters}
+                  className="mt-4 rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50"
+                >
+                  {t("p2.catalog.resetFilters")}
+                </Button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 후기 미리보기 */}
+        <GameReviewPreview />
+
+        {/* 곧 추가될 게임 */}
+        <section className="bg-slate-50 py-16 md:py-24">
+          <div className="mx-auto max-w-6xl px-4">
+            <h2 className="break-keep text-xl font-bold text-slate-800 md:text-2xl">{t("p2.catalog.comingSection")}</h2>
+            <p className="mt-2 text-sm text-slate-500">{t("p2.catalog.comingDesc")}</p>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {COMING_GAMES.map((g) => (
+                <ComingCard key={g.code} game={g} />
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

@@ -1,0 +1,109 @@
+{
+  "name": "PremiumEntitlement",
+  "type": "object",
+  "description": "Premium \uad8c\ud55c \ubd80\uc5ec \uac10\uc0ac \uae30\ub85d. \uad00\ub9ac\uc790 \ubd80\uc5ec\uc640 \uacb0\uc81c \ubd80\uc5ec\uac00 \ub3d9\uc77c\ud55c \uad8c\ud55c \uccb4\uacc4\ub97c \uc0ac\uc6a9\ud55c\ub2e4. \uc2e4\uc81c premium_status/premium_started_at/premium_expires_at\uc740 \uae30\uc874 UserAccountStatus\uc5d0 \uc800\uc7a5(\ubcc0\uacbd \uae08\uc9c0)\ud558\uba70, \uc774 Entity\ub294 \ubd80\uc5ec \ucd9c\ucc98\u00b7\uc0ac\uc720\u00b7\ubd80\uc5ec\uc790 \uac10\uc0ac \ub808\uc774\uc5b4\ub85c \ub3c5\ub9bd \ub3d9\uc791\ud55c\ub2e4. active=true\uc778 \ucd5c\uc2e0 \ub808\ucf54\ub4dc \uae30\uc900\uc73c\ub85c \ud604\uc7ac Premium \uad8c\ud55c\uc744 \ucd94\uc801\ud55c\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "Premium \ubd80\uc5ec \ub300\uc0c1 \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "premium_source": {
+      "type": "string",
+      "description": "\ubd80\uc5ec \ucd9c\ucc98. payment: \uacb0\uc81c, admin: \uad00\ub9ac\uc790 \uc218\ub3d9 \ubd80\uc5ec, promotion: \ud504\ub85c\ubaa8\uc158.",
+      "enum": [
+        "payment",
+        "admin",
+        "promotion"
+      ]
+    },
+    "premium_started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Premium \uc2dc\uc791 \uc2dc\uac01"
+    },
+    "premium_expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Premium \ub9cc\ub8cc \uc2dc\uac01"
+    },
+    "duration_months": {
+      "type": "number",
+      "description": "\ubd80\uc5ec \uae30\uac04(\uac1c\uc6d4)"
+    },
+    "premium_granted_by": {
+      "type": "string",
+      "description": "\ubd80\uc5ec\uc790. admin \ubd80\uc5ec \uc2dc \uad00\ub9ac\uc790 User ID, payment \ubd80\uc5ec \uc2dc 'payment:<provider>', promotion \ubd80\uc5ec \uc2dc 'promotion:<code>'."
+    },
+    "premium_reason": {
+      "type": "string",
+      "description": "\ubd80\uc5ec \uc0ac\uc720 (\uad00\ub9ac\uc790 \uba54\ubaa8 \ub610\ub294 \ud504\ub85c\ubaa8\uc158 \ucf54\ub4dc)",
+      "maxLength": 500
+    },
+    "active": {
+      "type": "boolean",
+      "description": "\ud604\uc7ac \uc720\ud6a8\ud55c \uad8c\ud55c \uc5ec\ubd80. \ub9cc\ub8cc \ub610\ub294 \ud68c\uc218 \uc2dc false\ub85c \uc804\ud658.",
+      "default": true
+    },
+    "payment_order_id": {
+      "type": "string",
+      "description": "\uacb0\uc81c \ubd80\uc5ec \uc2dc \uc5f0\uacb0\ub41c PaymentOrder ID (payment source\ub9cc)"
+    },
+    "revoked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uad8c\ud55c \ud68c\uc218 \uc2dc\uac01 (active=false \uc2dc)"
+    },
+    "revoked_by": {
+      "type": "string",
+      "description": "\ud68c\uc218\ud55c \uad00\ub9ac\uc790 User ID"
+    },
+    "revoke_reason": {
+      "type": "string",
+      "description": "\ud68c\uc218 \uc0ac\uc720",
+      "maxLength": 500
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubd80\uc5ec \uae30\ub85d \uc0dd\uc131 \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "premium_source",
+    "premium_started_at",
+    "premium_expires_at",
+    "premium_granted_by",
+    "active",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

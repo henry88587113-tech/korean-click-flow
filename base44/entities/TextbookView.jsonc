@@ -1,0 +1,63 @@
+{
+  "name": "TextbookView",
+  "type": "object",
+  "description": "\uad50\uc7ac \uc5f4\ub78c \uae30\ub85d. \uc0ac\uc6a9\uc790\uac00 \uad50\uc7ac \uc5f4\uae30\ub85c \uc2e4\uc81c Reader\uc5d0 \uc9c4\uc785\ud588\uc744 \ub54c\ub9cc getTextbookReaderAccess Backend Function\uc774 \uc0dd\uc131\ud558\uba70, \uce74\ud0c8\ub85c\uadf8 \ub178\ucd9c\ub9cc\uc73c\ub85c\ub294 \uae30\ub85d\ub418\uc9c0 \uc54a\ub294\ub2e4. 30\ubd84 \ub0b4 \ub3d9\uc77c \ub85c\uadf8\uc778 \uc0ac\uc6a9\uc790(\ub610\ub294 \uac8c\uc2a4\ud2b8 \ub3d9\uc77c \uc138\uc158 \ud0a4)\uc758 \ubc18\ubcf5 \uc5f4\ub78c\uc740 \uc870\ud68c\uc218 1\ud68c\ub85c \ucc98\ub9ac\ud55c\ub2e4. \uc77c\ubc18 \uc0ac\uc6a9\uc790\uc758 \uc9c1\uc811 \uc870\ud68c\u00b7\uc0dd\uc131\uc740 \ubd88\uac00\ud558\uace0 \uad00\ub9ac\uc790\ub9cc \uc77d\uae30 \uac00\ub2a5\ud558\uba70, \uc0dd\uc131\uc740 Backend(asServiceRole)\ub9cc \uc218\ud589\ud55c\ub2e4.",
+  "properties": {
+    "textbook_id": {
+      "type": "string",
+      "description": "\uc5f4\ub78c\ub41c Textbook ID"
+    },
+    "textbook_slug": {
+      "type": "string",
+      "description": "\uc5f4\ub78c\ub41c Textbook slug snapshot (\uad00\ub9ac\uc790 \ud1b5\uacc4\uc6a9, \uc120\ud0dd)"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc5f4\ub78c\uc790 User ID. \uac8c\uc2a4\ud2b8\ub294 \ube48 \ubb38\uc790\uc5f4."
+    },
+    "viewer_session_key": {
+      "type": "string",
+      "description": "\uac8c\uc2a4\ud2b8 \uc911\ubcf5 \ubc29\uc9c0\uc6a9 \ube0c\ub77c\uc6b0\uc800 \uc138\uc158 \ud0a4 (\uc120\ud0dd)"
+    },
+    "is_authenticated": {
+      "type": "boolean",
+      "description": "\uc5f4\ub78c \uc2dc\uc810 \ub85c\uadf8\uc778 \uc5ec\ubd80",
+      "default": false
+    },
+    "viewed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc5f4\ub78c \uc2dc\uac01"
+    },
+    "source": {
+      "type": "string",
+      "description": "\uc5f4\ub78c \ucd9c\ucc98(\uc608: reader_page) (\uc120\ud0dd)"
+    }
+  },
+  "required": [
+    "textbook_id",
+    "viewed_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

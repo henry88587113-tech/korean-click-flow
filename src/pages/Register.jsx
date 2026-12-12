@@ -1,0 +1,318 @@
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Checkbox } from "@/components/ui/checkbox";
+import AuthLayout from "@/components/AuthLayout";
+import GoogleIcon from "@/components/GoogleIcon";
+import { toast } from "@/components/ui/use-toast";
+import { useI18n } from "@/i18n/I18nContext";
+import { trackSignupSubmit } from "@/services/attributionService";
+import { safeReturnTo } from "@/lib/authReturnTo";
+
+const CONSENT_NOTICE = "회원가입을 위해 이용약관과 개인정보처리방침에 동의해주세요.";
+
+export default function Register() {
+  const { t } = useI18n();
+  // 공유받은 시험 등 원래 보던 화면으로 가입 완료 후 돌아온다(같은 출처 경로만 허용).
+  const returnTo = safeReturnTo();
+  const loginHref = returnTo !== "/" ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login";
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [showOtp, setShowOtp] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [agreedPrivacy, setAgreedPrivacy] = useState(false);
+  const allAgreed = agreedTerms && agreedPrivacy;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!agreedTerms || !agreedPrivacy) {
+      setError(CONSENT_NOTICE);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError(t("p2.auth.passwordMismatch2"));
+      return;
+    }
+    setLoading(true);
+    try {
+      const registered = await base44.auth.register({ email, password });
+      // 가입 양식 제출 성공 전환 이벤트 (기존 가입 로직은 변경 없음)
+      trackSignupSubmit("/register");
+      // Firebase 가입은 이메일 인증 코드 없이 세션이 바로 생긴다(requires_otp === false).
+      if (registered && registered.requires_otp === false) {
+        try {
+          await base44.functions.invoke("recordUserConsent", { consent_source: "email_signup" });
+        } catch {}
+        window.location.href = `${window.location.pathname}#${returnTo}`;
+        window.location.reload();
+        return;
+      }
+      setShowOtp(true);
+    } catch (err) {
+      setError(t("p2.auth.registerFail"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerify = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const result = await base44.auth.verifyOtp({ email, otpCode });
+      if (result?.access_token) {
+        base44.auth.setToken(result.access_token);
+      }
+      // 가입 완료 후 동의 사실 서버 기록(기록 실패해도 가입·이동은 정상 진행)
+      try {
+        await base44.functions.invoke("recordUserConsent", { consent_source: "email_signup" });
+      } catch {}
+      window.location.href = returnTo;
+    } catch (err) {
+      setError(t("p2.auth.invalidOtp"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setError("");
+    try {
+      await base44.auth.resendOtp(email);
+      toast({ title: t("p2.auth.resendDone") });
+    } catch (err) {
+      setError(t("p2.auth.registerFail"));
+    }
+  };
+
+  const handleGoogle = () => {
+    if (!agreedTerms || !agreedPrivacy) {
+      setError(CONSENT_NOTICE);
+      return;
+    }
+    // Google 가입 완료(OAuth 복귀) 후 기록되도록 임시 저장. 기존 회원 로그인(/login)에는 영향 없음.
+    sessionStorage.setItem(
+      "malmoonclick_pending_consent",
+      JSON.stringify({ terms_agreed: true, privacy_agreed: true, consent_source: "google_signup" })
+    );
+    base44.auth.loginWithProvider("google", returnTo);
+  };
+
+  if (showOtp) {
+    return (
+      <AuthLayout
+        icon={Mail}
+        title={t("p2.auth.verifyEmailTitle")}
+        subtitle={t("p2.auth.verifyEmailSubtitle", { email })}
+      >
+        {error && (
+          <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+            {error}
+          </div>
+        )}
+        <div className="flex justify-center mb-6">
+          <InputOTP
+            maxLength={6}
+            value={otpCode}
+            onChange={setOtpCode}
+            autoFocus
+            autoComplete="one-time-code"
+          >
+            <InputOTPGroup>
+              <InputOTPSlot index={0} />
+              <InputOTPSlot index={1} />
+              <InputOTPSlot index={2} />
+              <InputOTPSlot index={3} />
+              <InputOTPSlot index={4} />
+              <InputOTPSlot index={5} />
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
+        <Button
+          className="w-full h-12 font-medium"
+          onClick={handleVerify}
+          disabled={loading || otpCode.length < 6}
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              {t("p2.auth.verifying")}
+            </>
+          ) : (
+            t("p2.auth.verifyBtn")
+          )}
+        </Button>
+        <p className="text-center text-sm text-muted-foreground mt-4">
+          {t("p2.auth.didntReceive")}{" "}
+          <button onClick={handleResend} className="text-primary font-medium hover:underline">
+            {t("p2.auth.resend")}
+          </button>
+        </p>
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout
+      icon={UserPlus}
+      title={t("p2.auth.createAccount")}
+      subtitle={t("p2.auth.signUpToStart")}
+      footer={
+        <>
+          {t("p2.auth.alreadyHaveAccount")}{" "}
+          <Link to={loginHref} className="text-primary font-medium hover:underline">
+            {t("p2.auth.loginHere")}
+          </Link>
+        </>
+      }
+    >
+      <Button
+        variant="outline"
+        className="w-full h-12 text-sm font-medium mb-6"
+        onClick={handleGoogle}
+      >
+        <GoogleIcon className="w-5 h-5 mr-2" />
+        {t("auth.googleLogin")}
+      </Button>
+
+      <div className="relative mb-6">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-border" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-3 text-muted-foreground">{t("p2.auth.orDivider")}</span>
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="email">{t("auth.email")}</Label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              autoFocus
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="pl-10 h-12"
+              required
+            />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">{t("auth.password")}</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pl-10 h-12"
+              required
+            />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="confirm">{t("auth.confirmPassword")}</Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="confirm"
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="pl-10 h-12"
+              required
+            />
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-3">
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <Checkbox
+              checked={allAgreed}
+              onCheckedChange={(v) => {
+                const next = v === true;
+                setAgreedTerms(next);
+                setAgreedPrivacy(next);
+              }}
+            />
+            <span className="text-sm font-semibold">전체 동의</span>
+          </label>
+          <div className="border-t border-border" />
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <Checkbox
+              checked={agreedTerms}
+              onCheckedChange={(v) => setAgreedTerms(v === true)}
+              className="mt-0.5"
+            />
+            <span className="text-sm leading-relaxed">
+              <span className="font-medium text-muted-foreground">[필수]</span>{" "}
+              이용약관 동의{" "}
+              <a
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary font-medium hover:underline"
+              >
+                전문 보기
+              </a>
+            </span>
+          </label>
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <Checkbox
+              checked={agreedPrivacy}
+              onCheckedChange={(v) => setAgreedPrivacy(v === true)}
+              className="mt-0.5"
+            />
+            <span className="text-sm leading-relaxed">
+              <span className="font-medium text-muted-foreground">[필수]</span>{" "}
+              개인정보처리방침 동의{" "}
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary font-medium hover:underline"
+              >
+                전문 보기
+              </a>
+            </span>
+          </label>
+        </div>
+        <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              {t("p2.auth.registering")}
+            </>
+          ) : (
+            t("auth.registerButton")
+          )}
+        </Button>
+      </form>
+    </AuthLayout>
+  );
+}

@@ -1,0 +1,245 @@
+{
+  "name": "SurveyResponse",
+  "type": "object",
+  "description": "\uc124\ubb38 \uc751\ub2f5 \uae30\ub85d. \ud55c \uc0ac\uc6a9\uc790\uac00 \ud55c \uc124\ubb38\ub2f9 1\uac1c\uc758 completed \uc751\ub2f5\ub9cc \ubcf4\uc720(\uc7ac\ub178\ucd9c \uae08\uc9c0). owner_user_id \uae30\uc900 \ubcf8\uc778 \uc751\ub2f5\ub9cc \uc870\ud68c, \uad00\ub9ac\uc790 \uc804\uccb4 \uc870\ud68c. \uc0dd\uc131\uc740 \ud68c\uc6d0 \ubcf8\uc778\ub9cc(created_by_id=user.id). \uae30\ubcf8\uc815\ubcf4(\uad6d\uac00/\uc5f0\ub839/\uc218\uc900/\ud559\uc2b5\ubaa9\uc801) + \uae30\uc874 \ub9d0\ubb38\ud074\ub9ad \ud3c9\uac00 \uc804 \ubb38\ud56d\uc744 \uba85\uc2dc \ud544\ub4dc\ub85c \uc800\uc7a5\ud558\uc5ec \uad00\ub9ac\uc790 \ud544\ud130\u00b7\ud1b5\uacc4\u00b7\ub2e4\uc6b4\ub85c\ub4dc\uc5d0 \uc0ac\uc6a9. \uac8c\uc784 \uc774\uc6a9 \ud69f\uc218\ub294 \uc0ac\uc6a9\uc790 \uc751\ub2f5\uc774 \uc544\ub2cc \uc2dc\uc2a4\ud15c \uc2e4\uc81c \uae30\ub85d\uc744 \uc81c\ucd9c \uc2dc \uc790\ub3d9 \uc870\ud68c\ud558\uc5ec game_play_count_at_survey\uc5d0 \uc800\uc7a5\ud55c\ub2e4. V2 \ub9c8\ucf00\ud305/\ud22c\uc790\uc790 \uac80\uc99d\uc6a9 \uc2e0\uaddc \ubb38\ud56d(improvement_self \ub4f1)\uc740 \ubaa8\ub450 optional \ud544\ub4dc\ub85c \ucd94\uac00\ub418\uc5c8\uc73c\uba70, \uacfc\uac70 \uc751\ub2f5\uc5d0\ub294 null/\ubbf8\ud3ec\ud568 \u2192 \ud1b5\uacc4 \ubd84\ubaa8\uc5d0\uc11c \uc81c\uc678.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc751\ub2f5\uc790 \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "survey_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Survey ID"
+    },
+    "status": {
+      "type": "string",
+      "description": "\uc751\ub2f5 \uc0c1\ud0dc. in_progress: \uc791\uc131\uc911, completed: \uc644\ub8cc.",
+      "enum": [
+        "in_progress",
+        "completed"
+      ],
+      "default": "in_progress"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc644\ub8cc \uc2dc\uac01(completed \uc2dc)"
+    },
+    "completed_date": {
+      "type": "string",
+      "format": "date",
+      "description": "\uc644\ub8cc \ub0a0\uc9dc(YYYY-MM-DD, \ud544\ud130/\ub2e4\uc6b4\ub85c\ub4dc\uc6a9)"
+    },
+    "country": {
+      "type": "string",
+      "description": "\uac70\uc8fc \uad6d\uac00(\ud55c\uad6d\uc5b4 \uad6d\uac00\uba85 \ub610\ub294 \uae30\ud0c0)"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "\uad6d\uac00 \ucf54\ub4dc(ISO alpha-2, \uae30\ud0c0\ub294 OTHER)"
+    },
+    "age_group": {
+      "type": "string",
+      "description": "\uc5f0\ub839\ub300"
+    },
+    "korean_level": {
+      "type": "string",
+      "description": "\ud55c\uad6d\uc5b4 \uc218\uc900"
+    },
+    "learning_purposes": {
+      "type": "array",
+      "description": "\ud55c\uad6d\uc5b4 \ud559\uc2b5 \ubaa9\uc801(\ubcf5\uc218\uc120\ud0dd)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "learning_purpose_other": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \ubaa9\uc801 \uae30\ud0c0 \uc9c1\uc811 \uc785\ub825"
+    },
+    "difficulty_points": {
+      "type": "array",
+      "description": "\ud55c\uad6d\uc5b4 \uacf5\ubd80\uc5d0\uc11c \uc5b4\ub824\uc6b4 \uc810(\ubcf5\uc218\uc120\ud0dd)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "difficulty_other": {
+      "type": "string",
+      "description": "\uc5b4\ub824\uc6b4 \uc810 \uae30\ud0c0 \uc9c1\uc811 \uc785\ub825"
+    },
+    "game_play_count": {
+      "type": "string",
+      "description": "\ub808\uac70\uc2dc \uc0ac\uc6a9\uc790 \uc751\ub2f5 \uae30\ubc18 \uac8c\uc784 \uc774\uc6a9 \ud69f\uc218(\uad6c\uac04 \ubb38\uc790\uc5f4). \uc2e0\uaddc \uc751\ub2f5\uc740 \ube48 \ubb38\uc790\uc5f4\uc774\uba70, \uc2e4\uc81c \uae30\ub85d\uc740 game_play_count_at_survey\ub97c \uc0ac\uc6a9\ud55c\ub2e4."
+    },
+    "game_play_count_at_survey": {
+      "type": "number",
+      "description": "\uc124\ubb38 \uc81c\ucd9c \uc2dc\uc810\uc758 \uc2dc\uc2a4\ud15c \uc2e4\uc81c \ub204\uc801 \uac8c\uc784 \uc774\uc6a9 \ud69f\uc218(\uc644\ub8cc\ub41c \ud559\uc2b5 \uc138\uc158 \uc218). \uc0ac\uc6a9\uc790 \uc751\ub2f5\uc774 \uc544\ub2cc \uc11c\ubc84 \uc790\ub3d9 \uc870\ud68c\uac12\uc774\uba70, \uad00\ub9ac\uc790 \ud544\ud130\u00b7\ud1b5\uacc4\u00b7\ub2e4\uc6b4\ub85c\ub4dc\u00b7\ud22c\uc790/\ub9c8\ucf00\ud305 \ubd84\uc11d\u00b7\uae30\uc874 \ud559\uc2b5\uc790 \ud310\ubcc4\uc5d0 \uc0ac\uc6a9\ud55c\ub2e4."
+    },
+    "usage_reason": {
+      "type": "array",
+      "description": "\ub9d0\ubb38\ud074\ub9ad \uc774\uc6a9 \uc774\uc720(\ubcf5\uc218\uc120\ud0dd)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "usage_reason_other": {
+      "type": "string",
+      "description": "\uc774\uc6a9 \uc774\uc720 \uae30\ud0c0 \uc9c1\uc811 \uc785\ub825"
+    },
+    "learning_help_score": {
+      "type": "number",
+      "description": "\ud559\uc2b5 \ub3c4\uc6c0 \uc810\uc218(1~5)"
+    },
+    "fun_score": {
+      "type": "number",
+      "description": "\uae30\uc874 \ud559\uc2b5 \ubc29\uc2dd \ub300\ube44 \uc7ac\ubbf8 \uc810\uc218(1~5)"
+    },
+    "overall_satisfaction": {
+      "type": "number",
+      "description": "\uc804\uccb4 \ub9cc\uc871\ub3c4(1~5)"
+    },
+    "continue_willingness": {
+      "type": "string",
+      "description": "\uc9c0\uc18d \uc774\uc6a9 \uc758\ud5a5(4-choice)"
+    },
+    "miss_if_gone": {
+      "type": "number",
+      "description": "\uc11c\ube44\uc2a4\u6d88\u5931 \uc2dc \uc544\uc26c\uc6c0(1~5)"
+    },
+    "nps_score": {
+      "type": "number",
+      "description": "\ucd94\ucc9c \uc758\ud5a5 \uc810\uc218(0~10). \ud3c9\uade0 \ucd94\ucc9c \uc810\uc218 KPI \uc6d0\ucc9c."
+    },
+    "favorite_feature": {
+      "type": "array",
+      "description": "\uac00\uc7a5 \ub9c8\uc74c\uc5d0 \ub4dc\ub294 \uae30\ub2a5(\ubcf5\uc218\uc120\ud0dd, \uae30\uc874)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "improvement_feature": {
+      "type": "array",
+      "description": "\uac1c\uc120\uc774 \ud544\uc694\ud55c \uae30\ub2a5(\ubcf5\uc218\uc120\ud0dd, \uae30\uc874)",
+      "items": {
+        "type": "string"
+      }
+    },
+    "paid_willingness": {
+      "type": "string",
+      "description": "\uc720\ub8cc \uc774\uc6a9 \uc758\ud5a5(4-choice)"
+    },
+    "preferred_price": {
+      "type": "string",
+      "description": "\uc120\ud638 \uc6d4 \uc774\uc6a9\ub8cc"
+    },
+    "acquisition_channel": {
+      "type": "string",
+      "description": "\uc720\uc785 \uacbd\ub85c"
+    },
+    "acquisition_channel_other": {
+      "type": "string",
+      "description": "\uc720\uc785 \uacbd\ub85c \uae30\ud0c0 \uc9c1\uc811 \uc785\ub825"
+    },
+    "free_review": {
+      "type": "string",
+      "description": "\uc790\uc720 \ud6c4\uae30"
+    },
+    "promo_consent": {
+      "type": "boolean",
+      "description": "\ud6c4\uae30 \ud64d\ubcf4 \ud65c\uc6a9 \ub3d9\uc758 \uc5ec\ubd80",
+      "default": false
+    },
+    "battlelingo_willingness": {
+      "type": "string",
+      "description": "\ubc30\ud2c0\ub9c1\uace0 \ucc38\uc5ec \uc758\ud5a5(\uae30\uc874 5-choice)"
+    },
+    "improvement_self": {
+      "type": "string",
+      "description": "V2. \ud55c\uad6d\uc5b4 \uc2e4\ub825 \ud5a5\uc0c1 \uc790\uccb4 \ud3c9\uac00(5-choice). \uae0d\uc815=\ub9e4\uc6b0 \ud5a5\uc0c1\ub418\uc5c8\ub2e4+\ud5a5\uc0c1\ub418\uc5c8\ub2e4. \uacfc\uac70 \uc751\ub2f5\uc740 null \u2192 \ubd84\ubaa8 \uc81c\uc678."
+    },
+    "improvement_areas": {
+      "type": "array",
+      "description": "V2. \uac00\uc7a5 \ud5a5\uc0c1\ub41c \uc601\uc5ed(\ubcf5\uc218\uc120\ud0dd). \uacfc\uac70 \uc751\ub2f5\uc740 \ube48 \ubc30\uc5f4/\ubbf8\ud3ec\ud568 \u2192 \ubd84\ubaa8 \uc81c\uc678.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "game_continue_help": {
+      "type": "number",
+      "description": "V2. \uac8c\uc784 \ubc29\uc2dd\uc774 \ud559\uc2b5 \uacc4\uc18d\uc5d0 \ub3c4\uc6c0 \uc810\uc218(1~5). \uae0d\uc815=4~5. \uacfc\uac70 \uc751\ub2f5 null \u2192 \ubd84\ubaa8 \uc81c\uc678."
+    },
+    "continue_usage_score": {
+      "type": "number",
+      "description": "V2. \uc9c0\uc18d \uc0ac\uc6a9 \uc758\ud5a5 5-scale \uc810\uc218(1~5). \uae0d\uc815=4~5. \uae30\uc874 continue_willingness(4-choice)\uc640 \ubcc4\ub3c4. \uacfc\uac70 \uc751\ub2f5 null \u2192 \ubd84\ubaa8 \uc81c\uc678."
+    },
+    "favorite_feature_v2": {
+      "type": "string",
+      "description": "V2. \uac00\uc7a5 \ub9c8\uc74c\uc5d0 \ub4dc\ub294 \uae30\ub2a5(\ub2e8\uc77c\uc120\ud0dd, V2 \uc635\uc158\uc14b). \uae30\uc874 favorite_feature(\ubcf5\uc218)\uc640 \ubcc4\ub3c4."
+    },
+    "paid_feature_willingness": {
+      "type": "array",
+      "description": "V2. \uc720\ub8cc \uc804\ud658 \uac00\ub2a5\uc131\uc774 \ub192\uc740 \uae30\ub2a5(\ubcf5\uc218\uc120\ud0dd). \uacfc\uac70 \uc751\ub2f5 \ube48 \ubc30\uc5f4/\ubbf8\ud3ec\ud568 \u2192 \ubd84\ubaa8 \uc81c\uc678.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "competition_interest": {
+      "type": "number",
+      "description": "V2. \uac8c\uc784 \ub300\ud68c \ubc29\uc2dd \uaca8\ub8e8\uae30 \ud765\ubbf8(1~5). \uacfc\uac70 \uc751\ub2f5 null \u2192 \ubd84\ubaa8 \uc81c\uc678."
+    },
+    "free_competition_attendance": {
+      "type": "string",
+      "description": "V2. \ubb34\ub8cc \ud55c\uad6d\uc5b4 \ub300\ud68c \ucc38\uac00 \uc758\ud5a5(5-choice). \uae0d\uc815=\ubc18\ub4dc\uc2dc \ucc38\uac00+\ucc38\uac00\ud560 \uac00\ub2a5\uc131\uc774 \ub192\ub2e4. \uacfc\uac70 \uc751\ub2f5 null \u2192 \ubd84\ubaa8 \uc81c\uc678."
+    },
+    "prize_competition_interest": {
+      "type": "number",
+      "description": "V2. \uc0c1\uae08 \uae00\ub85c\ubc8c \ub300\ud68c \ucc38\uc5ec \uc758\ud5a5(1~5). \uacfc\uac70 \uc751\ub2f5 null \u2192 \ubd84\ubaa8 \uc81c\uc678."
+    },
+    "improvement_feedback": {
+      "type": "string",
+      "description": "V2. \uac00\uc7a5 \uac1c\uc120\ub418\uc5c8\uc73c\uba74 \ud558\ub294 \uc810(\uc790\uc720 \ud14d\uc2a4\ud2b8, optional)."
+    },
+    "one_line_review": {
+      "type": "string",
+      "description": "V2. \ud55c \ubb38\uc7a5 \ud3c9\uac00(\uc790\uc720 \ud14d\uc2a4\ud2b8, optional)."
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "survey_id",
+    "status",
+    "started_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

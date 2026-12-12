@@ -1,0 +1,139 @@
+{
+  "name": "PaymentOrder",
+  "type": "object",
+  "description": "\uacb0\uc81c \uc8fc\ubb38 \uae30\ub85d. PG \uc2b9\uc778 \uc804\uc774\ubbc0\ub85c \uc2e4\uc81c \uacb0\uc81c \uc5f0\ub3d9\uc740 \uc5c6\uc73c\uba70, \uc8fc\ubb38 \uc0dd\uc131\u00b7\uc11c\ubc84 \uac80\uc99d\u00b7\uc0c1\ud0dc \ucd94\uc801 \uad6c\uc870\ub9cc \uc900\ube44\ud55c\ub2e4. \ud074\ub77c\uc774\uc5b8\ud2b8\uac00 \uc804\ub2ec\ud55c amount\ub97c \uc2e0\ub8b0\ud558\uc9c0 \uc54a\uace0, Backend\uac00 country\u2192tier\u2192plan\u2192server price \uc21c\uc11c\ub85c \uc7ac\uacc4\uc0b0\ud55c \uae08\uc561\uc744 \uc800\uc7a5\ud55c\ub2e4. partner_id/referral_attribution_id\ub294 \ud5a5\ud6c4 Student Partner \uc5f0\uacc4\uc6a9 nullable \ud544\ub4dc.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc8fc\ubb38 \uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "country_code": {
+      "type": "string",
+      "description": "\uc8fc\ubb38 \uc2dc\uc810 \uc0ac\uc6a9\uc790 \uad6d\uac00 \ucf54\ub4dc snapshot"
+    },
+    "pricing_tier": {
+      "type": "string",
+      "description": "\uc11c\ubc84\uc5d0\uc11c \uacb0\uc815\ub41c \uac00\uaca9 \uadf8\ub8f9 (A/B/C/D/K)",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "K"
+      ]
+    },
+    "plan_code": {
+      "type": "string",
+      "description": "\uc120\ud0dd\ud55c \ud50c\ub79c \ucf54\ub4dc (1m/6m/12m)",
+      "enum": [
+        "1m",
+        "6m",
+        "12m"
+      ]
+    },
+    "plan_label": {
+      "type": "string",
+      "description": "\ud50c\ub79c \ud45c\uc2dc\uba85 snapshot"
+    },
+    "amount": {
+      "type": "number",
+      "description": "\uc11c\ubc84 \uacc4\uc0b0 \ucd5c\uc885 \uacb0\uc81c \uae08\uc561 (\ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc)"
+    },
+    "currency": {
+      "type": "string",
+      "description": "\ud1b5\ud654 \ucf54\ub4dc (USD, KRW \ub4f1)"
+    },
+    "duration_months": {
+      "type": "number",
+      "description": "\ud50c\ub79c\ubcc4 Premium \uae30\uac04(\uac1c\uc6d4). 1m=1, 6m=6, 12m=12."
+    },
+    "status": {
+      "type": "string",
+      "description": "\uc8fc\ubb38 \uc0c1\ud0dc. pending: \uc8fc\ubb38 \uc0dd\uc131(\ubbf8\uacb0\uc81c), paid: \uacb0\uc81c \uc644\ub8cc, failed: \uacb0\uc81c \uc2e4\ud328, cancelled: \ucde8\uc18c, refunded: \ud658\ubd88.",
+      "enum": [
+        "pending",
+        "paid",
+        "failed",
+        "cancelled",
+        "refunded"
+      ],
+      "default": "pending"
+    },
+    "provider": {
+      "type": "string",
+      "description": "\uacb0\uc81c \uc81c\uacf5\uc790. PG \uc5f0\ub3d9 \uc804\uc5d0\ub294 \ube48 \ubb38\uc790\uc5f4.",
+      "default": ""
+    },
+    "provider_payment_id": {
+      "type": "string",
+      "description": "PG \uacb0\uc81c \uace0\uc720 ID. PG \uc5f0\ub3d9 \uc804\uc5d0\ub294 \ube48 \ubb38\uc790\uc5f4.",
+      "default": ""
+    },
+    "partner_id": {
+      "type": "string",
+      "description": "\ud5a5\ud6c4 Student Partner \uc5f0\uacc4\uc6a9 \ud30c\ud2b8\ub108 ID (nullable, \ud604\uc7ac \ubbf8\uc0ac\uc6a9)"
+    },
+    "referral_attribution_id": {
+      "type": "string",
+      "description": "\ud5a5\ud6c4 \ucd94\ucc9c \uc18d\uc131 ID (nullable, \ud604\uc7ac \ubbf8\uc0ac\uc6a9)"
+    },
+    "server_price_verified": {
+      "type": "boolean",
+      "description": "\uc11c\ubc84 \uac00\uaca9 \uac80\uc99d \uc644\ub8cc \uc5ec\ubd80. true\uba74 amount\uac00 \uc11c\ubc84 \uc7ac\uacc4\uc0b0\uac12\uc784.",
+      "default": false
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc8fc\ubb38 \uc0dd\uc131 \uc2dc\uac01"
+    },
+    "paid_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uacb0\uc81c \uc644\ub8cc \uc2dc\uac01 (paid \uc2dc\uc5d0\ub9cc)"
+    },
+    "premium_entitlement_id": {
+      "type": "string",
+      "description": "\uacb0\uc81c \uc644\ub8cc \uc2dc \uc0dd\uc131\ub41c PremiumEntitlement ID (paid \uc2dc\uc5d0\ub9cc)"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "pricing_tier",
+    "plan_code",
+    "amount",
+    "currency",
+    "duration_months",
+    "status",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

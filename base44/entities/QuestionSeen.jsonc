@@ -1,0 +1,85 @@
+{
+  "name": "QuestionSeen",
+  "type": "object",
+  "description": "\ud55c\uad6d\uc5b4 sentence_order \uc0ac\uc6a9\uc790\ubcc4 '\uc774\ubbf8 \ubcf8 \ubb38\uc81c' \uc6d0\uc7a5. \ud55c \uc0ac\uc6a9\uc790\uc758 \ud2b9\uc815 (game_type=sentence_order, language=korean, difficulty, cycle_index)\uc5d0\uc11c \uc2e4\uc81c \ubc1c\uae09\ub41c question_code\ub97c 1\ub808\ucf54\ub4dc\uc529 \uae30\ub85d\ud55c\ub2e4. \ubb38\uc81c \ubc1c\uae09 \uc2dc\uc810\uc5d0 \uae30\ub85d\ub418\ubbc0\ub85c \uac8c\uc784 \uc911\uac04 \uc885\ub8cc\uc5ec\ub3c4 seen\uc774 \uc720\uc9c0\ub41c\ub2e4. \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc \uc218\ud589\ud55c\ub2e4.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "game_type": {
+      "type": "string",
+      "description": "\uac8c\uc784 \ud0c0\uc785 \uace0\uc815\uac12",
+      "enum": [
+        "sentence_order"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "description": "\uc5b8\uc5b4 \uace0\uc815\uac12",
+      "enum": [
+        "korean"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "cycle_index": {
+      "type": "number",
+      "description": "\uc774 \ucf54\ub4dc\uac00 \ubc1c\uae09\ub41c \uc0ac\uc774\ud074 \ubc88\ud638"
+    },
+    "question_code": {
+      "type": "string",
+      "description": "\ubc1c\uae09\ub41c \ubb38\uc81c\uc758 question_code"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubc1c\uae09 \uae30\ub85d \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "game_type",
+    "language",
+    "difficulty",
+    "cycle_index",
+    "question_code",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

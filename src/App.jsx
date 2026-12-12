@@ -1,0 +1,277 @@
+import { Toaster as ShadcnToaster } from "@/components/ui/toaster"
+import { Toaster as SonnerToaster } from "@/components/ui/sonner"
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClientInstance } from '@/lib/query-client'
+import { HashRouter as Router, Route, Routes } from 'react-router-dom';
+import PageNotFound from './lib/PageNotFound';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import ScrollToTop from './components/ScrollToTop';
+import Home from '@/pages/Home';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+import TypingGameIntro from '@/pages/TypingGameIntro';
+import TypingGameBeginner from '@/pages/TypingGameBeginner';
+import TypingGameIntermediate from '@/pages/TypingGameIntermediate';
+import TypingGameAdvanced from '@/pages/TypingGameAdvanced';
+import SentenceOrderGameBeginner from '@/pages/SentenceOrderGameBeginner';
+import SentenceOrderGamePage from '@/pages/SentenceOrderGamePage';
+import SentenceOrderGameIntro from '@/pages/SentenceOrderGameIntro';
+import FillBlankGameIntro from '@/pages/FillBlankGameIntro';
+import FillBlankGamePage from '@/pages/FillBlankGamePage';
+import GameLearning from '@/pages/GameLearning';
+import PracticeBuilder from '@/pages/PracticeBuilder';
+import StudentDashboard from '@/pages/StudentDashboard';
+import AdminDashboard from '@/pages/AdminDashboard';
+import LevelAssessmentIntro from '@/pages/LevelAssessmentIntro';
+import LevelAssessmentRunner from '@/pages/LevelAssessmentRunner';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import AdminRoute from '@/components/AdminRoute';
+import { Navigate } from 'react-router-dom';
+import NoticeListPage from '@/pages/NoticeListPage';
+import NoticeDetailPage from '@/pages/NoticeDetailPage';
+import AdminPromotionVideoListPage from '@/pages/AdminPromotionVideoListPage';
+import AdminPromotionVideoFormPage from '@/pages/AdminPromotionVideoFormPage';
+import AdminNoticeListPage from '@/pages/AdminNoticeListPage';
+import AdminNoticeFormPage from '@/pages/AdminNoticeFormPage';
+import TikitakaGameIntro from '@/pages/TikitakaGameIntro';
+import TikitakaGamePage from '@/pages/TikitakaGamePage';
+import ListeningGameIntro from '@/pages/ListeningGameIntro';
+import ListeningGamePage from '@/pages/ListeningGamePage';
+import DictationGameIntro from '@/pages/DictationGameIntro';
+import DictationGamePage from '@/pages/DictationGamePage';
+import RankingsPage from '@/pages/RankingsPage';
+import NotificationsPage from '@/pages/NotificationsPage';
+import GameStartPage from '@/pages/GameStartPage';
+import WordRushDormantScreen from '@/components/games/WordRushDormantScreen';
+import VerbTypingSamplePreview from '@/pages/VerbTypingSamplePreview';
+import VerbTypingGamePage from '@/pages/VerbTypingGamePage';
+import ImageWordTypingIntro from '@/pages/ImageWordTypingIntro';
+import ImageWordTypingGamePage from '@/pages/ImageWordTypingGamePage';
+import ImageWordTypingV6PilotPage from '@/pages/ImageWordTypingV6PilotPage';
+import WrongSentenceGamePage from '@/pages/WrongSentenceGamePage';
+import WordMatchGameIntro from '@/pages/WordMatchGameIntro';
+import WordMatchGamePage from '@/pages/WordMatchGamePage';
+import WordPuzzleGameIntro from '@/pages/WordPuzzleGameIntro';
+import WordPuzzleGamePage from '@/pages/WordPuzzleGamePage';
+import SupportCenterPage from '@/pages/SupportCenterPage';
+import ReviewsPage from '@/pages/ReviewsPage';
+import VerifyPage from '@/pages/VerifyPage';
+import RefundPolicyPage from '@/pages/RefundPolicyPage';
+import TermsPage from '@/pages/TermsPage';
+import PrivacyPolicyPage from '@/pages/PrivacyPolicyPage';
+import VisitorPresenceTracker from '@/components/VisitorPresenceTracker';
+import SignupAttributionTracker from '@/components/SignupAttributionTracker';
+import SignupConsentRecorder from '@/components/auth/SignupConsentRecorder';
+import GuestPostGameCta from '@/components/games/GuestPostGameCta';
+import FaqChatbotLauncher from '@/components/chatbot/FaqChatbotLauncher';
+import GameProfileGate from '@/components/games/GameProfileGate';
+import PremiumCheckoutPage from '@/pages/PremiumCheckoutPage';
+import PremiumSuccessPage from '@/pages/PremiumSuccessPage';
+import PartnerApplyPage from '@/pages/PartnerApplyPage';
+import PartnerDashboardPage from '@/pages/PartnerDashboardPage';
+import PartnerReferralTracker from '@/components/partner/PartnerReferralTracker';
+import InitialConsonantAIPilotPage from '@/features/initialConsonantAI/InitialConsonantAIPilotPage';
+import SentenceChainAIGamePage from '@/pages/SentenceChainAIGamePage';
+import SentenceTransformGameIntro from '@/pages/SentenceTransformGameIntro';
+import SentenceTransformGamePage from '@/pages/SentenceTransformGamePage';
+import SurveyPage from '@/pages/SurveyPage';
+import Survey from '@/pages/Survey';
+import SurveyErrorBoundary from '@/components/survey/SurveyErrorBoundary';
+import TextbookLibraryPage from '@/pages/TextbookLibraryPage';
+import TextbookReaderPage from '@/pages/TextbookReaderPage';
+import ListenAndRepeatPage from '@/pages/ListenAndRepeatPage';
+import KoreanExamsPage from '@/pages/KoreanExamsPage';
+import KoreanExamDetailPage from '@/pages/KoreanExamDetailPage';
+import ExamIntroPage from '@/pages/ExamIntroPage';
+import ExamTrialPage from '@/pages/ExamTrialPage';
+import ExamTrialSignupTracker from '@/components/exams/ExamTrialSignupTracker';
+import KoreanLevelTestPage from '@/pages/KoreanLevelTestPage';
+import KoreanExamResultPage from '@/pages/KoreanExamResultPage';
+import ListenRepeatBooksPage from '@/pages/ListenRepeatBooksPage';
+import ListenRepeatBookDetailPage from '@/pages/ListenRepeatBookDetailPage';
+import AboutPage from '@/pages/AboutPage';
+import ClassGuidePage from '@/pages/ClassGuidePage';
+import MalmoonClickTVPage from '@/pages/MalmoonClickTVPage';
+import VideoDetailPage from '@/pages/VideoDetailPage';
+import AdminVideosPage from '@/pages/admin/AdminVideosPage';
+// Add page imports here
+
+
+const AuthenticatedApp = () => {
+  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
+
+  // IMPORTANT: auth_required must not trigger a global hard redirect.
+  // Public routes (Home, game intros, notices, etc.) must remain usable as a
+  // guest even when an expired/stale Base44 token arrives from an external
+  // browser handoff. ProtectedRoute/AdminRoute already own the login gate for
+  // routes that actually require authentication.
+
+  // Show loading spinner while checking app public settings or auth
+  if (isLoadingPublicSettings || isLoadingAuth) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (authError && authError.type === 'user_not_registered') {
+    return <UserNotRegisteredError />;
+  }
+  // Render the main app
+  return (
+    <>
+    <VisitorPresenceTracker />
+    <SignupAttributionTracker />
+    <SignupConsentRecorder />
+    <GuestPostGameCta />
+    <PartnerReferralTracker />
+    <ExamTrialSignupTracker />
+    <FaqChatbotLauncher />
+    <GameProfileGate>
+    <Routes>
+      {/* Add your page Route elements here */}
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/games/typing" element={<TypingGameIntro />} />
+      <Route path="/games/typing/beginner" element={<TypingGameBeginner />} />
+      <Route path="/games/typing/intermediate" element={<TypingGameIntermediate />} />
+      <Route path="/games/typing/advanced" element={<TypingGameAdvanced />} />
+      <Route path="/games/sentence-order" element={<SentenceOrderGameIntro />} />
+      <Route path="/games/sentence-order/beginner" element={<SentenceOrderGameBeginner />} />
+      <Route path="/games/sentence-order/intermediate" element={<SentenceOrderGamePage difficulty="intermediate" />} />
+      <Route path="/games/sentence-order/advanced" element={<SentenceOrderGamePage difficulty="advanced" />} />
+      <Route path="/games/fill-blank" element={<FillBlankGameIntro />} />
+      <Route path="/games/fill-blank/beginner" element={<FillBlankGamePage difficulty="beginner" />} />
+      <Route path="/games/fill-blank/intermediate" element={<FillBlankGamePage difficulty="intermediate" />} />
+      <Route path="/games/fill-blank/advanced" element={<FillBlankGamePage difficulty="advanced" />} />
+      <Route path="/games/tikitaka" element={<TikitakaGameIntro />} />
+      <Route path="/games/tikitaka/beginner" element={<TikitakaGamePage difficulty="beginner" />} />
+      <Route path="/games/tikitaka/intermediate" element={<TikitakaGamePage difficulty="intermediate" />} />
+      <Route path="/games/tikitaka/advanced" element={<TikitakaGamePage difficulty="advanced" />} />
+      <Route path="/games/listening" element={<ListeningGameIntro />} />
+      <Route path="/games/listening/beginner" element={<ListeningGamePage difficulty="beginner" />} />
+      <Route path="/games/listening/intermediate" element={<ListeningGamePage difficulty="intermediate" />} />
+      <Route path="/games/listening/advanced" element={<ListeningGamePage difficulty="advanced" />} />
+      <Route path="/games/listening-dictation" element={<DictationGameIntro />} />
+      <Route path="/games/listening-dictation/beginner" element={<DictationGamePage difficulty="beginner" />} />
+      <Route path="/games/listening-dictation/intermediate" element={<DictationGamePage difficulty="intermediate" />} />
+      <Route path="/games/listening-dictation/advanced" element={<DictationGamePage difficulty="advanced" />} />
+      <Route path="/games/image-word-typing" element={<ImageWordTypingIntro />} />
+      <Route path="/games/image-word-typing/beginner" element={<ImageWordTypingGamePage difficulty="beginner" />} />
+      <Route path="/games/image-word-typing/intermediate" element={<ImageWordTypingGamePage difficulty="intermediate" />} />
+      <Route path="/games/image-word-typing/advanced" element={<ImageWordTypingGamePage difficulty="advanced" />} />
+      <Route path="/games/image-word-typing/intermediate_advanced" element={<ImageWordTypingGamePage difficulty="intermediate_advanced" />} />
+      <Route path="/games/image-word-typing/v6-pilot/:difficulty" element={<ImageWordTypingV6PilotPage />} />
+      <Route path="/games/wrong-sentence/:difficulty" element={<WrongSentenceGamePage />} />
+      <Route path="/games/word-match" element={<WordMatchGameIntro />} />
+      <Route path="/games/word-match/beginner" element={<WordMatchGamePage difficulty="beginner" />} />
+      <Route path="/games/word-match/intermediate_advanced" element={<WordMatchGamePage difficulty="intermediate_advanced" />} />
+      <Route path="/games/word-puzzle" element={<WordPuzzleGameIntro />} />
+      <Route path="/games/word-puzzle/beginner" element={<WordPuzzleGamePage difficulty="beginner" />} />
+      <Route path="/games/word-puzzle/intermediate" element={<WordPuzzleGamePage difficulty="intermediate" />} />
+      <Route path="/games/word-puzzle/advanced" element={<WordPuzzleGamePage difficulty="advanced" />} />
+      <Route path="/games/word-puzzle/intermediate_advanced" element={<WordPuzzleGamePage difficulty="intermediate_advanced" />} />
+      {/* sentence_transform compatibility routes.
+          Current catalog uses /games/sentence-transform directly, but old/stale Base44
+          preview bundles may still navigate to /games/start/sentence_transform or
+          underscore/legacy variants. Keep every alias scoped to sentence_transform only. */}
+      <Route path="/games/start/sentence_transform" element={<Navigate to="/games/sentence-transform" replace />} />
+      <Route path="/games/start/sentence-transform" element={<Navigate to="/games/sentence-transform" replace />} />
+      <Route path="/games/start/sentence_transform/beginner" element={<Navigate to="/games/sentence-transform/beginner" replace />} />
+      <Route path="/games/start/sentence_transform/intermediate_advanced" element={<Navigate to="/games/sentence-transform/intermediate_advanced" replace />} />
+      <Route path="/games/sentence_transform" element={<Navigate to="/games/sentence-transform" replace />} />
+      <Route path="/games/sentence_transform/beginner" element={<Navigate to="/games/sentence-transform/beginner" replace />} />
+      <Route path="/games/sentence_transform/intermediate_advanced" element={<Navigate to="/games/sentence-transform/intermediate_advanced" replace />} />
+      <Route path="/games/sentence-transform/intermediate-advanced" element={<Navigate to="/games/sentence-transform/intermediate_advanced" replace />} />
+      <Route path="/games/start/:gameCode" element={<GameStartPage />} />
+      <Route path="/games/word-rush" element={<WordRushDormantScreen />} />
+      <Route path="/rankings" element={<RankingsPage />} />
+      <Route path="/games" element={<GameLearning />} />
+      <Route path="/practice" element={<PracticeBuilder />} />
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route path="/my-learning" element={<StudentDashboard />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/korean-exams/:examId/result/:attemptId" element={<KoreanExamResultPage />} />
+        <Route path="/level-test" element={<LevelAssessmentIntro />} />
+        <Route path="/level-test/run" element={<LevelAssessmentRunner />} />
+        <Route path="/games/verb-typing/beginner" element={<VerbTypingGamePage difficulty="beginner" />} />
+        <Route path="/games/verb-typing/intermediate" element={<VerbTypingGamePage difficulty="intermediate" />} />
+        <Route path="/games/verb-typing/advanced" element={<VerbTypingGamePage difficulty="advanced" />} />
+        <Route path="/games/verb-typing" element={<VerbTypingGamePage difficulty="beginner" />} />
+        <Route path="/partner/apply" element={<PartnerApplyPage />} />
+        <Route path="/partner/dashboard" element={<PartnerDashboardPage />} />
+      </Route>
+      <Route path="/notices" element={<NoticeListPage />} />
+      <Route path="/notices/:id" element={<NoticeDetailPage />} />
+      <Route path="/admin/promotion-videos" element={<AdminRoute><AdminPromotionVideoListPage /></AdminRoute>} />
+      <Route path="/admin/promotion-videos/new" element={<AdminRoute><AdminPromotionVideoFormPage /></AdminRoute>} />
+      <Route path="/admin/promotion-videos/:id/edit" element={<AdminRoute><AdminPromotionVideoFormPage /></AdminRoute>} />
+      <Route path="/admin/notices" element={<AdminRoute><AdminNoticeListPage /></AdminRoute>} />
+      <Route path="/admin/notices/new" element={<AdminRoute><AdminNoticeFormPage /></AdminRoute>} />
+      <Route path="/admin/notices/:id/edit" element={<AdminRoute><AdminNoticeFormPage /></AdminRoute>} />
+      <Route path="/preview/verb-typing-sample" element={<AdminRoute><VerbTypingSamplePreview /></AdminRoute>} />
+      <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+      <Route path="/support" element={<SupportCenterPage />} />
+      <Route path="/reviews" element={<ReviewsPage />} />
+      <Route path="/refund-policy" element={<RefundPolicyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/premium" element={<PremiumCheckoutPage />} />
+      <Route path="/premium/success" element={<PremiumSuccessPage />} />
+      <Route path="/verify/student-card/:code" element={<VerifyPage kind="student-card" />} />
+      <Route path="/verify/certificate/:code" element={<VerifyPage kind="certificate" />} />
+      <Route path="/games/sentence-transform" element={<SentenceTransformGameIntro />} />
+      <Route path="/games/sentence-transform/beginner" element={<SentenceTransformGamePage difficulty="beginner" />} />
+      <Route path="/games/sentence-transform/intermediate_advanced" element={<SentenceTransformGamePage difficulty="intermediate_advanced" />} />
+      <Route path="/games/pilot/initial-consonant-ai" element={<InitialConsonantAIPilotPage />} />
+      <Route path="/games/pilot/sentence-chain-ai" element={<SentenceChainAIGamePage />} />
+      <Route path="/survey" element={<SurveyErrorBoundary><Survey /></SurveyErrorBoundary>} />
+      <Route path="/textbooks" element={<TextbookLibraryPage />} />
+      <Route path="/textbooks/:slug/read" element={<TextbookReaderPage />} />
+      <Route path="/listen-and-repeat" element={<ListenAndRepeatPage />} />
+      <Route path="/korean-exams" element={<KoreanExamsPage />} />
+      <Route path="/korean-exams/:examId" element={<KoreanExamDetailPage />} />
+      <Route path="/korean-exams/:examId/intro" element={<ExamIntroPage />} />
+      <Route path="/korean-exams/:examId/trial" element={<ExamTrialPage />} />
+      <Route path="/korean-level-test" element={<KoreanLevelTestPage />} />
+      <Route path="/listen-repeat-books" element={<ListenRepeatBooksPage />} />
+      <Route path="/listen-repeat-books/:id" element={<ListenRepeatBookDetailPage />} />
+      <Route path="/survey/:slug" element={<SurveyErrorBoundary><SurveyPage /></SurveyErrorBoundary>} />
+      <Route path="/tv" element={<MalmoonClickTVPage />} />
+      <Route path="/tv/:slug" element={<VideoDetailPage />} />
+      <Route path="/admin/videos" element={<AdminRoute><AdminVideosPage /></AdminRoute>} />
+      <Route path="/admin/listen-repeat-books" element={<AdminRoute><AdminDashboard initialActive="listen-repeat-books" /></AdminRoute>} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/classes" element={<ClassGuidePage />} />
+      <Route path="*" element={<PageNotFound />} />
+    </Routes>
+    </GameProfileGate>
+    </>
+  );
+};
+
+
+function App() {
+
+  return (
+    <AuthProvider>
+      <QueryClientProvider client={queryClientInstance}>
+        <Router>
+          <ScrollToTop />
+          <AuthenticatedApp />
+        </Router>
+        <ShadcnToaster />
+        <SonnerToaster />
+      </QueryClientProvider>
+    </AuthProvider>
+  )
+}
+
+export default App

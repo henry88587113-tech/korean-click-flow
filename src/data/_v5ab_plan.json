@@ -1,0 +1,172 @@
+{
+  "beginner": [
+    {
+      "group": "[IMG_009__beginner]",
+      "winner": "A",
+      "words": [
+        "젓가락",
+        "뚝배기",
+        "쌈채소",
+        "앞치마"
+      ],
+      "aliases": {}
+    }
+  ],
+  "intermediate": [
+    {
+      "group": "IMG_009__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 3,
+      "reason": "A3, A4, A7 contain details not in facts (갈색, 찌개, 한국식 식당). A is chosen because B has more unverified facts such as lettuce and rice bowls."
+    },
+    {
+      "group": "IMG_010__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "B3 contains '몸을 살짝 숙여' which is not in facts. B is chosen over A because B contains more specific and accurate details matching the facts (such as 모종삽 and 하얀색 물뿌리개)."
+    },
+    {
+      "group": "IMG_011__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 2,
+      "reason": "A5 (공부를 하고 있습니다) and A6 (책을 읽고 있습니다) are not strictly supported by the facts, which mention writing. Selected A for overall accurate detailed descriptions."
+    },
+    {
+      "group": "IMG_012__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 2,
+      "reason": "B8 mentions checking documents which is not in facts. B9 assumes the person in the chair is a woman, which is not specified. B is chosen for clear natural sentences."
+    },
+    {
+      "group": "IMG_013__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "B9 mentions smiling which is not supported by facts. B is chosen because A has inaccuracies like a brown basket and a mop, which differ from facts."
+    },
+    {
+      "group": "IMG_014__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "A5 contradicts the fact that the knife is on the cutting board by saying '도마 옆에'. A is chosen for having more detailed and accurate actions compared to B."
+    },
+    {
+      "group": "IMG_015__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "A1 assumes the woman waving her hand is an elderly woman (할머니) which is not in facts. A provides clear and accurate descriptions."
+    },
+    {
+      "group": "IMG_016__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "A7 states the dog is lying down, but facts say the dog is sitting. A is selected for rich and accurate details."
+    },
+    {
+      "group": "IMG_017__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "B7 is subjective (밝고 따뜻한 분위기) and not explicitly in facts. B is chosen over A because B accurately mentions the black lighting from facts without false assumptions."
+    },
+    {
+      "group": "IMG_018__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 0,
+      "reason": "All B sentences are factually correct and natural. B avoids assumptions present in A such as '수학'."
+    },
+    {
+      "group": "IMG_019__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 0,
+      "reason": "All B sentences are factually correct and natural. B is chosen over A because A has potentially inaccurate assumptions such as '긴 빵'."
+    },
+    {
+      "group": "IMG_020__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "B9 specifies the refrigerator is on the right, which is not mentioned in the facts. B is chosen for richer detailed descriptions."
+    },
+    {
+      "group": "IMG_021__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 2,
+      "reason": "A3 assumes the man wears glasses and A7 assumes the elderly woman is in the front seat, which are not in facts. A is chosen because it correctly identifies the umbrella holder's location in the aisle."
+    },
+    {
+      "group": "IMG_022__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 2,
+      "reason": "A4 mentions stew (찌개) and A9 mentions trees outside, which are not in the facts. A is chosen for more natural phrasing and accurate object descriptions."
+    },
+    {
+      "group": "IMG_023__intermediate",
+      "winner": "A",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "A7 assumes the staff is smiling which is not explicitly mentioned. A is chosen because B assumes the man is wearing a black backpack which is not in the facts."
+    },
+    {
+      "group": "IMG_024__intermediate",
+      "winner": "B",
+      "merged_sentences": [
+        {}
+      ],
+      "removed_count": 1,
+      "reason": "B9 specifies the long bread is stuck in the back of the cart, which is not mentioned in facts. B is chosen over A because it avoids unverified details like the staff smiling or specific arrangements on shelves."
+    }
+  ],
+  "advanced": [
+    {
+      "group": "IMG_009__advanced",
+      "winner": "B",
+      "merged_expressions": [
+        {}
+      ],
+      "removed_count": 0,
+      "reason": "String"
+    }
+  ]
+}

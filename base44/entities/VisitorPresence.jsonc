@@ -1,0 +1,93 @@
+{
+  "name": "VisitorPresence",
+  "type": "object",
+  "description": "\uad00\ub9ac\uc790 \uc2e4\uc2dc\uac04 \ubc29\ubb38\uc790 \uc9d1\uacc4\ub97c \uc704\ud55c \ube0c\ub77c\uc6b0\uc800 \ub2e8\uc704 \uc811\uc18d \uc0c1\ud0dc. \uacf5\uac1c \uc0dd\uc131\u00b7\uc218\uc815\uc740 Backend Function\uc73c\ub85c\ub9cc \uc218\ud589\ud55c\ub2e4.",
+  "properties": {
+    "visitor_key": {
+      "type": "string",
+      "description": "\ube0c\ub77c\uc6b0\uc800 \ub2e8\uc704 \uc775\uba85 \ud0a4"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "\ub85c\uadf8\uc778 \uc0ac\uc6a9\uc790 ID, \ube44\ub85c\uadf8\uc778\uc740 \ube48 \ubb38\uc790\uc5f4"
+    },
+    "is_authenticated": {
+      "type": "boolean",
+      "default": false
+    },
+    "user_role": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\uc790 \uc5ed\ud560(admin/user). \ube44\ub85c\uadf8\uc778\uc740 \ube48 \ubb38\uc790\uc5f4 (\uc120\ud0dd)"
+    },
+    "last_seen_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "current_path": {
+      "type": "string"
+    },
+    "device_type": {
+      "type": "string",
+      "enum": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "browser_name": {
+      "type": "string",
+      "description": "\ube0c\ub77c\uc6b0\uc800\uba85 (\uc120\ud0dd)"
+    },
+    "operating_system": {
+      "type": "string",
+      "description": "\uc6b4\uc601\uccb4\uc81c (\uc120\ud0dd)"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "\uad6d\uac00 \ucf54\ub4dc (\uc120\ud0dd)"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "\ud0ed \uc138\uc158 ID (\uc120\ud0dd)"
+    },
+    "user_agent_family": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 1
+    }
+  },
+  "required": [
+    "visitor_key",
+    "is_authenticated",
+    "last_seen_at",
+    "current_path",
+    "device_type",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

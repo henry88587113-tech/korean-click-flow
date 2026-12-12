@@ -1,0 +1,151 @@
+{
+  "name": "VisitorSession",
+  "type": "object",
+  "description": "\uacfc\uac70 \ubc29\ubb38 \ubd84\uc11d\uc744 \uc704\ud55c \ubc29\ubb38 \uc138\uc158 \uae30\ub85d. trackVisitorSession Backend Function(asServiceRole)\uc774 \uc0dd\uc131\u00b7\uac31\uc2e0\ud558\uba70, \uc77c\ubc18 \uc0ac\uc6a9\uc790\uc640 \uac8c\uc2a4\ud2b8\ub294 \uc9c1\uc811 SDK\ub85c \uc870\uc791\ud560 \uc218 \uc5c6\ub2e4. \uad00\ub9ac\uc790\ub294 \uc804\uccb4 \uc870\ud68c \uac00\ub2a5, \uc0ad\uc81c\ub3c4 \uad00\ub9ac\uc790\ub9cc \uac00\ub2a5.",
+  "properties": {
+    "visitor_key": {
+      "type": "string",
+      "description": "\ube0c\ub77c\uc6b0\uc800 \ub2e8\uc704 \uc775\uba85 \uc2dd\ubcc4\ud0a4(localStorage). \ub85c\uadf8\uc778 \uc804\ud6c4 \ub3d9\uc77c."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "\ub85c\uadf8\uc778 \uc0ac\uc6a9\uc790 ID. \ube44\ub85c\uadf8\uc778\uc740 \ube48 \ubb38\uc790\uc5f4. \ub85c\uadf8\uc778 \uc2dc \uc790\ub3d9 \uc5f0\uacb0."
+    },
+    "session_id": {
+      "type": "string",
+      "description": "\ud0ed/\ube0c\ub77c\uc6b0\uc800 \uc138\uc158 \ub2e8\uc704 \uace0\uc720 ID(sessionStorage). \ub3d9\uc77c session_id\ub294 update."
+    },
+    "is_authenticated": {
+      "type": "boolean",
+      "default": false,
+      "description": "\ub85c\uadf8\uc778 \uc5ec\ubd80"
+    },
+    "user_role": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\uc790 \uc5ed\ud560(admin/user). \ube44\ub85c\uadf8\uc778\uc740 \ube48 \ubb38\uc790\uc5f4."
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc138\uc158 \uc2dc\uc791 \uc2dc\uac01"
+    },
+    "last_seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9c8\uc9c0\ub9c9 \ud65c\ub3d9 \uc2dc\uac01(heartbeat \uac31\uc2e0)"
+    },
+    "ended_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc138\uc158 \uc885\ub8cc \uc2dc\uac01 (\uc120\ud0dd)"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "default": 0,
+      "description": "\uccb4\ub958 \uc2dc\uac04(\ucd08) = last_seen_at - started_at"
+    },
+    "entry_path": {
+      "type": "string",
+      "description": "\ucd5c\ucd08 \uc9c4\uc785 \uacbd\ub85c"
+    },
+    "exit_path": {
+      "type": "string",
+      "description": "\ub9c8\uc9c0\ub9c9 \uacbd\ub85c(\uc885\ub8cc \uc2dc)"
+    },
+    "current_path": {
+      "type": "string",
+      "description": "\ud604\uc7ac \uacbd\ub85c(heartbeat \uac31\uc2e0)"
+    },
+    "page_view_count": {
+      "type": "number",
+      "default": 1,
+      "description": "\ud398\uc774\uc9c0\ubdf0 \uc218. \uacbd\ub85c \ubcc0\uacbd \uc2dc\uc5d0\ub9cc \uc99d\uac00."
+    },
+    "device_type": {
+      "type": "string",
+      "enum": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "unknown"
+      ],
+      "default": "unknown"
+    },
+    "browser_name": {
+      "type": "string",
+      "description": "\ube0c\ub77c\uc6b0\uc800\uba85(Chrome, Safari, Firefox, Edge, Opera, Other)"
+    },
+    "operating_system": {
+      "type": "string",
+      "description": "\uc6b4\uc601\uccb4\uc81c(Windows, macOS, Android, iOS, Linux, Other)"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "\uad6d\uac00 \ucf54\ub4dc(ISO 3166-1 alpha-2). \ubbf8\ud655\uc778 \uc2dc \ube48 \ubb38\uc790\uc5f4."
+    },
+    "referrer": {
+      "type": "string",
+      "description": "\uc720\uc785 \uacbd\ub85c \ub3c4\uba54\uc778(\uc804\uccb4 query string \uc81c\uc678, \ub3c4\uba54\uc778\ub9cc \uc800\uc7a5)"
+    },
+    "referrer_domain": {
+      "type": "string",
+      "description": "\uc720\uc785 \ub3c4\uba54\uc778"
+    },
+    "utm_source": {
+      "type": "string",
+      "description": "UTM source \ub9e4\uac1c\ubcc0\uc218"
+    },
+    "utm_medium": {
+      "type": "string",
+      "description": "UTM medium \ub9e4\uac1c\ubcc0\uc218"
+    },
+    "utm_campaign": {
+      "type": "string",
+      "description": "UTM campaign \ub9e4\uac1c\ubcc0\uc218"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "ended"
+      ],
+      "default": "active",
+      "description": "\uc138\uc158 \uc0c1\ud0dc. active: \uc9c4\ud589 \uc911, ended: \uc885\ub8cc."
+    },
+    "schema_version": {
+      "type": "number",
+      "default": 1,
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804"
+    }
+  },
+  "required": [
+    "visitor_key",
+    "session_id",
+    "started_at",
+    "last_seen_at",
+    "status",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

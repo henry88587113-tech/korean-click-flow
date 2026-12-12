@@ -1,0 +1,285 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { isSafeGameReturnPath } from "@/lib/gamePlayPaths";
+import SiteHeader from "@/components/SiteHeader";
+import StudentProfileCard from "@/components/student/StudentProfileCard";
+import LevelAssessmentSection from "@/components/student/LevelAssessmentSection";
+import LearningSummaryCards from "@/components/student/LearningSummaryCards";
+import GameOverviewSection from "@/components/student/GameOverviewSection";
+import StudentTimeWindowCard from "@/components/student/StudentTimeWindowCard";
+import GameLearningBreakdownSection from "@/components/student/GameLearningBreakdownSection";
+import LearningHistorySection from "@/components/student/LearningHistorySection";
+import GrowthAnalysisSection from "@/components/student/GrowthAnalysisSection";
+import MyGrowthJourney from "@/components/student/MyGrowthJourney";
+import MyKoreanJourneyCard from "@/components/student/MyKoreanJourneyCard";
+import KoreanGrowthCard from "@/components/student/KoreanGrowthCard";
+import TopikEstimateSection from "@/components/student/TopikEstimateSection";
+import LearningActivitySection from "@/components/student/activity/LearningActivitySection";
+import AchievementStatusSection from "@/components/student/AchievementStatusSection";
+import StudentIdStatusSection from "@/components/student/StudentIdStatusSection";
+import CertificateListSection from "@/components/student/CertificateListSection";
+import MyIssuanceSummary from "@/components/student/MyIssuanceSummary";
+import GameAnswerReview from "@/components/student/GameAnswerReview";
+import RelayAnswerReview from "@/components/student/RelayAnswerReview";
+import MyRankingSection from "@/components/student/MyRankingSection";
+import MyReviewsSection from "@/components/student/MyReviewsSection";
+import MyLearningTabBar, { MY_LEARNING_TABS } from "@/components/student/MyLearningTabBar";
+import MyTextbooksSection from "@/components/student/textbooks/MyTextbooksSection";
+import ListenRepeatMySection from "@/components/student/ListenRepeatMySection";
+import ExamRecordsSection from "@/components/student/ExamRecordsSection";
+import BugReportDialog from "@/components/student/BugReportDialog";
+import { useMyLearningStats } from "@/hooks/useMyLearningStats";
+import { useMyRanking } from "@/hooks/useMyRanking";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { useAuth } from "@/lib/AuthContext";
+import { computeStudentSummary } from "@/lib/studentLearningSummary";
+import MembershipBanner from "@/components/membership/MembershipBanner";
+import PremiumLockCard from "@/components/membership/PremiumLockCard";
+import PremiumDashboardSection from "@/components/membership/premium/PremiumDashboardSection";
+import {
+  getMembershipType,
+  isProfileComplete,
+  isPremiumFeatureLocked,
+  MEMBERSHIP_TYPES,
+  PREMIUM_FEATURES,
+} from "@/lib/membershipAccess";
+import { useI18n } from "@/i18n/I18nContext";
+import StudentPartnerRecruitmentCard from "@/components/student/StudentPartnerRecruitmentCard";
+import AccountDeletionSection from "@/components/student/AccountDeletionSection";
+
+const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
+
+function resolveTab(raw) {
+  return VALID_TAB_KEYS.has(raw) ? raw : "overview";
+}
+
+export default function StudentDashboard() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get("view");
+  const clientSessionId = searchParams.get("client_session_id");
+  const learningSessionId = searchParams.get("learning_session_id");
+
+  // 단판 오답보기: 기존 동작 유지(탭과 무관).
+  if (view === "answers" && clientSessionId) {
+    return <GameAnswerReview clientSessionId={clientSessionId} />;
+  }
+
+  // 릴레이 오답보기: LearningSession.result_summary 기반 서브 화면(탭과 무관).
+  if (view === "relay-answers" && learningSessionId) {
+    return <RelayAnswerReview learningSessionId={learningSessionId} />;
+  }
+
+  return (
+    <StudentDashboardContent
+      searchParams={searchParams}
+      setSearchParams={setSearchParams}
+    />
+  );
+}
+
+function StudentDashboardContent({ searchParams, setSearchParams }) {
+  // 기존 데이터 조회·통계·랭킹 계산 로직은 그대로 유지(한 번 로드 후 탭 전환에 재사용).
+  const {
+    sessions,
+    allSessions,
+    listenSessions,
+    stats,
+    gameOverview,
+    loading,
+    error,
+    partialError,
+    refetch,
+  } = useMyLearningStats();
+  const rankingState = useMyRanking();
+  const { profile, accountStatus, fetchProfile } = useUserProfile();
+  const { user, isAuthenticated } = useAuth();
+  const { t } = useI18n();
+  const membership = getMembershipType({ user, accountStatus, isAuthenticated });
+  const showPremiumLocks =
+    membership === MEMBERSHIP_TYPES.FREE || membership === MEMBERSHIP_TYPES.FREE_EDUCATION;
+  const showPremiumDashboard =
+    membership === MEMBERSHIP_TYPES.PREMIUM || membership === MEMBERSHIP_TYPES.ADMIN;
+  const profileCompleteFlag = isProfileComplete(profile).complete;
+  const navigate = useNavigate();
+  const returnTo = searchParams.get("returnTo");
+
+  // 프로필 완성 후 원래 시작하려던 게임으로 복귀(내부 /games 경로만 허용).
+  useEffect(() => {
+    if (!profileCompleteFlag) return;
+    if (!isSafeGameReturnPath(returnTo)) return;
+    navigate(returnTo, { replace: true });
+  }, [profileCompleteFlag, returnTo, navigate]);
+  const summary = useMemo(
+    () => computeStudentSummary(sessions, "Asia/Seoul"),
+    [sessions]
+  );
+
+  const activeTab = useMemo(
+    () => resolveTab(searchParams.get("tab")),
+    [searchParams]
+  );
+
+  // 버그 신고 Dialog 상태.
+  const [bugDialogOpen, setBugDialogOpen] = useState(false);
+
+  // 탭 전환: URL query에 tab 반영. replace=false(기본)로 뒤로/앞으로 이동 지원.
+  // search param 변경만으로 pathname이 바뀌지 않아 페이지 최상단으로 스크롤되지 않음.
+  const handleTabChange = (key) => {
+    setSearchParams({ tab: key });
+  };
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <SiteHeader />
+
+      <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-slate-800 md:text-3xl">{t("mypage.myLearning")}</h1>
+          <p className="mt-3 text-sm text-slate-600 md:text-base">
+            {t("mypage.summary")}
+          </p>
+        </div>
+
+        <div className="mt-6">
+          <MembershipBanner membership={membership} profileComplete={profileCompleteFlag} />
+        </div>
+
+        {partialError && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+            <span>듣기 학습 기록을 불러오지 못했습니다. 기존 기록은 그대로 표시됩니다.</span>
+            <button
+              type="button"
+              onClick={refetch}
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-semibold text-amber-700 hover:bg-amber-100"
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+
+        <StudentPartnerRecruitmentCard />
+
+        <MyLearningTabBar active={activeTab} onChange={handleTabChange} />
+
+        <div className="mt-6 space-y-6">
+          {activeTab === "overview" && (
+            <>
+              <StudentProfileCard
+                autoOpen={searchParams.get("openProfile") === "1"}
+                onProfileSaved={fetchProfile}
+              />
+              <LevelAssessmentSection />
+              <LearningSummaryCards stats={stats} loading={loading} />
+              <StudentTimeWindowCard sessions={allSessions} />
+              <LearningHistorySection
+                sessions={sessions}
+                listenSessions={listenSessions}
+                loading={loading}
+                error={error}
+                onRetry={refetch}
+                variant="recent"
+                recentLimit={5}
+                usePagedHistory
+              />
+              {showPremiumLocks && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h2 className="text-base font-bold text-slate-800">{t("membership.benefits")}</h2>
+                  <p className="mt-1 break-keep text-sm text-slate-600">
+                    {t("membership.premiumFeatureDesc")} · {t("studentCard.title")}·{t("certificate.title")} {t("membership.premiumRequired")}
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {PREMIUM_FEATURES.map((f) =>
+                      isPremiumFeatureLocked(membership, f.key) ? (
+                        <PremiumLockCard key={f.key} feature={f} membership={membership} />
+                      ) : null
+                    )}
+                  </div>
+                </div>
+              )}
+              <AccountDeletionSection />
+            </>
+          )}
+
+          {activeTab === "games" && (
+            <>
+              <GameOverviewSection gameOverview={gameOverview} loading={loading} />
+              <GameLearningBreakdownSection sessions={allSessions} />
+            </>
+          )}
+
+          {activeTab === "history" && (
+            <LearningHistorySection
+              sessions={sessions}
+              listenSessions={listenSessions}
+              loading={loading}
+              error={error}
+              onRetry={refetch}
+              variant="full"
+              pageSize={10}
+              usePagedHistory
+            />
+          )}
+
+          {activeTab === "listen" && <ListenRepeatMySection />}
+
+          {activeTab === "textbooks" && <MyTextbooksSection />}
+
+          {activeTab === "ranking" && (
+            <MyRankingSection
+              ranking={rankingState.ranking}
+              loading={rankingState.loading}
+              error={rankingState.error}
+              refetch={rankingState.refetch}
+            />
+          )}
+
+          {activeTab === "exams" && <ExamRecordsSection />}
+
+          {activeTab === "growth" && (
+            <>
+              <MyKoreanJourneyCard sessions={allSessions} />
+              <MyGrowthJourney />
+              <KoreanGrowthCard sessions={allSessions} />
+              <LearningActivitySection sessions={allSessions} />
+              <GrowthAnalysisSection sessions={allSessions} />
+              <TopikEstimateSection />
+            </>
+          )}
+
+          {activeTab === "achievements" && (
+            <>
+              {showPremiumDashboard && <PremiumDashboardSection />}
+              <MyIssuanceSummary />
+              <AchievementStatusSection summary={summary} ranking={rankingState.ranking} />
+              <StudentIdStatusSection />
+              <CertificateListSection />
+            </>
+          )}
+
+          {activeTab === "overview" && (
+            <MyReviewsSection />
+          )}
+
+          {/* 오류·버그 신고 진입점(마이페이지) */}
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => setBugDialogOpen(true)}
+              className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-medium text-slate-600 transition hover:border-red-300 hover:bg-red-50/30"
+            >
+              <span className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-500">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4"><path d="M8 2l1.5 2h5L16 2"/><path d="M12 4v4"/><circle cx="12" cy="14" r="8"/><path d="M12 10v4"/></svg>
+                </span>
+                {t("support.bugReport")}
+              </span>
+              <span className="text-xs text-slate-400">{t("support.writeBug")} →</span>
+            </button>
+          </div>
+        </div>
+
+        <BugReportDialog open={bugDialogOpen} onOpenChange={setBugDialogOpen} currentPath="/my-learning" />
+      </div>
+    </div>
+  );
+}

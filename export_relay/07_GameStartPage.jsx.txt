@@ -1,0 +1,379 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  Layers,
+  Repeat,
+  Check,
+  Lock,
+  Zap,
+  AlertTriangle,
+} from "lucide-react";
+import SiteHeader from "@/components/SiteHeader";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/AuthContext";
+import {
+  GAME_START_CONFIG,
+  GAME_START_LEVELS,
+  RELAY_ADMIN_TEST_GAMES,
+  RELAY_MIN_GAMES,
+  RELAY_MAX_GAMES,
+} from "@/lib/gameStartConfig";
+import RelayPracticeRunner from "@/components/relay/RelayPracticeRunner";
+import WordRushDormantScreen from "@/components/games/WordRushDormantScreen";
+
+const LEVEL_LABELS = { beginner: "초급자", intermediate: "중급자", advanced: "고급자" };
+
+/**
+ * 통합 게임 진입 페이지.
+ * 게임 카드 → 진행 방식(단판/릴레이) → 난이도 → 게임 시작.
+ * 단판은 기존 단판 라우트를 그대로 재사용. 릴레이는 관리자 테스트만(기존 RelayPracticeRunner, 2~5게임).
+ * 단어 폭주는 단판만(테마/90초).
+ */
+export default function GameStartPage() {
+  const { gameCode } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
+  const config = useMemo(() => (gameCode ? GAME_START_CONFIG[gameCode] : null), [gameCode]);
+
+  const [mode, setMode] = useState("single");
+  const [difficulty, setDifficulty] = useState("beginner");
+
+  // 현재 게임이 지원하지 않는 난이도가 선택된 경우(또는 단일 난이도 게임 진입 시),
+  // 해당 게임이 지원하는 첫 난이도로 자동 보정한다.
+  // 예: wrong_sentence는 ["intermediate"]만 지원 → 진입 시 difficulty를 intermediate로 동기화.
+  // 다중 난이도 게임에서 현재 선택값이 유효하면 그대로 유지된다.
+  useEffect(() => {
+    const levels = config?.levels || [];
+    if (levels.length > 0 && !levels.includes(difficulty)) {
+      setDifficulty(levels[0]);
+    }
+  }, [config?.levels, difficulty]);
+  const [relayGames, setRelayGames] = useState(() => {
+    if (gameCode && config?.relaySupported) return [gameCode];
+    // 릴레이 미지원 게임(예: word_rush)이면 기본 2개 관리자 테스트 게임 선택
+    return RELAY_ADMIN_TEST_GAMES.slice(0, 2);
+  });
+  const [relayActive, setRelayActive] = useState(false);
+
+  // 단어폭주 휴면(점검) — 직접 URL/기존 링크 접근 시 게임 실행 차단 (모든 Hook 호출 이후)
+  if (gameCode === "word_rush") {
+    return <WordRushDormantScreen />;
+  }
+
+  if (!config) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <SiteHeader />
+        <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+          <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" />
+          <h1 className="mt-4 text-xl font-bold text-slate-800">게임을 찾을 수 없습니다</h1>
+          <Link to="/games" className="mt-6 inline-block">
+            <Button variant="outline" className="rounded-xl">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              게임 목록으로
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isWordRush = !!config.isWordRush;
+  const relayAvailable = config.relaySupported;
+
+  // 릴레이 실행 — 기존 RelayPracticeRunner 사용. 지원 6개 게임만.
+  if (relayActive && config.relaySupported) {
+    return (
+      <RelayPracticeRunner
+        selectedGames={relayGames}
+        difficulty={difficulty}
+        onExit={() => {
+          setRelayActive(false);
+          navigate("/games");
+        }}
+      />
+    );
+  }
+
+  const handleSingleStart = () => {
+    const route = config.singleRoutes?.[difficulty];
+    if (!route) return;
+    navigate(route);
+  };
+
+  const handleRelayStart = () => {
+    if (!config.relaySupported) return;
+    if (relayGames.length < RELAY_MIN_GAMES || relayGames.length > RELAY_MAX_GAMES) return;
+    setRelayActive(true);
+  };
+
+  const toggleRelayGame = (code) => {
+    setRelayGames((prev) => {
+      if (prev.includes(code)) {
+        if (prev.length <= RELAY_MIN_GAMES) return prev;
+        return prev.filter((g) => g !== code);
+      }
+      if (prev.length >= RELAY_MAX_GAMES) return prev;
+      return [...prev, code];
+    });
+  };
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <SiteHeader />
+      <div className="mx-auto max-w-3xl px-4 py-8 md:py-12">
+        <Link to="/games" className="inline-flex items-center text-sm text-slate-500 hover:text-slate-700">
+          <ArrowLeft className="mr-1 h-4 w-4" />
+          게임 목록
+        </Link>
+        <h1 className="mt-4 text-2xl font-bold text-slate-800 md:text-3xl">{config.name}</h1>
+
+        {/* 1. 진행 방식 선택 */}
+        <section className="mt-8">
+          <StepHeader step={1} title="진행 방식" />
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {/* 단판 */}
+            <button
+              type="button"
+              onClick={() => setMode("single")}
+              aria-pressed={mode === "single"}
+              className={`flex flex-col rounded-2xl border-2 p-5 text-left transition ${
+                mode === "single"
+                  ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
+                  : "border-slate-200 bg-white hover:border-blue-300 hover:shadow-md"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${mode === "single" ? "bg-blue-600 text-white" : "bg-blue-100 text-blue-600"}`}>
+                  <Layers className="h-5 w-5" />
+                </span>
+                <h3 className="text-base font-bold text-slate-800 md:text-lg">단판 게임</h3>
+              </div>
+              <p className="mt-3 break-keep text-sm leading-relaxed text-slate-600">
+                {isWordRush
+                  ? "90초 동안 선택한 테마에 맞는 한국어 단어를 최대한 많이 입력합니다."
+                  : "게임 하나를 10문제 진행합니다. 결과와 학습 이력이 저장됩니다."}
+              </p>
+              {mode === "single" && (
+                <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-blue-700 shadow-sm">
+                  <Check className="h-3.5 w-3.5" /> 선택됨
+                </span>
+              )}
+            </button>
+
+            {/* 릴레이 */}
+            <RelayModeCard
+              isWordRush={isWordRush}
+              isAdmin={isAdmin}
+              relayAvailable={relayAvailable}
+              selected={mode === "relay"}
+              onSelect={() => relayAvailable && setMode("relay")}
+            />
+          </div>
+        </section>
+
+        {/* 2. 단판 — 단어 폭주(테마/90초 안내) */}
+        {mode === "single" && isWordRush && (
+          <section className="mt-8">
+            <StepHeader step={2} title="단어 폭주 정보" />
+            <div className="mt-4 rounded-2xl border-2 border-blue-100 bg-white p-5">
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                <InfoCell label="테마" value="음식과 요리" />
+                <InfoCell label="난이도" value="초급자" />
+                <InfoCell label="제한시간" value="1분 30초" />
+              </dl>
+              <p className="mt-3 break-keep text-xs text-slate-500">
+                단어 폭주는 “10문제·100점” 방식이 아닌 90초 속도 게임입니다. 시작 버튼을 누르면 3초 카운트다운 후 진행됩니다.
+              </p>
+            </div>
+            <Button
+              onClick={handleSingleStart}
+              className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-base font-bold hover:bg-blue-700"
+            >
+              <Zap className="mr-2 h-5 w-5" />
+              게임 시작
+            </Button>
+          </section>
+        )}
+
+        {/* 2. 단판 — 일반 게임 난이도 선택 */}
+        {mode === "single" && !isWordRush && (
+          <section className="mt-8">
+            <StepHeader step={2} title="난이도 선택" />
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {config.levels.map((code) => {
+                const lv = GAME_START_LEVELS.find((l) => l.code === code) || { label: LEVEL_LABELS[code] || code };
+                const selected = difficulty === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setDifficulty(code)}
+                    aria-pressed={selected}
+                    className={`flex flex-col rounded-2xl border-2 p-4 text-left transition ${
+                      selected
+                        ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
+                        : "border-slate-200 bg-white hover:border-blue-300 hover:shadow-md"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-slate-800 md:text-base">{lv.label}</h3>
+                      {selected && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-blue-700 shadow-sm">
+                          <Check className="h-3 w-3" /> 선택됨
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <Button
+              onClick={handleSingleStart}
+              className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-base font-bold hover:bg-blue-700"
+            >
+              게임 시작
+            </Button>
+          </section>
+        )}
+
+        {/* 릴레이 — 게임 다중 선택 + 난이도 + 시작 */}
+        {mode === "relay" && relayAvailable && (
+          <section className="mt-8">
+            <StepHeader step={2} title="릴레이 게임 선택" />
+            <p className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700">
+              선택한 게임을 순서대로 연속 진행합니다(2~5개). 종합 결과는 학습 이력에 1회 저장됩니다.
+            </p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {RELAY_ADMIN_TEST_GAMES.map((code) => {
+                const selected = relayGames.includes(code);
+                const name = GAME_START_CONFIG[code]?.name || code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => toggleRelayGame(code)}
+                    aria-pressed={selected}
+                    className={`flex items-center justify-between rounded-xl border-2 px-4 py-3 text-left transition ${
+                      selected
+                        ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
+                        : "border-slate-200 bg-white hover:border-blue-300"
+                    }`}
+                  >
+                    <span className="text-sm font-bold text-slate-800">{name}</span>
+                    <span className={`flex h-6 w-6 items-center justify-center rounded-full ${selected ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"}`}>
+                      {selected ? <Check className="h-4 w-4" /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              선택 {relayGames.length}개 · {RELAY_MIN_GAMES}~{RELAY_MAX_GAMES}개 선택 가능
+            </p>
+
+            <StepHeader step={3} title="난이도 선택" />
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {GAME_START_LEVELS.map((lv) => {
+                const selected = difficulty === lv.code;
+                return (
+                  <button
+                    key={lv.code}
+                    type="button"
+                    onClick={() => setDifficulty(lv.code)}
+                    aria-pressed={selected}
+                    className={`flex flex-col rounded-2xl border-2 p-4 text-left transition ${
+                      selected
+                        ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
+                        : "border-slate-200 bg-white hover:border-blue-300 hover:shadow-md"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-slate-800 md:text-base">{lv.label}</h3>
+                      {selected && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-blue-700 shadow-sm">
+                          <Check className="h-3 w-3" /> 선택됨
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <Button
+              onClick={handleRelayStart}
+              disabled={relayGames.length < RELAY_MIN_GAMES || relayGames.length > RELAY_MAX_GAMES}
+              className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-base font-bold hover:bg-blue-700"
+            >
+              <Repeat className="mr-2 h-5 w-5" />
+              릴레이 시작
+            </Button>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StepHeader({ step, title }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">{step}</span>
+      <h2 className="text-lg font-bold text-slate-800 md:text-xl">{title}</h2>
+    </div>
+  );
+}
+
+function InfoCell({ label, value }) {
+  return (
+    <div className="rounded-xl bg-slate-50 p-3">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className="mt-1 text-sm font-bold text-slate-800">{value}</p>
+    </div>
+  );
+}
+
+function RelayModeCard({ isWordRush, relayAvailable, selected, onSelect }) {
+  let badge;
+  let description;
+  if (isWordRush) {
+    badge = "단판만 제공";
+    description = "단어 폭주는 단판만 제공합니다. 릴레이는 지원하지 않습니다.";
+  } else if (relayAvailable) {
+    badge = "릴레이 가능";
+    description = "여러 게임을 이어서 진행합니다. 종합 결과는 학습 이력에 1회 저장됩니다.";
+  } else {
+    badge = "릴레이 미지원";
+    description = "이 게임은 릴레이를 지원하지 않아 단판으로만 진행할 수 있습니다.";
+  }
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      disabled={!relayAvailable}
+      aria-pressed={selected}
+      className={`flex flex-col rounded-2xl border-2 p-5 text-left transition ${
+        selected
+          ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
+          : relayAvailable
+          ? "border-slate-200 bg-white hover:border-blue-300 hover:shadow-md"
+          : "border-slate-100 bg-slate-50 opacity-70 cursor-not-allowed"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${relayAvailable ? "bg-blue-100 text-blue-600" : "bg-slate-100 text-slate-400"}`}>
+          <Repeat className="h-5 w-5" />
+        </span>
+        <h3 className="text-base font-bold text-slate-800 md:text-lg">릴레이 게임</h3>
+      </div>
+      <p className="mt-3 break-keep text-sm leading-relaxed text-slate-600">{description}</p>
+      <span className="mt-3 inline-flex w-fit items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
+        {relayAvailable ? <Repeat className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+        {badge}
+      </span>
+    </button>
+  );
+}

@@ -1,0 +1,110 @@
+{
+  "name": "ExamReview",
+  "type": "object",
+  "description": "\ud83d\udcdd \ud55c\uad6d\uc5b4 \uc2dc\ud5d8 \ud6c4\uae30\u00b7\ubcc4\uc810. \uc2dc\ud5d8 1\uac1c\ub2f9 \ud68c\uc6d0 1\uac1c \ud6c4\uae30\ub9cc \ud5c8\uc6a9\ud558\uba70 \uc218\uc815\uc740 \uc11c\ubc84\uac00 \uae30\uc874 \uae30\ub85d\uc744 \uac31\uc2e0\ud55c\ub2e4. \uc791\uc131 \uc790\uaca9(\ud574\ub2f9 \uc2dc\ud5d8 \uc815\uc0c1 \uc81c\ucd9c, \uad00\ub9ac\uc790 \ud14c\uc2a4\ud2b8 \uc751\uc2dc \uc81c\uc678)\uacfc \uc785\ub825 \uac80\uc99d\uc740 Backend(submitExamReview)\uc5d0\uc11c\ub9cc \ud310\uc815\ud558\ubbc0\ub85c \uc77c\ubc18 \uc0ac\uc6a9\uc790\ub294 \uc9c1\uc811 create\u00b7update\u00b7delete \ud560 \uc218 \uc5c6\ub2e4. \uacf5\uac1c \ud6c4\uae30\ub294 \ubcc4\uc810\u00b7\ub0b4\uc6a9\u00b7\uc791\uc131\uc77c\ub9cc \ub178\ucd9c\ud558\uba70, \ub2e4\ub978 \ud68c\uc6d0\uc758 \uc810\uc218\u00b7\uc815\ub2f5\u00b7\uac1c\uc778\uc815\ubcf4\ub294 \uc800\uc7a5\ud558\uac70\ub098 \ubc18\ud658\ud558\uc9c0 \uc54a\ub294\ub2e4. owner_user_id\u00b7attempt_id\ub294 \uc790\uaca9 \uac80\uc99d \uadfc\uac70\ub85c\ub9cc \uc4f0\uc774\uace0 \uacf5\uac1c \uc751\ub2f5\uc5d0 \ud3ec\ud568\ub418\uc9c0 \uc54a\ub294\ub2e4. status: pending(\uac80\ud1a0 \ub300\uae30) / published(\uacf5\uac1c) / hidden(\uad00\ub9ac\uc790 \uc228\uae40) / rejected(\ubc18\ub824).",
+  "properties": {
+    "exam_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Exam ID (\ub808\ubca8\ud14c\uc2a4\ud2b8\u00b7\ube44\uacf5\uac1c \uc2dc\ud5d8\uc740 \uc791\uc131 \ubd88\uac00)"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc791\uc131\uc790 \uc0ac\uc6a9\uc790 ID. \uc11c\ubc84\uac00 auth.me()\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uc785\ub825 \ubb34\uc2dc). \uacf5\uac1c \ubaa9\ub85d\uc5d0\ub294 \ubc18\ud658\ud558\uc9c0 \uc54a\ub294\ub2e4."
+    },
+    "attempt_id": {
+      "type": "string",
+      "description": "\uc791\uc131 \uc790\uaca9 \uadfc\uac70\uac00 \ub41c ExamAttempt ID(\uc815\uc0c1 \uc81c\ucd9c \uae30\ub85d). \ube44\uacf5\uac1c \ud544\ub4dc."
+    },
+    "rating": {
+      "type": "number",
+      "description": "\ubcc4\uc810 1~5 \uc815\uc218",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "content": {
+      "type": "string",
+      "description": "\ud6c4\uae30 \ubcf8\ubb38(10~1000\uc790). \uc11c\ubc84\uc5d0\uc11c \uae38\uc774\u00b7\uc2a4\ud338 \ud328\ud134\uc744 \uac80\uc99d\ud55c\ub2e4.",
+      "maxLength": 1000
+    },
+    "status": {
+      "type": "string",
+      "description": "\ud6c4\uae30 \uc0c1\ud0dc. pending: \uac80\ud1a0 \ub300\uae30(\uc2a4\ud338 \uc758\uc2ec), published: \uacf5\uac1c, hidden: \uad00\ub9ac\uc790 \uc228\uae40, rejected: \ubc18\ub824",
+      "enum": [
+        "pending",
+        "published",
+        "hidden",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "report_count": {
+      "type": "number",
+      "description": "\uc2e0\uace0 \ub204\uc801 \uc218(\uc11c\ubc84\ub9cc \uc99d\uac00)",
+      "default": 0
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uacf5\uac1c \ucc98\ub9ac \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "moderated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uad00\ub9ac\uc790 \ucc98\ub9ac \uc77c\uc2dc(\uc120\ud0dd)"
+    },
+    "moderated_by": {
+      "type": "string",
+      "description": "\ucc98\ub9ac \uad00\ub9ac\uc790 ID(\uc120\ud0dd)"
+    },
+    "moderation_note": {
+      "type": "string",
+      "description": "\uad00\ub9ac\uc790 \ucc98\ub9ac \uc0ac\uc720(\uc120\ud0dd)"
+    },
+    "schema_version": {
+      "type": "number",
+      "description": "\uc800\uc7a5 \uad6c\uc870 \ubc84\uc804",
+      "default": 1
+    }
+  },
+  "required": [
+    "exam_id",
+    "owner_user_id",
+    "rating",
+    "content",
+    "status",
+    "report_count",
+    "schema_version"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.status": "published"
+        },
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

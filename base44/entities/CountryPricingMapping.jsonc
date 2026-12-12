@@ -1,0 +1,63 @@
+{
+  "name": "CountryPricingMapping",
+  "type": "object",
+  "description": "\uad6d\uac00 \u2192 \uac00\uaca9 \uadf8\ub8f9 \ub9e4\ud551. country_code(ISO 3166-1 alpha-2)\ub97c \uae30\uc900\uc73c\ub85c tier_code\ub97c \uacb0\uc815\ud55c\ub2e4. is_fallback=true\uc778 \ub808\ucf54\ub4dc\ub294 \ub9e4\ud551\ub418\uc9c0 \uc54a\uc740 \uad6d\uac00\uc758 \uae30\ubcf8 \uadf8\ub8f9\uc73c\ub85c \uc0ac\uc6a9\ub41c\ub2e4. \uad00\ub9ac\uc790\ub9cc \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ud560 \uc218 \uc788\uc73c\uba70, getPricingData Backend Function\uc774 asServiceRole\ub85c \uc870\ud68c\ud55c\ub2e4.",
+  "properties": {
+    "country_name": {
+      "type": "string",
+      "description": "\uad6d\uac00\uba85 (\ud45c\uc2dc\uc6a9)"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 \uad6d\uac00 \ucf54\ub4dc. fallback \ub808\ucf54\ub4dc\ub294 \ube48 \ubb38\uc790\uc5f4."
+    },
+    "tier_code": {
+      "type": "string",
+      "description": "\ud560\ub2f9\ub41c \uac00\uaca9 \uadf8\ub8f9 \ucf54\ub4dc",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "K"
+      ]
+    },
+    "is_fallback": {
+      "type": "boolean",
+      "description": "true\uba74 \ub9e4\ud551\ub418\uc9c0 \uc54a\uc740 \uad6d\uac00\uc758 \uae30\ubcf8(fallback) \uadf8\ub8f9. \uc804\uccb4 \uc911 1\uac1c\ub9cc true\uc5ec\uc57c \ud55c\ub2e4.",
+      "default": false
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "\uc815\ub82c \uc21c\uc11c",
+      "default": 0
+    }
+  },
+  "required": [
+    "country_name",
+    "tier_code",
+    "is_fallback"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

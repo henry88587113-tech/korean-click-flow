@@ -1,0 +1,87 @@
+{
+  "name": "NotificationOccurrence",
+  "type": "object",
+  "description": "\ubc18\ubcf5 \uc54c\ub9bc \ud68c\ucc28\ubcc4 \ubc1c\uc1a1 \uae30\ub85d. \ubc18\ubcf5 \ubc1c\uc1a1 \ubd80\ubaa8 Notification 1\uac74\ub2f9 \ub9e4 \ud68c\ucc28 1\uac74\uc529 \uc0dd\uc131\ub418\uba70, \ubc1c\uc1a1 \uc131\uacf5/\uc2e4\ud328/\uc911\ubcf5 \ucc28\ub2e8 \uc774\ub825\uc744 \ub0a8\uae34\ub2e4. \uad00\ub9ac\uc790\ub9cc \uc870\ud68c\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ud560 \uc218 \uc788\uace0 \uc77c\ubc18 \ud68c\uc6d0\uc740 \uc9c1\uc811 \uc811\uadfc\ud560 \uc218 \uc5c6\ub2e4. \ub3d9\uc77c (recurrence_parent_id + occurrence_index) \uc870\ud569\uc758 status=sent \uae30\ub85d\uc740 1\uac74\ub9cc \ud5c8\uc6a9\ud574 \ub3d9\uc77c \ud68c\ucc28 \uc911\ubcf5 \ubc1c\uc1a1\uc744 \ucc28\ub2e8\ud55c\ub2e4.",
+  "properties": {
+    "recurrence_parent_id": {
+      "type": "string",
+      "description": "\ubc18\ubcf5 \ubc1c\uc1a1 \ubd80\ubaa8 Notification ID."
+    },
+    "child_notification_id": {
+      "type": "string",
+      "description": "\uc774 \ud68c\ucc28 \ubc1c\uc1a1\uc73c\ub85c \uc0dd\uc131\ub41c \uc790\uc2dd \ubc1c\uc1a1 \uc54c\ub9bc(\ud559\uc2b5\uc790 \ub178\ucd9c) ID. \uc2e4\ud328 \uc2dc \ube44\uc5b4 \uc788\uc744 \uc218 \uc788\ub2e4."
+    },
+    "occurrence_index": {
+      "type": "number",
+      "description": "\ud68c\ucc28 \ubc88\ud638(1\ubd80\ud130 \uc2dc\uc791). \ubd80\ubaa8 occurrence_count\uc640 \ub300\uc751\ud55c\ub2e4."
+    },
+    "scheduled_occurrence_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc774 \ud68c\ucc28 \uc608\uc815 \ubc1c\uc1a1 \uc2dc\uac01(UTC, \ubd80\ubaa8 next_run_at \uc2a4\ub0c5\uc0f7)."
+    },
+    "actual_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uc2e4\uc81c \ubc1c\uc1a1/\ucc98\ub9ac \uc2dc\uac01(UTC). pending \uc0c1\ud0dc\uba74 \ube44\uc5b4 \uc788\ub2e4."
+    },
+    "recipient_count": {
+      "type": "number",
+      "description": "\uc774 \ud68c\ucc28 \ubc1c\uc1a1 \uc2dc\uc810 \uc11c\ubc84 \uc7ac\uacc4\uc0b0 \uc218\uc2e0\uc790 \uc218.",
+      "default": 0
+    },
+    "read_count": {
+      "type": "number",
+      "description": "\uc774 \ud68c\ucc28 \uc790\uc2dd \uc54c\ub9bc\uc758 \uc77d\uc74c \uc218(\uad00\ub9ac\uc790 \uc0c1\uc138\uc5d0\uc11c \ucc38\uace0\uc6a9, \ubbf8\uc9d1\uacc4\uc77c \uc218 \uc788\uc74c).",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "description": "\ud68c\ucc28 \ucc98\ub9ac \uc0c1\ud0dc. pending: \ub300\uae30, sent: \ubc1c\uc1a1 \uc131\uacf5, failed: \ubc1c\uc1a1 \uc2e4\ud328(\uc7ac\uc2dc\ub3c4 3\ud68c \ucd08\uacfc \ud3ec\ud568), skipped: \uac74\ub108\ub700(\uc911\ubcf5/\ucde8\uc18c \ub4f1).",
+      "enum": [
+        "pending",
+        "sent",
+        "failed",
+        "skipped"
+      ],
+      "default": "pending"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "\uc2e4\ud328 \uc0ac\uc720(status=failed\uc77c \ub54c\ub9cc \uc124\uc815)."
+    },
+    "attempt_count": {
+      "type": "number",
+      "description": "\uc774 \ud68c\ucc28 \ubc1c\uc1a1 \uc2dc\ub3c4 \ud69f\uc218(\uc7ac\uc2dc\ub3c4 \ucd94\uc801\uc6a9). \ucd5c\ub300 3\ud68c\uae4c\uc9c0 \uc7ac\uc2dc\ub3c4\ud55c\ub2e4.",
+      "default": 0
+    }
+  },
+  "required": [
+    "recurrence_parent_id",
+    "occurrence_index",
+    "scheduled_occurrence_at",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

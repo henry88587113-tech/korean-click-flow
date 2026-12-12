@@ -1,0 +1,77 @@
+{
+  "name": "ImageWordTypingSeen",
+  "type": "object",
+  "description": "image_word_typing \uac8c\uc784 \uc0ac\uc6a9\uc790\ubcc4 '\uc774\ubbf8 \ubcf8 \uacf5\uc6a9 \uc774\ubbf8\uc9c0' \uc6d0\uc7a5. \ubc1c\uae09 \uc2dc\uc810\uc5d0 common_image_key\ub97c 1\ub808\ucf54\ub4dc\uc529 \uae30\ub85d\ud558\uc5ec \uc0ac\uc6a9\uc790\uac00 \uac8c\uc784\uc744 \uc911\ub3c4 \uc885\ub8cc\ud574\ub3c4 seen\uc774 \uc720\uc9c0\ub41c\ub2e4. sentence_order\uc758 QuestionSeen\uacfc \uc644\uc804\ud788 \ub3c5\ub9bd\ub41c \uc804\uc6a9 Entity. \ubb34\uc911\ubcf5 \ud310\uc815 \uae30\uc900\uc740 question_code\uac00 \uc544\ub2cc common_image_key(\uac19\uc740 \uc774\ubbf8\uc9c0\uac00 \uc138 \ub09c\uc774\ub3c4\uc5d0\uc11c \uac01\uae30 \ub2e4\ub978 QuestionBank \ub808\ucf54\ub4dc\uc774\ubbc0\ub85c). \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 Backend(asServiceRole)\ub9cc.",
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "\uc0ac\uc6a9\uc790 ID. RLS \uae30\uc900."
+    },
+    "language": {
+      "type": "string",
+      "description": "\uc5b8\uc5b4 \uace0\uc815\uac12",
+      "enum": [
+        "korean"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "description": "\ub09c\uc774\ub3c4",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "cycle_index": {
+      "type": "number",
+      "description": "\uc774 \ud0a4\uac00 \ubc1c\uae09\ub41c cycle \ubc88\ud638"
+    },
+    "common_image_key": {
+      "type": "string",
+      "description": "\ubc1c\uae09\ub41c \uacf5\uc6a9 \uc774\ubbf8\uc9c0 \ud0a4(IMG_001~IMG_048)"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ubc1c\uae09 \uae30\ub85d \uc2dc\uac01"
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "language",
+    "difficulty",
+    "cycle_index",
+    "common_image_key",
+    "created_at"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

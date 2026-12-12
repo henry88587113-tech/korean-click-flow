@@ -1,0 +1,46 @@
+import { useState, useCallback, useRef } from "react";
+import { useAuth } from "@/lib/AuthContext";
+import { saveGameResult } from "@/services/gameResultSaveService";
+
+/**
+ * 로그인 회원 게임 결과 저장 훅
+ * - saving / saved / error 상태 관리
+ * - 저장 중 연속 실행 차단
+ * - 비회원은 저장하지 않음
+ */
+export function useGameResultSave() {
+  const { isAuthenticated } = useAuth();
+  const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | error
+  const savingRef = useRef(false);
+
+  const doSave = useCallback(
+    async (gameData) => {
+      if (!isAuthenticated) return;
+      if (savingRef.current) return;
+      savingRef.current = true;
+      setSaveState("saving");
+      try {
+        const result = await saveGameResult(gameData);
+        setSaveState(result.ok ? "saved" : "error");
+      } catch (e) {
+        setSaveState("error");
+      } finally {
+        savingRef.current = false;
+      }
+    },
+    [isAuthenticated]
+  );
+
+  const resetSave = useCallback(() => {
+    savingRef.current = false;
+    setSaveState("idle");
+  }, []);
+
+  return {
+    isAuthenticated,
+    saveState,
+    saveResult: doSave,
+    retrySave: doSave,
+    resetSave,
+  };
+}

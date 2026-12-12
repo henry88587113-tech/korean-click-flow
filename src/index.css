@@ -1,0 +1,705 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --font-heading: ui-sans-serif, system-ui, sans-serif;
+    --font-body: ui-sans-serif, system-ui, sans-serif;
+    --font-display: ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* 말문클릭 모바일 게임 전용 고정 viewport 셸
+ * 삼성 인터넷/Chrome 가상 키보드가 열린 뒤 문서가 재스크롤되는 문제를 피하기 위해
+ * 게임 화면 자체를 visualViewport 높이에 고정한다.
+ */
+.game-viewport-shell {
+  min-height: var(--game-viewport-height, 100dvh);
+  background: inherit;
+}
+
+.game-viewport-inner {
+  min-height: var(--game-viewport-height, 100dvh);
+  padding: 12px 16px 16px;
+}
+
+.game-problem-frame {
+  padding: 12px;
+}
+
+.game-image-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.game-image-object {
+  max-height: min(360px, 42dvh);
+}
+
+.game-word-status,
+.game-word-meta,
+.game-instruction,
+.game-feedback,
+.game-input-dock {
+  margin-top: 12px;
+}
+
+.game-text-problem {
+  min-height: 0;
+}
+
+@media (pointer: coarse) and (max-width: 768px) {
+  html[data-game-keyboard-open="true"],
+  html[data-game-keyboard-open="true"] body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+
+  html[data-game-keyboard-open="true"] .game-viewport-shell {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--game-viewport-offset-top, 0px);
+    height: var(--game-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+    z-index: 40;
+  }
+
+  html[data-game-keyboard-open="true"] .game-viewport-inner {
+    box-sizing: border-box;
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 6px 10px 8px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-compact-header {
+    flex: 0 0 auto;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-progress {
+    flex: 0 0 auto;
+    margin-top: 5px;
+    height: 5px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-problem-frame {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    margin-top: 6px;
+    padding: 8px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-image-stage {
+    flex: 1 1 auto;
+    min-height: 105px;
+    overflow: hidden;
+  }
+
+  html[data-game-keyboard-open="true"] .game-image-object {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+  }
+
+  html[data-game-keyboard-open="true"] .game-word-status {
+    flex: 0 0 auto;
+    margin-top: 5px;
+    gap: 4px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-word-meta {
+    flex: 0 0 auto;
+    max-height: 28px;
+    overflow: hidden;
+    margin-top: 3px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-instruction {
+    flex: 0 0 auto;
+    margin-top: 5px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    line-height: 1.25;
+  }
+
+  html[data-game-keyboard-open="true"] .game-feedback {
+    flex: 0 0 auto;
+    margin-top: 5px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-input-dock {
+    flex: 0 0 auto;
+    margin-top: 6px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-text-problem {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  html[data-game-keyboard-open="true"] .game-text-problem > p:first-child {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  html[data-game-keyboard-open="true"] .game-text-problem > p:nth-child(2) {
+    margin-top: 4px;
+    font-size: 1.55rem;
+    line-height: 1.25;
+  }
+}
+
+
+/* 말문클릭 타이핑·오답복습 모바일 최종 UI
+ * 가상 키보드가 열린 동안 문제 정보, 문제, 뜻/발음, 입력창을
+ * visualViewport 안에 유지한다. 게임 규칙과 점수 로직에는 관여하지 않는다.
+ */
+.wrong-review-shell {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+
+/* 낱말 퍼즐만: 전체 격자를 유지하며 모바일 보드의 바깥 여백을 최소화. */
+@media (max-width: 639px) {
+  .game-viewport-inner.word-puzzle-content {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .word-puzzle-content .game-problem-frame.word-puzzle-frame {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+}
+
+/* 낱말 퍼즐 중·고급 모바일 집중 입력 모드 — 키보드 열림 시
+ * 퍼즐판 + 현재 문제 카드 + 입력창을 visualViewport 안에 동시에 고정한다.
+ * beginner와 PC 레이아웃에는 적용되지 않는다.
+ */
+@media (pointer: coarse) and (max-width: 768px) {
+  html[data-game-keyboard-open="true"] .wp-compact-shell {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--game-viewport-offset-top, 0px);
+    height: var(--game-viewport-height, 100dvh);
+    min-height: 0 !important;
+    overflow: hidden;
+    z-index: 40;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-inner {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 6px 10px 8px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-inner .game-compact-header {
+    flex: 0 0 auto;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-inner .game-progress {
+    flex: 0 0 auto;
+    margin-top: 4px;
+    height: 4px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-frame {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 5px;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 6px 8px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-row {
+    margin-top: 4px;
+    min-height: 0;
+    gap: 6px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-board-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-board {
+    height: 100%;
+    max-height: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 100%;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-clue {
+    flex: 0 0 auto;
+    margin-top: 5px;
+    padding: 7px 10px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-input {
+    flex: 0 0 auto;
+    margin-top: 5px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-input input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-feedback {
+    flex: 0 0 auto;
+    margin-top: 4px;
+    min-height: 24px;
+  }
+  html[data-game-keyboard-open="true"] .wp-compact-feedback p {
+    font-size: 0.78rem;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 768px) {
+  html[data-game-keyboard-open="true"] .game-mobile-shell.game-viewport-shell {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--game-viewport-offset-top, 0px);
+    height: var(--game-viewport-height, 100dvh);
+    min-height: 0 !important;
+    overflow: hidden;
+    z-index: 40;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content.game-viewport-inner {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 42rem;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 6px 10px 8px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-compact-header {
+    flex: 0 0 auto;
+    gap: 4px;
+    border-radius: 12px;
+    padding: 6px 8px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-compact-header > div {
+    gap: 5px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-compact-header span,
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-compact-header div {
+    font-size: 0.72rem;
+    line-height: 1rem;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-progress {
+    flex: 0 0 auto;
+    height: 5px;
+    margin-top: 5px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-problem-frame {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 12px;
+    padding: 8px 10px;
+    scroll-margin-top: 6px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-problem-frame > p:first-child {
+    font-size: 0.72rem;
+    line-height: 1rem;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-problem-frame > p:nth-child(2) {
+    margin-top: 4px;
+    font-size: clamp(1.15rem, 5vw, 1.55rem);
+    line-height: 1.22;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-input-dock {
+    flex: 0 0 auto;
+    margin-top: 6px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-input-dock > input {
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 1rem;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-input-dock > .mt-6 {
+    margin-top: 6px;
+  }
+
+  html[data-game-keyboard-open="true"] .game-mobile-content .game-input-dock button {
+    min-height: 42px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  html[data-game-keyboard-open="true"] .wrong-review-overlay {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  html[data-game-keyboard-open="true"] .wrong-review-shell {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    height: var(--game-viewport-height, 100dvh);
+    max-height: none;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0;
+    padding: 8px 10px;
+  }
+
+  html[data-game-keyboard-open="true"] .wrong-review-header {
+    flex: 0 0 auto;
+  }
+
+  html[data-game-keyboard-open="true"] .wrong-review-problem {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    margin-top: 6px;
+    overflow-y: auto;
+    padding: 8px 10px;
+  }
+
+  html[data-game-keyboard-open="true"] .wrong-review-input {
+    flex: 0 0 auto;
+    margin-top: 6px;
+  }
+
+  html[data-game-keyboard-open="true"] .wrong-review-input input {
+    height: 44px;
+  }
+
+  html[data-game-keyboard-open="true"] .wrong-review-input button {
+    height: 42px;
+    margin-top: 6px;
+  }
+}
+
+/* 말문클릭 초성 AI 게임 — 모바일 키보드 대응 compact 모드
+ * visualViewport 기반 --game-viewport-height 변수를 사용해
+ * 소프트 키보드가 열려도 초성 + 정답입력이 동시에 보이도록 고정한다.
+ * Desktop / 키보드 미오픈 모바일에는 적용되지 않는다.
+ */
+.icai-shell {
+  min-height: 100dvh;
+}
+
+@media (pointer: coarse) and (max-width: 768px) {
+  html[data-game-keyboard-open="true"] .icai-shell {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--game-viewport-offset-top, 0px);
+    height: var(--game-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+    z-index: 40;
+    padding: 6px 10px 8px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-inner {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 42rem;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-header {
+    flex: 0 0 auto;
+    gap: 4px;
+    font-size: 0.72rem;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-progress {
+    flex: 0 0 auto;
+    margin-top: 5px;
+    height: 5px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-focus {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 6px;
+    gap: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-question {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-question-label {
+    font-size: 0.68rem;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-question-desc {
+    display: none;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-initials-wrap {
+    margin-top: 6px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-initials {
+    padding: 6px 14px;
+    font-size: 2.5rem;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-meta {
+    margin-top: 4px;
+    font-size: 0.68rem;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-answer {
+    flex: 0 0 auto;
+    padding: 8px 10px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-answer input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-answer button {
+    min-height: 44px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-ask {
+    flex: 0 0 auto;
+    padding: 8px 10px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-ask input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-ask button {
+    min-height: 44px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-ask-log {
+    max-height: 96px;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-skip {
+    flex: 0 0 auto;
+  }
+
+  html[data-game-keyboard-open="true"] .icai-footer {
+    display: none;
+  }
+}
+
+/* 말문클릭 문장 연결 AI — 모바일 키보드 대응 compact 모드
+ * visualViewport 기반 --game-viewport-height 변수를 사용해
+ * 소프트 키보드가 열려도 AI 조각/커넥터/피드백/입력창이 동시 보이도록 고정.
+ * Desktop / 키보드 미오픈 모바일에는 적용되지 않는다.
+ * 기존 게임 파일은 수정하지 않고 신규 클래스만 추가.
+ */
+.scai-shell {
+  min-height: 100dvh;
+}
+
+@media (pointer: coarse) and (max-width: 768px) {
+  html[data-game-keyboard-open="true"] .scai-shell {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--game-viewport-offset-top, 0px);
+    height: var(--game-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+    z-index: 40;
+    padding: 6px 10px 8px;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-inner {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 42rem;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-header {
+    flex: 0 0 auto;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-progress {
+    flex: 0 0 auto;
+    margin-top: 5px;
+    height: 5px;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-dialogue {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    margin-top: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-connector {
+    flex: 0 0 auto;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-feedback {
+    flex: 0 0 auto;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-ask {
+    flex: 0 0 auto;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-input {
+    flex: 0 0 auto;
+    margin-top: 6px;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-input input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  html[data-game-keyboard-open="true"] .scai-input button {
+    min-height: 44px;
+  }
+}

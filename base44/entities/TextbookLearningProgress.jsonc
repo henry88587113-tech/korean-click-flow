@@ -1,0 +1,120 @@
+{
+  "name": "TextbookLearningProgress",
+  "type": "object",
+  "description": "\ud559\uc0dd + \uad50\uc7ac\ub2f9 1\uac1c\uc758 \uad50\uc7ac \ud559\uc2b5 \uc9c4\ud589 aggregate. progress_key(owner_user_id|textbook_id) \uae30\uc900\uc73c\ub85c Backend\uac00 \uc911\ubcf5\uc744 \uac80\uc99d\ud558\uba70, \ub3d9\uc2dc start \uc694\uccad\uc5d0\ub3c4 \uc911\ubcf5 \ub808\ucf54\ub4dc\uac00 \uc0dd\uae30\uc9c0 \uc54a\uac8c \uad00\ub9ac\ud55c\ub2e4. \uc815\ud655\ud55c page \uc815\ubcf4\ub97c \uc5bb\uc744 \uc218 \uc5c6\ub294 \uacbd\uc6b0(Heyzine \uacf5\uc2dd page event \ubbf8\uc9c0\uc6d0) last_page/page_count/progress_percent\ub294 null\ub85c \uc720\uc9c0\ud558\uace0 progress_source=unavailable\ub85c \ub454\ub2e4 \u2014 \uc2dc\uac04 \uae30\ubc18 \uac00\uc9dc \uc9c4\ud589\ub960\uc744 \ub9cc\ub4e4\uc9c0 \uc54a\ub294\ub2e4. '\uad50\uc7ac\ub97c \uc5f4\uc5c8\ub2e4'\ub97c '\ub2e4 \uacf5\ubd80\ud588\ub2e4'\ub85c \uac04\uc8fc\ud558\uc9c0 \uc54a\uc73c\uba70, \ud559\uc2b5 \uc644\ub8cc\ub294 \ud559\uc0dd\uc758 \uc218\ub3d9 \uc644\ub8cc \ucc98\ub9ac(markTextbookComplete)\ub9cc \uc218\ud589\ud55c\ub2e4. \uc0dd\uc131\u00b7\uc218\uc815\uc740 Backend(asServiceRole)\ub9cc \uc218\ud589\ud558\uace0, \uc77c\ubc18 \uc0ac\uc6a9\uc790\ub294 \ubcf8\uc778 progress\ub9cc \uc77d\uae30 \uac00\ub2a5\ud558\uba70 Entity \uc9c1\uc811 \uc0dd\uc131\u00b7\uc218\uc815\u00b7\uc0ad\uc81c\ub294 \ubd88\uac00\ud558\ub2e4.",
+  "properties": {
+    "textbook_id": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Textbook ID"
+    },
+    "textbook_slug": {
+      "type": "string",
+      "description": "\ub300\uc0c1 Textbook slug snapshot (\uad00\ub9ac\uc790 \ud1b5\uacc4\uc6a9, \uc120\ud0dd)"
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc0ac\uc6a9\uc790 ID. Backend\uac00 auth.me()\ub85c \uace0\uc815(\ud074\ub77c\uc774\uc5b8\ud2b8 \uac12 \ubb34\uc2dc)."
+    },
+    "progress_key": {
+      "type": "string",
+      "description": "owner_user_id|textbook_id \ub17c\ub9ac \ud0a4. \ud559\uc0dd+\uad50\uc7ac\ub2f9 1\uac1c \ub808\ucf54\ub4dc \ubcf4\uc7a5\uc6a9. DB unique \uc81c\uc57d\uc740 \uc5c6\uc73c\uba70 Backend\uac00 \uc0dd\uc131 \uc804 \uac80\uc99d\u00b7\uc911\ubcf5 \uc815\ub9ac\ud55c\ub2e4."
+    },
+    "status": {
+      "type": "string",
+      "description": "\ud559\uc2b5 \uc0c1\ud0dc. in_progress: \ud559\uc2b5 \uc911, completed: \ud559\uc2b5 \uc644\ub8cc(\ud559\uc0dd \uc218\ub3d9 \uc644\ub8cc \ucc98\ub9ac \ub610\ub294 \uc2e0\ub8b0 \uac00\ub2a5\ud55c \uacf5\uc2dd \uc774\ubca4\ud2b8).",
+      "enum": [
+        "in_progress",
+        "completed"
+      ],
+      "default": "in_progress"
+    },
+    "first_opened_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\uccab \ud559\uc2b5(Reader \uc9c4\uc785) \uc2dc\uac01"
+    },
+    "last_opened_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ub9c8\uc9c0\ub9c9 \ud559\uc2b5(Reader \uc9c4\uc785) \uc2dc\uac01"
+    },
+    "open_count": {
+      "type": "number",
+      "description": "\ub204\uc801 \uc5f4\ub78c \ud69f\uc218(\uc0c8\ub85c\uc6b4 session_key\ub85c \uc2dc\uc791\ub41c \uc138\uc158 \uc218).",
+      "default": 0
+    },
+    "total_active_seconds": {
+      "type": "number",
+      "description": "\ub204\uc801 \ud65c\uc131 \ud559\uc2b5\uc2dc\uac04(\ucd08). Backend\uac00 heartbeat \ucc28\uc774\ub85c\ub9cc \ub204\uc801\ud55c\ub2e4.",
+      "default": 0
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\ud559\uc2b5 \uc644\ub8cc \uc2dc\uac01(completed \uc2dc\uc5d0\ub9cc)"
+    },
+    "last_page": {
+      "type": "number",
+      "description": "\ub9c8\uc9c0\ub9c9 \ub3c4\ub2ec \ud398\uc774\uc9c0. \uacf5\uc2dd page event\ub85c \ud655\uc778\ub41c \uacbd\uc6b0\ub9cc \uc800\uc7a5\ud558\uace0, \uadf8 \uc678\uc5d0\ub294 null(\uac00\uc9dc \uc22b\uc790 \uae08\uc9c0)."
+    },
+    "page_count": {
+      "type": "number",
+      "description": "\uad50\uc7ac \uc804\uccb4 \ud398\uc774\uc9c0 \uc218. \uacf5\uc2dd page event\ub85c \ud655\uc778\ub41c \uacbd\uc6b0\ub9cc \uc800\uc7a5\ud558\uace0, \uadf8 \uc678\uc5d0\ub294 null."
+    },
+    "progress_percent": {
+      "type": "number",
+      "description": "0~100 \uc9c4\ud589\ub960. \uacf5\uc2dd page event \uae30\ubc18 \uacc4\uc0b0 \ub610\ub294 \uc218\ub3d9 \uc644\ub8cc \uc2dc 100. \uadf8 \uc678\uc5d0\ub294 null(\uc2dc\uac04 \uae30\ubc18 \uac00\uc9dc \uc9c4\ud589\ub960 \uae08\uc9c0)."
+    },
+    "progress_source": {
+      "type": "string",
+      "description": "\uc9c4\ud589 \uc815\ubcf4 \ucd9c\ucc98. unavailable: \ud398\uc774\uc9c0 \uc815\ubcf4 \uc5c6\uc74c, heyzine_event: \uacf5\uc2dd \uc774\ubca4\ud2b8, internal: \uc790\uccb4 \ubdf0\uc5b4, manual_completion: \ud559\uc0dd \uc9c1\uc811 \uc644\ub8cc \ucc98\ub9ac.",
+      "enum": [
+        "unavailable",
+        "heyzine_event",
+        "internal",
+        "manual_completion"
+      ],
+      "default": "unavailable"
+    }
+  },
+  "required": [
+    "textbook_id",
+    "owner_user_id",
+    "progress_key",
+    "status",
+    "first_opened_at",
+    "last_opened_at",
+    "open_count",
+    "total_active_seconds",
+    "progress_source"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.owner_user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

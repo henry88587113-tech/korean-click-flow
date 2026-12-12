@@ -1,0 +1,363 @@
+import { createClientFromRequest } from "npm:@base44/sdk";
+import {
+  RELAY_TOTAL_QUESTIONS,
+  RELAY_MAX_SCORE,
+  RELAY_SUPPORTED_GAMES,
+  allocateRelayQuestionCounts,
+} from "../../shared/relayPracticeContract.ts";
+import { sanitizeFillBlankQuestionForClient, parseJsonPayload } from "../../shared/fillBlankJudge.ts";
+import { sanitizeTikitakaQuestionForClient } from "../../shared/tikitakaJudge.ts";
+import { sanitizeListeningQuestionForClient } from "../../shared/listeningJudge.ts";
+import { sanitizeDictationQuestionForClient } from "../../shared/dictationJudge.ts";
+import { normalizeForJudge, dedupeByAnswer } from "../../shared/sentenceOrderUtils.ts";
+
+const RELAY_LANGUAGE = "korean";
+const ALLOWED_DIFFICULTIES = new Set(["beginner", "intermediate", "advanced"]);
+
+function json(data: unknown, status = 200): Response {
+  return Response.json(data, { status });
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const random = new Uint32Array(1);
+    crypto.getRandomValues(random);
+    const j = random[0] % (i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+async function fetchActiveBatchCodes(base44: any, gameType: string, difficulty: string) {
+  const batches = await base44.asServiceRole.entities.QuestionMaterialBatch.filter(
+    { game_type: gameType, language: RELAY_LANGUAGE, difficulty, status: "active" },
+    "-activated_at",
+    500,
+    0,
+    ["batch_code", "original_file_name"]
+  );
+  const codes: string[] = [];
+  const fileByBatch = new Map<string, string>();
+  for (const b of (batches as Record<string, unknown>[])) {
+    const code = String(b.batch_code ?? "");
+    if (!code) continue;
+    codes.push(code);
+    fileByBatch.set(code, String(b.original_file_name ?? ""));
+  }
+  return { codes, fileByBatch };
+}
+
+async function fetchPublishedRecords(
+  base44: any,
+  gameType: string,
+  difficulty: string,
+  batchCodes: string[]
+) {
+  if (batchCodes.length === 0) return [];
+  return await base44.asServiceRole.entities.QuestionBank.filter(
+    {
+      game_type: gameType,
+      language: RELAY_LANGUAGE,
+      difficulty,
+      status: "published",
+      source_batch_code: { $in: batchCodes },
+    },
+    "-created_at",
+    5000,
+    0,
+    [
+      "question_code",
+      "revision",
+      "game_type",
+      "public_payload_json",
+      "secret_answer_payload_json",
+      "source_batch_code",
+    ]
+  );
+}
+
+// ===== 게임별 풀 구성(내부 판정용 필드 포함) — getPracticeTypingQuestions와 동일 기준 =====
+
+function buildTypingPool(records: Record<string, unknown>[]): Record<string, unknown>[] {
+  const pool: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  for (const r of records) {
+    const pub = parseJsonPayload(r.public_payload_json);
+    if (!pub) continue;
+    const sentence = String(pub.prompt || pub.verb_prompt || "").normalize("NFKC").trim();
+    if (!sentence) continue;
+    const code = String(r.question_code ?? "");
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    pool.push({
+      question_code: code,
+      revision: Number(r.revision) || 0,
+      game_type: "typing",
+      source_batch_code: String(r.source_batch_code ?? ""),
+      sentence,
+      meaning: String(pub.meaning ?? ""),
+      pronunciation: String(pub.pronunciation ?? ""),
+      pronunciation_symbol: String(pub.pronunciation_symbol ?? ""),
+    });
+  }
+  return pool;
+}
+
+function buildSentenceOrderPool(records: Record<string, unknown>[]): Record<string, unknown>[] {
+  const pool: Record<string, unknown>[] = [];
+  for (const r of records) {
+    const pub = parseJsonPayload(r.public_payload_json);
+    const sec = parseJsonPayload(r.secret_answer_payload_json);
+    if (!pub || !sec) continue;
+    const segments = Array.isArray(pub.shuffled_segments) ? pub.shuffled_segments : [];
+    const parts = segments.map((s: unknown) => String(s ?? "")).filter((s: string) => s.length > 0);
+    const answer = String(sec.correct_answer ?? "");
+    if (parts.length < 2 || !answer) continue;
+    pool.push({
+      question_code: String(r.question_code ?? ""),
+      revision: Number(r.revision) || 0,
+      game_type: "sentence_order",
+      source_batch_code: String(r.source_batch_code ?? ""),
+      parts,
+      answer,
+      meaning: String(pub.meaning ?? ""),
+      hint: String(pub.hint ?? ""),
+      pronunciation: String(pub.pronunciation ?? ""),
+      pronunciation_symbol: String(pub.pronunciation_symbol ?? ""),
+    });
+  }
+  return dedupeByAnswer(pool as Array<{ answer: string }>) as Record<string, unknown>[];
+}
+
+function buildFourChoicePool(
+  records: Record<string, unknown>[],
+  gameType: string
+): Record<string, unknown>[] {
+  const pool: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  for (const r of records) {
+    const pub = parseJsonPayload(r.public_payload_json);
+    const sec = parseJsonPayload(r.secret_answer_payload_json);
+    if (!pub || !sec) continue;
+    const prompt = String(pub.prompt ?? "").trim();
+    const optionsRaw = Array.isArray(pub.options) ? pub.options : [];
+    const options = optionsRaw.map((o: unknown) => String(o ?? "")).filter((o: string) => o.length > 0);
+    const correctAnswer = String(sec.correct_answer ?? "").trim();
+    const code = String(r.question_code ?? "");
+    if (!prompt || !code || !correctAnswer || options.length !== 4) continue;
+    const optKeys = new Set<string>();
+    let hasDup = false;
+    for (const o of options) {
+      const k = o.replace(/\s+/g, "");
+      if (!k || optKeys.has(k)) { hasDup = true; break; }
+      optKeys.add(k);
+    }
+    if (hasDup) continue;
+    if (!optKeys.has(correctAnswer.replace(/\s+/g, ""))) continue;
+    if (seen.has(code)) continue;
+    seen.add(code);
+    pool.push({
+      question_code: code,
+      revision: Number(r.revision) || 0,
+      game_type: gameType,
+      source_batch_code: String(r.source_batch_code ?? ""),
+      prompt,
+      options,
+      correct_answer: correctAnswer,
+      meaning: String(pub.meaning ?? ""),
+      hint: String(pub.hint ?? ""),
+      example: String(pub.example ?? ""),
+      example_translation: String(pub.example_translation ?? ""),
+      pronunciation: String(pub.pronunciation ?? ""),
+      pronunciation_symbol: String(pub.pronunciation_symbol ?? ""),
+    });
+  }
+  return pool;
+}
+
+function buildDictationPool(records: Record<string, unknown>[]): Record<string, unknown>[] {
+  const pool: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  for (const r of records) {
+    const pub = parseJsonPayload(r.public_payload_json);
+    const sec = parseJsonPayload(r.secret_answer_payload_json);
+    if (!pub || !sec) continue;
+    const prompt = String(pub.prompt ?? "").trim();
+    const correctAnswer = String(sec.correct_answer ?? "").trim();
+    const code = String(r.question_code ?? "");
+    if (!prompt || !code || !correctAnswer) continue;
+    if (seen.has(code)) continue;
+    seen.add(code);
+    pool.push({
+      question_code: code,
+      revision: Number(r.revision) || 0,
+      game_type: "listening_dictation",
+      source_batch_code: String(r.source_batch_code ?? ""),
+      prompt,
+      correct_answer: correctAnswer,
+      meaning: String(pub.meaning ?? ""),
+      hint: String(pub.hint ?? ""),
+      pronunciation: String(pub.pronunciation ?? ""),
+      pronunciation_symbol: String(pub.pronunciation_symbol ?? ""),
+    });
+  }
+  return pool;
+}
+
+function buildPool(
+  gameType: string,
+  records: Record<string, unknown>[]
+): Record<string, unknown>[] {
+  switch (gameType) {
+    case "typing":
+      return buildTypingPool(records);
+    case "sentence_order":
+      return buildSentenceOrderPool(records);
+    case "fill_blank":
+    case "tikitaka":
+    case "listening":
+      return buildFourChoicePool(records, gameType);
+    case "listening_dictation":
+      return buildDictationPool(records);
+    default:
+      return [];
+  }
+}
+
+// ===== 공개 DTO 변환(정답 비노출) =====
+// typing: sentence(=화면 표시 프롬프트)는 공개, 별도 정답 필드 없음.
+// sentence_order: parts(조각)만 공개, answer/accepted_answers 제거.
+// fill_blank/tikitaka/listening: 공개 options 구조 사용, correct_answer/secret 제거(공유 sanitize).
+// listening_dictation: prompt(TTS용)만 공개, correct_answer 제거(공유 sanitize).
+function toPublicQuestion(gameType: string, q: Record<string, unknown>): Record<string, unknown> {
+  switch (gameType) {
+    case "typing":
+      return {
+        question_code: q.question_code,
+        revision: q.revision,
+        game_type: "typing",
+        source_batch_code: q.source_batch_code,
+        sentence: q.sentence,
+        meaning: q.meaning,
+        pronunciation: q.pronunciation,
+        pronunciation_symbol: q.pronunciation_symbol,
+      };
+    case "sentence_order":
+      return {
+        question_code: q.question_code,
+        revision: q.revision,
+        game_type: "sentence_order",
+        source_batch_code: q.source_batch_code,
+        parts: q.parts,
+        meaning: q.meaning,
+        hint: q.hint,
+        pronunciation: q.pronunciation,
+        pronunciation_symbol: q.pronunciation_symbol,
+      };
+    case "fill_blank":
+      return sanitizeFillBlankQuestionForClient(q);
+    case "tikitaka":
+      return sanitizeTikitakaQuestionForClient(q);
+    case "listening":
+      return sanitizeListeningQuestionForClient(q);
+    case "listening_dictation":
+      return sanitizeDictationQuestionForClient(q);
+    default:
+      return {};
+  }
+}
+
+export default async function (req: Request): Promise<Response> {
+  try {
+    if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+    const base44 = createClientFromRequest(req);
+
+    // 게스트 차단 — 릴레이는 로그인 회원만
+    let user;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      return json({ ok: false, error: "unauthenticated" }, 401);
+    }
+    if (!user || !user.id) return json({ ok: false, error: "unauthenticated" }, 401);
+
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, error: "invalid_json" }, 400);
+    }
+
+    // 말문클릭은 한국어 전용
+    const language = String(body.language ?? "").toLowerCase();
+    if (language !== RELAY_LANGUAGE) return json({ ok: false, error: "korean_only" }, 400);
+
+    const difficulty = String(body.difficulty ?? "").toLowerCase();
+    if (!ALLOWED_DIFFICULTIES.has(difficulty)) return json({ ok: false, error: "invalid_difficulty" }, 400);
+
+    const rawGames = body.selected_games;
+    if (!Array.isArray(rawGames)) return json({ ok: false, error: "invalid_games" }, 400);
+
+    const allocation = allocateRelayQuestionCounts(rawGames);
+    if (!allocation.ok) return json({ ok: false, error: allocation.error }, 400);
+    const counts = allocation.counts;
+
+    const games = (rawGames as unknown[])
+      .map((g) => String(g ?? "").toLowerCase())
+      .filter((g) => g.length > 0);
+
+    // 배분 결과로 각 게임별 문제 조회
+    const usedCodes = new Set<string>(); // 릴레이 전체 중복 문제 방지(게임 간 question_code 충돌 안전망)
+    const allocations: Record<string, unknown>[] = [];
+    const shortages: Array<{ game_type: string; requested_count: number; available_count: number }> = [];
+
+    for (let i = 0; i < games.length; i++) {
+      const gameType = games[i];
+      const requested = counts[i];
+      const { codes: batchCodes, fileByBatch } = await fetchActiveBatchCodes(base44, gameType, difficulty);
+      const records = await fetchPublishedRecords(base44, gameType, difficulty, batchCodes);
+      // 배치 inactive 제외: active 배치 코드만 사용. retired/draft 문제 제외: status=published 필터로 조회.
+      let pool = buildPool(gameType, records as Record<string, unknown>[]);
+      // 난이도 불일치 제외: 이미 difficulty 필터로 조회했으므로 풀은 동일 난이도만.
+
+      if (pool.length < requested) {
+        shortages.push({ game_type: gameType, requested_count: requested, available_count: pool.length });
+        continue;
+      }
+
+      // 릴레이 전체 중복 방지 — 이미 사용된 question_code 제외
+      pool = pool.filter((q) => !usedCodes.has(String(q.question_code ?? "")));
+      if (pool.length < requested) {
+        shortages.push({ game_type: gameType, requested_count: requested, available_count: pool.length });
+        continue;
+      }
+
+      const selected = shuffle(pool).slice(0, requested);
+      for (const q of selected) usedCodes.add(String(q.question_code ?? ""));
+      const questions = selected.map((q) => toPublicQuestion(gameType, q));
+      allocations.push({ game_type: gameType, question_count: requested, questions });
+    }
+
+    // 한 게임이라도 부족하면 릴레이 전체 시작 금지 — 다른 게임 남는 문제로 자동 대체 안 함
+    if (shortages.length > 0) {
+      return json({ ok: false, error: "relay_questions_insufficient", shortages }, 422);
+    }
+
+    return json({
+      ok: true,
+      session_mode: "relay",
+      language: RELAY_LANGUAGE,
+      difficulty,
+      total_questions: RELAY_TOTAL_QUESTIONS,
+      max_score: RELAY_MAX_SCORE,
+      selected_games: games,
+      allocations,
+    });
+  } catch (error) {
+    return json(
+      { ok: false, error: "internal_error", message: error instanceof Error ? error.message : "unknown" },
+      500
+    );
+  }
+}
