@@ -74,6 +74,11 @@ const PremiumSuccessPage = lazy(() => import('@/pages/PremiumSuccessPage'));
 const PartnerApplyPage = lazy(() => import('@/pages/PartnerApplyPage'));
 const PartnerDashboardPage = lazy(() => import('@/pages/PartnerDashboardPage'));
 const MalmoonApplyPage = lazy(() => import('@/pages/MalmoonApplyPage'));
+// 가맹점(프랜차이즈) — 본사 · 가맹점 · 가맹 신청
+const FranchiseApplyPage = lazy(() => import('@/pages/franchise/FranchiseApplyPage'));
+const HqPage = lazy(() => import('@/pages/franchise/HqPage'));
+const AcademyLoginPage = lazy(() => import('@/pages/franchise/AcademyLoginPage'));
+const AcademyDashboardPage = lazy(() => import('@/pages/franchise/AcademyDashboardPage'));
 import SalesRefTracker from '@/components/partner/SalesRefTracker';
 import PartnerReferralTracker from '@/components/partner/PartnerReferralTracker';
 import InitialConsonantAIPilotPage from '@/features/initialConsonantAI/InitialConsonantAIPilotPage';
@@ -218,6 +223,15 @@ const AuthenticatedApp = () => {
         <Route path="/partner/dashboard" element={<PartnerDashboardPage />} />
         <Route path="/apply" element={<MalmoonApplyPage />} />
       </Route>
+      {/* 가맹점(프랜차이즈) — 공개: 신청 · 가맹점 로그인 / 본사: #/hq */}
+      <Route path="/franchise/apply" element={<FranchiseApplyPage />} />
+      <Route path="/academy/apply" element={<Navigate to="/franchise/apply" replace />} />
+      <Route path="/academy" element={<AcademyLoginPage />} />
+      <Route path="/academy/join/:code" element={<AcademyLoginPage />} />
+      <Route path="/academy/dashboard" element={<AcademyDashboardPage />} />
+      <Route path="/branch/dashboard" element={<Navigate to="/academy/dashboard" replace />} />
+      <Route path="/hq" element={<HqPage />} />
+      <Route path="/admin/hq" element={<Navigate to="/hq" replace />} />
       <Route path="/notices" element={<NoticeListPage />} />
       <Route path="/notices/:id" element={<NoticeDetailPage />} />
       <Route path="/admin/promotion-videos" element={<AdminRoute><AdminPromotionVideoListPage /></AdminRoute>} />

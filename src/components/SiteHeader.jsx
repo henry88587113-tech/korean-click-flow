@@ -16,6 +16,7 @@ import {
   Users,
   Sparkles,
   Handshake,
+  Building2,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -294,6 +295,15 @@ export default function SiteHeader() {
         {/* 오른쪽: 인증 영역 + 언어 선택기 */}
         <div className="flex items-center gap-2">
           <Link
+            to="/academy"
+            onClick={closeAll}
+            aria-label="가맹점·본사 센터"
+            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[12.5px] font-bold text-slate-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          >
+            <Building2 className="h-4 w-4" aria-hidden="true" />
+            가맹점·본사
+          </Link>
+          <Link
             to="/apply"
             onClick={closeAll}
             className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_0_14px_rgba(16,185,129,0.35)] transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
@@ -438,6 +448,13 @@ export default function SiteHeader() {
               className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-white"
             >
               <HelpCircle className="h-5 w-5" /> {t("nav.support")}
+            </Link>
+            <Link
+              to="/academy"
+              onClick={closeAll}
+              className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-white"
+            >
+              <Building2 className="h-5 w-5" /> 가맹점·본사 센터
             </Link>
 
             {/* 모바일 언어 선택기 */}
