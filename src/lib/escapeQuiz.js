@@ -1,7 +1,7 @@
 /**
  * escapeQuiz.js — 한국어 미로 방탈출의 잠긴 문 문제 출제
  *
- * · 문제 은행(src/data/koreanEscapeQuestions.js, 191문항)에서 코스 난이도에 맞는 문제만 골라 쓴다.
+ * · 문제 은행(src/data/koreanEscapeQuestions.js + koreanEscapeQuestionsExtra.js, 466문항)에서 코스 난이도에 맞는 문제만 골라 쓴다.
  * · Fisher-Yates 셔플(시드 고정)로 한 판의 순서를 섞고, 한 판에서 같은 문제는 두 번 나오지 않는다.
  * · 최근에 푼 문제(브라우저에 마지막 60개 기억)는 뒤로 밀어서, 다시 도전해도 같은 문제가 반복되지 않게 한다.
  * · 문제·정답·해설은 전부 브라우저에서만 계산한다 → 추가 서버 비용 0원.

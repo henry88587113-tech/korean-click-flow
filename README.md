@@ -89,7 +89,7 @@
   - 외부 실시간 엔진 연결 지점은 `externalEngineAdapter()` 한 곳으로 모아 두었습니다.
 
 ### `/escape` — 한국어 미로 방탈출
-- 문제 은행 `src/data/koreanEscapeQuestions.js`: **191문항**(어휘 36 · 문법 36 · 조사 30 · 맞춤법 33 · 생활 한국어 30 · TOPIK 26),
+- 문제 은행 `src/data/koreanEscapeQuestions.js` + `koreanEscapeQuestionsExtra.js`: **466문항**(어휘 96 · 문법 86 · 조사 60 · 맞춤법 77 · 생활 한국어 71 · TOPIK 76),
   난이도 초급/중급/고급. `src/lib/escapeQuiz.js` 가 코스 난이도로 거르고 **Fisher-Yates 셔플** 후 한 판에 중복 없이 출제하며,
   최근 60문항을 브라우저에 기억해 다시 도전해도 같은 문제가 먼저 나오지 않는다.
 - 미로 `src/lib/escapeMaze.js`: 시드 고정 재귀 백트래커 + 순환로, 필수 길목에 잠긴 문 배치. 코스 입문 9×9/3문 · 초급 11×11/5문 · 중급 13×13/7문(손전등) · TOPIK 15×15/9문(손전등).

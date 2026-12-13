@@ -20,7 +20,7 @@ export const P6_TRANSLATIONS = {
       escapeTag: '혼자 · 1:1 · 다인원',
       escapeTitle: '한국어 미로 방탈출',
       escapeDesc: '아바타가 미로를 걸어 잠긴 문에 닿으면 한국어 문제가 열립니다. 맞히면 문이 열려요.',
-      escapeBullet1: '어휘·문법·조사·맞춤법·TOPIK 191문항',
+      escapeBullet1: '어휘·문법·조사·맞춤법·TOPIK 466문항',
       escapeBullet2: '매 판 새로 섞여 같은 문제가 반복되지 않아요',
       escapeBullet3: '방 코드로 친구와 실시간 레이스',
       escapeCta: '방탈출 도전',

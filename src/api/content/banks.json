@@ -166,6 +166,138 @@
      "버려요",
      "씻어요"
     ]
+   },
+   {
+    "code": "kcf_beginner_s16",
+    "sentence": "저는 아침에 빵을 먹어요.",
+    "meaning": "I eat bread in the morning.",
+    "key": "빵을",
+    "wrongs": [
+     "국을",
+     "약을",
+     "물을"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s17",
+    "sentence": "내일은 비가 와요.",
+    "meaning": "It rains tomorrow.",
+    "key": "비가",
+    "wrongs": [
+     "눈이",
+     "바람이",
+     "구름이"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s18",
+    "sentence": "저는 주말에 집에서 쉬어요.",
+    "meaning": "I rest at home on the weekend.",
+    "key": "쉬어요",
+    "wrongs": [
+     "일해요",
+     "공부해요",
+     "운동해요"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s19",
+    "sentence": "이 가방은 얼마예요?",
+    "meaning": "How much is this bag?",
+    "key": "얼마예요",
+    "wrongs": [
+     "몇 개예요",
+     "몇 시예요",
+     "누구예요"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s20",
+    "sentence": "화장실은 저쪽에 있어요.",
+    "meaning": "The restroom is over there.",
+    "key": "저쪽에",
+    "wrongs": [
+     "여기에",
+     "안에",
+     "위에"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s21",
+    "sentence": "저는 한국어를 배워요.",
+    "meaning": "I learn Korean.",
+    "key": "배워요",
+    "wrongs": [
+     "가르쳐요",
+     "팔아요",
+     "빌려요"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s22",
+    "sentence": "동생은 키가 커요.",
+    "meaning": "My younger sibling is tall.",
+    "key": "커요",
+    "wrongs": [
+     "작아요",
+     "짧아요",
+     "낮아요"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s23",
+    "sentence": "오늘은 날씨가 추워요.",
+    "meaning": "The weather is cold today.",
+    "key": "추워요",
+    "wrongs": [
+     "더워요",
+     "따뜻해요",
+     "시원해요"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s24",
+    "sentence": "저는 커피보다 차를 좋아해요.",
+    "meaning": "I like tea more than coffee.",
+    "key": "차를",
+    "wrongs": [
+     "커피를",
+     "우유를",
+     "주스를"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s25",
+    "sentence": "지하철역까지 걸어서 십 분 걸려요.",
+    "meaning": "It takes ten minutes to walk to the subway station.",
+    "key": "걸어서",
+    "wrongs": [
+     "타고서",
+     "달려서",
+     "뛰어서"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s26",
+    "sentence": "저는 약속 시간에 늦지 않았어요.",
+    "meaning": "I was not late for the appointment.",
+    "key": "늦지",
+    "wrongs": [
+     "일찍",
+     "빨리",
+     "천천히"
+    ]
+   },
+   {
+    "code": "kcf_beginner_s27",
+    "sentence": "이 식당은 김치찌개가 맛있어요.",
+    "meaning": "The kimchi stew at this restaurant is delicious.",
+    "key": "맛있어요",
+    "wrongs": [
+     "비싸요",
+     "커요",
+     "차가워요"
+    ]
    }
   ],
   "intermediate": [
@@ -332,6 +464,138 @@
      "가르쳤대요",
      "잊었대요",
      "연습했대요"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s16",
+    "sentence": "이번 주말에는 날씨가 좋으면 등산을 갈 거예요.",
+    "meaning": "If the weather is good this weekend, I will go hiking.",
+    "key": "좋으면",
+    "wrongs": [
+     "나쁘면",
+     "춥으면",
+     "더우면"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s17",
+    "sentence": "친구가 추천한 식당에 가 봤어요.",
+    "meaning": "I tried the restaurant my friend recommended.",
+    "key": "추천한",
+    "wrongs": [
+     "추천하지 않은",
+     "추천할",
+     "추천하는"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s18",
+    "sentence": "저는 지하철을 타고 회사에 다녀요.",
+    "meaning": "I commute to work by subway.",
+    "key": "타고",
+    "wrongs": [
+     "걸어서",
+     "입고",
+     "들고"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s19",
+    "sentence": "감기에 걸려서 오늘은 쉬기로 했어요.",
+    "meaning": "I caught a cold, so I decided to rest today.",
+    "key": "걸려서",
+    "wrongs": [
+     "다쳐서",
+     "넘어져서",
+     "지쳐서"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s20",
+    "sentence": "이 문제는 생각보다 쉬웠어요.",
+    "meaning": "This question was easier than I thought.",
+    "key": "쉬웠어요",
+    "wrongs": [
+     "어려웠어요",
+     "복잡했어요",
+     "길었어요"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s21",
+    "sentence": "주말에 시간이 있으면 같이 영화를 봐요.",
+    "meaning": "If you have time on the weekend, let's watch a movie together.",
+    "key": "있으면",
+    "wrongs": [
+     "없으면",
+     "있지만",
+     "있어도"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s22",
+    "sentence": "한국에서는 어른께 물건을 두 손으로 드려요.",
+    "meaning": "In Korea, you give things to elders with both hands.",
+    "key": "드려요",
+    "wrongs": [
+     "받아요",
+     "던져요",
+     "숨겨요"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s23",
+    "sentence": "택배가 내일 오후에 도착할 예정이에요.",
+    "meaning": "The delivery is expected to arrive tomorrow afternoon.",
+    "key": "도착할",
+    "wrongs": [
+     "출발할",
+     "취소할",
+     "바꿀"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s24",
+    "sentence": "저는 아침을 먹지 않고 학교에 가요.",
+    "meaning": "I go to school without eating breakfast.",
+    "key": "먹지 않고",
+    "wrongs": [
+     "먹고 나서",
+     "먹으면서",
+     "먹기 전에"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s25",
+    "sentence": "회의는 세 시에 시작해서 다섯 시에 끝나요.",
+    "meaning": "The meeting starts at three and ends at five.",
+    "key": "끝나요",
+    "wrongs": [
+     "시작해요",
+     "열려요",
+     "바뀌어요"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s26",
+    "sentence": "약속을 잊어버려서 친구에게 미안했어요.",
+    "meaning": "I was sorry to my friend because I forgot our appointment.",
+    "key": "잊어버려서",
+    "wrongs": [
+     "기억해서",
+     "지켜서",
+     "미뤄서"
+    ]
+   },
+   {
+    "code": "kcf_intermediate_s27",
+    "sentence": "이 옷은 디자인이 예쁘지만 조금 비싸요.",
+    "meaning": "These clothes have a pretty design but are a bit expensive.",
+    "key": "비싸요",
+    "wrongs": [
+     "싸요",
+     "가벼워요",
+     "커요"
     ]
    }
   ],
@@ -500,6 +764,138 @@
      "비교해",
      "반복해"
     ]
+   },
+   {
+    "code": "kcf_advanced_s16",
+    "sentence": "환경을 보호하려면 일회용품 사용을 줄여야 합니다.",
+    "meaning": "To protect the environment, we must reduce the use of disposable products.",
+    "key": "줄여야",
+    "wrongs": [
+     "늘려야",
+     "바꿔야",
+     "팔아야"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s17",
+    "sentence": "이번 조사에서는 응답자의 절반 이상이 찬성했습니다.",
+    "meaning": "In this survey, more than half of the respondents agreed.",
+    "key": "절반",
+    "wrongs": [
+     "전부",
+     "아무도",
+     "극소수"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s18",
+    "sentence": "그는 어려운 상황에서도 원칙을 지켰습니다.",
+    "meaning": "He kept his principles even in difficult situations.",
+    "key": "원칙을",
+    "wrongs": [
+     "기분을",
+     "취미를",
+     "소문을"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s19",
+    "sentence": "기술의 발전은 우리 생활 방식을 크게 바꾸었습니다.",
+    "meaning": "The development of technology has greatly changed our way of life.",
+    "key": "발전은",
+    "wrongs": [
+     "후퇴는",
+     "정지는",
+     "실패는"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s20",
+    "sentence": "회사는 직원 교육에 예산을 더 배정하기로 했습니다.",
+    "meaning": "The company decided to allocate more budget to employee training.",
+    "key": "배정하기로",
+    "wrongs": [
+     "줄이기로",
+     "취소하기로",
+     "미루기로"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s21",
+    "sentence": "이 정책의 효과는 아직 검증되지 않았습니다.",
+    "meaning": "The effect of this policy has not yet been verified.",
+    "key": "검증되지",
+    "wrongs": [
+     "증가되지",
+     "감소되지",
+     "반복되지"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s22",
+    "sentence": "전문가들은 장기적인 관점에서 투자할 것을 조언합니다.",
+    "meaning": "Experts advise investing from a long-term perspective.",
+    "key": "장기적인",
+    "wrongs": [
+     "단기적인",
+     "즉각적인",
+     "개인적인"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s23",
+    "sentence": "그 문제는 여러 부서가 협력해야 해결할 수 있습니다.",
+    "meaning": "That problem can be solved only when several departments cooperate.",
+    "key": "협력해야",
+    "wrongs": [
+     "경쟁해야",
+     "반대해야",
+     "거절해야"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s24",
+    "sentence": "예산이 부족하므로 우선순위를 다시 정해야 합니다.",
+    "meaning": "Since the budget is insufficient, we need to set priorities again.",
+    "key": "부족하므로",
+    "wrongs": [
+     "충분하므로",
+     "남으므로",
+     "늘어나므로"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s25",
+    "sentence": "이번 실패를 통해 중요한 교훈을 얻었습니다.",
+    "meaning": "Through this failure, we gained an important lesson.",
+    "key": "교훈을",
+    "wrongs": [
+     "취미를",
+     "징계를",
+     "사고를"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s26",
+    "sentence": "시장의 변화를 예측하기는 매우 어렵습니다.",
+    "meaning": "It is very difficult to predict market changes.",
+    "key": "예측하기는",
+    "wrongs": [
+     "설명하기는",
+     "외우기는",
+     "숨기기는"
+    ]
+   },
+   {
+    "code": "kcf_advanced_s27",
+    "sentence": "그 회사는 품질을 최우선으로 여긴다고 밝혔습니다.",
+    "meaning": "The company announced that it regards quality as the top priority.",
+    "key": "최우선으로",
+    "wrongs": [
+     "마지막으로",
+     "가끔",
+     "무료로"
+    ]
    }
   ]
  },
@@ -564,6 +960,66 @@
     "no": 12,
     "clue": "입으로 하는 인사말",
     "answer": "안녕"
+   },
+   {
+    "no": 13,
+    "clue": "손으로 잡고 글씨를 쓰는 물건",
+    "answer": "연필"
+   },
+   {
+    "no": 14,
+    "clue": "겨울에 목에 두르는 옷",
+    "answer": "목도리"
+   },
+   {
+    "no": 15,
+    "clue": "비가 올 때 쓰는 것",
+    "answer": "우산"
+   },
+   {
+    "no": 16,
+    "clue": "시간을 알려 주는 것",
+    "answer": "시계"
+   },
+   {
+    "no": 17,
+    "clue": "얼굴을 비추어 보는 것",
+    "answer": "거울"
+   },
+   {
+    "no": 18,
+    "clue": "물을 끓이는 데 쓰는 그릇",
+    "answer": "주전자"
+   },
+   {
+    "no": 19,
+    "clue": "발에 신는 것",
+    "answer": "신발"
+   },
+   {
+    "no": 20,
+    "clue": "머리에 쓰는 것",
+    "answer": "모자"
+   },
+   {
+    "no": 21,
+    "clue": "책을 읽고 빌리는 곳",
+    "answer": "도서관"
+   },
+   {
+    "no": 22,
+    "clue": "약을 파는 곳",
+    "answer": "약국"
+   },
+   {
+    "no": 23,
+    "clue": "밤에 방을 밝히는 것",
+    "answer": "전등"
+   },
+   {
+    "no": 24,
+    "clue": "비가 그친 뒤 하늘에 보이는 것",
+    "answer": "무지개"
    }
   ],
   "intermediate": [
@@ -626,6 +1082,66 @@
     "no": 12,
     "clue": "처음 만난 사람에게 하는 인사",
     "answer": "소개"
+   },
+   {
+    "no": 13,
+    "clue": "값을 내고 물건을 받는 일",
+    "answer": "구매"
+   },
+   {
+    "no": 14,
+    "clue": "물건을 다른 사람에게 보내는 일",
+    "answer": "배송"
+   },
+   {
+    "no": 15,
+    "clue": "하루의 일과를 시간별로 적어 둔 표",
+    "answer": "시간표"
+   },
+   {
+    "no": 16,
+    "clue": "일을 마치고 쉬는 시간",
+    "answer": "휴식"
+   },
+   {
+    "no": 17,
+    "clue": "여러 사람이 함께 의논하는 자리",
+    "answer": "회의"
+   },
+   {
+    "no": 18,
+    "clue": "돈을 넣어 두는 계좌",
+    "answer": "통장"
+   },
+   {
+    "no": 19,
+    "clue": "빌린 것을 돌려주는 일",
+    "answer": "반납"
+   },
+   {
+    "no": 20,
+    "clue": "물건을 싸게 파는 기간",
+    "answer": "할인"
+   },
+   {
+    "no": 21,
+    "clue": "필요한 것을 미리 사 두는 일",
+    "answer": "장보기"
+   },
+   {
+    "no": 22,
+    "clue": "내 물건을 다른 사람에게 빌려주는 일",
+    "answer": "대여"
+   },
+   {
+    "no": 23,
+    "clue": "일의 계획을 시간별로 정한 것",
+    "answer": "일정"
+   },
+   {
+    "no": 24,
+    "clue": "틀린 것을 바로 고치는 일",
+    "answer": "수정"
    }
   ],
   "advanced": [
@@ -688,6 +1204,66 @@
     "no": 12,
     "clue": "여러 자료를 모아 정리하는 일",
     "answer": "분석"
+   },
+   {
+    "no": 13,
+    "clue": "여러 의견을 조정해 하나로 모으는 일",
+    "answer": "조율"
+   },
+   {
+    "no": 14,
+    "clue": "일의 성과를 높이기 위한 긴 계획",
+    "answer": "전략"
+   },
+   {
+    "no": 15,
+    "clue": "위험을 미리 살피는 일",
+    "answer": "점검"
+   },
+   {
+    "no": 16,
+    "clue": "의견 차이를 줄이도록 돕는 일",
+    "answer": "중재"
+   },
+   {
+    "no": 17,
+    "clue": "자료를 근거로 결론을 내리는 일",
+    "answer": "판단"
+   },
+   {
+    "no": 18,
+    "clue": "다른 나라와 물건을 사고파는 일",
+    "answer": "무역"
+   },
+   {
+    "no": 19,
+    "clue": "직원을 새로 뽑는 일",
+    "answer": "채용"
+   },
+   {
+    "no": 20,
+    "clue": "위험을 줄이기 위한 미리 준비",
+    "answer": "대비"
+   },
+   {
+    "no": 21,
+    "clue": "목표를 이루었을 때의 만족",
+    "answer": "성취"
+   },
+   {
+    "no": 22,
+    "clue": "여러 사람에게 알리는 일",
+    "answer": "공지"
+   },
+   {
+    "no": 23,
+    "clue": "문제를 풀 단서",
+    "answer": "실마리"
+   },
+   {
+    "no": 24,
+    "clue": "자기 잘못을 인정하는 태도",
+    "answer": "반성"
    }
   ]
  },
@@ -1004,6 +1580,110 @@
       "ko": "꽃"
      }
     ]
+   },
+   {
+    "code": "kcf_wm_beginner_13",
+    "category": "요일",
+    "pairs": [
+     {
+      "en": "Monday",
+      "ko": "월요일"
+     },
+     {
+      "en": "Tuesday",
+      "ko": "화요일"
+     },
+     {
+      "en": "Wednesday",
+      "ko": "수요일"
+     },
+     {
+      "en": "Thursday",
+      "ko": "목요일"
+     },
+     {
+      "en": "Friday",
+      "ko": "금요일"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_beginner_14",
+    "category": "음식2",
+    "pairs": [
+     {
+      "en": "egg",
+      "ko": "달걀"
+     },
+     {
+      "en": "soup",
+      "ko": "국"
+     },
+     {
+      "en": "noodles",
+      "ko": "국수"
+     },
+     {
+      "en": "dumpling",
+      "ko": "만두"
+     },
+     {
+      "en": "rice cake",
+      "ko": "떡"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_beginner_15",
+    "category": "가게",
+    "pairs": [
+     {
+      "en": "market",
+      "ko": "시장"
+     },
+     {
+      "en": "pharmacy",
+      "ko": "약국"
+     },
+     {
+      "en": "bakery",
+      "ko": "빵집"
+     },
+     {
+      "en": "restaurant",
+      "ko": "식당"
+     },
+     {
+      "en": "cafe",
+      "ko": "카페"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_beginner_16",
+    "category": "동작",
+    "pairs": [
+     {
+      "en": "to eat",
+      "ko": "먹다"
+     },
+     {
+      "en": "to sleep",
+      "ko": "자다"
+     },
+     {
+      "en": "to walk",
+      "ko": "걷다"
+     },
+     {
+      "en": "to run",
+      "ko": "뛰다"
+     },
+     {
+      "en": "to sit",
+      "ko": "앉다"
+     }
+    ]
    }
   ],
   "intermediate_advanced": [
@@ -1318,6 +1998,162 @@
       "ko": "폐기물"
      }
     ]
+   },
+   {
+    "code": "kcf_wm_intermediate_advanced_13",
+    "category": "업무2",
+    "pairs": [
+     {
+      "en": "presentation",
+      "ko": "발표"
+     },
+     {
+      "en": "proposal",
+      "ko": "제안서"
+     },
+     {
+      "en": "approval",
+      "ko": "승인"
+     },
+     {
+      "en": "cooperation",
+      "ko": "협력"
+     },
+     {
+      "en": "report",
+      "ko": "보고서"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_intermediate_advanced_14",
+    "category": "사회",
+    "pairs": [
+     {
+      "en": "policy",
+      "ko": "정책"
+     },
+     {
+      "en": "welfare",
+      "ko": "복지"
+     },
+     {
+      "en": "education",
+      "ko": "교육"
+     },
+     {
+      "en": "tax",
+      "ko": "세금"
+     },
+     {
+      "en": "election",
+      "ko": "선거"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_intermediate_advanced_15",
+    "category": "자연2",
+    "pairs": [
+     {
+      "en": "forest",
+      "ko": "숲"
+     },
+     {
+      "en": "desert",
+      "ko": "사막"
+     },
+     {
+      "en": "island",
+      "ko": "섬"
+     },
+     {
+      "en": "coast",
+      "ko": "해안"
+     },
+     {
+      "en": "valley",
+      "ko": "계곡"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_intermediate_advanced_16",
+    "category": "건강2",
+    "pairs": [
+     {
+      "en": "hospital",
+      "ko": "병원"
+     },
+     {
+      "en": "medicine",
+      "ko": "약"
+     },
+     {
+      "en": "injury",
+      "ko": "부상"
+     },
+     {
+      "en": "recovery",
+      "ko": "회복"
+     },
+     {
+      "en": "surgery",
+      "ko": "수술"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_intermediate_advanced_17",
+    "category": "교통2",
+    "pairs": [
+     {
+      "en": "traffic",
+      "ko": "교통"
+     },
+     {
+      "en": "signal",
+      "ko": "신호"
+     },
+     {
+      "en": "crosswalk",
+      "ko": "횡단보도"
+     },
+     {
+      "en": "intersection",
+      "ko": "교차로"
+     },
+     {
+      "en": "highway",
+      "ko": "고속도로"
+     }
+    ]
+   },
+   {
+    "code": "kcf_wm_intermediate_advanced_18",
+    "category": "학습",
+    "pairs": [
+     {
+      "en": "homework",
+      "ko": "숙제"
+     },
+     {
+      "en": "exam",
+      "ko": "시험"
+     },
+     {
+      "en": "lecture",
+      "ko": "강의"
+     },
+     {
+      "en": "assignment",
+      "ko": "과제"
+     },
+     {
+      "en": "score",
+      "ko": "성적"
+     }
+    ]
    }
   ]
  },
@@ -1422,6 +2258,86 @@
     "negative_an": "음악을 안 들어요",
     "negative_mot": "음악을 못 들어요",
     "base_en": "listen to music"
+   },
+   {
+    "code": "kcf_st_beginner_11",
+    "base": "물을 마시다",
+    "current": "물을 마셔요",
+    "past": "물을 마셨어요",
+    "future": "물을 마실 거예요",
+    "negative_an": "물을 안 마셔요",
+    "negative_mot": "물을 못 마셔요",
+    "base_en": "drink water"
+   },
+   {
+    "code": "kcf_st_beginner_12",
+    "base": "친구에게 전화하다",
+    "current": "친구에게 전화해요",
+    "past": "친구에게 전화했어요",
+    "future": "친구에게 전화할 거예요",
+    "negative_an": "친구에게 안 전화해요",
+    "negative_mot": "친구에게 못 전화해요",
+    "base_en": "call a friend"
+   },
+   {
+    "code": "kcf_st_beginner_13",
+    "base": "아침을 먹다",
+    "current": "아침을 먹어요",
+    "past": "아침을 먹었어요",
+    "future": "아침을 먹을 거예요",
+    "negative_an": "아침을 안 먹어요",
+    "negative_mot": "아침을 못 먹어요",
+    "base_en": "eat breakfast"
+   },
+   {
+    "code": "kcf_st_beginner_14",
+    "base": "버스를 타다",
+    "current": "버스를 타요",
+    "past": "버스를 탔어요",
+    "future": "버스를 탈 거예요",
+    "negative_an": "버스를 안 타요",
+    "negative_mot": "버스를 못 타요",
+    "base_en": "take the bus"
+   },
+   {
+    "code": "kcf_st_beginner_15",
+    "base": "책을 빌리다",
+    "current": "책을 빌려요",
+    "past": "책을 빌렸어요",
+    "future": "책을 빌릴 거예요",
+    "negative_an": "책을 안 빌려요",
+    "negative_mot": "책을 못 빌려요",
+    "base_en": "borrow a book"
+   },
+   {
+    "code": "kcf_st_beginner_16",
+    "base": "노래를 부르다",
+    "current": "노래를 불러요",
+    "past": "노래를 불렀어요",
+    "future": "노래를 부를 거예요",
+    "negative_an": "노래를 안 불러요",
+    "negative_mot": "노래를 못 불러요",
+    "base_en": "sing a song"
+   },
+   {
+    "code": "kcf_st_beginner_17",
+    "base": "빨래를 하다",
+    "current": "빨래를 해요",
+    "past": "빨래를 했어요",
+    "future": "빨래를 할 거예요",
+    "negative_an": "빨래를 안 해요",
+    "negative_mot": "빨래를 못 해요",
+    "base_en": "do the laundry"
+   },
+   {
+    "code": "kcf_st_beginner_18",
+    "base": "사진을 찍다",
+    "current": "사진을 찍어요",
+    "past": "사진을 찍었어요",
+    "future": "사진을 찍을 거예요",
+    "negative_an": "사진을 안 찍어요",
+    "negative_mot": "사진을 못 찍어요",
+    "base_en": "take a photo"
    }
   ],
   "intermediate_advanced": [
@@ -1524,6 +2440,86 @@
     "negative_an": "일정을 안 조정해요",
     "negative_mot": "일정을 못 조정해요",
     "base_en": "adjust the schedule"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_11",
+    "base": "계약을 갱신하다",
+    "current": "계약을 갱신해요",
+    "past": "계약을 갱신했어요",
+    "future": "계약을 갱신할 거예요",
+    "negative_an": "계약을 안 갱신해요",
+    "negative_mot": "계약을 못 갱신해요",
+    "base_en": "renew the contract"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_12",
+    "base": "행사를 준비하다",
+    "current": "행사를 준비해요",
+    "past": "행사를 준비했어요",
+    "future": "행사를 준비할 거예요",
+    "negative_an": "행사를 안 준비해요",
+    "negative_mot": "행사를 못 준비해요",
+    "base_en": "prepare the event"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_13",
+    "base": "결과를 분석하다",
+    "current": "결과를 분석해요",
+    "past": "결과를 분석했어요",
+    "future": "결과를 분석할 거예요",
+    "negative_an": "결과를 안 분석해요",
+    "negative_mot": "결과를 못 분석해요",
+    "base_en": "analyze the result"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_14",
+    "base": "자료를 공유하다",
+    "current": "자료를 공유해요",
+    "past": "자료를 공유했어요",
+    "future": "자료를 공유할 거예요",
+    "negative_an": "자료를 안 공유해요",
+    "negative_mot": "자료를 못 공유해요",
+    "base_en": "share the data"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_15",
+    "base": "예산을 점검하다",
+    "current": "예산을 점검해요",
+    "past": "예산을 점검했어요",
+    "future": "예산을 점검할 거예요",
+    "negative_an": "예산을 안 점검해요",
+    "negative_mot": "예산을 못 점검해요",
+    "base_en": "check the budget"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_16",
+    "base": "직원을 교육하다",
+    "current": "직원을 교육해요",
+    "past": "직원을 교육했어요",
+    "future": "직원을 교육할 거예요",
+    "negative_an": "직원을 안 교육해요",
+    "negative_mot": "직원을 못 교육해요",
+    "base_en": "train the employees"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_17",
+    "base": "일정을 조율하다",
+    "current": "일정을 조율해요",
+    "past": "일정을 조율했어요",
+    "future": "일정을 조율할 거예요",
+    "negative_an": "일정을 안 조율해요",
+    "negative_mot": "일정을 못 조율해요",
+    "base_en": "coordinate the schedule"
+   },
+   {
+    "code": "kcf_st_intermediate_advanced_18",
+    "base": "제안을 검토하다",
+    "current": "제안을 검토해요",
+    "past": "제안을 검토했어요",
+    "future": "제안을 검토할 거예요",
+    "negative_an": "제안을 안 검토해요",
+    "negative_mot": "제안을 못 검토해요",
+    "base_en": "review the proposal"
    }
   ]
  },
@@ -1852,7 +2848,27 @@
   "찌개",
   "볶음",
   "무침",
-  "조림"
+  "조림",
+  "갈비탕",
+  "설렁탕",
+  "추어탕",
+  "해장국",
+  "떡국",
+  "나물",
+  "젓갈",
+  "장아찌",
+  "약과",
+  "인절미",
+  "송편",
+  "죽",
+  "두부",
+  "순두부",
+  "콩나물",
+  "시금치",
+  "도라지",
+  "더덕",
+  "유자차",
+  "보리차"
  ],
  "verbs": {
   "beginner": [
@@ -1943,6 +2959,90 @@
     "accepted": [
      "좋아해요"
     ]
+   },
+   {
+    "prompt": "to open",
+    "answer": "열다",
+    "accepted": [
+     "열어요"
+    ]
+   },
+   {
+    "prompt": "to close",
+    "answer": "닫다",
+    "accepted": [
+     "닫아요"
+    ]
+   },
+   {
+    "prompt": "to sit",
+    "answer": "앉다",
+    "accepted": [
+     "앉아요"
+    ]
+   },
+   {
+    "prompt": "to stand",
+    "answer": "서다",
+    "accepted": [
+     "서요"
+    ]
+   },
+   {
+    "prompt": "to write",
+    "answer": "쓰다",
+    "accepted": [
+     "써요"
+    ]
+   },
+   {
+    "prompt": "to read",
+    "answer": "읽다",
+    "accepted": [
+     "읽어요"
+    ]
+   },
+   {
+    "prompt": "to listen",
+    "answer": "듣다",
+    "accepted": [
+     "들어요"
+    ]
+   },
+   {
+    "prompt": "to speak",
+    "answer": "말하다",
+    "accepted": [
+     "말해요"
+    ]
+   },
+   {
+    "prompt": "to walk",
+    "answer": "걷다",
+    "accepted": [
+     "걸어요"
+    ]
+   },
+   {
+    "prompt": "to run",
+    "answer": "뛰다",
+    "accepted": [
+     "뛰어요"
+    ]
+   },
+   {
+    "prompt": "to wash",
+    "answer": "씻다",
+    "accepted": [
+     "씻어요"
+    ]
+   },
+   {
+    "prompt": "to sell",
+    "answer": "팔다",
+    "accepted": [
+     "팔아요"
+    ]
    }
   ],
   "intermediate": [
@@ -2032,6 +3132,90 @@
     "answer": "기다리다",
     "accepted": [
      "기다려요"
+    ]
+   },
+   {
+    "prompt": "to arrive",
+    "answer": "도착하다",
+    "accepted": [
+     "도착해요"
+    ]
+   },
+   {
+    "prompt": "to depart",
+    "answer": "출발하다",
+    "accepted": [
+     "출발해요"
+    ]
+   },
+   {
+    "prompt": "to borrow",
+    "answer": "빌리다",
+    "accepted": [
+     "빌려요"
+    ]
+   },
+   {
+    "prompt": "to give back",
+    "answer": "돌려주다",
+    "accepted": [
+     "돌려줘요"
+    ]
+   },
+   {
+    "prompt": "to change",
+    "answer": "바꾸다",
+    "accepted": [
+     "바꿔요"
+    ]
+   },
+   {
+    "prompt": "to repair",
+    "answer": "고치다",
+    "accepted": [
+     "고쳐요"
+    ]
+   },
+   {
+    "prompt": "to send",
+    "answer": "보내다",
+    "accepted": [
+     "보내요"
+    ]
+   },
+   {
+    "prompt": "to receive",
+    "answer": "받다",
+    "accepted": [
+     "받아요"
+    ]
+   },
+   {
+    "prompt": "to invite",
+    "answer": "초대하다",
+    "accepted": [
+     "초대해요"
+    ]
+   },
+   {
+    "prompt": "to ask",
+    "answer": "물어보다",
+    "accepted": [
+     "물어봐요"
+    ]
+   },
+   {
+    "prompt": "to answer",
+    "answer": "대답하다",
+    "accepted": [
+     "대답해요"
+    ]
+   },
+   {
+    "prompt": "to promise",
+    "answer": "약속하다",
+    "accepted": [
+     "약속해요"
     ]
    }
   ],
@@ -2129,6 +3313,92 @@
     "accepted": [
      "반영해요"
     ]
+   },
+   {
+    "prompt": "to evaluate",
+    "answer": "평가하다",
+    "accepted": [
+     "평가해요"
+    ]
+   },
+   {
+    "prompt": "to analyze",
+    "answer": "분석하다",
+    "accepted": [
+     "분석해요"
+    ]
+   },
+   {
+    "prompt": "to adjust",
+    "answer": "조정하다",
+    "accepted": [
+     "조정해요"
+    ]
+   },
+   {
+    "prompt": "to expand",
+    "answer": "확대하다",
+    "accepted": [
+     "확대해요",
+     "늘리다"
+    ]
+   },
+   {
+    "prompt": "to reduce",
+    "answer": "축소하다",
+    "accepted": [
+     "축소해요",
+     "줄이다"
+    ]
+   },
+   {
+    "prompt": "to enforce",
+    "answer": "시행하다",
+    "accepted": [
+     "시행해요"
+    ]
+   },
+   {
+    "prompt": "to announce",
+    "answer": "발표하다",
+    "accepted": [
+     "발표해요"
+    ]
+   },
+   {
+    "prompt": "to cooperate",
+    "answer": "협력하다",
+    "accepted": [
+     "협력해요"
+    ]
+   },
+   {
+    "prompt": "to verify",
+    "answer": "검증하다",
+    "accepted": [
+     "검증해요"
+    ]
+   },
+   {
+    "prompt": "to persuade",
+    "answer": "설득하다",
+    "accepted": [
+     "설득해요"
+    ]
+   },
+   {
+    "prompt": "to take responsibility",
+    "answer": "책임지다",
+    "accepted": [
+     "책임져요"
+    ]
+   },
+   {
+    "prompt": "to arrange",
+    "answer": "마련하다",
+    "accepted": [
+     "마련해요"
+    ]
    }
   ]
  },
@@ -2196,6 +3466,59 @@
     "한국어",
     "발음이",
     "어려워요"
+   ],
+   [
+    "저는",
+    "아침에",
+    "빵을",
+    "먹어요"
+   ],
+   [
+    "내일은",
+    "비가",
+    "와요"
+   ],
+   [
+    "오늘은",
+    "비가",
+    "와요"
+   ],
+   [
+    "화장실은",
+    "저쪽에",
+    "있어요"
+   ],
+   [
+    "저는",
+    "한국어를",
+    "배워요"
+   ],
+   [
+    "오늘은",
+    "날씨가",
+    "추워요"
+   ],
+   [
+    "동생은",
+    "키가",
+    "커요"
+   ],
+   [
+    "저는",
+    "주말에",
+    "집에서",
+    "쉬어요"
+   ],
+   [
+    "이 식당은",
+    "김치찌개가",
+    "맛있어요"
+   ],
+   [
+    "지하철역까지",
+    "걸어서",
+    "십 분",
+    "걸려요"
    ]
   ],
   "intermediate": [
@@ -2269,6 +3592,63 @@
     "한국어를",
     "삼 년 동안",
     "배웠대요"
+   ],
+   [
+    "이번 주말에는",
+    "날씨가 좋으면",
+    "등산을",
+    "갈 거예요"
+   ],
+   [
+    "저는",
+    "지하철을 타고",
+    "회사에",
+    "다녀요"
+   ],
+   [
+    "감기에 걸려서",
+    "오늘은",
+    "쉬기로 했어요"
+   ],
+   [
+    "이 문제는",
+    "생각보다",
+    "쉬웠어요"
+   ],
+   [
+    "한국에서는",
+    "어른께",
+    "물건을",
+    "두 손으로 드려요"
+   ],
+   [
+    "택배가",
+    "내일 오후에",
+    "도착할 예정이에요"
+   ],
+   [
+    "저는",
+    "아침을 먹지 않고",
+    "학교에",
+    "가요"
+   ],
+   [
+    "회의는",
+    "세 시에 시작해서",
+    "다섯 시에",
+    "끝나요"
+   ],
+   [
+    "이 옷은",
+    "디자인이 예쁘지만",
+    "조금",
+    "비싸요"
+   ],
+   [
+    "주말에",
+    "시간이 있으면",
+    "같이",
+    "영화를 봐요"
    ]
   ],
   "advanced": [
@@ -2342,6 +3722,64 @@
     "지금의 손해는",
     "투자라고",
     "볼 수 있습니다"
+   ],
+   [
+    "환경을 보호하려면",
+    "일회용품 사용을",
+    "줄여야 합니다"
+   ],
+   [
+    "그는",
+    "어려운 상황에서도",
+    "원칙을",
+    "지켰습니다"
+   ],
+   [
+    "기술의 발전은",
+    "우리 생활 방식을",
+    "크게",
+    "바꾸었습니다"
+   ],
+   [
+    "회사는",
+    "직원 교육에",
+    "예산을 더",
+    "배정하기로 했습니다"
+   ],
+   [
+    "전문가들은",
+    "장기적인 관점에서",
+    "투자할 것을",
+    "조언합니다"
+   ],
+   [
+    "그 문제는",
+    "여러 부서가",
+    "협력해야",
+    "해결할 수 있습니다"
+   ],
+   [
+    "예산이 부족하므로",
+    "우선순위를",
+    "다시",
+    "정해야 합니다"
+   ],
+   [
+    "이번 실패를 통해",
+    "중요한 교훈을",
+    "얻었습니다"
+   ],
+   [
+    "시장의 변화를",
+    "예측하기는",
+    "매우",
+    "어렵습니다"
+   ],
+   [
+    "그 회사는",
+    "품질을",
+    "최우선으로",
+    "여긴다고 밝혔습니다"
    ]
   ]
  },
@@ -2454,6 +3892,114 @@
      "네, 오후에는 시간을 사요.",
      "네, 오후에는 시간이에요."
     ]
+   },
+   {
+    "question": "이름이 뭐예요?",
+    "options": [
+     "제 이름은 수진이에요.",
+     "스무 살이에요.",
+     "학생이에요.",
+     "한국 사람이에요."
+    ]
+   },
+   {
+    "question": "몇 시에 일어나요?",
+    "options": [
+     "일곱 시에 일어나요.",
+     "일곱 개에 일어나요.",
+     "일곱 명 일어나요.",
+     "일곱 번 일어나요."
+    ]
+   },
+   {
+    "question": "무슨 음식을 좋아해요?",
+    "options": [
+     "비빔밥을 좋아해요.",
+     "비빔밥이 많아요.",
+     "비빔밥에 가요.",
+     "비빔밥을 만나요."
+    ]
+   },
+   {
+    "question": "오늘 뭐 해요?",
+    "options": [
+     "친구와 영화를 봐요.",
+     "친구가 영화예요.",
+     "친구를 봐요?",
+     "친구에 영화를 봐요."
+    ]
+   },
+   {
+    "question": "어디에 가요?",
+    "options": [
+     "은행에 가요.",
+     "은행이 있어요.",
+     "은행을 좋아해요.",
+     "은행이에요."
+    ]
+   },
+   {
+    "question": "한국어를 얼마나 배웠어요?",
+    "options": [
+     "두 달 배웠어요.",
+     "두 개 배웠어요.",
+     "두 명 배웠어요.",
+     "두 번 배웠어요."
+    ]
+   },
+   {
+    "question": "이거 얼마예요?",
+    "options": [
+     "오천 원이에요.",
+     "다섯 시예요.",
+     "다섯 명이에요.",
+     "다섯 번이에요."
+    ]
+   },
+   {
+    "question": "날씨가 어때요?",
+    "options": [
+     "조금 추워요.",
+     "조금 늦어요.",
+     "조금 비싸요.",
+     "조금 배고파요."
+    ]
+   },
+   {
+    "question": "지금 뭐 먹어요?",
+    "options": [
+     "김밥을 먹어요.",
+     "김밥이 커요.",
+     "김밥에 가요.",
+     "김밥을 좋아하세요?"
+    ]
+   },
+   {
+    "question": "집이 어디예요?",
+    "options": [
+     "학교 근처에 있어요.",
+     "학교에서 공부해요.",
+     "학교가 좋아요.",
+     "학교에 가요."
+    ]
+   },
+   {
+    "question": "누구를 만나요?",
+    "options": [
+     "친구를 만나요.",
+     "친구가 좋아요.",
+     "친구예요.",
+     "친구에 있어요."
+    ]
+   },
+   {
+    "question": "내일 몇 시에 만날까요?",
+    "options": [
+     "세 시에 만나요.",
+     "세 개에 만나요.",
+     "세 명 만나요.",
+     "세 번 만나요."
+    ]
    }
   ],
   "intermediate": [
@@ -2564,6 +4110,114 @@
      "배터리가 연락을 못 했어요?",
      "배터리가 없어서 연락이에요."
     ]
+   },
+   {
+    "question": "이번 주말에 뭐 할 거예요?",
+    "options": [
+     "친구들과 등산을 갈 거예요.",
+     "친구들과 등산을 갔어요?",
+     "친구들이 등산이에요.",
+     "친구들과 등산을 좋아하세요?"
+    ]
+   },
+   {
+    "question": "회사까지 얼마나 걸려요?",
+    "options": [
+     "지하철로 삼십 분쯤 걸려요.",
+     "지하철이 삼십 분이에요.",
+     "지하철을 삼십 분 타요?",
+     "지하철에서 삼십 분 살아요."
+    ]
+   },
+   {
+    "question": "이 식당 예약해야 해요?",
+    "options": [
+     "주말에는 미리 예약하는 게 좋아요.",
+     "주말에는 예약이 없어요?",
+     "주말에는 예약을 먹어요.",
+     "주말에는 예약이 사람이에요."
+    ]
+   },
+   {
+    "question": "요즘 무슨 운동을 해요?",
+    "options": [
+     "퇴근 후에 수영을 해요.",
+     "퇴근 후에 수영을 할까요?",
+     "퇴근 후에 수영이 많아요.",
+     "퇴근 후에 수영을 샀어요."
+    ]
+   },
+   {
+    "question": "이 영화 같이 볼래요?",
+    "options": [
+     "네, 좋아요. 언제 볼까요?",
+     "네, 영화가 많아요.",
+     "아니요, 영화를 샀어요.",
+     "네, 영화가 사람이에요."
+    ]
+   },
+   {
+    "question": "한국 생활에서 힘든 게 뭐예요?",
+    "options": [
+     "아직 발음이 어려워요.",
+     "아직 발음이 쉬웠어요.",
+     "아직 발음이 아니에요.",
+     "아직 발음이 사람이에요."
+    ]
+   },
+   {
+    "question": "이사하는 데 도와줄까요?",
+    "options": [
+     "네, 짐이 많아서 도움이 필요해요.",
+     "네, 이사가 좋아요.",
+     "아니요, 짐을 먹어요.",
+     "네, 다음 달이에요."
+    ]
+   },
+   {
+    "question": "이 근처에 약국이 있어요?",
+    "options": [
+     "네, 이 길로 쭉 가면 있어요.",
+     "네, 이 길이 약국이에요.",
+     "네, 이 길로 쭉 갔어요?",
+     "네, 이 길에서 먹어요."
+    ]
+   },
+   {
+    "question": "어제 왜 전화를 안 받았어요?",
+    "options": [
+     "회의 중이라서 못 받았어요.",
+     "회의가 전화예요.",
+     "전화를 안 받으세요?",
+     "회의를 못 받았어요."
+    ]
+   },
+   {
+    "question": "주말에 보통 뭐 해요?",
+    "options": [
+     "집에서 쉬거나 친구를 만나요.",
+     "집에서 쉬면 친구예요.",
+     "집이 주말이에요.",
+     "집에서 쉬지 마세요."
+    ]
+   },
+   {
+    "question": "이 옷 다른 색으로 바꿀 수 있어요?",
+    "options": [
+     "네, 영수증이 있으면 가능해요.",
+     "네, 옷을 입으세요.",
+     "아니요, 색이 없어요.",
+     "네, 내일 옷을 사요."
+    ]
+   },
+   {
+    "question": "몇 시에 문을 닫아요?",
+    "options": [
+     "여덟 시에 닫아요.",
+     "여덟 개에 닫아요.",
+     "여덟 명 닫아요.",
+     "여덟 번 닫아요."
+    ]
    }
   ],
   "advanced": [
@@ -2640,12 +4294,12 @@
     ]
    },
    {
-    "question": "직원들이 가장 불만을 느끼는 부분은 무엇입니까?",
+    "question": "직원 사기가 떨어지는 이유는 무엇이라고 보십니까?",
     "options": [
-     "업무에 비해 보상이 충분하지 않다는 점입니다.",
-     "업무에 비해 보상이 충분하다는 점입니다.",
-     "업무가 보상에 비해 많다는 사람입니다.",
-     "업무에 비해 보상이 불만입니다?"
+     "업무량에 비해 보상이 적기 때문입니다.",
+     "업무량이 사기를 높입니다.",
+     "보상이 이유에 있습니다?",
+     "사기가 업무량을 낮춥니다."
     ]
    },
    {
@@ -2673,6 +4327,114 @@
      "핵심 업무부터 처리하면 안 될 예정입니다.",
      "핵심 업무가 일정을 조정합니다?",
      "핵심 업무를 우선이 계획입니다."
+    ]
+   },
+   {
+    "question": "이번 결정의 가장 큰 걸림돌은 무엇입니까?",
+    "options": [
+     "여러 부서의 이해관계를 조율하는 일입니다.",
+     "여러 부서가 이해관계에 있어요?",
+     "여러 부서의 이해관계가 조율이에요.",
+     "여러 부서를 조율이 좋습니다."
+    ]
+   },
+   {
+    "question": "정책을 시행하기 전에 무엇을 검토해야 합니까?",
+    "options": [
+     "비용과 부작용을 먼저 검토해야 합니다.",
+     "비용을 검토하면 안 됩니다.",
+     "비용이 시행입니다?",
+     "비용이 부작용을 검토합니다."
+    ]
+   },
+   {
+    "question": "그 상황에서 어떻게 대응하셨습니까?",
+    "options": [
+     "관련 부서와 협의해 대응 방안을 마련했습니다.",
+     "관련 부서가 대응을 마련했어요?",
+     "관련 부서와 대응이 마련입니다.",
+     "관련 부서를 마련했습니다."
+    ]
+   },
+   {
+    "question": "이 사업의 수익성을 어떻게 보십니까?",
+    "options": [
+     "초기 투자 대비 수익이 충분하다고 봅니다.",
+     "초기 투자가 수익입니다?",
+     "수익이 투자를 평가합니다.",
+     "초기 투자를 충분히 봅니다."
+    ]
+   },
+   {
+    "question": "왜 그 계획을 연기하셨습니까?",
+    "options": [
+     "자금 일정이 예상보다 늦어졌기 때문입니다.",
+     "자금 일정이 예상보다 늦어질 예정입니다?",
+     "자금 일정이 연기가 좋습니다.",
+     "자금 일정을 연기했습니다."
+    ]
+   },
+   {
+    "question": "협상에서 양보할 수 있는 부분은 무엇입니까?",
+    "options": [
+     "납기 일정은 조정할 수 있지만 가격은 어렵습니다.",
+     "납기 일정은 조정이 불가능합니다.",
+     "납기 일정이 가격을 조정합니다.",
+     "납기 일정은 양보가 사람입니다."
+    ]
+   },
+   {
+    "question": "이 문제를 어떤 방식으로 접근하시겠습니까?",
+    "options": [
+     "관련 부서와 협의해 단계적으로 접근하겠습니다.",
+     "문제가 방식에 접근합니다?",
+     "방식을 해결하겠습니다.",
+     "문제를 접근이 좋습니다."
+    ]
+   },
+   {
+    "question": "장기적으로 어떤 전략을 세우고 계십니까?",
+    "options": [
+     "단계적으로 시장을 넓혀 갈 계획입니다.",
+     "단계적으로 시장이 전략을 넓힙니다.",
+     "단계적으로 시장을 세우는이 계획입니다?",
+     "단계적으로 시장을 구상합니다."
+    ]
+   },
+   {
+    "question": "직원들이 가장 불만을 느끼는 부분은 무엇입니까?",
+    "options": [
+     "업무에 비해 보상이 충분하지 않다는 점입니다.",
+     "업무에 비해 보상이 충분하다는 점입니다.",
+     "업무가 보상에 비해 많다는 사람입니다.",
+     "업무에 비해 보상이 불만입니다?"
+    ]
+   },
+   {
+    "question": "자료의 신뢰성은 어떻게 확인하셨습니까?",
+    "options": [
+     "공식 통계와 교차 검증했습니다.",
+     "공식 통계와 교차가 신뢰입니다?",
+     "공식 통계를 검증하면 안 됩니다.",
+     "공식 통계가 자료를 확인합니다."
+    ]
+   },
+   {
+    "question": "향후 일정은 어떻게 조정하실 겁니까?",
+    "options": [
+     "핵심 업무부터 처리하도록 순서를 바꿀 예정입니다.",
+     "핵심 업무부터 처리하면 안 될 예정입니다.",
+     "핵심 업무가 일정을 조정합니다?",
+     "핵심 업무를 우선이 계획입니다."
+    ]
+   },
+   {
+    "question": "그 실패의 원인은 어디에 있다고 보십니까?",
+    "options": [
+     "초기 시장 조사가 부족했던 점입니다.",
+     "초기 시장 조사가 충분했던 점입니다.",
+     "초기 시장 조사를 원인입니다?",
+     "초기 시장 조사가 실패에 있습니다."
     ]
    }
   ]
