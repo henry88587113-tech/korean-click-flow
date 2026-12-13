@@ -729,6 +729,24 @@ export default function AiTutorPage() {
     if (autostartRef.current.timer) clearTimeout(autostartRef.current.timer);
   }, []);
 
+  /**
+   * Gemini 호출 — 일시 오류(네트워크·타임아웃·429·5xx)는 한 번 더 시도한다.
+   * 「일반 대화도 무조건 티키타카」가 원칙이라, 한 번 실패로 바로 내장 엔진으로 내려가지 않는다.
+   */
+  const askGemini = useCallback(async (payload, attempts = 2) => {
+    let last = null;
+    for (let i = 0; i < attempts; i += 1) {
+      const res = await askGeminiTutor(payload).catch(() => ({ ok: false, reason: 'network' }));
+      if (res?.ok) return res;
+      last = res;
+      const retryable = ['network', 'timeout', 'unparsed'].includes(res?.reason)
+        || /^http_(429|5\d\d)$/.test(String(res?.reason || ''));
+      if (!retryable || i === attempts - 1) break;
+      await new Promise((r) => window.setTimeout(r, 700));
+    }
+    return last || { ok: false, reason: 'network' };
+  }, []);
+
   /** 학습자 발화 처리 — 실시간 AI(Gemini) 응답, 실패·한도 초과 시 내장 엔진으로 폴백 */
   const sendText = useCallback((raw, { fromVoice = false, fromCall = false } = {}) => {
     const text = String(raw || '').trim();
@@ -773,14 +791,14 @@ export default function AiTutorPage() {
 
     const startedAt = Date.now();
     (async () => {
-      const remote = await askGeminiTutor({
+      const remote = await askGemini({
         scenarioTitle: scenario.title,
         level: scenario.level,
         history: historyForAi,
         userText: text,
         // 예약·배정·관리자 통화는 5회 체험 컷오프 없이 무조건 Gemini 티키타카로 답한다
         bypassLimit: fromCall || paidAccess,
-      }).catch(() => ({ ok: false, reason: 'network' }));
+      });
       // 답이 빨리 와도 '답을 만들고 있어요' 표시를 잠깐 유지한다
       const rest = 620 - (Date.now() - startedAt);
       if (rest > 0) await new Promise((r) => window.setTimeout(r, rest));
@@ -857,7 +875,7 @@ export default function AiTutorPage() {
         speak(tutorMsg.ko);
       }
     })();
-  }, [identity.name, paidAccess, recordTurn, scenario, scenarioId, setCallPhase, speak, speakEnglishTip, stopListening, stopSpeaking, trial.remaining, turnCount]);
+  }, [askGemini, identity.name, paidAccess, recordTurn, scenario, scenarioId, setCallPhase, speak, speakEnglishTip, stopListening, stopSpeaking, trial.remaining, turnCount]);
   sendRef.current = sendText;
 
   /** 듣기 시작 — 통화 모드에서는 선생님이 말을 마치면 자동으로 들어간다 */
