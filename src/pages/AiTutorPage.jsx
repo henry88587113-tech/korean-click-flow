@@ -17,7 +17,7 @@ import { useI18n } from '@/i18n/I18nContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdminEmail } from '@/lib/firebase';
 import {
-  createRecognizer, primeSpeech, recognitionSupported, speakTutor, stopTutorSpeech, ttsSupported,
+  createRecognizer, primeSpeech, recognitionSupported, speakTutor, stopTutorSpeech, TUTOR_VOICE_KO, ttsSupported,
 } from '@/lib/koreanSpeech';
 
 /**
@@ -25,7 +25,8 @@ import {
  *
  *  · 왼쪽(모바일 위): 사람 선생님 아바타 '하늘' + 통화 컨트롤
  *  · 오른쪽(모바일 아래): 대화 기록 · 교정 카드 · 추천 문장 · 텍스트 입력
- *  · 음성은 브라우저 Web Speech(ko-KR TTS/STT)만 사용한다(음성 요금 0원).
+ *  · 음성은 성우 음성(younggo-voice-api · Edge-TTS, 한국어 '선희' ko-KR-SunHiNeural)으로 읽는다.
+ *    네트워크 오류·타임아웃이면 브라우저 내장 음성(ko-KR)으로 자동 폴백한다(음성 요금 0원).
  *  · 대화는 실시간 Gemini(gemini-3.5-flash-lite)가 먼저 받아치고, 무료 체험 5회를 다 쓰거나
  *    호출이 실패하면 브라우저 내장 한국어 엔진으로 끊김 없이 이어진다.
  *  · 통화 모드에서는 선생님이 말을 마치면 자동으로 듣기 시작한다(핸즈프리).
@@ -52,6 +53,8 @@ export default function AiTutorPage() {
   const [input, setInput] = useState('');
   const [mode, setMode] = useState('text'); // text | call
   const [speaking, setSpeaking] = useState(false);
+  // 지금 쓰는 음성 엔진 — api = 성우 음성(Edge-TTS), browser = 내장 음성 자동 폴백
+  const [voiceEngine, setVoiceEngine] = useState('api');
   const [listening, setListening] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [interim, setInterim] = useState('');
@@ -133,13 +136,16 @@ export default function AiTutorPage() {
     }
     try { recRef.current?.stop(); } catch (e) { /* noop */ }
     setListening(false);
+    window.clearTimeout(restartTimer.current);
     speakRef.current?.cancel?.();
     setSpeaking(true);
     const handle = speakTutor({
       text,
       lang: 'ko-KR',
+      voice: TUTOR_VOICE_KO, // 아바타 '하늘' — ko-KR-SunHiNeural
       rate: 0.94,
       onEnergy: (energy) => { energyRef.current = energy; },
+      onEngine: (engine) => { if (mountedRef.current) setVoiceEngine(engine); },
       onEnd: () => {
         if (!mountedRef.current) return;
         setSpeaking(false);
@@ -156,6 +162,16 @@ export default function AiTutorPage() {
     stopTutorSpeech();
     setSpeaking(false);
     energyRef.current = 0;
+  }, []);
+
+  /** AI 발화가 끝난 뒤 200ms 쉬었다가 다시 듣기 시작 — 오디오 잔향으로 자기 목소리를 인식하지 않게 */
+  const resumeListeningSoon = useCallback(() => {
+    window.clearTimeout(restartTimer.current);
+    restartTimer.current = window.setTimeout(() => {
+      restartTimer.current = 0;
+      if (!mountedRef.current || modeRef.current !== 'call') return;
+      startListeningRef.current?.();
+    }, 220);
   }, []);
 
   /** 학습자 발화 처리 — 실시간 AI(Gemini) 응답, 실패·한도 초과 시 내장 엔진으로 폴백 */
@@ -255,11 +271,11 @@ export default function AiTutorPage() {
       const shouldSpeak = autoSpeak || modeRef.current === 'call';
       if (shouldSpeak) {
         speak(tutorMsg.ko, () => {
-          if (modeRef.current === 'call') startListeningRef.current?.();
+          if (modeRef.current === 'call') resumeListeningSoon();
         });
       }
     })();
-  }, [autoSpeak, locked, scenario, scenarioId, speak, stopListening, stopSpeaking, turnCount]);
+  }, [autoSpeak, locked, resumeListeningSoon, scenario, scenarioId, speak, stopListening, stopSpeaking, turnCount]);
 
   /** 듣기 시작 — 통화 모드 핸즈프리 */
   const startListening = useCallback(() => {
@@ -322,10 +338,10 @@ export default function AiTutorPage() {
     if (modeRef.current === 'call' || autoSpeak) {
       primeSpeech();
       window.setTimeout(() => speak(next.opener, () => {
-        if (modeRef.current === 'call') startListeningRef.current?.();
+        if (modeRef.current === 'call') resumeListeningSoon();
       }), 120);
     }
-  }, [autoSpeak, speak, stopListening, stopSpeaking]);
+  }, [autoSpeak, resumeListeningSoon, speak, stopListening, stopSpeaking]);
 
   const enterCallMode = useCallback(() => {
     if (locked) {
@@ -336,9 +352,9 @@ export default function AiTutorPage() {
     modeRef.current = 'call';
     primeSpeech();
     const lastTutor = [...messages].reverse().find((m) => m.role === 'tutor');
-    if (lastTutor) speak(lastTutor.ko, () => startListeningRef.current?.());
+    if (lastTutor) speak(lastTutor.ko, () => resumeListeningSoon());
     else startListeningRef.current?.();
-  }, [messages, speak]);
+  }, [messages, resumeListeningSoon, speak]);
 
   const exitCallMode = useCallback(() => {
     setMode('text');
@@ -350,6 +366,8 @@ export default function AiTutorPage() {
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!input.trim()) return;
+    // 전송 버튼은 사용자 제스처 — 모바일에서 다음 자동 발화가 막히지 않게 오디오를 깨워 둔다
+    primeSpeech();
     sendText(input);
     inputRef.current?.focus();
   };
@@ -458,6 +476,21 @@ export default function AiTutorPage() {
                     </span>
                   </div>
                 )}
+              </div>
+
+              {/* 음성 엔진 상태 — 성우 음성(Edge-TTS) / 내장 음성 자동 폴백 */}
+              <div
+                data-testid="tutor-voice-engine"
+                data-engine={voiceEngine}
+                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm"
+              >
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-slate-600">
+                  <Volume2 className={'h-3.5 w-3.5 ' + (voiceEngine === 'browser' ? 'text-amber-500' : 'text-emerald-600')} />
+                  {voiceEngine === 'browser' ? '내장 음성(자동 폴백)' : '성우 음성 · 하늘'}
+                </span>
+                <span className="truncate text-[10px] font-semibold text-slate-400">
+                  {voiceEngine === 'browser' ? '네트워크 지연 시 자동 전환' : 'ko-KR 선희 · 실시간 MP3'}
+                </span>
               </div>
 
               {/* 통화 컨트롤 */}
@@ -583,8 +616,8 @@ export default function AiTutorPage() {
                     key={m.id}
                     message={m}
                     speaking={speaking}
-                    onSpeak={() => speak(m.ko)}
-                    onChip={(text) => sendText(text)}
+                    onSpeak={() => { primeSpeech(); speak(m.ko); }}
+                    onChip={(text) => { primeSpeech(); sendText(text); }}
                     correctionOpen={correctionOpen}
                   />
                 ))}

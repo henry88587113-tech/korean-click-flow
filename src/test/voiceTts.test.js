@@ -1,0 +1,102 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import {
+  VOICE_API_BASE, VOICES, splitText, estimateVoiceMs, speakVoiceApi, stopVoiceAudio,
+} from '@/lib/voiceTts';
+import { speakTutor } from '@/lib/koreanSpeech';
+
+/**
+ * 성우 음성(younggo-voice-api) 모듈의 순수 로직 검증.
+ * - 문장 분할(120자·문장 경계) → 첫소리가 빨리 나오는지의 근거
+ * - 한국어/영어 성우 선택 규칙 (ko → SunHi, 남자 캐릭터 → InJoon, 영어 문장 → Ava)
+ * - 실패(타임아웃·HTTP 오류) 시 onError 로 알려 폴백이 걸리는지
+ */
+
+afterEach(() => {
+  stopVoiceAudio();
+  vi.restoreAllMocks();
+});
+
+describe('voiceTts 설정', () => {
+  it('성우 API 주소와 말문클릭 성우가 매핑되어 있다', () => {
+    expect(VOICE_API_BASE).toBe('https://younggo-voice-api.vercel.app/api/tts');
+    expect(VOICES.ko).toBe('ko-KR-SunHiNeural');
+    expect(VOICES.koMale).toBe('ko-KR-InJoonNeural');
+    expect(VOICES.en).toBe('en-US-AvaMultilingualNeural');
+  });
+});
+
+describe('splitText', () => {
+  it('짧은 문장은 그대로 한 덩어리', () => {
+    expect(splitText('안녕하세요! 만나서 반가워요.')).toEqual(['안녕하세요! 만나서 반가워요.']);
+  });
+
+  it('빈 문자열은 빈 배열', () => {
+    expect(splitText('   ')).toEqual([]);
+    expect(splitText(null)).toEqual([]);
+  });
+
+  it('120자를 넘으면 문장 경계에서 나눈다', () => {
+    const sentence = '오늘은 카페에서 커피를 주문하는 연습을 해 볼 거예요. ';
+    const text = sentence.repeat(6).trim();
+    const chunks = splitText(text);
+    expect(chunks.length).toBeGreaterThan(1);
+    chunks.forEach((c) => expect(c.length).toBeLessThanOrEqual(120));
+    // 문장 중간에서 뚝 끊기지 않는다 (각 덩어리가 마침표로 끝난다)
+    chunks.slice(0, -1).forEach((c) => expect(c.endsWith('.')).toBe(true));
+  });
+
+  it('문장부호가 없는 긴 문장도 120자 이하로 자른다', () => {
+    const text = '한국어를 배우는 외국인 학습자를 위한 아주 긴 문장을 일부러 문장부호 없이 길게 이어서 작성해 보았습니다 그리고 계속 이어서 더 길게 작성해 봅니다 '.repeat(2).trim();
+    expect(text.length).toBeGreaterThan(120);
+    const chunks = splitText(text);
+    expect(chunks.length).toBeGreaterThan(1);
+    chunks.forEach((c) => expect(c.length).toBeLessThanOrEqual(120));
+    expect(chunks.join(' ').replace(/\s+/g, ' ')).toContain('한국어를 배우는');
+  });
+});
+
+describe('estimateVoiceMs', () => {
+  it('문장이 길수록 발화 시간이 길다', () => {
+    const short = estimateVoiceMs('안녕하세요.');
+    const long = estimateVoiceMs('안녕하세요. 오늘은 카페에서 커피를 주문하는 연습을 해 볼 거예요. 무엇을 드릴까요?');
+    expect(short).toBeGreaterThan(0);
+    expect(long).toBeGreaterThan(short);
+  });
+});
+
+describe('speakVoiceApi — 실패 시 onError(폴백 신호)', () => {
+  it('HTTP 오류면 onError 로 알리고, onEnd 는 부르지 않는다', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    const onError = vi.fn();
+    const onEnd = vi.fn();
+    speakVoiceApi({ text: '안녕하세요. 반갑습니다.', lang: 'ko-KR', onError, onEnd });
+    await vi.waitFor(() => expect(onError).toHaveBeenCalled(), { timeout: 3000 });
+    expect(onEnd).not.toHaveBeenCalled();
+    const [err, info] = onError.mock.calls[0];
+    expect(String(err.message)).toContain('tts_http_500');
+    expect(info.remaining).toContain('안녕하세요');
+  });
+
+  it('요청 URL 에 성우·속도가 실린다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    vi.stubGlobal('fetch', fetchMock);
+    speakVoiceApi({ text: '안녕하세요', lang: 'ko-KR', rate: '-4%' });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled(), { timeout: 3000 });
+    const url = fetchMock.mock.calls[0][0];
+    expect(url).toContain('voice=ko-KR-SunHiNeural');
+    expect(url).toContain('rate=-4%25');
+    expect(decodeURIComponent(url)).toContain('text=안녕하세요');
+  });
+});
+
+describe('speakTutor — 성우 실패 시 브라우저 음성으로 자동 폴백', () => {
+  it('API 가 실패해도 onEnd 가 불려 아바타가 멈추지 않는다', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    const onEngine = vi.fn();
+    const onEnd = vi.fn();
+    speakTutor({ text: '안녕하세요. 반갑습니다.', onEngine, onEnd });
+    await vi.waitFor(() => expect(onEnd).toHaveBeenCalled(), { timeout: 3000 });
+    expect(onEngine).toHaveBeenCalledWith('api');
+    expect(onEngine).toHaveBeenCalledWith('browser');
+  });
+});
