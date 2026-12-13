@@ -152,7 +152,10 @@ export default function AcademyLoginPage() {
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-[13px] font-semibold text-slate-700">{a.name}</span>
-                        <span className="block text-[11px] text-slate-400">{ACADEMY_STATUS[a.status]?.label} · 학생 {a.demo ? '샘플' : ''}</span>
+                        <span className="block text-[11px] text-slate-400">
+                          {ACADEMY_STATUS[a.status]?.label || a.status}{a.demo ? ' · 샘플' : ''}
+                          {a.region ? ` · ${a.region}` : ''}
+                        </span>
                       </span>
                       <span className="ml-2 shrink-0 rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11.5px] font-bold text-slate-600">{a.code}</span>
                     </button>
