@@ -176,6 +176,33 @@ export function splitText(text, max = MAX_CHARS) {
 /* ────────────────────────────── 성우 선택 ────────────────────────────── */
 
 /**
+ * 발화용 분할 — 길이 분할(120자) 결과를 다시 '성우가 바뀌는 지점'에서 나눈다.
+ *  · 한국어 문장 사이에 '온전한 영어 문장'이 있으면 그 문장만 Ava 가 읽게 따로 떼어낸다.
+ *    (K-pop, TOPIK 처럼 한국어 문장 속 낱말은 한국어 성우가 그대로 읽는다)
+ */
+export function splitForSpeech(text, max = MAX_CHARS) {
+  const base = splitText(text, max);
+  const out = [];
+  for (const chunk of base) {
+    const sentences = (chunk.match(/[^.!?。！？\n]+[.!?。！？]*\s*|\n+/g) || [chunk])
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const segs = [];
+    for (const s of sentences) {
+      const hangul = (s.match(/[\uac00-\ud7a3]/g) || []).length;
+      const latin = (s.match(/[A-Za-z]/g) || []).length;
+      const lang = hangul === 0 && latin >= 6 ? 'en' : 'ko';
+      const last = segs[segs.length - 1];
+      if (last && last.lang === lang) last.text += ' ' + s;
+      else segs.push({ text: s, lang });
+    }
+    if (segs.length <= 1) out.push(chunk);
+    else segs.forEach((seg) => out.push(seg.text.trim()));
+  }
+  return out.filter(Boolean);
+}
+
+/**
  * 문장(Chunk) 하나에 쓸 성우를 고른다.
  *  · 한국어 문장 → ko-KR-SunHiNeural (아바타 '하늘')
  *  · 영어뿐인 문장/구절 → en-US-AvaMultilingualNeural
@@ -357,7 +384,7 @@ function playBlob(blob, state, onEnergy) {
  */
 export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEnergy, onEnd, onError }) {
   const value = String(text || '').trim();
-  const chunks = splitText(value);
+  const chunks = splitForSpeech(value);
   const durationMs = estimateVoiceMs(value);
 
   if (!chunks.length) {

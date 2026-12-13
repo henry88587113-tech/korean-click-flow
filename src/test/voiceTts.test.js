@@ -87,6 +87,24 @@ describe('speakVoiceApi — 실패 시 onError(폴백 신호)', () => {
     expect(url).toContain('rate=-4%25');
     expect(decodeURIComponent(url)).toContain('text=안녕하세요');
   });
+
+  it('영어뿐인 문장은 Ava 성우로, 남자 캐릭터는 인준 성우로 요청한다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    vi.stubGlobal('fetch', fetchMock);
+    // 한국어 설명 뒤에 영어 문장이 오면 문장 단위로 나뉘어 영어 문장만 Ava 가 읽는다
+    speakVoiceApi({ text: '좋아요. Nice to meet you.', lang: 'ko-KR' });
+    await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 3000 });
+    const urls = fetchMock.mock.calls.map((c) => decodeURIComponent(c[0]).replace(/\+/g, ' '));
+    expect(urls.some((u) => u.includes('voice=ko-KR-SunHiNeural') && u.includes('좋아요'))).toBe(true);
+    expect(urls.some((u) => u.includes('voice=en-US-AvaMultilingualNeural') && u.includes('Nice to meet you'))).toBe(true);
+
+    stopVoiceAudio();
+    const male = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    vi.stubGlobal('fetch', male);
+    speakVoiceApi({ text: '안녕하세요, 저는 인준입니다.', lang: 'ko-KR', voice: VOICES.koMale });
+    await vi.waitFor(() => expect(male).toHaveBeenCalled(), { timeout: 3000 });
+    expect(decodeURIComponent(male.mock.calls[0][0]).replace(/\+/g, ' ')).toContain('voice=ko-KR-InJoonNeural');
+  });
 });
 
 describe('speakTutor — 성우 실패 시 브라우저 음성으로 자동 폴백', () => {
