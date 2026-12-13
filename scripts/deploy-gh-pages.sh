@@ -9,7 +9,18 @@ cd "$(dirname "$0")/.."
 REMOTE_URL="$(git remote get-url "${REMOTE:-origin}")"
 TMP="$(mktemp -d)"
 
-npm run build
+# 이 작업 환경은 메모리가 빠듯해 vite 빌드가 간헐적으로 OOM 으로 죽는다(같은 소스가 다음 시도엔 성공).
+# 빌드만 최대 3번까지 재시도한다.
+built=0
+for attempt in 1 2 3; do
+  if npm run build; then built=1; break; fi
+  echo "build attempt ${attempt} failed - retrying"
+  sleep 3
+done
+if [ "$built" != "1" ]; then
+  echo "build failed after 3 attempts" >&2
+  exit 1
+fi
 
 cd "$TMP"
 git init -q -b gh-pages
