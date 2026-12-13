@@ -25,6 +25,19 @@ const REPEAT_LABEL = {
   once: '1회',
 };
 
+/* '주 3회'는 요일을 직접 고른 값(custom)으로 저장한다 — 예약 엔진이 요일 배열을 그대로 본다.
+   [1,3,5]=월·수·금, [2,4,6]=화·목·토 → 화면의 주기 선택값으로 되돌려 보여 준다. */
+const PRESET_MWF = [1, 3, 5];
+const PRESET_TTS = [2, 4, 6];
+
+function presetOf(schedule) {
+  if (schedule.repeat !== 'custom') return schedule.repeat;
+  const days = Array.isArray(schedule.days) ? schedule.days.join(',') : '';
+  if (days === PRESET_MWF.join(',')) return 'mwf';
+  if (days === PRESET_TTS.join(',')) return 'tts';
+  return 'custom';
+}
+
 /**
  * ScheduledCallCard — 학생 화면(#/ai-tutor)의 「📞 예약 전화」 카드.
  *
@@ -385,15 +398,24 @@ export default function ScheduledCallCard({
                   <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
                   <select
                     id="sched-repeat"
-                    value={assigned ? 'custom' : draft.repeat}
+                    value={assigned ? 'custom' : presetOf(draft)}
                     disabled={assigned}
-                    onChange={(e) => setDraft((d) => ({ ...d, repeat: e.target.value }))}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setDraft((d) => {
+                        if (v === 'mwf') return { ...d, repeat: 'custom', days: PRESET_MWF.slice() };
+                        if (v === 'tts') return { ...d, repeat: 'custom', days: PRESET_TTS.slice() };
+                        if (v === 'custom') return { ...d, repeat: 'custom' };
+                        return { ...d, repeat: v };
+                      });
+                    }}
                     className="h-9 w-full border-0 bg-transparent text-[12.5px] font-semibold text-slate-800 outline-none disabled:text-slate-500"
                     data-testid="sched-repeat"
                   >
                     {assigned && <option value="custom">{periodText(assignment.period)}</option>}
                     {!assigned && <option value="daily">매일</option>}
-                    {!assigned && <option value="weekdays">주 3회 (월·수·금)</option>}
+                    {!assigned && <option value="mwf">주 3회 (월·수·금)</option>}
+                    {!assigned && <option value="tts">주 3회 (화·목·토)</option>}
                     {!assigned && <option value="custom">요일 직접 고르기</option>}
                     {!assigned && <option value="once">1회만</option>}
                   </select>
