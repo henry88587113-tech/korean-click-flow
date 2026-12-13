@@ -448,7 +448,8 @@ export function clearDemoData() {
     if (keep.length !== rows.length) writeLocalRows(key, keep);
   }
   try {
-    localStorage.removeItem(SEED_FLAG);
+    // 다시 새로고침해도 샘플이 되살아나지 않도록 '이미 넣었다'로 표시해 둔다.
+    localStorage.setItem(SEED_FLAG, '1');
   } catch (e) {
     /* 무시 */
   }

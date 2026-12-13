@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { isAdminEmail } from '@/lib/firebase';
 import { closeHqSession, openHqSession, readHqSession } from '@/lib/franchise/hqAuth';
 import { useFranchiseData } from '@/lib/franchise/useFranchiseData';
+import { ensureSeedOnce } from '@/lib/franchise/ensureSeed';
 import { StorageNote } from '@/components/franchise/ui';
 import HqOverview from '@/components/franchise/hq/HqOverview';
 import HqApplications from '@/components/franchise/hq/HqApplications';
@@ -60,6 +61,12 @@ function HqWorkspace({ admin, onLeave }) {
   const { data, loading, cloudOk, localCount, updatedAt, reload } = useFranchiseData([
     'applications', 'academies', 'students', 'attendance', 'invoices', 'notices', 'learning',
   ]);
+
+  // 본사 화면을 처음 열 때만 샘플 가맹점을 이 브라우저에 넣는다.
+  // (가맹 신청·가맹점 로그인 화면에는 샘플을 만들지 않는다 → 실제 원장님 화면을 지키기 위해)
+  useEffect(() => {
+    if (ensureSeedOnce()) reload({ quiet: true });
+  }, [reload]);
 
   const pendingCount = (data.applications || []).filter((a) => a.status === 'pending').length;
 

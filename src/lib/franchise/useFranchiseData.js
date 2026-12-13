@@ -6,7 +6,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadCollections, onFranchiseChange } from './store';
-import { ensureSeedOnce } from './ensureSeed';
 
 const DEFAULT_KEYS = ['applications', 'academies', 'students', 'attendance', 'homework', 'homeworkResults', 'learning', 'invoices', 'notices', 'aiMissions'];
 
@@ -22,7 +21,6 @@ export function useFranchiseData(keys = DEFAULT_KEYS, { pollMs = 60000 } = {}) {
   const reload = useCallback(
     async ({ quiet = false } = {}) => {
       if (!quiet) setLoading(true);
-      ensureSeedOnce();
       try {
         const res = await loadCollections(keyString.split(','));
         if (!alive.current) return;
