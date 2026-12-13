@@ -7,7 +7,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REMOTE_URL="$(git remote get-url "${REMOTE:-origin}")"
-TMP="$(mktemp -d)"
+# /tmp 는 이 환경에서 128MB(tmpfs)뿐이라, gh-pages 자산(100MB+)을 풀 때 꽉 찬다 → 작업 공간에 만든다.
+TMP="${DEPLOY_TMP:-$(pwd)/../.deploy-gh-pages-tmp}"
+rm -rf "$TMP"
+mkdir -p "$TMP"
 
 # 이 작업 환경은 메모리가 빠듯해 vite 빌드가 간헐적으로 OOM 으로 죽는다(같은 소스가 다음 시도엔 성공).
 # 빌드만 최대 3번까지 재시도한다.
