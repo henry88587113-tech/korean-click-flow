@@ -98,6 +98,7 @@ const KoreanExamDetailPage = lazy(() => import('@/pages/KoreanExamDetailPage'));
 const ExamIntroPage = lazy(() => import('@/pages/ExamIntroPage'));
 const ExamTrialPage = lazy(() => import('@/pages/ExamTrialPage'));
 import ExamTrialSignupTracker from '@/components/exams/ExamTrialSignupTracker';
+import ScheduledCallWatcher from '@/components/system/ScheduledCallWatcher';
 const KoreanLevelTestPage = lazy(() => import('@/pages/KoreanLevelTestPage'));
 const KoreanExamResultPage = lazy(() => import('@/pages/KoreanExamResultPage'));
 const ListenRepeatBooksPage = lazy(() => import('@/pages/ListenRepeatBooksPage'));
@@ -134,6 +135,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <>
+    <ScheduledCallWatcher />
     <VisitorPresenceTracker />
     <SignupAttributionTracker />
     <SignupConsentRecorder />

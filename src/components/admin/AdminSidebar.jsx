@@ -21,6 +21,7 @@ import {
   UserCheck,
   ClipboardList,
   Headphones,
+  PhoneCall,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ import { useQnaSidebarBadge } from "@/hooks/useQnaSidebarBadge";
 
 const menu = [
   { key: "overview", label: "전체 현황", icon: LayoutDashboard },
+  { key: "ai-calls", label: "📞 AI 전화 배정·현황", icon: PhoneCall },
   { key: "members", label: "회원 관리", icon: Users },
   { key: "analytics", label: "학습 분석", icon: GraduationCap },
   { key: "activity", label: "학습 활동 분석", icon: Activity },

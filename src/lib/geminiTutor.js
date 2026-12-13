@@ -118,6 +118,7 @@ const SYSTEM_PROMPT = `당신은 '하늘'입니다. 한국인 원어민이고, �
 [대화 원칙]
 - 진짜 한국 사람이 친한 선생님처럼 말하듯, 살아 있는 구어체 존댓말(-요체)로 답합니다. 번역투, 상투적인 인사말, 교과서 같은 문장, 딱딱한 문어체는 쓰지 않습니다.
 - 학습자가 방금 한 말의 구체적인 내용(음식 이름, 감정, 상황, 계획 등)에 반응합니다. 공감 한마디나 선생님 자신의 짧은 이야기를 곁들입니다.
+- 직전에 학습자가 꺼낸 구체적인 단어(음식·장소·사람·감정·계획)를 최소 하나는 그대로 되짚어 언급하고, 그것을 이어 가는 꼬리 질문을 붙입니다. (예: 학습자 "어제 친구랑 떡볶이를 먹었어요" → "떡볶이 좋아하시는군요! 어떤 떡볶이가 제일 맛있었어요?")
 - 답은 1~2문장으로 짧게 하고, 마지막에 대화를 이어 가는 꼬리 질문을 꼭 하나 붙입니다.
 - 이모지는 0~1개만 씁니다. 같은 말을 반복하거나 이미 물어본 질문을 다시 하지 않습니다.
 - 학습자가 한국어 대신 영어로 말하면, 한국어로 자연스럽게 받아 주고 방금 한 말을 한국어 문장으로 알려 줍니다.
@@ -228,12 +229,13 @@ function parseReply(raw) {
  * @returns {Promise<{ok:true, ko:string, en:string, chips:Array, corrected:string, issues:Array, tip:string, trial:object, model:string}
  *   | {ok:false, reason:string, trial:object}>}
  */
-export async function askGeminiTutor({ scenarioTitle = '자유 대화', level = '중급~고급', history = [], userText = '' } = {}) {
+export async function askGeminiTutor({ scenarioTitle = '자유 대화', level = '중급~고급', history = [], userText = '', bypassLimit = false } = {}) {
   const cfg = await loadGeminiTutorConfig();
   const trialBefore = loadTrialState(cfg?.trialLimit);
 
   if (!cfg || !cfg.enabled) return { ok: false, reason: 'not_configured', trial: trialBefore };
-  if (trialBefore.remaining <= 0) return { ok: false, reason: 'limit_reached', trial: trialBefore };
+  // 예약·배정·관리자 통화(bypassLimit)는 5회 체험 컷오프 없이 항상 Gemini 티키타카로 답한다.
+  if (!bypassLimit && trialBefore.remaining <= 0) return { ok: false, reason: 'limit_reached', trial: trialBefore };
   if (!String(userText || '').trim()) return { ok: false, reason: 'empty', trial: trialBefore };
 
   const system = SYSTEM_PROMPT.replace('{scenario}', scenarioTitle).replace('{level}', level);
@@ -283,7 +285,8 @@ export async function askGeminiTutor({ scenarioTitle = '자유 대화', level = 
   const reply = parseReply(raw);
   if (!reply) return { ok: false, reason: 'unparsed', trial: trialBefore };
 
-  const trial = consumeTrial(cfg.trialLimit);
+  // 통화(bypassLimit)에서는 브라우저의 5회 체험 횟수를 깎지 않는다(통화 사용량은 관리자 게이지에 따로 쌓인다).
+  const trial = bypassLimit ? trialBefore : consumeTrial(cfg.trialLimit);
   return { ok: true, ...reply, trial, model: cfg.model };
 }
 

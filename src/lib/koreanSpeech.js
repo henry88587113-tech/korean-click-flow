@@ -257,7 +257,7 @@ export function stopTutorSpeech() {
  * @param {(message:string, code:string)=>void} [opts.onError]
  * @param {boolean} [opts.continuous=false] 통화 모드에서 true 로 두면 문장이 끝나도 계속 듣는다
  */
-export function createRecognizer({ onResult, onEnd, onError, continuous = false }) {
+export function createRecognizer({ onResult, onEnd, onError, continuous = false, isBlocked = null }) {
   if (!recognitionSupported()) return null;
   const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = new Ctor();
@@ -267,6 +267,8 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false 
   rec.maxAlternatives = 1;
 
   rec.onresult = (event) => {
+    // AI(하늘)가 말하는 중이면 스피커 잔향이 '학생 발화'로 들어온다 — 결과를 통째로 버린다
+    if (typeof isBlocked === 'function' && isBlocked()) return;
     let text = '';
     let isFinal = false;
     for (let i = event.resultIndex; i < event.results.length; i += 1) {
