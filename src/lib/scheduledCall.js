@@ -372,7 +372,10 @@ export function stopVibrate() {
  *  openerKo(그 시나리오의 첫 문장)을 넘기면 인사와 첫 문장을 '한 번의 발화'로 합친다. */
 export function buildPhoneGreeting(topicKo, openerKo) {
   const topic = String(topicKo || '한국어 회화').trim();
-  const head = `안녕하세요! 하늘 선생님의 예약 한국어 통화예요. 오늘은 ${topic}으로 이야기해요.`;
+  // 조사 '으로/로' — 받침이 있으면 '으로'(카페 주문→으로), 없으면 '로'(자기소개→로)
+  const last = topic.charCodeAt(topic.length - 1);
+  const batchim = last >= 0xac00 && last <= 0xd7a3 ? (last - 0xac00) % 28 !== 0 : false;
+  const head = `안녕하세요! 하늘 선생님의 예약 한국어 통화예요. 오늘은 ${topic}${batchim ? '으로' : '로'} 이야기해요.`;
   const opener = String(openerKo || '').trim();
   if (!opener) return `${head} 잘 들려요? 그럼 시작해 볼까요?`;
   return `${head} ${opener}`;

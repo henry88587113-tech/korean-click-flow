@@ -114,6 +114,10 @@ ok('10초 테스트 전화 저장 → 확인 → 소비', () => {
   sched.consumeTestCall();
   assert.equal(sched.peekTestCall(), null);
 });
+ok('통화 인사 조사(으로/로)가 자연스럽다', () => {
+  assert.match(sched.buildPhoneGreeting('자기소개', '어서 오세요'), /자기소개로 이야기해요/);
+  assert.match(sched.buildPhoneGreeting('카페 주문', '어서 오세요'), /카페 주문으로 이야기해요/);
+});
 ok('통화 인사는 인사 1회 + 주제 + 첫 문장', () => {
   const line = sched.buildPhoneGreeting('카페 주문', '어서 오세요! 뭐 드릴까요?');
   assert.match(line, /하늘 선생님/);
