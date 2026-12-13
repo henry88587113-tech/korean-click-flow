@@ -223,8 +223,8 @@
   .level .lv-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
   .level .lv-main b { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
   .level .lv-main small { font-size: 11px; color: var(--muted); }
-  .level .lv-check { color: var(--mint); font-size: 14px; opacity: 0; font-weight: 900; }
-  .level.active .lv-check { opacity: 1; }
+  .level .lv-check { color: var(--mint); font-size: 14px; font-weight: 900; visibility: hidden; }
+  .level.active .lv-check { visibility: visible; }
 
   .btn-play {
     width: 100%;
