@@ -116,13 +116,19 @@ export function CopyButton({ text, label = '복사', className = '' }) {
 }
 
 export function StorageNote({ cloudOk, localCount, updatedAt, onReload, loading }) {
-  const local = !cloudOk || localCount > 0;
+  const offline = !cloudOk;
+  const hasLocal = localCount > 0;
   return (
     <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-slate-500">
-      {local ? (
+      {offline ? (
         <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
           <HardDrive className="h-3 w-3" />
-          이 브라우저에 저장 중
+          서버 연결 없이 이 브라우저에 저장 중
+        </span>
+      ) : hasLocal ? (
+        <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 font-semibold text-sky-700">
+          <Cloud className="h-3 w-3" />
+          서버 + 이 브라우저 자료 {localCount}건
         </span>
       ) : (
         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
@@ -130,9 +136,9 @@ export function StorageNote({ cloudOk, localCount, updatedAt, onReload, loading 
           서버에 저장 중
         </span>
       )}
-      {local && (
+      {hasLocal && (
         <span className="text-slate-400">
-          본사 PIN만으로 들어온 경우 서버 쓰기가 막혀 있어, 바꾼 내용이 이 브라우저에 남습니다.
+          샘플·로컬 자료는 이 브라우저에만 있고, 서버에 저장된 자료와 합쳐서 보여 줍니다.
         </span>
       )}
       {updatedAt > 0 && (

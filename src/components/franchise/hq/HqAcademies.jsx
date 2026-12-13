@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Building2, ExternalLink, Loader2, Pencil, Plus, Users } from 'lucide-react';
+import { Building2, ExternalLink, Loader2, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { CopyButton, EmptyState, Field, Modal, Pill, SectionCard, inputClass } from '@/components/franchise/ui';
 import { ACADEMY_STATUS, DEFAULT_PLAN, academyLink, nextAcademyCode, REGIONS_KR, OVERSEAS_REGIONS } from '@/lib/franchise/constants';
-import { formatKrw, saveRow, todayIso, uid } from '@/lib/franchise/store';
+import { formatKrw, saveRow, deleteRow, todayIso, uid } from '@/lib/franchise/store';
+import { clearDemoData } from '@/lib/franchise/seed';
 import { academyOf, attendanceOf, attendanceRate, currentMonth, expectedMonthly, invoicesOf, studentsOf } from '@/lib/franchise/stats';
 
 /**
@@ -111,13 +112,28 @@ export default function HqAcademies({ data, reload }) {
         <p className="text-[12.5px] text-slate-500">
           가맹점 {academies.length}곳 · 재원생 {rows.reduce((s, r) => s + r.students, 0)}명
         </p>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-[12.5px] font-bold text-white hover:bg-blue-700"
-        >
-          <Plus className="h-4 w-4" /> 가맹점 직접 등록
-        </button>
+        <div className="flex items-center gap-1.5">
+          {academies.some((a) => a.demo) && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!window.confirm('이 브라우저에 들어 있는 샘플 가맹점·학생·숙제 자료를 지울까요?\n(실제로 만든 자료는 지우지 않습니다)')) return;
+                clearDemoData();
+                await reload();
+              }}
+              className="rounded-xl border border-slate-200 px-3 py-2 text-[12px] font-semibold text-slate-500 hover:border-rose-200 hover:text-rose-600"
+            >
+              샘플 자료 지우기
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-[12.5px] font-bold text-white hover:bg-blue-700"
+          >
+            <Plus className="h-4 w-4" /> 가맹점 직접 등록
+          </button>
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -185,6 +201,26 @@ export default function HqAcademies({ data, reload }) {
         width="max-w-xl"
         footer={
           <>
+            {!creating && editing?.id && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm(`'${editing.name}' 가맹점을 삭제할까요?\n학생·출석·숙제 기록은 남습니다.`)) return;
+                  if (!window.confirm('한 번 더 확인합니다. 정말 삭제할까요?')) return;
+                  setBusy(true);
+                  try {
+                    await deleteRow('academies', editing.id);
+                    setEditing(null);
+                    await reload();
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="mr-auto inline-flex items-center gap-1 rounded-xl border border-rose-200 px-3 py-2 text-[12px] font-semibold text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> 가맹점 삭제
+              </button>
+            )}
             <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-slate-200 px-3.5 py-2 text-[12.5px] font-semibold text-slate-500 hover:bg-slate-50">
               취소
             </button>

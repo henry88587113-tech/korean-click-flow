@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Loader2, Plus, Receipt, RotateCcw, Wallet } from 'lucide-react';
+import { Check, Loader2, Plus, Receipt, RotateCcw, Trash2, Wallet } from 'lucide-react';
 import { EmptyState, KpiCard, Pill, SectionCard } from '@/components/franchise/ui';
-import { formatKrw, saveRow, uid } from '@/lib/franchise/store';
+import { formatKrw, saveRow, deleteRow, uid } from '@/lib/franchise/store';
 import { currentMonth, studentsOf } from '@/lib/franchise/stats';
 
 /**
@@ -147,18 +147,32 @@ export default function HqBilling({ data, reload }) {
                       </Pill>
                     </td>
                     <td className="px-4 py-2.5 text-right sm:px-5">
-                      <button
-                        type="button"
-                        onClick={() => toggle(i)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11.5px] font-semibold ${
-                          i.status === 'paid'
-                            ? 'border-slate-200 text-slate-500 hover:border-amber-300 hover:text-amber-600'
-                            : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {i.status === 'paid' ? <RotateCcw className="h-3 w-3" /> : <Check className="h-3 w-3" />}
-                        {i.status === 'paid' ? '되돌리기' : '입금 확인'}
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => toggle(i)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11.5px] font-semibold ${
+                            i.status === 'paid'
+                              ? 'border-slate-200 text-slate-500 hover:border-amber-300 hover:text-amber-600'
+                              : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {i.status === 'paid' ? <RotateCcw className="h-3 w-3" /> : <Check className="h-3 w-3" />}
+                          {i.status === 'paid' ? '되돌리기' : '입금 확인'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(`${academyName(i.academy_code)} ${i.month} 청구서를 삭제할까요?`)) return;
+                            await deleteRow('invoices', i.id);
+                            await reload();
+                          }}
+                          className="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-500"
+                          aria-label="청구서 삭제"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Building2, Check, ClipboardCheck, Copy, ExternalLink, Loader2, Phone, Send, X,
+  Building2, Check, ClipboardCheck, Copy, ExternalLink, Loader2, Phone, Send, Trash2, X,
 } from 'lucide-react';
 import { Field, Modal, Pill, SectionCard, EmptyState, Time, CopyButton, inputClass } from '@/components/franchise/ui';
 import { APPLY_STATUS, DEFAULT_PLAN, academyLink, nextAcademyCode } from '@/lib/franchise/constants';
-import { formatKrw, saveRow, todayIso, uid } from '@/lib/franchise/store';
+import { formatKrw, saveRow, deleteRow, todayIso, uid } from '@/lib/franchise/store';
 import { currentMonth } from '@/lib/franchise/stats';
 
 /**
@@ -218,7 +218,21 @@ export default function HqApplications({ data, reload }) {
                       {a.director_name} 원장 · {a.region} · 학생 {a.student_count || 0}명
                     </p>
                   </div>
-                  <Pill tone={st.tone}>{st.label}</Pill>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Pill tone={st.tone}>{st.label}</Pill>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm(`'${a.academy_name}' 신청을 삭제할까요?\n삭제하면 목록에서 사라집니다.`)) return;
+                        await deleteRow('applications', a.id);
+                        await reload();
+                      }}
+                      className="rounded-lg p-1 text-slate-300 hover:bg-rose-50 hover:text-rose-500"
+                      aria-label="신청 삭제"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
@@ -335,7 +349,6 @@ export default function HqApplications({ data, reload }) {
             </div>
           )}
           {error && <p className="text-[12.5px] font-semibold text-rose-600">{error}</p>}
-          <a href={`#/academy/join/${form.code}`} className="hidden" aria-hidden="true">전용 링크</a>
         </div>
       </Modal>
 

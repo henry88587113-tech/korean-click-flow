@@ -58,7 +58,7 @@ export default function HqPage() {
 function HqWorkspace({ admin, onLeave }) {
   const [tab, setTab] = useState('overview');
   const { data, loading, cloudOk, localCount, updatedAt, reload } = useFranchiseData([
-    'applications', 'academies', 'students', 'invoices', 'notices', 'learning',
+    'applications', 'academies', 'students', 'attendance', 'invoices', 'notices', 'learning',
   ]);
 
   const pendingCount = (data.applications || []).filter((a) => a.status === 'pending').length;

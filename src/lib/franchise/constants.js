@@ -91,6 +91,9 @@ export function nextAcademyCode(academies) {
 
 /** 가맹점 전용 링크 (승인 시 발급) */
 export function academyLink(code) {
-  const base = typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
+  if (typeof window === 'undefined') return `#/academy/join/${encodeURIComponent(code || '')}`;
+  // pathname 이 /index.html 로 끝나도 깔끔한 주소가 나오도록 정리한다.
+  const path = window.location.pathname.replace(/index\.html$/i, '');
+  const base = `${window.location.origin}${path}`;
   return `${base}#/academy/join/${encodeURIComponent(code || '')}`;
 }
