@@ -332,13 +332,14 @@ export default function AiCallAdminSection() {
     const todayLogs = logs.filter((l) => l.at && new Date(Number(l.at)).toDateString() === today);
     return {
       enabled,
-      devices: rows.length,
+      // 예약/이벤트가 아직 없어도 '기기 등록'만 된 학생을 놓치지 않게 둘 중 큰 값
+      devices: Math.max(rows.length, (devices || []).length),
       todayEvents: todayLogs.length,
       completed: todayLogs.filter((l) => l.event === 'completed').length,
       answered: todayLogs.filter((l) => l.event === 'answered').length,
       declined: todayLogs.filter((l) => l.event === 'declined' || l.event === 'missed').length,
     };
-  }, [data, logs, rows]);
+  }, [data, logs, rows, devices]);
 
   const ringing = logs.find((l) => l.event === 'ringing' && Date.now() - Number(l.at) < 60000);
 
