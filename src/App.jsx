@@ -73,6 +73,8 @@ const PremiumCheckoutPage = lazy(() => import('@/pages/PremiumCheckoutPage'));
 const PremiumSuccessPage = lazy(() => import('@/pages/PremiumSuccessPage'));
 const PartnerApplyPage = lazy(() => import('@/pages/PartnerApplyPage'));
 const PartnerDashboardPage = lazy(() => import('@/pages/PartnerDashboardPage'));
+const MalmoonApplyPage = lazy(() => import('@/pages/MalmoonApplyPage'));
+import SalesRefTracker from '@/components/partner/SalesRefTracker';
 import PartnerReferralTracker from '@/components/partner/PartnerReferralTracker';
 import InitialConsonantAIPilotPage from '@/features/initialConsonantAI/InitialConsonantAIPilotPage';
 const SentenceChainAIGamePage = lazy(() => import('@/pages/SentenceChainAIGamePage'));
@@ -132,6 +134,7 @@ const AuthenticatedApp = () => {
     <SignupConsentRecorder />
     <GuestPostGameCta />
     <PartnerReferralTracker />
+    <SalesRefTracker />
     <ExamTrialSignupTracker />
     <FaqChatbotLauncher />
     <GameProfileGate>
@@ -213,6 +216,7 @@ const AuthenticatedApp = () => {
         <Route path="/games/verb-typing" element={<VerbTypingGamePage difficulty="beginner" />} />
         <Route path="/partner/apply" element={<PartnerApplyPage />} />
         <Route path="/partner/dashboard" element={<PartnerDashboardPage />} />
+        <Route path="/apply" element={<MalmoonApplyPage />} />
       </Route>
       <Route path="/notices" element={<NoticeListPage />} />
       <Route path="/notices/:id" element={<NoticeDetailPage />} />

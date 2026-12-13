@@ -7,6 +7,7 @@ import HomeLearningFlow from "@/components/home/HomeLearningFlow";
 import HomeTextbookPreview from "@/components/home/HomeTextbookPreview";
 import InstantPlaySection from "@/components/home/InstantPlaySection";
 import HomeClassPreview from "@/components/home/HomeClassPreview";
+import HomeConsultCta from "@/components/home/HomeConsultCta";
 import HomeRecords from "@/components/home/HomeRecords";
 import HomeBenefits from "@/components/home/HomeBenefits";
 import LandingReviews from "@/components/home/LandingReviews";
@@ -26,6 +27,7 @@ export default function Home() {
         <HomeTextbookPreview />
         <InstantPlaySection />
         <HomeClassPreview />
+        <HomeConsultCta />
         <HomeRecords />
         <HomeBenefits />
         <LandingReviews />

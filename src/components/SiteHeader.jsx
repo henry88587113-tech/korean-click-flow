@@ -15,6 +15,7 @@ import {
   Video,
   Users,
   Sparkles,
+  Handshake,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -292,6 +293,14 @@ export default function SiteHeader() {
 
         {/* 오른쪽: 인증 영역 + 언어 선택기 */}
         <div className="flex items-center gap-2">
+          <Link
+            to="/apply"
+            onClick={closeAll}
+            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_0_14px_rgba(16,185,129,0.35)] transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+          >
+            <Handshake className="h-4 w-4" aria-hidden="true" />
+            상담 신청
+          </Link>
           <div className="hidden md:block">
             <InstallAppButton variant="header" />
           </div>
@@ -432,6 +441,16 @@ export default function SiteHeader() {
             </Link>
 
             {/* 모바일 언어 선택기 */}
+            <div className="mt-3">
+              <Link
+                to="/apply"
+                onClick={closeAll}
+                className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 py-3 text-sm font-bold text-white"
+              >
+                <Handshake className="h-5 w-5" aria-hidden="true" /> 수업 상담 신청
+              </Link>
+            </div>
+
             <div className="mt-3">
               <LanguageSelector variant="mobile" />
             </div>
