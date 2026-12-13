@@ -1267,35 +1267,61 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* 소리                                                                */
+  /* 소리 — <audio> + WAV data URI (iPhone에서도 울리고, 콘솔 에러 없음)   */
   /* ------------------------------------------------------------------ */
-  let ac = null;
-  function tone(freq, dur, type, vol, delay) {
+  const toneCache = {};
+  function toneUrl(freq, dur, type, vol) {
+    const key = freq + ":" + dur + ":" + type + ":" + vol;
+    if (toneCache[key]) return toneCache[key];
+    const sr = 8000;
+    const n = Math.max(1, Math.floor(sr * dur));
+    const buf = new ArrayBuffer(44 + n * 2);
+    const dv = new DataView(buf);
+    const str = (off, txt) => { for (let i = 0; i < txt.length; i += 1) dv.setUint8(off + i, txt.charCodeAt(i)); };
+    str(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true);
+    dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    str(36, "data"); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i += 1) {
+      const t = i / sr;
+      const env = Math.min(1, i / (sr * 0.008)) * Math.min(1, (n - i) / (sr * 0.035));
+      let v = Math.sin(2 * Math.PI * freq * t);
+      if (type === "square") v = v > 0 ? 0.55 : -0.55;
+      else if (type === "triangle") v = Math.asin(Math.sin(2 * Math.PI * freq * t)) * 0.6366;
+      const sample = Math.max(-1, Math.min(1, v * env * vol));
+      dv.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+    }
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 4096) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096));
+    }
+    const url = "data:audio/wav;base64," + btoa(bin);
+    toneCache[key] = url;
+    return url;
+  }
+  function playTone(freq, dur, type, vol, delay) {
     if (!soundOn) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
     try {
-      if (!ac) ac = new AC();
-      if (ac.state === "suspended") ac.resume();
-      const t0 = ac.currentTime + (delay || 0);
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.type = type || "sine";
-      o.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol || 0.07, t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g);
-      g.connect(ac.destination);
-      o.start(t0);
-      o.stop(t0 + dur + 0.02);
+      const url = toneUrl(freq, dur, type, vol);
+      const fire = () => {
+        try {
+          const a = new Audio(url);
+          a.volume = 1;
+          const pr = a.play();
+          if (pr && pr.catch) pr.catch(() => {});
+        } catch (e) { /* 조용히 무시 */ }
+      };
+      if (delay) setTimeout(fire, delay * 1000);
+      else fire();
     } catch (e) { /* 조용히 무시 */ }
   }
   const sfx = {
-    right: () => { tone(660, 0.09, "triangle", 0.07, 0); tone(990, 0.14, "triangle", 0.06, 0.08); },
-    wrong: () => { tone(200, 0.16, "sawtooth", 0.05, 0); tone(150, 0.2, "sawtooth", 0.04, 0.1); },
-    tick: () => tone(880, 0.05, "square", 0.03, 0),
-    go: () => { tone(520, 0.1, "sine", 0.07, 0); tone(780, 0.16, "sine", 0.07, 0.1); }
+    right: () => { playTone(660, 0.09, "triangle", 0.28, 0); playTone(990, 0.14, "triangle", 0.24, 0.08); },
+    wrong: () => { playTone(200, 0.16, "square", 0.16, 0); playTone(150, 0.2, "square", 0.13, 0.1); },
+    tick: () => playTone(880, 0.05, "square", 0.12, 0),
+    go: () => { playTone(520, 0.1, "sine", 0.26, 0); playTone(780, 0.16, "sine", 0.26, 0.1); }
   };
 
   /* ------------------------------------------------------------------ */
@@ -1684,9 +1710,9 @@
     el.result.scrollTop = 0;
     renderResultText();
     $("wm").textContent = levelOf(lvl).wm || "☕";
-    tone(520, 0.12, "triangle", 0.07, 0);
-    tone(780, 0.14, "triangle", 0.07, 0.12);
-    tone(1040, 0.2, "triangle", 0.06, 0.24);
+    playTone(520, 0.12, "triangle", 0.24, 0);
+    playTone(780, 0.14, "triangle", 0.24, 0.12);
+    playTone(1040, 0.2, "triangle", 0.2, 0.24);
   }
 
   function renderResultText() {
