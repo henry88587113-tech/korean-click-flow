@@ -111,8 +111,8 @@ export default function HqApplications({ data, reload }) {
       created_date: now,
     };
     try {
-      await saveRow('academies', academy);
-      await saveRow('applications', {
+      const m1 = await saveRow('academies', academy);
+      const m2 = await saveRow('applications', {
         ...target,
         status: 'approved',
         code,
@@ -120,8 +120,9 @@ export default function HqApplications({ data, reload }) {
         plan: academy.plan,
         decided_at: now,
       });
-      await saveRow('invoices', invoice);
-      setDone({ code, name: academy.name, platform: invoice.total });
+      const m3 = await saveRow('invoices', invoice);
+      const allCloud = m1 === 'cloud' && m2 === 'cloud' && m3 === 'cloud';
+      setDone({ code, name: academy.name, platform: invoice.total, mode: allCloud ? 'cloud' : 'local' });
       setTarget(null);
       await reload();
     } catch (e) {
@@ -162,6 +163,14 @@ export default function HqApplications({ data, reload }) {
               <p className="mt-0.5 text-[12.5px] text-emerald-800">
                 가맹점 코드 <b className="font-mono">{done.code}</b> 발급 · 이번 달 청구서 {formatKrw(done.platform)} 생성
               </p>
+              {done.mode === 'local' ? (
+                <p className="mt-1 rounded-lg bg-white/70 px-2.5 py-1.5 text-[11.5px] leading-relaxed text-amber-700">
+                  이 브라우저에만 저장되었습니다. 원장님이 다른 기기에서 코드로 들어오려면, 관리자 계정으로 로그인한 상태에서
+                  승인해 주세요.
+                </p>
+              ) : (
+                <p className="mt-1 text-[11.5px] text-emerald-700">서버에 저장되어 어느 기기에서나 코드로 들어올 수 있습니다.</p>
+              )}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <code className="rounded-lg border border-emerald-200 bg-white px-2 py-1 font-mono text-[11.5px] text-emerald-800">
                   {academyLink(done.code)}

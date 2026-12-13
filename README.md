@@ -131,6 +131,24 @@
 - 학생: 마이페이지 **내 교재** 탭에 공부한 교재·완료 교재·누적 학습시간·읽은 페이지 요약 + 교재별 페이지 진도.
 - 관리자: **교재 관리 → 학생 학습 이력** 탭에 학생별 요약(완료율·열람·시간·읽은 페이지)과 상세(교재별 페이지 진도·듣기 학습 요약).
 
+## 3-3. 2026-12-13 신규 기능 (가맹점 프랜차이즈 — 본사·가맹점·가맹 신청)
+
+말문클릭을 **한국어 교육 프랜차이즈**로 운영하기 위한 3계층 시스템. (플레이온 `younggo-academy` 의 구조를 참고해 말문클릭 Firebase 위에 독립 구현)
+
+| 화면 | 주소 | 내용 |
+| --- | --- | --- |
+| 가맹 신청(공개) | `#/franchise/apply` (별칭 `#/academy/apply`) | 학원·센터명, 원장 성함, 연락처, 지역(국내/해외), 학생 수, 도입 희망일 접수 → 본사 목록에 즉시 표시 |
+| 가맹점 로그인 | `#/academy` | 가맹점 코드(예 `KMC-001`) 로그인. 전용 링크 `#/academy/join/KMC-001` |
+| 가맹점 대시보드 | `#/academy/dashboard` (별칭 `#/branch/dashboard`) | 원장 5대 고충: ①외국인 학생 명단 ②출석 ③게임 숙제·미완료 안내 ④성장 그래프 ⑤카톡 상담 문구 + AI 하늘 미션·방탈출 배정 |
+| 본사(HQ) | `#/hq` (별칭 `#/admin/hq`) | 가맹 승인·코드 발급·전용 링크, 가맹점 조건/상태, 가맹비·로열티 정산, 본사 공지 |
+
+- **본사 접속**: 접속 번호 `88587113`(SHA-256 해시만 비교, `src/lib/franchise/hqAuth.js`) 또는 관리자 계정(henry88587113@gmail.com) 로그인. PIN 세션은 브라우저에 12시간.
+- **승인 처리**: 승인하면 `KMC-000` 형식 코드와 전용 링크가 발급되고, 이번 달 관리비+로열티 청구서가 자동 생성된다.
+- **데이터**: `academy_applications`, `academy_profiles`(가맹점), `academy_students`, `academy_attendances`, `academy_homeworks`, `academy_homework_results`, `academy_learning_records`, `academy_invoices`, `hq_notices`, `academy_consult_logs`, `academy_ai_missions`, `academy_reminders`.
+- **저장(이중화)**: `src/lib/franchise/store.js` 가 Firestore 와 localStorage 를 합쳐 읽고, 서버 쓰기가 거부되면 이 브라우저에 남긴다. 화면 상단에 `서버에 저장 중 / 서버 + 이 브라우저 자료 N건` 으로 표시.
+- **샘플 데이터**: 첫 진입 시 이 브라우저에만 샘플 가맹점 3곳(한빛 한국어학원 KMC-001 · 안산 다문화 KMC-002 · Hanoi Korean Center KMC-003)과 학생·출석·숙제·8주 학습기록·정산이 들어간다. 본사 → 가맹점 관리 → **샘플 자료 지우기**로 삭제.
+- **Firestore 규칙 게시 필요**: 로그인하지 않은 원장님의 가맹 신청서가 서버에 저장되도록 `firebase/firestore.rules` 에 `applyCols() = ['academy_applications']` (만들기만 허용) 를 추가했다. **콘솔 Rules 탭에 게시해야 적용**되며, 게시 전에는 신청서가 신청한 브라우저에만 남는다.
+
 ## 4. 빌드·배포
 
 ```bash

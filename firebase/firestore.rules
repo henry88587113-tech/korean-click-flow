@@ -16,9 +16,14 @@ service cloud.firestore {
     function guestCols() {
       return ['visitor_sessions','visitor_presences','attribution_events','exam_trial_sessions','support_inquiries','survey_responses','escape_rooms'];
     }
+    // 가맹점 신청서: 로그인하지 않은 학원 원장님도 접수할 수 있어야 한다.
+    // (만들기만 허용하고, 수정·삭제는 관리자 또는 작성자 본인만)
+    function applyCols() {
+      return ['academy_applications'];
+    }
     match /{col}/{doc} {
       allow read: if true;
-      allow create: if admin() || ((col in guestCols() || request.auth != null) && !(col in contentCols()));
+      allow create: if admin() || (((col in guestCols()) || (col in applyCols()) || request.auth != null) && !(col in contentCols()));
       allow update, delete: if admin() || (col in guestCols() ? true : (mine() && !(col in contentCols())));
     }
     match /{path=**} {
