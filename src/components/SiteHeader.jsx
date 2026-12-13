@@ -298,10 +298,11 @@ export default function SiteHeader() {
             to="/academy"
             onClick={closeAll}
             aria-label="가맹점·본사 센터"
-            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[12.5px] font-bold text-slate-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            title="가맹점·본사 센터"
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-[12.5px] font-bold text-slate-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:inline-flex"
           >
             <Building2 className="h-4 w-4" aria-hidden="true" />
-            가맹점·본사
+            가맹점
           </Link>
           <Link
             to="/apply"

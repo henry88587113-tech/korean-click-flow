@@ -156,7 +156,7 @@ cd work/korean-click-flow
 npm install                 # 최초 1회
 npm run build               # → dist/ (index.html 복사 → 404.html, .nojekyll 생성)
 ```
-- 이 환경은 메모리가 좁아 `NODE_OPTIONS="--max-old-space-size=1100 --max-semi-space-size=8"` 로 빌드합니다(package.json 에 포함).
+- 이 환경은 메모리가 좁아 `NODE_OPTIONS="--max-old-space-size=900 --max-semi-space-size=2"` 로 빌드합니다(package.json 에 포함). 데이터 세그먼트 한도(2GB) 때문에 힙을 크게 잡으면 오히려 OOM 이 난다.
 - 배포: `dist/` 를 `gh-pages` 브랜치로 force push (아래 스크립트 참고)
 
 ```bash

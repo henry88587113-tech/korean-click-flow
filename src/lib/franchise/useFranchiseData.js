@@ -10,7 +10,7 @@ import { ensureSeedOnce } from './ensureSeed';
 
 const DEFAULT_KEYS = ['applications', 'academies', 'students', 'attendance', 'homework', 'homeworkResults', 'learning', 'invoices', 'notices', 'aiMissions'];
 
-export function useFranchiseData(keys = DEFAULT_KEYS, { pollMs = 30000 } = {}) {
+export function useFranchiseData(keys = DEFAULT_KEYS, { pollMs = 60000 } = {}) {
   const keyString = keys.join(',');
   const [data, setData] = useState({});
   const [loading, setLoading] = useState(true);
