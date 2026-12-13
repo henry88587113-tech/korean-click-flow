@@ -220,7 +220,7 @@ export default function ScheduledCallWatcher() {
           <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-blue-400/20 [animation-duration:2.4s]" />
           <KoreanTutorAvatar
             compact
-            subtitle="지금 전화를 걸었어요"
+            subtitle=""
             className="relative aspect-[4/4.4] w-full border-4 border-white/20 shadow-[0_0_60px_rgba(37,99,235,0.55)]"
             topRight={(
               <span className="inline-flex items-center gap-1 rounded-full bg-blue-500 px-2 py-0.5 text-[10px] font-black text-white">
@@ -256,15 +256,20 @@ export default function ScheduledCallWatcher() {
         </div>
 
         <div className="flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={accept}
-            className="relative flex h-[74px] w-[74px] animate-bounce items-center justify-center rounded-full bg-emerald-500 shadow-[0_10px_36px_rgba(16,185,129,0.55)] transition hover:bg-emerald-400 active:scale-95 [animation-duration:1.6s]"
-            aria-label="전화 받기"
-            data-testid="incoming-accept"
-          >
-            <Phone className="h-8 w-8 text-emerald-950" />
-          </button>
+          <span className="relative inline-flex h-[74px] w-[74px] items-center justify-center">
+            {/* 위아래로 움직이는 애니메이션은 버튼 위치를 계속 바꿔 '누를 수 없는' 것처럼 보이게 한다.
+                → 버튼은 고정하고 뒤의 파동(ping)만 움직인다. */}
+            <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-emerald-400/40 [animation-duration:1.8s]" />
+            <button
+              type="button"
+              onClick={accept}
+              className="relative flex h-[74px] w-[74px] items-center justify-center rounded-full bg-emerald-500 shadow-[0_10px_36px_rgba(16,185,129,0.55)] transition-colors hover:bg-emerald-400 active:scale-95"
+              aria-label="전화 받기"
+              data-testid="incoming-accept"
+            >
+              <Phone className="h-8 w-8 text-emerald-950" />
+            </button>
+          </span>
           <span className="text-[12px] font-black text-emerald-300">전화 받기</span>
         </div>
       </div>
