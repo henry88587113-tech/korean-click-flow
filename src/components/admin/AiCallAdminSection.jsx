@@ -470,8 +470,8 @@ export default function AiCallAdminSection() {
       {/* 머리말 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="flex flex-wrap items-center gap-2 text-lg font-black text-slate-800">
-            📞 AI 전화 배정·실시간 현황
+          <h2 className="flex flex-wrap items-center gap-2 text-[13.5px] font-black text-slate-700">
+            실시간 현황
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black ${
                 mode === 'live' ? 'bg-green-100 text-green-700' : mode === 'polling' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-600'
