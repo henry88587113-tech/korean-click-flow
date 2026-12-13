@@ -413,6 +413,7 @@ export default function ScheduledCallCard({
                     data-testid="sched-repeat"
                   >
                     {assigned && <option value="custom">{periodText(assignment.period)}</option>}
+                    {!assigned && draft.repeat === 'weekdays' && <option value="weekdays">월~금 (평일)</option>}
                     {!assigned && <option value="daily">매일</option>}
                     {!assigned && <option value="mwf">주 3회 (월·수·금)</option>}
                     {!assigned && <option value="tts">주 3회 (화·목·토)</option>}
