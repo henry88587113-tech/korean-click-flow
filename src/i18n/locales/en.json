@@ -158,6 +158,7 @@
   "guest": {
     "badge": "Free trial",
     "remainingPlays": "{count} plays left",
+    "trialActiveDesc": "You can try {count} more free rounds. Sign up to learn without limits.",
     "usedPlays": "{count} plays used",
     "trialEnded": "Free trial ended",
     "trialEndedDesc": "Your 5 free rounds are over. Sign up to continue.",

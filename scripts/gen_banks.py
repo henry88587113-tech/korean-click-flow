@@ -6,7 +6,7 @@
 이 배포본은 같은 DTO 모양을 유지하면서, 아래에서 만든 콘텐츠를 정적 뱅크로 싣는다.
 결과물: src/api/content/banks.json
 """
-import json, os, random
+import json, os, random, re
 
 random.seed(20261212)
 
@@ -33,7 +33,7 @@ SENTENCES = {
         ("제가 어제 산 책은 아주 재미있었어요.", "The book I bought yesterday was very interesting.", "어제 산", ["오늘 살", "내일 살", "지난주에 판"]),
         ("비가 와서 우산을 가지고 나갔어요.", "Because it rained, I went out with an umbrella.", "비가 와서", ["눈이 와서", "바람이 불어서", "날씨가 좋아서"]),
         ("시간이 있으면 같이 점심을 먹을까요?", "If you have time, shall we have lunch together?", "시간이 있으면", ["시간이 없으면", "돈이 있으면", "날씨가 좋으면"]),
-        ("이번 주말에 무엇을 할 계획이에요?", "What are your plans for this weekend?", "계획이에요", ["예정이에요", "생각이에요", "준비예요"]),
+        ("이번 주말에 무엇을 할 계획이에요?", "What are your plans for this weekend?", "무엇을", ["누구를", "어디를", "언제를"]),
         ("지하철역까지 걸어서 십 분쯤 걸려요.", "It takes about ten minutes on foot to the subway station.", "걸려요", ["남아요", "걸어요", "와요"]),
         ("그 식당은 예약을 미리 해야 해요.", "You have to reserve that restaurant in advance.", "미리", ["나중에", "천천히", "갑자기"]),
         ("저는 아침을 거의 먹지 않아요.", "I rarely eat breakfast.", "거의", ["항상", "자주", "꼭"]),
@@ -41,8 +41,8 @@ SENTENCES = {
         ("친구에게 선물을 주려고 백화점에 갔어요.", "I went to the department store to give a gift to a friend.", "주려고", ["받으려고", "팔려고", "보려고"]),
         ("방이 조용하고 밝아서 마음에 들어요.", "I like the room because it is quiet and bright.", "마음에 들어요", ["마음에 안 들어요", "비싸요", "좁아요"]),
         ("늦어서 택시를 탔는데도 시간이 모자랐어요.", "Even though I took a taxi because I was late, there was not enough time.", "모자랐어요", ["남았어요", "넘쳤어요", "많았어요"]),
-        ("한국에서는 어른에게 두 손으로 물건을 드려요.", "In Korea, you give things to elders with both hands.", "드려요", ["받아요", "줘요", "사요"]),
-        ("이 문제는 생각보다 어렵지 않았어요.", "This question was not as difficult as I thought.", "어렵지 않았어요", ["쉬웠어요", "복잡했어요", "길었어요"]),
+        ("한국에서는 어른에게 두 손으로 물건을 드려요.", "In Korea, you give things to elders with both hands.", "드려요", ["받아요", "버려요", "숨겨요"]),
+        ("이 문제는 생각보다 어렵지 않았어요.", "This question was not as difficult as I thought.", "어렵지 않았어요", ["복잡했어요", "길었어요", "비쌌어요"]),
         ("내일 아침까지 이 서류를 제출해야 합니다.", "You must submit these documents by tomorrow morning.", "제출해야 합니다", ["보관해야 합니다", "버려야 합니다", "읽어야 합니다"]),
         ("그 사람은 한국어를 삼 년 동안 배웠대요.", "They say that person studied Korean for three years.", "배웠대요", ["가르쳤대요", "잊었대요", "연습했대요"]),
     ],
@@ -159,6 +159,12 @@ ORDER_PARTS = {
 }
 
 # ── 동사 타이핑: 영어 뜻 → 한국어 동사 ──────────────────────────────────
+# 문장 나열(orderParts)의 영어 뜻은 아래 SENTENCES(+EXTRA_SENTENCES)에서 같은 문장을 찾아 붙인다.
+# SENTENCES 에 없는 문장만 여기서 뜻을 따로 적는다(문장이 추가되면 자동으로 그 뜻을 쓴다).
+ORDER_MEANING_OVERRIDES = {
+    "오늘은 비가 와요": "It rains today.",
+}
+
 VERBS = {
     "beginner": [
         ("to eat", "먹다", ["먹어요", "먹었어요"]),
@@ -677,7 +683,21 @@ def build():
 
     out["rushWords"] = RUSH_WORDS
     out["verbs"] = {lvl: [{"prompt": e, "answer": k, "accepted": a} for e, k, a in rows] for lvl, rows in VERBS.items()}
-    out["orderParts"] = ORDER_PARTS
+    # 문장 나열: 조각과 영어 뜻을 같은 문장 기준으로 한 묶음에 담는다.
+    # (예전에는 parts[i] 와 sentences[i] 를 인덱스로 짝지어 뜻이 다른 문장에 붙는 버그가 있었다.)
+    out["orderParts"] = {}
+    for level, groups in ORDER_PARTS.items():
+        def _norm(text):
+            return re.sub(r"[.,!?~]", "", text).replace(" ", "")
+        meaning_by_sentence = {_norm(ko): en for ko, en, _key, _wrongs in SENTENCES[level]}
+        items = []
+        for chunks in groups:
+            answer = " ".join(chunks)
+            meaning = meaning_by_sentence.get(_norm(answer)) or ORDER_MEANING_OVERRIDES.get(answer)
+            if not meaning:
+                raise SystemExit(f"문장 나열 뜻 누락: [{level}] {answer}")
+            items.append({"parts": chunks, "answer": answer, "meaning": meaning})
+        out["orderParts"][level] = items
     out["dialogues"] = {lvl: [{"question": q, "options": o} for q, o in rows] for lvl, rows in DIALOGUES.items()}
 
     # 모의고사 1회분(20문항)

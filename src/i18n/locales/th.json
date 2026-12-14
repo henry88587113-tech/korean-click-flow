@@ -156,6 +156,7 @@
   "guest": {
     "badge": "ทดลองฟรี",
     "remainingPlays": "เหลือ {count} รอบ",
+    "trialActiveDesc": "ทดลองฟรีได้อีก {count} รอบ สมัครเพื่อเรียนได้ไม่จำกัด",
     "usedPlays": "ใช้ไป {count} รอบ",
     "trialEnded": "หมดช่วงทดลองฟรี",
     "trialEndedDesc": "5 รอบฟรีหมดแล้ว สมัครเพื่อเรียนต่อ",

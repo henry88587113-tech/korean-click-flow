@@ -24,8 +24,10 @@ import RelayPracticeRunner from "@/components/relay/RelayPracticeRunner";
 import WordRushDormantScreen from "@/components/games/WordRushDormantScreen";
 import GuestTrialBadge from "@/components/games/GuestTrialBadge";
 import GuestTrialLimitDialog from "@/components/auth/GuestTrialLimitDialog";
+import GuestGameBlockedDialog from "@/components/auth/GuestGameBlockedDialog";
 import ProfileRequiredDialog from "@/components/auth/ProfileRequiredDialog";
 import MembershipBanner from "@/components/membership/MembershipBanner";
+import { isGuestAllowedGame } from "@/lib/membershipAccess";
 import { useGameAccessGate } from "@/hooks/useGameAccessGate";
 import { usePendingSurvey } from "@/hooks/usePendingSurvey";
 import SurveyPromptDialog from "@/components/survey/SurveyPromptDialog";
@@ -197,8 +199,9 @@ export default function GameStartPage() {
             profileComplete={gate.profileCheck?.complete ?? true}
             guestCompleted={gate.isGuest ? gate.guestTrial?.completedPlayCount ?? null : null}
             guestRemaining={gate.isGuest ? gate.guestTrial?.remainingPlayCount ?? null : null}
+            guestAllowed={isGuestAllowedGame(gameCode)}
           />
-          {gate.isGuest && (
+          {gate.isGuest && isGuestAllowedGame(gameCode) && (
             <div className="mt-3">
               <GuestTrialBadge
                 completedPlayCount={gate.guestTrial?.completedPlayCount ?? 0}
@@ -431,35 +434,7 @@ export default function GameStartPage() {
         returnTo={`${location.pathname}${location.search || ""}`}
       />
       {gate.blockReason === "GUEST_NOT_ALLOWED" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
-            <h2 className="text-lg font-bold text-slate-800">{t("p2.game.guestGameTitle")}</h2>
-            <p className="mt-2 break-keep text-sm text-slate-600">
-              {t("p2.game.guestGameDesc")}
-            </p>
-            <div className="mt-5 flex flex-col gap-2">
-              <Button
-                onClick={() => {
-                  gate.clearBlock();
-                  navigate("/register");
-                }}
-                className="h-12 w-full rounded-xl bg-blue-600 text-base font-bold hover:bg-blue-700"
-              >
-                {t("p2.game.signUpFree")}
-              </Button>
-              <Button
-                onClick={() => {
-                  gate.clearBlock();
-                  navigate("/login");
-                }}
-                variant="outline"
-                className="h-11 w-full rounded-xl"
-              >
-                {t("guest.loginPrompt")}
-              </Button>
-            </div>
-          </div>
-        </div>
+        <GuestGameBlockedDialog open onClose={gate.clearBlock} />
       )}
     </div>
   );

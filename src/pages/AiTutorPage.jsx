@@ -20,7 +20,7 @@ import { useI18n } from '@/i18n/I18nContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdminEmail } from '@/lib/firebase';
 import {
-  createRecognizer, primeSpeech, recognitionSupported, speakTutor, stopTutorSpeech, TUTOR_VOICE_KO, ttsSupported,
+  createRecognizer, primeSpeech, recognitionSupported, speakTutor, speechOutputSupported, stopTutorSpeech, TUTOR_VOICE_KO,
 } from '@/lib/koreanSpeech';
 import {
   SCENARIO_IDS, buildPhoneGreeting, loadSchedule, saveSchedule,
@@ -175,7 +175,7 @@ export default function AiTutorPage() {
   const turnCount = useMemo(() => messages.filter((m) => m.role === 'learner').length, [messages]);
   // 무료 AI 체험을 다 쓰면 입력·통화를 잠그고 유료 플랜 안내를 띄운다 (관리자·배정 회원은 제한 없음)
   const locked = !paidAccess && Number(trial.remaining) <= 0;
-  const ttsReady = ttsSupported();
+  const ttsReady = speechOutputSupported();
   const sttReady = recognitionSupported();
 
   useEffect(() => { modeRef.current = callActive ? 'call' : 'text'; }, [callActive]);
@@ -1391,16 +1391,16 @@ export default function AiTutorPage() {
                     ref={inputRef}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder={interim || (callActive ? '통화 중에는 말로 대답해 보세요 (여기에 써도 됩니다)' : '한국어로 입력하거나 마이크를 눌러 말하세요')}
+                    placeholder={interim || (callActive ? '통화 중에는 말로 답해 보세요 (입력도 가능)' : '한국어로 입력하거나 말하세요')}
                     lang="ko"
-                    className="h-10 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none transition placeholder:text-[12px] placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                   />
                   <Button type="submit" disabled={!input.trim() || thinking} className="mb-0.5 h-10 rounded-xl bg-blue-600 px-3 text-sm font-bold text-white hover:bg-blue-700">
                     <Send className="h-4 w-4" />
                   </Button>
                 </div>
                 <p className="mt-1.5 px-1 text-[10px] leading-relaxed text-slate-400">
-                  팁: 짧게 말해도 괜찮아요. 선생님이 고쳐 주고 다음 질문을 이어 갑니다. (자동번역·자동번역 확장은 꺼 두세요)
+                  팁: 짧게 말해도 괜찮아요. 선생님이 고쳐 주고 다음 질문을 이어 갑니다. (자동번역 확장은 꺼 두세요)
                 </p>
               </form>
               )}

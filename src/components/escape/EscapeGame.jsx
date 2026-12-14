@@ -77,7 +77,7 @@ function saveName(name) {
  * · 방장은 인원수와 코스를 정해 방 코드를 만들고, 대기실에서 모이면 '시작' → 모두 3·2·1 뒤 각자 미로에서 출발.
  * · HUD는 캔버스 바깥에 두어 모바일에서도 아바타를 가리지 않는다.
  */
-export default function EscapeGame({ initialJoinCode = '' }) {
+export default function EscapeGame({ initialJoinCode = '', courseRequest = null }) {
   const myPid = useMemo(() => getEscapePid(), []);
   const roomLinkOf = (code) => {
     if (!code) return '';
@@ -135,6 +135,18 @@ export default function EscapeGame({ initialJoinCode = '' }) {
 
   const deck = useMemo(() => buildEscapeDeck(course, levelRef.current?.seed || 1), [course]);
   useEffect(() => { deckRef.current = deck; }, [deck]);
+  // 페이지 아래 '코스 안내' 카드를 눌러도 같은 코스가 선택되도록 — 설정 화면으로 올려 준다.
+  useEffect(() => {
+    if (!courseRequest || !courseRequest.course) return;
+    setCourse(courseRequest.course);
+    if (screenRef.current !== 'setup') return;
+    const id = requestAnimationFrame(() => {
+      const el = document.getElementById('escape-setup');
+      if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseRequest?.nonce]);
   useEffect(() => { screenRef.current = screen; }, [screen]);
   useEffect(() => { roomRef.current = room; }, [room]);
 
@@ -962,7 +974,7 @@ export default function EscapeGame({ initialJoinCode = '' }) {
   /* ---------------- 설정 화면 ---------------- */
   const meta = escapeCourse(course);
   return (
-    <div className="mx-auto w-full max-w-4xl" data-testid="escape-setup">
+    <div id="escape-setup" className="mx-auto w-full max-w-4xl scroll-mt-24" data-testid="escape-setup">
       <div className="rounded-3xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-800">

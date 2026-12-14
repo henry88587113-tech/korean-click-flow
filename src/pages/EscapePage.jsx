@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, DoorOpen, KeyRound, Lock, Sparkles, Trophy, Users } from 'lucide-react';
 import SiteHeader from '@/components/SiteHeader';
@@ -21,6 +21,9 @@ export default function EscapePage() {
   const location = useLocation();
   const joinCode = readRoomCode(location.search);
   const categories = Object.entries(KOREAN_ESCAPE_CATEGORY_COUNTS);
+  // 아래 '코스 안내' 카드를 누르면 위 설정 화면의 코스가 선택된다(카드가 반응하지 않던 문제 수정).
+  const [courseRequest, setCourseRequest] = useState(null);
+  const pickCourse = (course) => setCourseRequest({ course, nonce: Date.now() });
 
   return (
     <div className="min-h-screen bg-[#070d1c]">
@@ -61,19 +64,26 @@ export default function EscapePage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 py-6">
-          <EscapeGame initialJoinCode={joinCode} />
+          <EscapeGame initialJoinCode={joinCode} courseRequest={courseRequest} />
 
-          {/* 코스 안내 */}
+          {/* 코스 안내 — 카드를 누르면 위 설정 화면에서 그 코스가 선택된다 */}
           <div className="mx-auto mt-6 grid max-w-4xl gap-2 sm:grid-cols-4">
             {ESCAPE_COURSES.map((c) => (
-              <div key={c.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-white">
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => pickCourse(c.id)}
+                aria-label={`${c.label} 코스 선택`}
+                className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left text-white transition hover:border-indigo-400/60 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              >
                 <p className="flex items-center gap-1.5 text-[12px] font-extrabold text-indigo-100">
                   {c.fog ? <Lock className="h-3.5 w-3.5 text-amber-300" /> : <Sparkles className="h-3.5 w-3.5 text-emerald-300" />}
                   {c.label} 코스
                 </p>
                 <p className="mt-1 text-[10.5px] leading-relaxed text-white/45">{c.tagline}</p>
                 <p className="mt-1 text-[10px] font-semibold text-white/35">문제 제한 {c.quizSeconds}초 · {c.levels.join('·')}</p>
-              </div>
+                <p className="mt-1.5 text-[10px] font-bold text-emerald-300/80">이 코스로 선택 →</p>
+              </button>
             ))}
           </div>
 

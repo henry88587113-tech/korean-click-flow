@@ -156,6 +156,7 @@
   "guest": {
     "badge": "無料体験",
     "remainingPlays": "残り {count} 回",
+    "trialActiveDesc": "あと{count}回まで無料で体験できます。登録すると無制限で学習できます。",
     "usedPlays": "使用済み {count} 回",
     "trialEnded": "無料体験終了",
     "trialEndedDesc": "5回の無料体験が終了しました。続けるには登録してください。",

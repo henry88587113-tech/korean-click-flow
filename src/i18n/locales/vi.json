@@ -156,6 +156,7 @@
   "guest": {
     "badge": "Dùng thử",
     "remainingPlays": "Còn {count} lượt",
+    "trialActiveDesc": "Bạn còn {count} lượt dùng thử miễn phí. Đăng ký để học không giới hạn.",
     "usedPlays": "Đã dùng {count} lượt",
     "trialEnded": "Dùng thử kết thúc",
     "trialEndedDesc": "5 lượt dùng thử đã hết. Đăng ký để tiếp tục.",

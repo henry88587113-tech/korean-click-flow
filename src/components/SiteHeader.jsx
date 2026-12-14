@@ -301,8 +301,8 @@ export default function SiteHeader() {
             <Handshake className="h-4 w-4" aria-hidden="true" />
             상담 신청
           </Link>
-          <div className="hidden md:block">
-            <InstallAppButton variant="header" />
+          <div className="block">
+            <InstallAppButton variant="header" className="px-2.5 sm:px-3.5" />
           </div>
           <div className="hidden sm:block">
             <LanguageSelector variant="desktop" />

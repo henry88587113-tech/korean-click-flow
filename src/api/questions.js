@@ -134,20 +134,27 @@ export function buildListeningQuestions(level = 'beginner', count = 10) {
 }
 
 export function buildSentenceOrderQuestions(level = 'beginner', count = 10) {
-  const parts = BANK.orderParts[level] || BANK.orderParts.beginner;
-  const rows = sentencesFor(level);
-  const indexes = shuffle(parts.map((_, i) => i)).slice(0, Math.min(count, parts.length));
+  // 각 항목은 { parts, answer, meaning } — 조각과 영어 뜻이 "같은 문장" 기준으로 묶여 있다.
+  // (예전에는 orderParts[i] 와 sentences[i] 를 인덱스로 짝지어 서로 다른 문장의 뜻이 붙었다.)
+  const rows = BANK.orderParts[level] || BANK.orderParts.beginner;
+  const indexes = shuffle(rows.map((_, i) => i)).slice(0, Math.min(count, rows.length));
   return indexes.map((i) => {
-    const chunks = parts[i];
-    const answer = chunks.join(' ');
-    const meaning = rows[i]?.meaning || '';
+    const row = rows[i] || {};
+    const chunks = Array.isArray(row) ? row : row.parts || [];
+    const answer = Array.isArray(row) ? chunks.join(' ') : row.answer || chunks.join(' ');
+    const meaning = Array.isArray(row) ? '' : row.meaning || '';
+    // 조각을 섞되, 우연히 정답 순서로 놓이면 다시 섞는다(그냥 누르면 만점이 되는 일 방지).
+    let shuffled = shuffle(chunks);
+    for (let attempt = 0; attempt < 8 && chunks.length > 1 && shuffled.join(' ') === chunks.join(' '); attempt += 1) {
+      shuffled = shuffle(chunks);
+    }
     return {
       question_code: `kcf_order_${level}_${i + 1}`,
       revision: 1,
       game_type: 'sentence_order',
       source_batch_code: `kcf-order-${level}`,
-      parts: shuffle(chunks),
-      shuffledSegments: shuffle(chunks),
+      parts: shuffled,
+      shuffledSegments: shuffled,
       answer,
       correct_answer: answer,
       correctOrder: chunks,

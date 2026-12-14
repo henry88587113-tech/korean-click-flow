@@ -15,6 +15,12 @@ export function useInstallUX() {
   const [standalone, setStandalone] = useState(false);
   useEffect(() => {
     const check = () => {
+      // 설치 판정은 공용 모듈(installux.js)과 같은 기준을 쓴다.
+      // 브라우저 전체화면(F11)을 '설치됨'으로 오인해 "이미 설치되어 있어요"만 뜨던 문제 방지.
+      if (window.InstallUX?.isStandalone) {
+        setStandalone(!!window.InstallUX.isStandalone());
+        return;
+      }
       const mq = window.matchMedia?.('(display-mode: standalone)');
       setStandalone(!!mq?.matches || window.navigator.standalone === true);
     };
@@ -45,7 +51,7 @@ export default function InstallAppButton({ variant = 'header', label = '앱 다�
       data-testid="install-app-button"
     >
       {standalone ? <Smartphone className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-      <span>{standalone ? '앱으로 실행 중' : label}</span>
+      <span className={variant === 'header' ? 'hidden sm:inline' : ''}>{standalone ? '앱으로 실행 중' : label}</span>
     </button>
   );
 }

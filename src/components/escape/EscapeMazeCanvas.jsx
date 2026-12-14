@@ -96,7 +96,14 @@ export default function EscapeMazeCanvas({
 
       // 잠긴 문 / 열린 문
       for (const d of level.doors) {
-        const open = st.openedDoors?.has ? st.openedDoors.has(d.id) : !!st.openedDoors?.[d.id];
+        // openedDoors 는 Set 또는 id 배열(openIds)로 들어온다 — 배열에서 .has() 가 없어
+        // 열린 문도 계속 자물쇠로 그려지던 문제를 고쳤다.
+        const opened = st.openedDoors;
+        const open = opened instanceof Set
+          ? opened.has(d.id)
+          : Array.isArray(opened)
+            ? opened.includes(d.id)
+            : !!(opened && opened[d.id]);
         const cx = px(d.x) + cell / 2;
         const cy = py(d.y) + cell / 2;
         const r = cell * 0.36;
@@ -124,10 +131,11 @@ export default function EscapeMazeCanvas({
         ctx.lineWidth = Math.max(1.2, lw);
         const bw = cell * 0.34;
         const bh = cell * 0.26;
-        ctx.beginPath();
-        ctx.roundRect(-bw / 2, -bh * 0.15, bw, bh, cell * 0.05);
-        ctx.fill();
         if (!open) {
+          // 잠긴 문: 자물쇠 몸통 + 고리 + 열쇠 구멍
+          ctx.beginPath();
+          ctx.roundRect(-bw / 2, -bh * 0.15, bw, bh, cell * 0.05);
+          ctx.fill();
           ctx.beginPath();
           ctx.arc(0, -bh * 0.2, cell * 0.12, Math.PI, 0);
           ctx.stroke();
@@ -136,22 +144,43 @@ export default function EscapeMazeCanvas({
           ctx.arc(0, bh * 0.0, cell * 0.045, 0, Math.PI * 2);
           ctx.fill();
         } else {
+          // 열린 문: 자물쇠 대신 체크 표시 (열렸는데 자물쇠가 남아 보이던 문제 수정)
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = Math.max(1.6, cell * 0.1);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
           ctx.beginPath();
-          ctx.arc(-cell * 0.1, -bh * 0.22, cell * 0.11, Math.PI * 0.9, Math.PI * 2.1);
+          ctx.moveTo(-cell * 0.16, 0);
+          ctx.lineTo(-cell * 0.03, cell * 0.13);
+          ctx.lineTo(cell * 0.18, -cell * 0.12);
           ctx.stroke();
         }
-        // 오답 재도전 대기(5초 잠금) 남은 시간
+        // 오답 재도전 대기(5초 잠금): 숫자만 떠 있던 모습 대신 'N초' 배지로 표시한다.
+        // cooldownUntil 은 Date.now() 기준인데 draw 의 now 는 performance.now() 라서
+        // 그 차이를 그대로 쓰면 1797205953 같은 거대한 숫자가 찍혔다(디버그 숫자 노출).
         const cd = st.cooldownUntil?.[d.id] || 0;
-        if (!open && cd > now) {
-          ctx.fillStyle = 'rgba(15,23,42,0.85)';
-          ctx.beginPath();
-          ctx.roundRect(-r * 1.05, -r * 1.05, r * 2.1, r * 2.1, cell * 0.16);
-          ctx.fill();
-          ctx.fillStyle = '#fca5a5';
-          ctx.font = `800 ${Math.round(cell * 0.46)}px system-ui, sans-serif`;
+        const wallNow = Date.now();
+        if (!open && cd > wallNow) {
+          const left = Math.max(1, Math.ceil((cd - wallNow) / 1000));
+          const label = `${left}초`;
+          const fs = Math.max(8, Math.round(cell * 0.26));
+          ctx.font = `800 ${fs}px system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(String(Math.ceil((cd - now) / 1000)), 0, 0);
+          const w = ctx.measureText(label).width + cell * 0.24;
+          const h = fs + cell * 0.16;
+          const by = r + h * 0.35;
+          // 미로 가장자리에서도 문 아래 가운데에 오도록 그린다.
+          const bx = 0;
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.roundRect(bx - w / 2, by, w, h, h / 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(label, bx, by + h / 2 + 0.5);
         }
         ctx.restore();
       }

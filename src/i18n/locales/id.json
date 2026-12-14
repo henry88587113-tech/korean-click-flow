@@ -156,6 +156,7 @@
   "guest": {
     "badge": "Uji coba gratis",
     "remainingPlays": "Sisa {count} putaran",
+    "trialActiveDesc": "Kamu bisa mencoba {count} putaran gratis lagi. Daftar untuk belajar tanpa batas.",
     "usedPlays": "Terpakai {count} putaran",
     "trialEnded": "Uji coba berakhir",
     "trialEndedDesc": "5 putaran gratis telah habis. Daftar untuk lanjut.",

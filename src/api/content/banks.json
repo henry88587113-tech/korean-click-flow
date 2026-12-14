@@ -338,11 +338,11 @@
     "code": "kcf_intermediate_s04",
     "sentence": "이번 주말에 무엇을 할 계획이에요?",
     "meaning": "What are your plans for this weekend?",
-    "key": "계획이에요",
+    "key": "무엇을",
     "wrongs": [
-     "예정이에요",
-     "생각이에요",
-     "준비예요"
+     "누구를",
+     "어디를",
+     "언제를"
     ]
    },
    {
@@ -429,8 +429,8 @@
     "key": "드려요",
     "wrongs": [
      "받아요",
-     "줘요",
-     "사요"
+     "버려요",
+     "숨겨요"
     ]
    },
    {
@@ -439,9 +439,9 @@
     "meaning": "This question was not as difficult as I thought.",
     "key": "어렵지 않았어요",
     "wrongs": [
-     "쉬웠어요",
      "복잡했어요",
-     "길었어요"
+     "길었어요",
+     "비쌌어요"
     ]
    },
    {
@@ -3404,383 +3404,647 @@
  },
  "orderParts": {
   "beginner": [
-   [
-    "저는",
-    "매일 아침",
-    "커피를",
-    "마셔요"
-   ],
-   [
-    "오늘",
-    "날씨가",
-    "정말",
-    "좋아요"
-   ],
-   [
-    "내일",
-    "친구를",
-    "만나요"
-   ],
-   [
-    "저는",
-    "한국어를",
-    "공부해요"
-   ],
-   [
-    "물",
-    "한 잔",
-    "주세요"
-   ],
-   [
-    "이 음식은",
-    "아주",
-    "맛있어요"
-   ],
-   [
-    "지금",
-    "어디에",
-    "가요"
-   ],
-   [
-    "주말에",
-    "영화를",
-    "봐요"
-   ],
-   [
-    "가방이",
-    "책상 위에",
-    "있어요"
-   ],
-   [
-    "저는",
-    "집에서",
-    "밥을",
-    "먹어요"
-   ],
-   [
-    "오늘은",
-    "몇 시에",
-    "시작해요"
-   ],
-   [
-    "한국어",
-    "발음이",
-    "어려워요"
-   ],
-   [
-    "저는",
-    "아침에",
-    "빵을",
-    "먹어요"
-   ],
-   [
-    "내일은",
-    "비가",
-    "와요"
-   ],
-   [
-    "오늘은",
-    "비가",
-    "와요"
-   ],
-   [
-    "화장실은",
-    "저쪽에",
-    "있어요"
-   ],
-   [
-    "저는",
-    "한국어를",
-    "배워요"
-   ],
-   [
-    "오늘은",
-    "날씨가",
-    "추워요"
-   ],
-   [
-    "동생은",
-    "키가",
-    "커요"
-   ],
-   [
-    "저는",
-    "주말에",
-    "집에서",
-    "쉬어요"
-   ],
-   [
-    "이 식당은",
-    "김치찌개가",
-    "맛있어요"
-   ],
-   [
-    "지하철역까지",
-    "걸어서",
-    "십 분",
-    "걸려요"
-   ]
+   {
+    "parts": [
+     "저는",
+     "매일 아침",
+     "커피를",
+     "마셔요"
+    ],
+    "answer": "저는 매일 아침 커피를 마셔요",
+    "meaning": "I drink coffee every morning."
+   },
+   {
+    "parts": [
+     "오늘",
+     "날씨가",
+     "정말",
+     "좋아요"
+    ],
+    "answer": "오늘 날씨가 정말 좋아요",
+    "meaning": "The weather is really nice today."
+   },
+   {
+    "parts": [
+     "내일",
+     "친구를",
+     "만나요"
+    ],
+    "answer": "내일 친구를 만나요",
+    "meaning": "I am meeting a friend tomorrow."
+   },
+   {
+    "parts": [
+     "저는",
+     "한국어를",
+     "공부해요"
+    ],
+    "answer": "저는 한국어를 공부해요",
+    "meaning": "I study Korean."
+   },
+   {
+    "parts": [
+     "물",
+     "한 잔",
+     "주세요"
+    ],
+    "answer": "물 한 잔 주세요",
+    "meaning": "Please give me a glass of water."
+   },
+   {
+    "parts": [
+     "이 음식은",
+     "아주",
+     "맛있어요"
+    ],
+    "answer": "이 음식은 아주 맛있어요",
+    "meaning": "This food is very delicious."
+   },
+   {
+    "parts": [
+     "지금",
+     "어디에",
+     "가요"
+    ],
+    "answer": "지금 어디에 가요",
+    "meaning": "Where are you going now?"
+   },
+   {
+    "parts": [
+     "주말에",
+     "영화를",
+     "봐요"
+    ],
+    "answer": "주말에 영화를 봐요",
+    "meaning": "I watch a movie on the weekend."
+   },
+   {
+    "parts": [
+     "가방이",
+     "책상 위에",
+     "있어요"
+    ],
+    "answer": "가방이 책상 위에 있어요",
+    "meaning": "The bag is on the desk."
+   },
+   {
+    "parts": [
+     "저는",
+     "집에서",
+     "밥을",
+     "먹어요"
+    ],
+    "answer": "저는 집에서 밥을 먹어요",
+    "meaning": "I eat at home."
+   },
+   {
+    "parts": [
+     "오늘은",
+     "몇 시에",
+     "시작해요"
+    ],
+    "answer": "오늘은 몇 시에 시작해요",
+    "meaning": "What time does it start today?"
+   },
+   {
+    "parts": [
+     "한국어",
+     "발음이",
+     "어려워요"
+    ],
+    "answer": "한국어 발음이 어려워요",
+    "meaning": "Korean pronunciation is difficult."
+   },
+   {
+    "parts": [
+     "저는",
+     "아침에",
+     "빵을",
+     "먹어요"
+    ],
+    "answer": "저는 아침에 빵을 먹어요",
+    "meaning": "I eat bread in the morning."
+   },
+   {
+    "parts": [
+     "내일은",
+     "비가",
+     "와요"
+    ],
+    "answer": "내일은 비가 와요",
+    "meaning": "It rains tomorrow."
+   },
+   {
+    "parts": [
+     "오늘은",
+     "비가",
+     "와요"
+    ],
+    "answer": "오늘은 비가 와요",
+    "meaning": "It rains today."
+   },
+   {
+    "parts": [
+     "화장실은",
+     "저쪽에",
+     "있어요"
+    ],
+    "answer": "화장실은 저쪽에 있어요",
+    "meaning": "The restroom is over there."
+   },
+   {
+    "parts": [
+     "저는",
+     "한국어를",
+     "배워요"
+    ],
+    "answer": "저는 한국어를 배워요",
+    "meaning": "I learn Korean."
+   },
+   {
+    "parts": [
+     "오늘은",
+     "날씨가",
+     "추워요"
+    ],
+    "answer": "오늘은 날씨가 추워요",
+    "meaning": "The weather is cold today."
+   },
+   {
+    "parts": [
+     "동생은",
+     "키가",
+     "커요"
+    ],
+    "answer": "동생은 키가 커요",
+    "meaning": "My younger sibling is tall."
+   },
+   {
+    "parts": [
+     "저는",
+     "주말에",
+     "집에서",
+     "쉬어요"
+    ],
+    "answer": "저는 주말에 집에서 쉬어요",
+    "meaning": "I rest at home on the weekend."
+   },
+   {
+    "parts": [
+     "이 식당은",
+     "김치찌개가",
+     "맛있어요"
+    ],
+    "answer": "이 식당은 김치찌개가 맛있어요",
+    "meaning": "The kimchi stew at this restaurant is delicious."
+   },
+   {
+    "parts": [
+     "지하철역까지",
+     "걸어서",
+     "십 분",
+     "걸려요"
+    ],
+    "answer": "지하철역까지 걸어서 십 분 걸려요",
+    "meaning": "It takes ten minutes to walk to the subway station."
+   }
   ],
   "intermediate": [
-   [
-    "제가",
-    "어제 산",
-    "책은",
-    "아주 재미있었어요"
-   ],
-   [
-    "비가 와서",
-    "우산을",
-    "가지고",
-    "나갔어요"
-   ],
-   [
-    "시간이 있으면",
-    "같이",
-    "점심을",
-    "먹을까요"
-   ],
-   [
-    "이번 주말에",
-    "무엇을",
-    "할 계획이에요"
-   ],
-   [
-    "지하철역까지",
-    "걸어서",
-    "십 분쯤",
-    "걸려요"
-   ],
-   [
-    "그 식당은",
-    "예약을",
-    "미리",
-    "해야 해요"
-   ],
-   [
-    "저는",
-    "아침을",
-    "거의",
-    "먹지 않아요"
-   ],
-   [
-    "친구에게",
-    "선물을 주려고",
-    "백화점에",
-    "갔어요"
-   ],
-   [
-    "방이",
-    "조용하고",
-    "밝아서",
-    "마음에 들어요"
-   ],
-   [
-    "한국에서는",
-    "어른에게",
-    "두 손으로",
-    "물건을 드려요"
-   ],
-   [
-    "이 문제는",
-    "생각보다",
-    "어렵지",
-    "않았어요"
-   ],
-   [
-    "그 사람은",
-    "한국어를",
-    "삼 년 동안",
-    "배웠대요"
-   ],
-   [
-    "이번 주말에는",
-    "날씨가 좋으면",
-    "등산을",
-    "갈 거예요"
-   ],
-   [
-    "저는",
-    "지하철을 타고",
-    "회사에",
-    "다녀요"
-   ],
-   [
-    "감기에 걸려서",
-    "오늘은",
-    "쉬기로 했어요"
-   ],
-   [
-    "이 문제는",
-    "생각보다",
-    "쉬웠어요"
-   ],
-   [
-    "한국에서는",
-    "어른께",
-    "물건을",
-    "두 손으로 드려요"
-   ],
-   [
-    "택배가",
-    "내일 오후에",
-    "도착할 예정이에요"
-   ],
-   [
-    "저는",
-    "아침을 먹지 않고",
-    "학교에",
-    "가요"
-   ],
-   [
-    "회의는",
-    "세 시에 시작해서",
-    "다섯 시에",
-    "끝나요"
-   ],
-   [
-    "이 옷은",
-    "디자인이 예쁘지만",
-    "조금",
-    "비싸요"
-   ],
-   [
-    "주말에",
-    "시간이 있으면",
-    "같이",
-    "영화를 봐요"
-   ]
+   {
+    "parts": [
+     "제가",
+     "어제 산",
+     "책은",
+     "아주 재미있었어요"
+    ],
+    "answer": "제가 어제 산 책은 아주 재미있었어요",
+    "meaning": "The book I bought yesterday was very interesting."
+   },
+   {
+    "parts": [
+     "비가 와서",
+     "우산을",
+     "가지고",
+     "나갔어요"
+    ],
+    "answer": "비가 와서 우산을 가지고 나갔어요",
+    "meaning": "Because it rained, I went out with an umbrella."
+   },
+   {
+    "parts": [
+     "시간이 있으면",
+     "같이",
+     "점심을",
+     "먹을까요"
+    ],
+    "answer": "시간이 있으면 같이 점심을 먹을까요",
+    "meaning": "If you have time, shall we have lunch together?"
+   },
+   {
+    "parts": [
+     "이번 주말에",
+     "무엇을",
+     "할 계획이에요"
+    ],
+    "answer": "이번 주말에 무엇을 할 계획이에요",
+    "meaning": "What are your plans for this weekend?"
+   },
+   {
+    "parts": [
+     "지하철역까지",
+     "걸어서",
+     "십 분쯤",
+     "걸려요"
+    ],
+    "answer": "지하철역까지 걸어서 십 분쯤 걸려요",
+    "meaning": "It takes about ten minutes on foot to the subway station."
+   },
+   {
+    "parts": [
+     "그 식당은",
+     "예약을",
+     "미리",
+     "해야 해요"
+    ],
+    "answer": "그 식당은 예약을 미리 해야 해요",
+    "meaning": "You have to reserve that restaurant in advance."
+   },
+   {
+    "parts": [
+     "저는",
+     "아침을",
+     "거의",
+     "먹지 않아요"
+    ],
+    "answer": "저는 아침을 거의 먹지 않아요",
+    "meaning": "I rarely eat breakfast."
+   },
+   {
+    "parts": [
+     "친구에게",
+     "선물을 주려고",
+     "백화점에",
+     "갔어요"
+    ],
+    "answer": "친구에게 선물을 주려고 백화점에 갔어요",
+    "meaning": "I went to the department store to give a gift to a friend."
+   },
+   {
+    "parts": [
+     "방이",
+     "조용하고",
+     "밝아서",
+     "마음에 들어요"
+    ],
+    "answer": "방이 조용하고 밝아서 마음에 들어요",
+    "meaning": "I like the room because it is quiet and bright."
+   },
+   {
+    "parts": [
+     "한국에서는",
+     "어른에게",
+     "두 손으로",
+     "물건을 드려요"
+    ],
+    "answer": "한국에서는 어른에게 두 손으로 물건을 드려요",
+    "meaning": "In Korea, you give things to elders with both hands."
+   },
+   {
+    "parts": [
+     "이 문제는",
+     "생각보다",
+     "어렵지",
+     "않았어요"
+    ],
+    "answer": "이 문제는 생각보다 어렵지 않았어요",
+    "meaning": "This question was not as difficult as I thought."
+   },
+   {
+    "parts": [
+     "그 사람은",
+     "한국어를",
+     "삼 년 동안",
+     "배웠대요"
+    ],
+    "answer": "그 사람은 한국어를 삼 년 동안 배웠대요",
+    "meaning": "They say that person studied Korean for three years."
+   },
+   {
+    "parts": [
+     "이번 주말에는",
+     "날씨가 좋으면",
+     "등산을",
+     "갈 거예요"
+    ],
+    "answer": "이번 주말에는 날씨가 좋으면 등산을 갈 거예요",
+    "meaning": "If the weather is good this weekend, I will go hiking."
+   },
+   {
+    "parts": [
+     "저는",
+     "지하철을 타고",
+     "회사에",
+     "다녀요"
+    ],
+    "answer": "저는 지하철을 타고 회사에 다녀요",
+    "meaning": "I commute to work by subway."
+   },
+   {
+    "parts": [
+     "감기에 걸려서",
+     "오늘은",
+     "쉬기로 했어요"
+    ],
+    "answer": "감기에 걸려서 오늘은 쉬기로 했어요",
+    "meaning": "I caught a cold, so I decided to rest today."
+   },
+   {
+    "parts": [
+     "이 문제는",
+     "생각보다",
+     "쉬웠어요"
+    ],
+    "answer": "이 문제는 생각보다 쉬웠어요",
+    "meaning": "This question was easier than I thought."
+   },
+   {
+    "parts": [
+     "한국에서는",
+     "어른께",
+     "물건을",
+     "두 손으로 드려요"
+    ],
+    "answer": "한국에서는 어른께 물건을 두 손으로 드려요",
+    "meaning": "In Korea, you give things to elders with both hands."
+   },
+   {
+    "parts": [
+     "택배가",
+     "내일 오후에",
+     "도착할 예정이에요"
+    ],
+    "answer": "택배가 내일 오후에 도착할 예정이에요",
+    "meaning": "The delivery is expected to arrive tomorrow afternoon."
+   },
+   {
+    "parts": [
+     "저는",
+     "아침을 먹지 않고",
+     "학교에",
+     "가요"
+    ],
+    "answer": "저는 아침을 먹지 않고 학교에 가요",
+    "meaning": "I go to school without eating breakfast."
+   },
+   {
+    "parts": [
+     "회의는",
+     "세 시에 시작해서",
+     "다섯 시에",
+     "끝나요"
+    ],
+    "answer": "회의는 세 시에 시작해서 다섯 시에 끝나요",
+    "meaning": "The meeting starts at three and ends at five."
+   },
+   {
+    "parts": [
+     "이 옷은",
+     "디자인이 예쁘지만",
+     "조금",
+     "비싸요"
+    ],
+    "answer": "이 옷은 디자인이 예쁘지만 조금 비싸요",
+    "meaning": "These clothes have a pretty design but are a bit expensive."
+   },
+   {
+    "parts": [
+     "주말에",
+     "시간이 있으면",
+     "같이",
+     "영화를 봐요"
+    ],
+    "answer": "주말에 시간이 있으면 같이 영화를 봐요",
+    "meaning": "If you have time on the weekend, let's watch a movie together."
+   }
   ],
   "advanced": [
-   [
-    "아무리 바빠도",
-    "식사는",
-    "거르지 않는",
-    "편이 좋아요"
-   ],
-   [
-    "이 정책이 시행되면",
-    "시장에",
-    "어떤 변화가 생길지",
-    "예측하기 어렵습니다"
-   ],
-   [
-    "그는 회의에서",
-    "자신의 의견을",
-    "분명히 밝히고도",
-    "상대의 입장을 존중했습니다"
-   ],
-   [
-    "이번 조사 결과는",
-    "기존 통계와",
-    "상당히 다른",
-    "양상을 보였습니다"
-   ],
-   [
-    "환경 문제를 해결하려면",
-    "개인의 노력만으로는",
-    "부족합니다"
-   ],
-   [
-    "그 결정이 옳았는지는",
-    "시간이 지나야",
-    "판단할 수",
-    "있을 것이다"
-   ],
-   [
-    "비록 실패했더라도",
-    "그 경험은",
-    "값진 자산이",
-    "될 것이다"
-   ],
-   [
-    "회사는",
-    "직원들의 의견을 반영해",
-    "근무 제도를",
-    "개선하기로 했다"
-   ],
-   [
-    "이번 협상에서는",
-    "양측이",
-    "서로 조금씩",
-    "양보하는 것이 중요합니다"
-   ],
-   [
-    "예산이 한정되어 있으므로",
-    "우선순위를",
-    "신중하게",
-    "정해야 합니다"
-   ],
-   [
-    "그는 자신의 실수를 인정하고",
-    "즉시 사과함으로써",
-    "신뢰를",
-    "되찾았다"
-   ],
-   [
-    "장기적인 관점에서 보면",
-    "지금의 손해는",
-    "투자라고",
-    "볼 수 있습니다"
-   ],
-   [
-    "환경을 보호하려면",
-    "일회용품 사용을",
-    "줄여야 합니다"
-   ],
-   [
-    "그는",
-    "어려운 상황에서도",
-    "원칙을",
-    "지켰습니다"
-   ],
-   [
-    "기술의 발전은",
-    "우리 생활 방식을",
-    "크게",
-    "바꾸었습니다"
-   ],
-   [
-    "회사는",
-    "직원 교육에",
-    "예산을 더",
-    "배정하기로 했습니다"
-   ],
-   [
-    "전문가들은",
-    "장기적인 관점에서",
-    "투자할 것을",
-    "조언합니다"
-   ],
-   [
-    "그 문제는",
-    "여러 부서가",
-    "협력해야",
-    "해결할 수 있습니다"
-   ],
-   [
-    "예산이 부족하므로",
-    "우선순위를",
-    "다시",
-    "정해야 합니다"
-   ],
-   [
-    "이번 실패를 통해",
-    "중요한 교훈을",
-    "얻었습니다"
-   ],
-   [
-    "시장의 변화를",
-    "예측하기는",
-    "매우",
-    "어렵습니다"
-   ],
-   [
-    "그 회사는",
-    "품질을",
-    "최우선으로",
-    "여긴다고 밝혔습니다"
-   ]
+   {
+    "parts": [
+     "아무리 바빠도",
+     "식사는",
+     "거르지 않는",
+     "편이 좋아요"
+    ],
+    "answer": "아무리 바빠도 식사는 거르지 않는 편이 좋아요",
+    "meaning": "No matter how busy you are, it is better not to skip meals."
+   },
+   {
+    "parts": [
+     "이 정책이 시행되면",
+     "시장에",
+     "어떤 변화가 생길지",
+     "예측하기 어렵습니다"
+    ],
+    "answer": "이 정책이 시행되면 시장에 어떤 변화가 생길지 예측하기 어렵습니다",
+    "meaning": "It is difficult to predict what changes will occur in the market once this policy takes effect."
+   },
+   {
+    "parts": [
+     "그는 회의에서",
+     "자신의 의견을",
+     "분명히 밝히고도",
+     "상대의 입장을 존중했습니다"
+    ],
+    "answer": "그는 회의에서 자신의 의견을 분명히 밝히고도 상대의 입장을 존중했습니다",
+    "meaning": "He stated his opinion clearly at the meeting and still respected the other person's position."
+   },
+   {
+    "parts": [
+     "이번 조사 결과는",
+     "기존 통계와",
+     "상당히 다른",
+     "양상을 보였습니다"
+    ],
+    "answer": "이번 조사 결과는 기존 통계와 상당히 다른 양상을 보였습니다",
+    "meaning": "The results of this survey showed a pattern quite different from existing statistics."
+   },
+   {
+    "parts": [
+     "환경 문제를 해결하려면",
+     "개인의 노력만으로는",
+     "부족합니다"
+    ],
+    "answer": "환경 문제를 해결하려면 개인의 노력만으로는 부족합니다",
+    "meaning": "Individual effort alone is not enough to solve environmental problems."
+   },
+   {
+    "parts": [
+     "그 결정이 옳았는지는",
+     "시간이 지나야",
+     "판단할 수",
+     "있을 것이다"
+    ],
+    "answer": "그 결정이 옳았는지는 시간이 지나야 판단할 수 있을 것이다",
+    "meaning": "Whether that decision was right can only be judged after time passes."
+   },
+   {
+    "parts": [
+     "비록 실패했더라도",
+     "그 경험은",
+     "값진 자산이",
+     "될 것이다"
+    ],
+    "answer": "비록 실패했더라도 그 경험은 값진 자산이 될 것이다",
+    "meaning": "Even though it failed, that experience will become a valuable asset."
+   },
+   {
+    "parts": [
+     "회사는",
+     "직원들의 의견을 반영해",
+     "근무 제도를",
+     "개선하기로 했다"
+    ],
+    "answer": "회사는 직원들의 의견을 반영해 근무 제도를 개선하기로 했다",
+    "meaning": "The company decided to improve the working system by reflecting employees' opinions."
+   },
+   {
+    "parts": [
+     "이번 협상에서는",
+     "양측이",
+     "서로 조금씩",
+     "양보하는 것이 중요합니다"
+    ],
+    "answer": "이번 협상에서는 양측이 서로 조금씩 양보하는 것이 중요합니다",
+    "meaning": "In this negotiation, it is important that both sides yield a little to each other."
+   },
+   {
+    "parts": [
+     "예산이 한정되어 있으므로",
+     "우선순위를",
+     "신중하게",
+     "정해야 합니다"
+    ],
+    "answer": "예산이 한정되어 있으므로 우선순위를 신중하게 정해야 합니다",
+    "meaning": "Because the budget is limited, priorities must be set carefully."
+   },
+   {
+    "parts": [
+     "그는 자신의 실수를 인정하고",
+     "즉시 사과함으로써",
+     "신뢰를",
+     "되찾았다"
+    ],
+    "answer": "그는 자신의 실수를 인정하고 즉시 사과함으로써 신뢰를 되찾았다",
+    "meaning": "He regained trust by admitting his mistake and apologizing immediately."
+   },
+   {
+    "parts": [
+     "장기적인 관점에서 보면",
+     "지금의 손해는",
+     "투자라고",
+     "볼 수 있습니다"
+    ],
+    "answer": "장기적인 관점에서 보면 지금의 손해는 투자라고 볼 수 있습니다",
+    "meaning": "From a long-term perspective, the current loss can be seen as an investment."
+   },
+   {
+    "parts": [
+     "환경을 보호하려면",
+     "일회용품 사용을",
+     "줄여야 합니다"
+    ],
+    "answer": "환경을 보호하려면 일회용품 사용을 줄여야 합니다",
+    "meaning": "To protect the environment, we must reduce the use of disposable products."
+   },
+   {
+    "parts": [
+     "그는",
+     "어려운 상황에서도",
+     "원칙을",
+     "지켰습니다"
+    ],
+    "answer": "그는 어려운 상황에서도 원칙을 지켰습니다",
+    "meaning": "He kept his principles even in difficult situations."
+   },
+   {
+    "parts": [
+     "기술의 발전은",
+     "우리 생활 방식을",
+     "크게",
+     "바꾸었습니다"
+    ],
+    "answer": "기술의 발전은 우리 생활 방식을 크게 바꾸었습니다",
+    "meaning": "The development of technology has greatly changed our way of life."
+   },
+   {
+    "parts": [
+     "회사는",
+     "직원 교육에",
+     "예산을 더",
+     "배정하기로 했습니다"
+    ],
+    "answer": "회사는 직원 교육에 예산을 더 배정하기로 했습니다",
+    "meaning": "The company decided to allocate more budget to employee training."
+   },
+   {
+    "parts": [
+     "전문가들은",
+     "장기적인 관점에서",
+     "투자할 것을",
+     "조언합니다"
+    ],
+    "answer": "전문가들은 장기적인 관점에서 투자할 것을 조언합니다",
+    "meaning": "Experts advise investing from a long-term perspective."
+   },
+   {
+    "parts": [
+     "그 문제는",
+     "여러 부서가",
+     "협력해야",
+     "해결할 수 있습니다"
+    ],
+    "answer": "그 문제는 여러 부서가 협력해야 해결할 수 있습니다",
+    "meaning": "That problem can be solved only when several departments cooperate."
+   },
+   {
+    "parts": [
+     "예산이 부족하므로",
+     "우선순위를",
+     "다시",
+     "정해야 합니다"
+    ],
+    "answer": "예산이 부족하므로 우선순위를 다시 정해야 합니다",
+    "meaning": "Since the budget is insufficient, we need to set priorities again."
+   },
+   {
+    "parts": [
+     "이번 실패를 통해",
+     "중요한 교훈을",
+     "얻었습니다"
+    ],
+    "answer": "이번 실패를 통해 중요한 교훈을 얻었습니다",
+    "meaning": "Through this failure, we gained an important lesson."
+   },
+   {
+    "parts": [
+     "시장의 변화를",
+     "예측하기는",
+     "매우",
+     "어렵습니다"
+    ],
+    "answer": "시장의 변화를 예측하기는 매우 어렵습니다",
+    "meaning": "It is very difficult to predict market changes."
+   },
+   {
+    "parts": [
+     "그 회사는",
+     "품질을",
+     "최우선으로",
+     "여긴다고 밝혔습니다"
+    ],
+    "answer": "그 회사는 품질을 최우선으로 여긴다고 밝혔습니다",
+    "meaning": "The company announced that it regards quality as the top priority."
+   }
   ]
  },
  "dialogues": {

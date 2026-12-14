@@ -156,6 +156,7 @@
   "guest": {
     "badge": "Prueba gratis",
     "remainingPlays": "Quedan {count} rondas",
+    "trialActiveDesc": "Puedes probar {count} rondas gratis más. Regístrate para aprender sin límites.",
     "usedPlays": "{count} rondas usadas",
     "trialEnded": "Prueba gratis finalizada",
     "trialEndedDesc": "Tus 5 rondas gratis terminaron. Regístrate para continuar.",

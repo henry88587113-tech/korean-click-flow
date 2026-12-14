@@ -227,9 +227,14 @@
   function ua() { return navigator.userAgent || ''; }
   function isStandalone() {
     try {
-      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
-      if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      // iOS 홈 화면 앱
       if (navigator.standalone === true) return true;
+      if (!window.matchMedia) return false;
+      // 설치된 앱(홈 화면)으로 실행 중일 때만 참이 되는 표시 모드만 인정한다.
+      // (display-mode: fullscreen 은 브라우저 전체화면(F11)에서도 참이므로 '설치됨' 판정에 쓰면 안 된다.)
+      if (window.matchMedia('(display-mode: browser)').matches) return false;
+      if (window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
     } catch (e) {}
     return false;
   }

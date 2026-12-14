@@ -28,6 +28,23 @@ export function ttsSupported() {
   return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function';
 }
 
+/**
+ * '음성으로 읽어 주기' 지원 여부 — 브라우저 내장 음성(speechSynthesis)이 없어도
+ * 성우 음성(younggo-voice-api MP3)은 <audio> 로 재생되므로 지원으로 본다.
+ * (내장 음성이 없다고 화면에 '음성 읽기 미지원'을 띄우면서 성우 음성으로 읽어 주던 모순 수정)
+ */
+export function speechOutputSupported() {
+  if (ttsSupported()) return true;
+  if (typeof window === 'undefined') return false;
+  try {
+    return typeof window.Audio === 'function'
+      || typeof window.webkitAudioContext === 'function'
+      || typeof window.AudioContext === 'function';
+  } catch (e) {
+    return false;
+  }
+}
+
 export function recognitionSupported() {
   if (typeof window === 'undefined') return false;
   return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
