@@ -22,7 +22,6 @@ import {
 import { getGameNameKey } from "@/lib/gameDisplayNames";
 import RelayPracticeRunner from "@/components/relay/RelayPracticeRunner";
 import WordRushDormantScreen from "@/components/games/WordRushDormantScreen";
-import GuestTrialBadge from "@/components/games/GuestTrialBadge";
 import GuestTrialLimitDialog from "@/components/auth/GuestTrialLimitDialog";
 import GuestGameBlockedDialog from "@/components/auth/GuestGameBlockedDialog";
 import ProfileRequiredDialog from "@/components/auth/ProfileRequiredDialog";
@@ -201,14 +200,6 @@ export default function GameStartPage() {
             guestRemaining={gate.isGuest ? gate.guestTrial?.remainingPlayCount ?? null : null}
             guestAllowed={isGuestAllowedGame(gameCode)}
           />
-          {gate.isGuest && isGuestAllowedGame(gameCode) && (
-            <div className="mt-3">
-              <GuestTrialBadge
-                completedPlayCount={gate.guestTrial?.completedPlayCount ?? 0}
-                remainingPlayCount={gate.guestTrial?.remainingPlayCount ?? 5}
-              />
-            </div>
-          )}
         </div>
 
         {/* 1. 진행 방식 선택 */}
