@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -35,6 +35,9 @@ const SUPPORTED_PDF_RE = /\.pdf$/i;
 const REGULAR_TEXTBOOK_BLOCKED_PAGE_LIMIT = 2;
 
 export default function ListenAndRepeatPage() {
+  // HashRouter 환경에서는 ?mode=official 쿼리가 location.search(hash 안)로 들어온다.
+  // window.location.search 는 비어 있어 공식 교재 진입이 업로드 화면으로 떨어지던 문제를 막는다.
+  const location = useLocation();
   const [text, setText] = useState("");
   const [sentences, setSentences] = useState([]);
   const [extractState, setExtractState] = useState("idle"); // idle | working | done | error
@@ -66,11 +69,11 @@ export default function ListenAndRepeatPage() {
   const [officialState, setOfficialState] = useState("idle"); // idle | loading | done | error
   // official 모드에서는 로딩/실패 시에도 개인 업로드 UI로 fallback하지 않는다.
   const [isOfficialMode] = useState(
-    () => new URLSearchParams(window.location.search).get("mode") === "official"
+    () => new URLSearchParams(location.search).get("mode") === "official"
   );
   useEffect(() => {
     let cancelled = false;
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(location.search);
     if (params.get("mode") !== "official") return undefined;
     const stepId = params.get("stepId");
     const officialBookId = params.get("bookId");
@@ -189,7 +192,7 @@ export default function ListenAndRepeatPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [location.search]);
 
   // F-1C: 파일(이미지/PDF) 최대 2개 — 각 파일을 독립적으로 분석하고
   // 업로드 순서대로 예문을 합친다. 한 파일 실패가 다른 파일을 막지 않는다.
