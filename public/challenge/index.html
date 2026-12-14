@@ -833,6 +833,198 @@
   }
   .modal .btn-ghost { width: 100%; margin-top: 10px; flex: none; }
 
+  /* ---------- more-games guide ---------- */
+  .btn-more {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(43, 230, 176, 0.34);
+    background: linear-gradient(135deg, rgba(43, 230, 176, 0.15), rgba(43, 230, 176, 0.03));
+    color: #C9FFEE;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+  }
+  .btn-more:active { transform: translateY(1px) scale(0.995); }
+
+  .guide {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(4, 8, 14, 0.7);
+    animation: fadeIn 0.16s ease-out;
+  }
+  .guide.hidden { display: none; }
+  .guide-sheet {
+    width: 100%;
+    max-width: 432px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: linear-gradient(180deg, #111C30 0%, #0A1120 78%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-bottom: 0;
+    border-radius: 26px 26px 0 0;
+    padding: 8px 16px calc(16px + var(--safe-bottom));
+    box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.62);
+    animation: sheetUp 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
+    scrollbar-width: none;
+  }
+  .guide-sheet::-webkit-scrollbar { width: 0; height: 0; }
+  @media (min-width: 560px) and (min-height: 620px) {
+    .guide { align-items: center; padding: 20px; }
+    .guide-sheet {
+      border-radius: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+      padding-bottom: 16px;
+    }
+  }
+  .guide-grip {
+    width: 38px;
+    height: 4px;
+    margin: 2px auto 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .guide-head h2 {
+    margin: 0;
+    font-size: 18.5px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+  .guide-x {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .guide-lead { margin: 5px 0 0; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .guide-langs {
+    display: flex;
+    gap: 6px;
+    margin: 11px -16px 0;
+    padding: 0 16px 4px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .guide-langs::-webkit-scrollbar { width: 0; height: 0; }
+  .g-chip {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .g-chip.on {
+    border-color: rgba(43, 230, 176, 0.6);
+    background: rgba(43, 230, 176, 0.16);
+    color: #D9FFF2;
+  }
+  .guide-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+  .gcard { border-radius: 18px; border: 1px solid var(--line); padding: 13px; }
+  .gcard.bl {
+    border-color: rgba(90, 200, 250, 0.32);
+    background: linear-gradient(135deg, rgba(90, 200, 250, 0.15), rgba(90, 200, 250, 0.02) 70%);
+  }
+  .gcard.mc {
+    border-color: rgba(255, 95, 109, 0.3);
+    background: linear-gradient(135deg, rgba(255, 95, 109, 0.14), rgba(255, 95, 109, 0.02) 70%);
+  }
+  .gcard-top { display: flex; align-items: center; gap: 10px; }
+  .g-emoji {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.09);
+    font-size: 19px;
+  }
+  .g-name b { display: block; font-size: 15px; font-weight: 900; letter-spacing: -0.02em; }
+  .g-name small {
+    display: block;
+    margin-top: 1px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .g-tag {
+    display: inline-block;
+    margin-top: 9px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #C3D0E2;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  .g-desc {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.62;
+    font-weight: 600;
+    color: #DCE5F1;
+    letter-spacing: -0.01em;
+  }
+  .g-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-top: 11px;
+    padding: 11px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .g-btn:active { transform: translateY(1px) scale(0.995); }
+  .g-btn.bl { color: #04141F; background: linear-gradient(135deg, #5AC8FA, #A7ECFF); }
+  .g-btn.mc { color: #2B0507; background: linear-gradient(135deg, #FF9AA3, #FF6575); }
+  .guide-foot {
+    margin: 11px 0 0;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheetUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
   @keyframes rise {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
@@ -969,6 +1161,8 @@
       </a>
     </div>
 
+    <button class="btn-more" id="btn-more" type="button">🎮 <span id="lb-more">다른 게임 더하기</span></button>
+
     <div class="result-actions">
       <button id="btn-retry" type="button">🔄 <span id="lb-retry">다시 하기</span></button>
       <button id="btn-home" type="button">🏠 <span id="lb-home">단계 선택</span></button>
@@ -986,6 +1180,43 @@
     <p id="modalTitle">아래 문구를 복사해서 붙여넣어 주세요</p>
     <textarea id="modalText" readonly></textarea>
     <button class="btn-ghost" id="modalClose" type="button">닫기</button>
+  </div>
+</div>
+
+<div class="guide hidden" id="guide" aria-hidden="true">
+  <div class="guide-sheet" id="guideSheet" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="guide-grip" aria-hidden="true"></div>
+    <div class="guide-head">
+      <h2 id="guideTitle">다른 게임 더하기</h2>
+      <button class="guide-x" id="guideClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="guide-lead" id="guideLead">한국어를 더 재미있게 즐기는 두 곳이에요</p>
+
+    <div class="guide-langs" id="guideLangs" role="group" aria-label="Language"></div>
+
+    <div class="guide-list">
+      <article class="gcard bl">
+        <div class="gcard-top">
+          <span class="g-emoji" aria-hidden="true">🏆</span>
+          <div class="g-name"><b>배틀링고</b><small>BattleLingo · battlelingo.com</small></div>
+        </div>
+        <span class="g-tag" id="g-bl-tag">실시간 1:1·팀 배틀 · 글로벌 대회</span>
+        <p class="g-desc" id="g-bl-desc">일부 게임도 바로 체험할 수 있지만, 실시간 1:1·팀 배틀과 글로벌 대회·커뮤니티가 열리는 곳이에요!</p>
+        <a class="g-btn bl" id="g-bl-btn" href="https://battlelingo.com/" target="_blank" rel="noopener">배틀링고 바로가기 →</a>
+      </article>
+
+      <article class="gcard mc">
+        <div class="gcard-top">
+          <span class="g-emoji" aria-hidden="true">🇰🇷</span>
+          <div class="g-name"><b>말문클릭</b><small>MalmoonClick · korean-click-flow</small></div>
+        </div>
+        <span class="g-tag" id="g-mc-tag">게임·교재 · AI 선생님 '하늘'</span>
+        <p class="g-desc" id="g-mc-desc">어휘·문법·타자·미로 방탈출 게임과 플립북 교재, AI 선생님 '하늘'과 회화 연습을 할 수 있는 종합 한국어 학습 사이트예요!</p>
+        <a class="g-btn mc" id="g-mc-btn" href="https://henry88587113-tech.github.io/korean-click-flow/" target="_blank" rel="noopener">말문클릭 바로가기 →</a>
+      </article>
+    </div>
+
+    <p class="guide-foot" id="guideFoot">결과 카드를 저장해서 친구에게도 알려 주세요</p>
   </div>
 </div>
 
@@ -1173,6 +1404,7 @@
       blName: "배틀링고", blDesc: "실시간 한국어 배틀 🏆",
       mcName: "말문클릭", mcDesc: "더 많은 문제 풀기 →",
       resultTip: "💡 저장한 카드를 틱톡·릴스·쇼츠에 #KoreanTikitakaChallenge 로 올려 보세요",
+      more: "다른 게임 더하기",
       toastCopied: "링크와 해시태그를 복사했어요!",
       toastSaved: "결과 카드를 저장했어요!",
       toastShareFail: "공유 창을 못 열었어요. 이미지 저장을 써 주세요.",
@@ -1202,6 +1434,7 @@
       blName: "BattleLingo", blDesc: "Live Korean battles 🏆",
       mcName: "Malmunclick", mcDesc: "More questions →",
       resultTip: "💡 Post your saved card on TikTok / Reels / Shorts with #KoreanTikitakaChallenge",
+      more: "More games",
       toastCopied: "Link and hashtags copied!",
       toastSaved: "Result card saved!",
       toastShareFail: "Couldn't open the share sheet. Try saving the image.",
@@ -1361,6 +1594,7 @@
     $("f-mc").textContent = s.mcName;
     $("f-mcd").textContent = s.mcDesc;
     $("resultTip").textContent = s.resultTip;
+    $("lb-more").textContent = s.more;
     $("modalTitle").textContent = s.modalTitle;
     $("modalClose").textContent = s.close;
     document.querySelectorAll("#btn-lang span").forEach((sp) => {
@@ -2045,6 +2279,148 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 다른 게임 안내 내비게이션 (6개 언어)                                 */
+  /* ------------------------------------------------------------------ */
+  const GUIDE_LANGS = [
+    { id: "ko", label: "한국어" },
+    { id: "en", label: "English" },
+    { id: "ja", label: "日本語" },
+    { id: "vi", label: "Tiếng Việt" },
+    { id: "id", label: "Bahasa Indonesia" },
+    { id: "zh", label: "中文" }
+  ];
+
+  const GUIDE = {
+    ko: {
+      title: "다른 게임 더하기",
+      lead: "한국어를 더 재미있게 즐기는 두 곳이에요",
+      blTag: "실시간 1:1·팀 배틀 · 글로벌 대회",
+      blDesc: "일부 게임도 바로 체험할 수 있지만, 실시간 1:1·팀 배틀과 글로벌 대회·커뮤니티가 열리는 곳이에요!",
+      blBtn: "배틀링고 바로가기 →",
+      mcTag: "게임·교재 · AI 선생님 '하늘'",
+      mcDesc: "어휘·문법·타자·미로 방탈출 게임과 플립북 교재, AI 선생님 '하늘'과 회화 연습을 할 수 있는 종합 한국어 학습 사이트예요!",
+      mcBtn: "말문클릭 바로가기 →",
+      foot: "결과 카드를 저장해서 친구에게도 알려 주세요",
+      close: "닫기"
+    },
+    en: {
+      title: "Play more games",
+      lead: "Two more places to enjoy Korean",
+      blTag: "Live 1:1 & team battles · Global tournaments",
+      blDesc: "You can try some games right here — but this is where live 1:1 and team battles, global tournaments and the community happen!",
+      blBtn: "Open BattleLingo →",
+      mcTag: "Games & textbooks · AI teacher Haneul",
+      mcDesc: "A complete Korean learning site: vocabulary, grammar, typing and maze escape games, flipbook textbooks, and speaking practice with AI teacher Haneul!",
+      mcBtn: "Open MalmoonClick →",
+      foot: "Save your result card and pass it on to a friend",
+      close: "Close"
+    },
+    ja: {
+      title: "ほかのゲームもやってみる",
+      lead: "韓国語をもっと楽しく学べる2つのサイト",
+      blTag: "リアルタイム1対1・チームバトル · グローバル大会",
+      blDesc: "一部のゲームはすぐに体験できますが、ここではリアルタイムの1対1・チームバトル、グローバル大会、コミュニティが楽しめます！",
+      blBtn: "BattleLingoへ →",
+      mcTag: "ゲーム・教材 · AI先生「ハヌル」",
+      mcDesc: "語彙・文法・タイピング・迷路脱出ゲームに、フリップブック教材、AI先生「ハヌル」との会話練習までできる総合韓国語学習サイトです！",
+      mcBtn: "MalmoonClickへ →",
+      foot: "結果カードを保存して、友だちにも教えてあげてください",
+      close: "閉じる"
+    },
+    vi: {
+      title: "Chơi thêm game khác",
+      lead: "Hai nơi giúp bạn học tiếng Hàn vui hơn",
+      blTag: "Đấu 1:1 & đấu đội trực tiếp · Giải đấu toàn cầu",
+      blDesc: "Bạn có thể chơi thử một số game ngay tại đây, nhưng đây mới là nơi có đấu 1:1 và đấu đội theo thời gian thực, cùng giải đấu toàn cầu và cộng đồng!",
+      blBtn: "Mở BattleLingo →",
+      mcTag: "Game & sách học · Giáo viên AI Haneul",
+      mcDesc: "Trang học tiếng Hàn tổng hợp: game từ vựng, ngữ pháp, đánh máy, giải mê cung, sách lật, và luyện nói với giáo viên AI Haneul!",
+      mcBtn: "Mở MalmoonClick →",
+      foot: "Lưu thẻ kết quả và rủ bạn bè cùng thử nhé",
+      close: "Đóng"
+    },
+    id: {
+      title: "Main game lainnya",
+      lead: "Dua tempat untuk belajar bahasa Korea dengan lebih seru",
+      blTag: "Battle 1:1 & tim langsung · Turnamen global",
+      blDesc: "Sebagian game bisa langsung kamu coba di sini, tapi di sinilah ada battle 1:1 dan tim secara langsung, turnamen global, dan komunitas!",
+      blBtn: "Buka BattleLingo →",
+      mcTag: "Game & buku pelajaran · Guru AI Haneul",
+      mcDesc: "Situs belajar bahasa Korea lengkap: game kosakata, tata bahasa, mengetik, labirin, buku flipbook, dan latihan percakapan dengan guru AI Haneul!",
+      mcBtn: "Buka MalmoonClick →",
+      foot: "Simpan kartu hasilmu dan bagikan ke teman",
+      close: "Tutup"
+    },
+    zh: {
+      title: "玩更多游戏",
+      lead: "两个让你更开心学韩语的地方",
+      blTag: "实时1对1·团队对战 · 全球大赛",
+      blDesc: "部分游戏可以直接体验，而这里还有实时1对1、团队对战、全球大赛和社区！",
+      blBtn: "前往 BattleLingo →",
+      mcTag: "游戏·教材 · AI老师「하늘」",
+      mcDesc: "综合韩语学习网站：词汇、语法、打字、迷宫逃脱游戏，翻转书教材，还能和AI老师「하늘(Haneul)」练习会话！",
+      mcBtn: "前往 MalmoonClick →",
+      foot: "保存成绩卡，也分享给朋友吧",
+      close: "关闭"
+    }
+  };
+
+  let guideLang = "ko";
+
+  function renderGuideChips() {
+    const box = $("guideLangs");
+    box.innerHTML = "";
+    GUIDE_LANGS.forEach((L) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "g-chip" + (L.id === guideLang ? " on" : "");
+      b.textContent = L.label;
+      b.setAttribute("lang", L.id === "zh" ? "zh-CN" : L.id);
+      b.addEventListener("click", () => setGuideLang(L.id));
+      box.appendChild(b);
+    });
+    const on = box.querySelector(".g-chip.on");
+    if (on && on.scrollIntoView) {
+      try { on.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {}
+    }
+  }
+
+  function applyGuideLang() {
+    const g = GUIDE[guideLang] || GUIDE.ko;
+    $("guideTitle").textContent = g.title;
+    $("guideLead").textContent = g.lead;
+    $("g-bl-tag").textContent = g.blTag;
+    $("g-bl-desc").textContent = g.blDesc;
+    $("g-bl-btn").textContent = g.blBtn;
+    $("g-mc-tag").textContent = g.mcTag;
+    $("g-mc-desc").textContent = g.mcDesc;
+    $("g-mc-btn").textContent = g.mcBtn;
+    $("guideFoot").textContent = g.foot;
+    $("guideClose").setAttribute("aria-label", g.close);
+    $("guideSheet").setAttribute("lang", guideLang === "zh" ? "zh-CN" : guideLang);
+    renderGuideChips();
+  }
+
+  function setGuideLang(id) {
+    guideLang = id;
+    try { localStorage.setItem("tkt_guide_lang", id); } catch (e) {}
+    applyGuideLang();
+    sfx.tick();
+  }
+
+  function openGuide() {
+    applyGuideLang();
+    $("guide").classList.remove("hidden");
+    $("guide").setAttribute("aria-hidden", "false");
+    $("guideSheet").scrollTop = 0;
+  }
+
+  function closeGuide() {
+    $("guide").classList.add("hidden");
+    $("guide").setAttribute("aria-hidden", "true");
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 이벤트                                                              */
   /* ------------------------------------------------------------------ */
   $("btn-lang").addEventListener("click", () => {
@@ -2082,15 +2458,39 @@
     if (e.target === $("modal")) $("modal").classList.add("hidden");
   });
 
+  $("btn-more").addEventListener("click", () => {
+    sfx.tick();
+    openGuide();
+  });
+  $("guideClose").addEventListener("click", closeGuide);
+  $("guide").addEventListener("click", (e) => {
+    if (e.target === $("guide")) closeGuide();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("guide").classList.contains("hidden")) closeGuide();
+  });
+
   /* ------------------------------------------------------------------ */
   /* 시작                                                                */
   /* ------------------------------------------------------------------ */
   try {
     const saved = localStorage.getItem("tkt_lang");
     if (saved === "en" || saved === "ko") lang = saved;
+    const savedG = localStorage.getItem("tkt_guide_lang");
+    if (savedG && GUIDE[savedG]) {
+      guideLang = savedG;
+    } else {
+      const nav = String(navigator.language || "").toLowerCase();
+      if (nav.indexOf("ja") === 0) guideLang = "ja";
+      else if (nav.indexOf("vi") === 0) guideLang = "vi";
+      else if (nav.indexOf("id") === 0 || nav.indexOf("in-") === 0) guideLang = "id";
+      else if (nav.indexOf("zh") === 0) guideLang = "zh";
+      else guideLang = lang;
+    }
   } catch (e) {}
   loadStats();
   applyLang();
+  renderGuideChips();
 })();
 </script>
 </body>
