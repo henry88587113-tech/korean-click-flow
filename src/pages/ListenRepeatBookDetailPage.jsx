@@ -166,7 +166,7 @@ export default function ListenRepeatBookDetailPage() {
             {coverBook && (
               <BookCoverImage
                 book={coverBook}
-                boxClass="mx-auto mt-6 aspect-[3/4] w-full max-w-[240px] overflow-hidden rounded-2xl border border-slate-100 shadow-sm"
+                boxClass="mx-auto mt-6 aspect-[4/5] w-full max-w-[240px] overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 shadow-sm"
               />
             )}
             <header className="mt-6 text-center">

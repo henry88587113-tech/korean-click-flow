@@ -77,13 +77,14 @@ export default function HomeTextbookPreview() {
                   to={`/textbooks/${tb.slug}/read`}
                   className="group flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition duration-200 hover:-translate-y-1.5 hover:shadow-md"
                 >
-                  <div className="aspect-[3/4] overflow-hidden bg-slate-100">
+                  {/* 표지 원본 비율(4:5) — 잘리지 않게 전체 표지를 보여 준다. */}
+                  <div className="aspect-[4/5] overflow-hidden bg-slate-50">
                     {tb.cover_image_url ? (
                       <Image
                         src={tb.cover_image_url}
                         alt={tb.title}
-                        fittingType="fill"
-                        className="h-full w-full"
+                        fittingType="fit"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-blue-100 to-indigo-100">

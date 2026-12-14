@@ -37,13 +37,13 @@ export default function MyTextbookCard({ item, mode, onUnbookmark }) {
   return (
     <div className="flex gap-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:shadow-md">
       <Link to={href} className="shrink-0" aria-label={textbook.title}>
-        <div className="h-28 w-20 overflow-hidden rounded-lg bg-slate-100 md:h-32 md:w-24">
+        <div className="aspect-[4/5] w-20 overflow-hidden rounded-lg bg-slate-50 md:w-24">
           {textbook.cover_image_url ? (
             <Image
               src={textbook.cover_image_url}
               alt={textbook.title}
-              className="h-full w-full"
-              fittingType="fill"
+              className="h-full w-full object-contain"
+              fittingType="fit"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-blue-50 to-slate-100 text-xs text-slate-400">

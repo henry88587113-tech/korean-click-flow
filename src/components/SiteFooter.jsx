@@ -136,14 +136,14 @@ export default function SiteFooter() {
           <div className="flex flex-col gap-1 text-center md:text-left">
             <p className="text-[12px] font-medium leading-relaxed text-slate-400">
               상호명 링고클릭
-              <span className="mx-1.5 text-slate-300">|</span>
+              <span className="mx-1.5 text-slate-300"> | </span>
               대표자 강성헌
-              <span className="mx-1.5 text-slate-300">|</span>
+              <span className="mx-1.5 text-slate-300"> | </span>
               사업자등록번호 537-19-02521
             </p>
             <p className="text-[12px] font-medium leading-relaxed text-slate-400">
               주소 경기도 고양시 덕양구 지도로103번길 61, 201동 803호 (토당동, 능곡풍림아이원아파트)
-              <span className="mx-1.5 text-slate-300">|</span>
+              <span className="mx-1.5 text-slate-300"> | </span>
               전화번호{" "}
               <a
                 href="tel:01033378858"

@@ -106,7 +106,7 @@ export default function TextbookLibraryPage() {
         <div className={gridClass} aria-busy="true">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
-              <div className="aspect-[3/4] w-full animate-pulse bg-slate-100" />
+              <div className="aspect-[4/5] w-full animate-pulse bg-slate-100" />
               <div className="space-y-2 p-4">
                 <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
                 <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100" />

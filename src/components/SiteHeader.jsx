@@ -195,7 +195,7 @@ export default function SiteHeader() {
           aria-expanded={isOpen}
           onClick={() => setOpenMenu(isOpen ? null : group.key)}
           className={
-            "relative inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 " +
+            "relative inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 " +
             (active
               ? "bg-blue-500 text-white shadow-[0_0_14px_rgba(59,130,246,0.45)]"
               : "text-slate-300 hover:text-white hover:bg-white/10")
@@ -256,12 +256,13 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-gradient-to-b from-[#0e2a5c] to-[#0a1733] shadow-lg shadow-black/20 backdrop-blur supports-[backdrop-filter]:bg-[#0b1d3f]/90">
       {showAuthMenu && <I18nProfileSyncBridge />}
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+      {/* max-w-7xl: 1280px 데스크톱에서도 헤더 항목이 화면 밖으로 밀리지 않게 폭을 넓힌다. */}
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 2xl:max-w-screen-2xl">
         {/* 왼쪽: 모바일 토글 + 로고 */}
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="xl:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? t("nav.menuClose") : t("nav.menuOpen")}
             aria-expanded={mobileOpen}
@@ -285,7 +286,7 @@ export default function SiteHeader() {
         {/* 가운데: 그룹 드롭다운 메뉴 (PC) */}
         <nav
           ref={desktopNavRef}
-          className="hidden lg:flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1"
+          className="hidden xl:flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1"
           aria-label={t("p5.navGroups.about")}
         >
           {NAV_GROUPS.map(renderDesktopGroup)}
@@ -296,7 +297,7 @@ export default function SiteHeader() {
           <Link
             to="/apply"
             onClick={closeAll}
-            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_0_14px_rgba(16,185,129,0.35)] transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="hidden 2xl:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_0_14px_rgba(16,185,129,0.35)] transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
           >
             <Handshake className="h-4 w-4" aria-hidden="true" />
             상담 신청
@@ -322,35 +323,41 @@ export default function SiteHeader() {
                 <Link
                   to="/admin"
                   onClick={closeAll}
-                  className={`hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                  aria-label={t("nav.admin")}
+                  title={t("nav.admin")}
+                  className={`hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
                     location.pathname.startsWith("/admin")
                       ? "bg-white/10 text-white"
                       : "text-slate-300 hover:text-white hover:bg-white/10"
                   }`}
                 >
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden md:inline">{t("nav.admin")}</span>
+                  <span className="hidden 2xl:inline">{t("nav.admin")}</span>
                 </Link>
               )}
               <Link
                 to="/my-learning"
                 onClick={closeAll}
-                className={`hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                aria-label={t("nav.mypage")}
+                title={t("nav.mypage")}
+                className={`hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
                   location.pathname === "/my-learning"
                     ? "bg-white/10 text-white"
                     : "text-slate-200 hover:text-white hover:bg-white/10"
                 }`}
               >
                 <User className="h-4 w-4" aria-hidden="true" />
-                {t("nav.mypage")}
+                <span className="hidden 2xl:inline">{t("nav.mypage")}</span>
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-300 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                aria-label={t("nav.logout")}
+                title={t("nav.logout")}
+                className="hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-slate-300 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
-                {t("nav.logout")}
+                <span className="hidden 2xl:inline">{t("nav.logout")}</span>
               </button>
             </>
           ) : (
@@ -377,8 +384,8 @@ export default function SiteHeader() {
 
       {/* 모바일 드롭다운: 그룹 accordion */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-[#0b1d3f]">
-          <nav ref={mobileNavRef} className="mx-auto flex max-w-6xl flex-col px-4 py-3" aria-label={t("nav.menuOpen")}>
+        <div className="xl:hidden border-t border-white/10 bg-[#0b1d3f]">
+          <nav ref={mobileNavRef} className="mx-auto flex max-w-7xl flex-col px-4 py-3" aria-label={t("nav.menuOpen")}>
             {NAV_GROUPS.map((group) => {
               const active = isGroupActive(group);
               const open = openAccordion === group.key;

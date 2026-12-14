@@ -44,13 +44,14 @@ export default function TextbookCard({ textbook, initialBookmarked = null }) {
     <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:shadow-md">
       <div className="relative">
         <Link to={href} className="block" aria-label={t("p2.textbooks.openTextbookAria", { title: textbook.title })}>
-          <div className="aspect-[3/4] w-full overflow-hidden bg-slate-100">
+          {/* 표지 원본 비율(4:5) 박스 — 잘림/찌그러짐 없이 전체 표지를 보여 준다. */}
+          <div className="aspect-[4/5] w-full overflow-hidden bg-slate-50">
             {textbook.cover_image_url ? (
               <Image
                 src={textbook.cover_image_url}
                 alt={textbook.title}
-                className="h-full w-full"
-                fittingType="fill"
+                className="h-full w-full object-contain"
+                fittingType="fit"
               />
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-blue-50 to-slate-100 text-slate-400">

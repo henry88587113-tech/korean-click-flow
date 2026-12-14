@@ -24,13 +24,13 @@ export default function RelatedTextbooks({ items }) {
             aria-label={t("p2.textbooks.openTextbookAria", { title: book.title })}
             className="block w-44 shrink-0 rounded-2xl border border-slate-200 bg-white p-3 transition-colors hover:border-blue-300 hover:shadow-sm md:w-auto"
           >
-            <div className="h-32 w-full overflow-hidden rounded-xl bg-slate-100">
+            <div className="aspect-[4/5] w-full overflow-hidden rounded-xl bg-slate-50">
               {book.cover_image_url ? (
                 <Image
                   src={book.cover_image_url}
                   alt={book.title}
-                  className="h-full w-full"
-                  fittingType="fill"
+                  className="h-full w-full object-contain"
+                  fittingType="fit"
                 />
               ) : (
                 <span className="flex h-full w-full items-center justify-center">

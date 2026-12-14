@@ -1644,6 +1644,17 @@ function PaywallCard({ trial, isAdmin = false, onReset }) {
 /** 무료 체험 종료 — 입력·통화를 눌렀을 때 띄우는 모달 */
 function PaywallModal({ open, onClose, trial, isAdmin = false, onReset }) {
   const { t } = useI18n();
+
+  // Esc 키 / 모달 바깥(오버레이) 클릭으로도 닫히게 한다.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
   const limit = Math.max(1, Number(trial?.limit) || 5);
   return (
@@ -1652,6 +1663,9 @@ function PaywallModal({ open, onClose, trial, isAdmin = false, onReset }) {
       role="dialog"
       aria-modal="true"
       aria-label={t('p7.aiTutor.trial.limitTitle', { limit })}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between">

@@ -13,13 +13,16 @@ export const MEMBERSHIP_TYPES = {
 };
 
 /**
- * 비회원 체험 허용 연습게임 (gameStartConfig 실제 key 기준, 검증된 대표 5종).
+ * 비회원 체험 허용 연습게임 (gameStartConfig 실제 key 기준).
  * 게임 종류별 5판이 아니라 이 목록 내 게임을 합쳐 총 5판까지 체험.
  * - typing: 타이핑
  * - sentence_order: 문장 나열
  * - fill_blank: 빈칸 채우기
  * - tikitaka: 이미지 클릭(선택형)
  * - listening: 듣기
+ * - image_word_typing: 이미지 단어 찾기
+ *   (홈 카드가 이 게임을 비회원에게 바로 열어 주는데 시작 화면만 "회원 전용"으로
+ *    안내되던 불일치를 없애기 위해 무료 체험 대상에 포함한다 — 2026-12-14)
  */
 export const GUEST_ALLOWED_GAMES = [
   "typing",
@@ -27,6 +30,7 @@ export const GUEST_ALLOWED_GAMES = [
   "fill_blank",
   "tikitaka",
   "listening",
+  "image_word_typing",
 ];
 
 /**

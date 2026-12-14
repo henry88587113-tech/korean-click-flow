@@ -31,7 +31,7 @@ export default function BattleLingoSection() {
         </p>
 
         {/* 단계 플로우 */}
-        <div className="mt-10 flex flex-col items-stretch gap-3 md:flex-row md:items-center md:justify-center md:gap-2">
+        <div className="mt-10 flex flex-col items-stretch gap-3 md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-2">
           {STEPS.map((s, i) => {
             const Icon = ICONS[s.icon];
             return (

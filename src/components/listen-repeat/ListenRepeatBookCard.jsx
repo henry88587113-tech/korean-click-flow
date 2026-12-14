@@ -16,7 +16,7 @@ export default function ListenRepeatBookCard({ book }) {
         <BookCoverImage
           book={book}
           title={book.title}
-          boxClass="aspect-[3/4] w-full overflow-hidden bg-slate-100"
+          boxClass="aspect-[4/5] w-full overflow-hidden bg-slate-50"
         />
       </Link>
 

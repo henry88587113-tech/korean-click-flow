@@ -276,7 +276,7 @@ export default function TextbookManagementSection() {
                   <TableRow key={item.id}>
                     <TableCell>
                       {item.cover_image_url ? (
-                        <img src={item.cover_image_url} alt="" className="h-14 w-10 rounded object-cover" />
+                        <img src={item.cover_image_url} alt="" className="h-14 w-10 rounded bg-slate-50 object-contain" />
                       ) : (
                         <span className="flex h-14 w-10 items-center justify-center rounded bg-slate-100">
                           <BookOpen className="h-4 w-4 text-slate-400" />
@@ -372,7 +372,7 @@ export default function TextbookManagementSection() {
             {items.map((item) => (
               <div key={item.id} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-3">
                 {item.cover_image_url ? (
-                  <img src={item.cover_image_url} alt="" className="h-20 w-14 rounded object-cover" />
+                  <img src={item.cover_image_url} alt="" className="h-20 w-14 rounded bg-slate-50 object-contain" />
                 ) : (
                   <span className="flex h-20 w-14 items-center justify-center rounded bg-slate-100">
                     <BookOpen className="h-4 w-4 text-slate-400" />
