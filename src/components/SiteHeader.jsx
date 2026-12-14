@@ -16,6 +16,7 @@ import {
   Users,
   Sparkles,
   Handshake,
+  UserPlus,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -365,17 +366,22 @@ export default function SiteHeader() {
               <Link
                 to="/login"
                 onClick={closeAll}
+                title={t("nav.login")}
+                aria-label={t("nav.login")}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1.5 text-[13px] font-medium text-slate-200 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-3.5 xl:text-sm"
               >
                 <LogIn className="h-4 w-4" aria-hidden="true" />
-                {t("nav.login")}
+                <span className="hidden xl:inline">{t("nav.login")}</span>
               </Link>
               <Link
                 to="/register"
                 onClick={closeAll}
+                title={t("nav.register")}
+                aria-label={t("nav.register")}
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-blue-500 px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-[0_0_14px_rgba(59,130,246,0.45)] transition-colors hover:bg-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-4 xl:text-sm"
               >
-                {t("nav.register")}
+                <UserPlus className="h-4 w-4 xl:hidden" aria-hidden="true" />
+                <span className="hidden xl:inline">{t("nav.register")}</span>
               </Link>
             </>
           )}
