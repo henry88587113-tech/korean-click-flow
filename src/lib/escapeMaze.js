@@ -169,7 +169,7 @@ export function buildEscapeLevel(courseId, seed) {
     .sort((a, b) => a - b)
     .map((idx, n) => ({ id: `d${n + 1}`, x: pool[idx].x, y: pool[idx].y }));
 
-  return {
+  const result = {
     course: meta.id,
     seed: s,
     cols,
@@ -183,7 +183,106 @@ export function buildEscapeLevel(courseId, seed) {
     fog: meta.fog,
     meta,
   };
+
+  // ── 반드시 길이 뚫려 있는지 BFS 로 검증하고, 막힌 곳이 있으면 즉시 뚫는다.
+  //    (시작점 → 모든 문 → 탈출구 도달 가능 보장 — '벽에 막혀 못 깨는 판' 원천 차단)
+  const before = verifyEscapeReachability(result);
+  const reach = before.ok ? before : repairEscapeReachability(result);
+  result.repaired = !before.ok; // 만들자마자 막힌 칸이 있어 길을 뚫었는지(검수·통계용)
+  result.reachability = reach;
+  if (!reach.ok && typeof console !== 'undefined') {
+    console.warn('[escapeMaze] 도달성 검증 실패 — 길을 뚫었지만 여전히 막힌 칸이 있습니다:', reach);
+  }
+  return result;
 }
+
+/**
+ * 미로 도달성 검사 — 시작점에서 모든 칸(문·탈출구 포함)에 길이 뚫려 있는지 BFS 로 확인한다.
+ * 잠긴 문은 "열 수 있는 문"이므로 통과 가능으로 본다(문 자체에 도달만 하면 된다).
+ *
+ * @returns {{ ok:boolean, unreachable:string[], exitReachable:boolean, doorReachable:boolean[], pathLength:number }}
+ */
+export function verifyEscapeReachability(level) {
+  const { cells, cols, rows, start, exit } = level;
+  const idx = (x, y) => y * cols + x;
+  const seen = new Uint8Array(cols * rows);
+  const queue = [idx(start.x, start.y)];
+  seen[queue[0]] = 1;
+  let head = 0;
+  while (head < queue.length) {
+    const cur = queue[head];
+    head += 1;
+    const cx = cur % cols;
+    const cy = (cur - cx) / cols;
+    for (const d of ['n', 'e', 's', 'w']) {
+      if (cells[cur][d]) continue; // 벽
+      const info = DIRS[d];
+      const nx = cx + info.dx;
+      const ny = cy + info.dy;
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const ni = idx(nx, ny);
+      if (seen[ni]) continue;
+      seen[ni] = 1;
+      queue.push(ni);
+    }
+  }
+
+  const unreachable = [];
+  for (let i = 0; i < seen.length; i += 1) {
+    if (!seen[i]) unreachable.push(`${i % cols},${Math.floor(i / cols)}`);
+  }
+  const doorReachable = (level.doors || []).map((d) => !!seen[idx(d.x, d.y)]);
+  const exitReachable = !!seen[idx(exit.x, exit.y)];
+  const pathLength = (shortestPath(cells, cols, rows, start, exit) || []).length;
+  return {
+    ok: unreachable.length === 0 && exitReachable && doorReachable.every(Boolean),
+    unreachable,
+    exitReachable,
+    doorReachable,
+    pathLength,
+  };
+}
+
+/**
+ * 벽이 막혀 갈 수 없는 칸이 있으면 그 칸까지 일직선으로 벽을 뚫어 길을 만든다.
+ * (문이 사방 벽에 갇혀 열 수 없는 판 = '못 깨는 판'을 원천 차단)
+ */
+export function repairEscapeReachability(level) {
+  const { cells, cols } = level;
+  const bad = verifyEscapeReachability(level);
+  if (bad.ok) return bad;
+
+  const carveTo = (tx, ty) => {
+    const sx = level.start.x;
+    const sy = level.start.y;
+    const path = shortestPath(cells, cols, level.rows, { x: sx, y: sy }, { x: tx, y: ty });
+    if (path) return; // 이미 길이 있음
+    let x = sx;
+    let y = sy;
+    while (x !== tx) {
+      const dir = tx > x ? 'e' : 'w';
+      cells[y * cols + x][dir] = false;
+      x += tx > x ? 1 : -1;
+      cells[y * cols + x][{ e: 'w', w: 'e' }[dir]] = false;
+    }
+    while (y !== ty) {
+      const dir = ty > y ? 's' : 'n';
+      cells[y * cols + x][dir] = false;
+      y += ty > y ? 1 : -1;
+      cells[y * cols + x][{ s: 'n', n: 's' }[dir]] = false;
+    }
+  };
+
+  for (const door of level.doors || []) carveTo(door.x, door.y);
+  carveTo(level.exit.x, level.exit.y);
+  for (const cell of bad.unreachable) {
+    const [x, y] = cell.split(',').map(Number);
+    carveTo(x, y);
+  }
+  return verifyEscapeReachability(level);
+}
+
+
 
 /** 벽 확인 — 해당 방향으로 갈 수 있는가 (미로 밖이면 false) */
 export function canWalk(level, x, y, dir) {

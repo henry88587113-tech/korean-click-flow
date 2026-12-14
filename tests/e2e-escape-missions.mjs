@@ -184,6 +184,8 @@ for (const course of COURSES) {
           check(`[${course}] 오답 뒤 잠금 안내`, /초|잠겼/.test(notice), notice.slice(0, 40));
         }
         await page.waitForTimeout(5200);
+        const leftover = (await page.textContent('[data-testid="escape-notice"]').catch(() => '')).trim();
+        check(`[${course}] 잠금 안내가 5초 뒤 사라짐`, !/잠겼/.test(leftover), leftover.slice(0, 40));
         continue;
       }
 

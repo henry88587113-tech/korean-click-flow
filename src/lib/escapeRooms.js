@@ -30,7 +30,7 @@ import { db } from '@/lib/firebase';
 export const ESCAPE_ROOM_COLLECTION = 'escape_rooms';
 export const ESCAPE_CODE_LENGTH = 6;
 export const ESCAPE_MAX_PLAYERS = 30;
-export const ESCAPE_START_DELAY_MS = 4200; // 3·2·1 + GO
+export const ESCAPE_START_DELAY_MS = 3000; // 3·2·1 — 3초 뒤 출발(예전 15초 방도 3초로 맞춘다)
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // O/0, I/1 같은 헷갈리는 글자 제외
 const PID_KEY = 'malmun_escape_pid_v1';
@@ -84,6 +84,39 @@ export function getEscapePid() {
   }
 }
 
+/* ── 내 진행도 로컬 백업 — 게임 중 새로고침해도 서버 값이 늦으면 이 값으로 내 자리·문·점수를 되살린다 ── */
+const PROGRESS_PREFIX = 'malmun_escape_progress_v1:';
+
+export function saveEscapeProgress(code, data) {
+  if (!code) return;
+  try {
+    localStorage.setItem(`${PROGRESS_PREFIX}${normalizeEscapeCode(code)}`, JSON.stringify({
+      px: Number(data.px) || 0,
+      py: Number(data.py) || 0,
+      open: Array.isArray(data.open) ? data.open : [],
+      doors: Number(data.doors) || 0,
+      correct: Number(data.correct) || 0,
+      wrong: Number(data.wrong) || 0,
+      escaped_ms: Number(data.escaped_ms) > 0 ? Number(data.escaped_ms) : null,
+      at: Date.now(),
+    }));
+  } catch (e) { /* 저장소를 못 써도 게임은 그대로 된다 */ }
+}
+
+export function loadEscapeProgress(code) {
+  if (!code) return null;
+  try {
+    return JSON.parse(localStorage.getItem(`${PROGRESS_PREFIX}${normalizeEscapeCode(code)}`) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+
+export function clearEscapeProgress(code) {
+  if (!code) return;
+  try { localStorage.removeItem(`${PROGRESS_PREFIX}${normalizeEscapeCode(code)}`); } catch (e) { /* noop */ }
+}
+
 export function makeEscapeCode() {
   let out = '';
   for (let i = 0; i < ESCAPE_CODE_LENGTH; i += 1) {
@@ -115,6 +148,8 @@ function normalizeRoom(raw) {
     id: raw.id || raw.code,
     players,
     start_ms: toMs(raw.start_at) ?? raw.start_ms ?? raw.start_ms_pending ?? null,
+    // 예전 방(15초·4.2초)도 지금 규칙(3초)으로 — 긴 카운트다운 동안 이동이 막히지 않게 한다.
+    start_delay_ms: Math.min(ESCAPE_START_DELAY_MS, Number(raw.start_delay_ms) || ESCAPE_START_DELAY_MS),
     created_ms: raw.created_ms ?? toMs(raw.created_at) ?? null,
     total: raw.total ?? raw.door_total ?? 0,
   };
@@ -242,11 +277,22 @@ export async function joinEscapeRoom(code, nickname) {
         return;
       }
       const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      const players = room.players || [];
+      const mine = players.find((p) => p.pid === pid);
       if (room.status !== 'waiting') {
-        result = { error: 'already_started' };
+        // 게임 중 새로고침 — 내가 이미 참가자이거나 방장이면 재입장을 허용하고 진행도를 이어 간다.
+        if (!mine && room.host_pid !== pid) {
+          result = { error: 'already_started' };
+          return;
+        }
+        let nextPlayers = players;
+        if (mine && mine.left) {
+          nextPlayers = players.map((p) => (p.pid === pid ? { ...p, left: false } : p));
+          tx.update(ref, { players: nextPlayers });
+        }
+        result = { room: { ...room, players: nextPlayers }, rejoined: true };
         return;
       }
-      const players = room.players || [];
       const existing = players.find((p) => p.pid === pid && !p.left);
       if (existing) {
         result = { room: { ...room, players } };
@@ -417,8 +463,13 @@ function localWrite(code, patch) {
 function localJoin(code, name, pid) {
   const room = localRead(code);
   if (!room) return { error: 'not_found' };
-  if (room.status !== 'waiting') return { error: 'already_started' };
   const players = room.players || [];
+  if (room.status !== 'waiting') {
+    // 게임 중 새로고침 — 내가 이미 참가자이거나 방장이면 그대로 이어 간다.
+    const mine = players.find((p) => p.pid === pid);
+    if (!mine && room.host_pid !== pid) return { error: 'already_started' };
+    return { room, rejoined: true };
+  }
   if (players.some((p) => p.pid === pid && !p.left)) return { room };
   if (players.filter((p) => !p.left).length >= (room.capacity || 2)) return { error: 'full' };
   const next = [...players, {
