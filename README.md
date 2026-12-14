@@ -223,6 +223,26 @@ git push -f https://github.com/henry88587113-tech/korean-click-flow.git gh-pages
 
 자세한 기록: `qa/escape-playtest-2026-12-14.md`, 화면 캡처 `qa/escape-*.png` · `qa/pwa-*.png` · `qa/live-*.png`.
 
+## 5-0-1. 검증 기록 (2026-12-14) — 크로스테스트(뮤즈 AI) 지적사항 7건 수정
+
+| 항목 | 원인 | 수정 |
+| --- | --- | --- |
+| 문장 나열 초급 1~6번 뜻 불일치 | `buildSentenceOrderQuestions`가 `orderParts[i]`(조각)와 `sentences[i]`(뜻)를 **인덱스로** 짝지어, 8번부터 서로 다른 문장이 붙음 | `gen_banks.py`가 조각·정답·영어 뜻을 한 묶음(`{parts, answer, meaning}`)으로 생성(문장 뱅크와 자동 대조, 없으면 생성 중단). 조각이 우연히 정답 순서면 다시 섞음 |
+| 회원 전용 모달 닫기 불가 | `GameStartPage`의 `GUEST_NOT_ALLOWED` 안내가 닫기·Esc·바깥클릭 없는 인라인 div | `components/auth/GuestGameBlockedDialog.jsx`로 분리 — ×·Esc·바깥 클릭 모두 닫힘 |
+| 무료 체험/회원 전용 표기 불일치 | 시작 화면 배너가 게임 종류와 무관하게 "무료 체험"을 표시 | `MembershipBanner`에 `guestAllowed` 추가 — 회원 전용 게임은 "회원 전용 게임"으로 안내, 체험 횟수 배지 숨김 |
+| "체험 끝났어요" + "남은 5회" 동시 표시 | 배너 설명이 항상 `trialEndedDesc` | 남은 횟수에 따라 `trialActiveDesc`(10개 언어 신규 키)/`trialEndedDesc` 분기, 제목에 남은 횟수 표시 |
+| 방탈출 디버그 숫자 | 잠금 카운트다운이 `now(performance.now()) - cooldownUntil(Date.now())` 로 계산돼 `1797205953` 같은 원시 숫자가 문 위에 찍힘 | `Date.now()` 기준으로 계산, 숫자만 찍지 않고 `N초` 로즈 배지로 표시 |
+| 열린 문에 자물쇠 잔존 | 캔버스가 `openedDoors`를 배열로 받는데 `.has()`만 확인해 열림 판정이 항상 false | Set/배열/맵 모두 처리 → 열린 문은 초록 체크 표시 |
+| 코스 카드 무반응 | 아래 "코스 안내" 카드가 클릭 불가 div | 버튼으로 바꿔 선택 + 설정 화면으로 스크롤(`courseRequest` prop) |
+| AI 아바타 음성 표기 모순 | `ttsSupported()`(브라우저 내장 음성)만 보고 표기 — 성우 MP3가 있어도 "음성 읽기 미지원" | `speechOutputSupported()` 추가(성우 MP3 `<audio>` 포함) |
+| 입력 안내 문구 잘림 | 긴 placeholder | 짧은 문구 + `placeholder:text-[12px]`, 팁 문구 중복 제거 |
+| 오타 | `청해력을 기립습니다` | `기릅니다` |
+| 빈칸 복수 정답 | `무엇을 할 계획이에요?` 보기에 `예정이에요`(같은 뜻), `드려요` 보기에 `줘요` | 보기를 문법상 틀린 것/다른 뜻으로 교체(`무엇을/누구를/어디를/언제를` 등) |
+| 앱 다운로드 버튼 | 모바일 헤더에서 숨김(`hidden md:block`), 토스트 뷰포트가 상단 헤더 클릭을 가로챔 | 모바일 헤더에도 노출(아이콘), 토스트 뷰포트 `pointer-events-none` |
+| "이미 설치되어 있어요" 오판 | `display-mode: fullscreen`(브라우저 전체화면)까지 설치로 판정 | standalone/minimal-ui/`navigator.standalone`만 인정 |
+
+검증(`qa/verify-1214/`, Playwright · 로컬 dist + 라이브): 문장 나열 초·중·고급 각 10문항 뜻·조각 일치 + 정답 판정 30/30, 회원 전용 모달 ×·Esc·바깥클릭 닫힘, 체험 5회/0회 배너 일치, 방탈출 코스 카드·잠금 배지(`3초`)·열린 문 체크, AI 아바타 음성 표기, 앱 다운로드 상단 노출·설치 안내, 콘솔 에러 0건, 라이브 재확인 ALL PASS.
+
 ## 5-1. 검증 기록 (2026-12-13, 이번 3개 기능)
 
 | 항목 | 결과 |
