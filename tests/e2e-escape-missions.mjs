@@ -24,15 +24,17 @@ const TYPES = {
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
   '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain',
 };
-const server = http.createServer((req, res) => {
+const LIVE = process.env.BASE_URL || '';
+const server = LIVE ? null : http.createServer((req, res) => {
   const clean = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
   let file = path.join(DIST, clean === '/' ? 'index.html' : clean);
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
   fs.createReadStream(file).pipe(res);
 });
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${server.address().port}`;
+if (server) await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = (LIVE || `http://127.0.0.1:${server.address().port}`).replace(/\/+$/, '');
+console.log(`대상: ${base}`);
 
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -120,7 +122,7 @@ for (const course of COURSES) {
       if (!quiz) { await page.waitForTimeout(200); continue; }
 
       // 1) 일반 문 오답 → 5초 잠금 확인
-      if (!wrongTested && !quiz.boss) {
+      if (!wrongTested && !quiz.boss && (!LIVE || course === '초급')) {
         wrongTested = true;
         if (quiz.type === 'typing') {
           await page.fill('[data-testid="escape-quiz-typing-input"]', 'ㄲㄲ틀린답');
@@ -236,7 +238,7 @@ for (const course of COURSES) {
 }
 
 await browser.close();
-server.close();
+if (server) server.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${failed.length ? `❌ 실패 ${failed.length}건` : '✅ 전체 통과'} · 검사 ${results.length}항목`);
 process.exit(failed.length ? 1 : 0);
