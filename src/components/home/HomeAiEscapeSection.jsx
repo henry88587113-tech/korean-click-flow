@@ -46,16 +46,17 @@ export default function HomeAiEscapeSection() {
                 <p className="mt-1.5 break-keep text-[13px] leading-relaxed text-slate-600">{t('p6.home.aiDesc')}</p>
               </div>
               <div className="relative hidden shrink-0 sm:block">
-                <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-500/25 transition group-hover:scale-105">
-                  <svg viewBox="0 0 100 100" className="h-20 w-20" aria-hidden="true">
-                    <circle cx="50" cy="44" r="25" fill="#f7d9be" />
-                    <path d="M25 44c0-18 11-29 25-29s25 11 25 29c-4-8-9-13-16-15-8 5-18 7-27 6-4 4-6 7-7 9z" fill="#2b2533" />
-                    <circle cx="42" cy="45" r="3.2" fill="#1f2937" />
-                    <circle cx="58" cy="45" r="3.2" fill="#1f2937" />
-                    <path d="M44 56c4 3 8 3 12 0" stroke="#9f1239" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-                    <path d="M75 38c6 8 5 22-2 30" stroke="#0f172a" strokeWidth="4" fill="none" strokeLinecap="round" />
-                    <circle cx="73" cy="70" r="3.4" fill="#38bdf8" />
-                  </svg>
+                <div className="relative h-24 w-24 overflow-hidden rounded-3xl bg-blue-100 shadow-lg shadow-blue-500/25 ring-2 ring-white transition group-hover:scale-105">
+                  <img
+                    src={`${import.meta.env.BASE_URL}avatars/tutor-haneul-square.jpg`}
+                    alt="AI 한국어 선생님 하늘"
+                    className="h-full w-full object-cover object-top"
+                    loading="lazy"
+                    draggable="false"
+                  />
+                  <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black text-white shadow">
+                    LIVE
+                  </span>
                 </div>
               </div>
             </div>
