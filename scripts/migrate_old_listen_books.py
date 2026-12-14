@@ -6,12 +6,17 @@
   · tool-results/old-listen-books.json 에 저장된 공개 목록을 입력으로 쓴다.
 - 각 교재의 Heyzine 플립북 PDF 를 받아 (1) 표지 이미지를 만들고 (2) 페이지별 문장/번역을 뽑아
   listen_repeat_steps 로 만든다(구버전 구조와 동일: 1페이지 = 여러 문장).
+  · 문장/번역 추출 규칙은 `scripts/listen_repeat_extract.py` 를 쓴다.
+    (소제목·안내 문구 제거, 페이지 위치 순 정렬, 잘린 줄 이어 붙이기, 한/영 1:1 짝)
 - Firestore(korean-click-flow) 에 textbooks / listen_repeat_books / listen_repeat_steps 를 upsert 한다.
 
 실행:
   python3 scripts/migrate_old_listen_books.py [--dry] [--only <book_id>]
 """
 import json, os, re, sys, time, urllib.request, urllib.error
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import listen_repeat_extract as extract  # noqa: E402  (PDF → 페이지별 문장/번역)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = '/workspace/tool-results/old-listen-books.json'
@@ -101,101 +106,6 @@ def resolve_pdf(book):
         if c and c not in uniq:
             uniq.append(c)
     return uniq
-
-
-BOILER = re.compile(
-    r'(말문클릭|MALMUN|반대말을 바꿔|따라 말해 보세요|듣고 따라|소리 내어|세 번 따라|'
-    r'^PAGE\b|^p\.\s*\d+$|^Page\b|^[0-9]{1,3}$)',
-    re.I,
-)
-HANGUL = re.compile(r'[가-힣]')
-LATIN = re.compile(r'[A-Za-z]')
-
-
-def korean_sentence(line):
-    s = line.strip()
-    if not s or len(s) < 2 or len(s) > 90:
-        return False
-    if not HANGUL.search(s):
-        return False
-    if BOILER.search(s):
-        return False
-    # 한글 비중이 충분해야 한다(영어 뜻 줄과 섞인 줄 제외)
-    hangul = len(HANGUL.findall(s))
-    if hangul < max(2, len(s) * 0.35):
-        return False
-    return True
-
-
-def english_sentence(line):
-    s = line.strip()
-    if not s or len(s) < 3 or len(s) > 120:
-        return False
-    if HANGUL.search(s):
-        return False
-    if not LATIN.search(s):
-        return False
-    words = s.split()
-    return len(words) >= 2
-
-
-def parse_pdf(pdf_path):
-    import pymupdf
-
-    doc = pymupdf.open(pdf_path)
-    pages = []
-    # 표지(1p)와 뒤표지(마지막 1~2p)는 학습 페이지에서 제외
-    last_learning = max(1, doc.page_count - 1)
-    for idx in range(1, last_learning):
-        page = doc[idx]
-        raw = page.get_text('text')
-        lines = [ln.strip() for ln in raw.split('\n') if ln.strip()]
-        # 반복되는 제목줄(같은 줄 2회 이상)은 머리글로 보고 한 번만 남긴다
-        seen = {}
-        for ln in lines:
-            seen[ln] = seen.get(ln, 0) + 1
-        dedup = []
-        used = set()
-        for ln in lines:
-            if seen[ln] > 1 and ln in used:
-                continue
-            used.add(ln)
-            dedup.append(ln)
-        pairs = []
-        # 제목: 가장 짧은 한글 줄(문장부호 없는 것) 우선
-        title = ''
-        for ln in dedup:
-            if HANGUL.search(ln) and len(ln) <= 20 and not re.search(r'[.?!]$', ln) and not BOILER.search(ln):
-                title = ln
-                break
-        i = 0
-        consumed = set()
-        while i < len(dedup):
-            ln = dedup[i]
-            if i in consumed or not korean_sentence(ln):
-                i += 1
-                continue
-            if title and ln == title:
-                i += 1
-                continue
-            # 번역은 바로 뒤 1~3줄 안에서 찾는다(중간에 안내문이 끼는 경우가 있다).
-            tr = ''
-            for j in (1, 2, 3):
-                k = i + j
-                if k >= len(dedup):
-                    break
-                cand = dedup[k]
-                if english_sentence(cand):
-                    tr = cand
-                    consumed.add(k)
-                    break
-                if HANGUL.search(cand) and not BOILER.search(cand):
-                    break
-            pairs.append((ln, tr))
-            i += 1
-        if pairs:
-            pages.append({'step_no': idx, 'title': title, 'pairs': pairs})
-    return doc.page_count, pages
 
 
 def render_cover(pdf_path, out_path):
@@ -292,7 +202,8 @@ def main():
         page_count = 0
         if os.path.exists(pdf_path):
             try:
-                page_count, pages = parse_pdf(pdf_path)
+                # 문장/번역 추출은 listen_repeat_extract 공용 규칙(소제목 제거·위치 순·잘린 줄 잇기·한/영 짝)
+                page_count, pages = extract.parse_pdf(pdf_path)
                 if not os.path.exists(cover_abs):
                     render_cover(pdf_path, cover_abs)
                 print(f'   pages={page_count} steps={len(pages)} sentences={sum(len(p["pairs"]) for p in pages)}')
