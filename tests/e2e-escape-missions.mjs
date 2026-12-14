@@ -228,8 +228,14 @@ for (const course of COURSES) {
       if (!quiz.boss && !fs.existsSync(`${SHOTS}/kcf-quiz-${quiz.type}-${course}.png`)) {
         await page.screenshot({ path: `${SHOTS}/kcf-quiz-${quiz.type}-${course}.png` });
       }
+      const deadlineBefore = await page.evaluate(() => window.malmunEscape.state().quiz?.deadline || 0);
       const out = await answerQuiz();
       if (!out || out.ok === false) { check(`[${course}] 문제 풀이`, false, out?.reason || '상태 없음'); break; }
+      if (out.boss && !out.nfdChecked && (out.streak || 0) < (out.need || 1)) {
+        await page.waitForTimeout(400);
+        const deadlineFlash = await page.evaluate(() => window.malmunEscape.state().quiz?.deadline || 0);
+        check(`[${course}] 보스 정답 직후 타이머가 늘지 않음`, deadlineFlash === deadlineBefore, `${deadlineBefore} → ${deadlineFlash}`);
+      }
       await page.waitForTimeout(400);
       const res = (await page.textContent('[data-testid="escape-quiz-result"]').catch(() => '')).replace(/\s+/g, ' ').trim();
       if (!out.nfdChecked && !/정답|보스 미션 성공/.test(res)) check(`[${course}] ${quiz.type} 채점`, false, res.slice(0, 60));
