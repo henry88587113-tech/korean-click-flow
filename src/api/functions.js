@@ -1328,15 +1328,25 @@ async function finishWordRushSession(payload = {}) {
 
 async function getListenRepeatOfficialContent(payload = {}) {
   const books = await fetchEntityRows('ListenRepeatBook');
-  const book = books.find((b) => b.id === payload.book_id || b.slug === payload.book_id) || books[0];
+  const allSteps = await fetchEntityRows('ListenRepeatStep');
+
+  // 단계(stepId)로 바로 들어오는 경우: 그 단계의 book_id 로 교재를 먼저 찾는다.
+  // (이전에는 books[0] 으로 순서가 틀어져 '단계를 찾을 수 없다'가 났다)
+  let stepHit = null;
+  if (payload.step_id) {
+    stepHit = allSteps.find((s) => s.id === payload.step_id) || null;
+    if (!stepHit) return { ok: false, error: 'step_not_found' };
+  }
+
+  const bookId = (stepHit && stepHit.book_id) || payload.book_id;
+  const book = books.find((b) => b.id === bookId || b.slug === bookId) || (stepHit ? null : books[0]);
   if (!book) return { ok: false, error: 'book_not_found' };
-  const steps = (await fetchEntityRows('ListenRepeatStep'))
+
+  const steps = allSteps
     .filter((s) => s.book_id === book.id)
     .sort((a, b) => num(a.step_no) - num(b.step_no));
-  if (payload.step_id) {
-    const step = steps.find((s) => s.id === payload.step_id);
-    if (!step) return { ok: false, error: 'step_not_found' };
-    return { ok: true, allowed: true, book, step };
+  if (stepHit) {
+    return { ok: true, allowed: true, book, step: stepHit };
   }
   const pages = steps.map((s) => {
     // 구버전과 동일하게 한 페이지(단계)에 여러 문장이 들어갈 수 있다.
