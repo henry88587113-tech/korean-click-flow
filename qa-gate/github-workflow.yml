@@ -1,3 +1,8 @@
+# 이 파일은 GitHub Actions 워크플로우 원본입니다.
+# 쓰는 방법: 저장소의 .github/workflows/qa-gate.yml 로 복사한 뒤 커밋·푸시하세요.
+#   (Pickle GitHub App 에 "Workflows" 권한이 없어 대신 올릴 수 없었습니다.
+#    GitHub 웹 UI 에서 New file → .github/workflows/qa-gate.yml 에 붙여 넣어도 됩니다.)
+
 name: 🛡️ 배포 전 자동 차단기 (QA Gate)
 
 # 말문클릭(korean-click-flow) — 문항·오타·NFC 게이트 + 미로 도달성 + 빌드 검증
