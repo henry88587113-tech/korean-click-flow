@@ -7,7 +7,14 @@ import {
   ESCAPE_COURSES, buildEscapeLevel, canWalk, doorAt, dirFromKey, escapeCourse,
   formatEscapeClock, formatEscapeKorean, nextStepToward, sortEscapePlayers, stepOf,
 } from '@/lib/escapeMaze';
-import { buildEscapeDeck, drawEscapeQuestion, ESCAPE_QUESTION_TOTAL, isEscapeQuizCorrect } from '@/lib/escapeQuiz';
+import {
+  buildEscapeDeck, drawBossMission, drawEscapeQuestion, drawMissionQuestion, escapeMissionPlan,
+  ESCAPE_QUESTION_TOTAL, missionKindForDoor,
+} from '@/lib/escapeQuiz';
+import {
+  MISSION_BOSS, MISSION_CHOICE, MISSION_ORDER, MISSION_TYPING,
+  bossProgress, isMissionCorrect, missionSeconds,
+} from '@/lib/escapeMissions';
 import {
   ESCAPE_MAX_PLAYERS, closeEscapeRoom, createEscapeRoom, escapeRoomTransport, finishEscapePlayer,
   getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, normalizeEscapeCode, purgeStaleEscapeRooms,
@@ -439,14 +446,45 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
 
   /* ---------------- 문제(잠긴 문) ---------------- */
 
+  /**
+   * 잠긴 문 문제 열기 — 문 번호에 따라 미션 종류가 정해진다.
+   *   일반 문: 객관식 · 한국어 타이핑(⌨️) · 문장 나열(🧩)
+   *   마지막 문: 보스 미션(👑 3~5문제 연속으로 맞히기)
+   */
   const openQuiz = useCallback((door) => {
-    const q = drawEscapeQuestion(deckRef.current, usedIdsRef.current);
+    const courseId = levelRef.current?.course || course;
+    const baseSeconds = levelRef.current?.meta?.quizSeconds || 35;
+    const kind = missionKindForDoor(courseId, door.id);
+    if (kind === MISSION_BOSS) {
+      const items = drawBossMission(courseId, deckRef.current, usedIdsRef.current);
+      if (!items.length) return;
+      const first = items[0];
+      const seconds = missionSeconds(first.type, baseSeconds);
+      const st = {
+        doorId: door.id, boss: true, need: items.length, streak: 0, step: 0,
+        mission: items, q: first, result: '', choice: '', seconds,
+        deadline: Date.now() + seconds * 1000,
+      };
+      quizRef.current = st;
+      setQuiz(st);
+      return;
+    }
+    let q = null;
+    if (kind === MISSION_TYPING || kind === MISSION_ORDER) {
+      q = drawMissionQuestion(courseId, kind, usedIdsRef.current);
+    } else {
+      const picked = drawEscapeQuestion(deckRef.current, usedIdsRef.current);
+      q = picked ? { ...picked, type: MISSION_CHOICE } : null;
+    }
     if (!q) return;
-    const seconds = levelRef.current?.meta?.quizSeconds || 35;
-    const st = { doorId: door.id, q, result: '', choice: '', seconds, deadline: Date.now() + seconds * 1000 };
+    const seconds = missionSeconds(q.type, baseSeconds);
+    const st = {
+      doorId: door.id, boss: false, need: 1, streak: 0, step: 0, mission: [q], q,
+      result: '', choice: '', seconds, deadline: Date.now() + seconds * 1000,
+    };
     quizRef.current = st;
     setQuiz(st);
-  }, []);
+  }, [course]);
 
   /** 제한 시간 초과 — 오답으로 치지 않는다(감점·잠금 없음). 같은 문에서 다시 도전. */
   const timeoutQuiz = useCallback(() => {
@@ -461,14 +499,35 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   const answerQuiz = useCallback((choice) => {
     const st = quizRef.current;
     if (!st || st.result) return;
-    const ok = isEscapeQuizCorrect(st.q, choice);
-    const nextState = { ...st, result: ok ? 'correct' : 'wrong', choice };
+    const ok = isMissionCorrect(st.q, choice);
+    const streak = ok ? (st.streak || 0) + 1 : 0;
+    const nextState = { ...st, result: ok ? 'correct' : 'wrong', choice, streak };
     quizRef.current = nextState;
     setQuiz(nextState);
     if (ok) {
       correctRef.current += 1;
       setCorrect(correctRef.current);
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(20);
+      // 보스 미션 — 남은 문제가 있으면 다음 미션으로 넘어간다(문은 아직 잠김)
+      if (st.boss && streak < st.need) {
+        const step = (st.step || 0) + 1;
+        const nextQ = st.mission[step];
+        if (nextQ) {
+          const baseSeconds = levelRef.current?.meta?.quizSeconds || 35;
+          const seconds = missionSeconds(nextQ.type, baseSeconds);
+          const advance = { ...nextState, step, q: nextQ, seconds, deadline: Date.now() + seconds * 1000 };
+          quizRef.current = advance;
+          setQuiz(advance);
+          setTimeout(() => {
+            const cur = quizRef.current;
+            if (!cur || cur.doorId !== st.doorId || cur.step !== step || cur.result !== 'correct') return;
+            const cleared = { ...cur, result: '', choice: '' };
+            quizRef.current = cleared;
+            setQuiz(cleared);
+          }, 1100);
+          return;
+        }
+      }
       setTimeout(() => {
         const lvl = levelRef.current;
         openRef.current.add(st.doorId);
@@ -587,12 +646,19 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
         countdownLeft: Math.max(0, startRef.current - Date.now()),
         quiz: quizRef.current
           ? {
-              prompt: quizRef.current.q.q,
+              id: quizRef.current.q.id,
+              type: quizRef.current.q.type || 'choice',
+              prompt: quizRef.current.q.q || quizRef.current.q.prompt,
               options: quizRef.current.q.options,
+              tokens: quizRef.current.q.tokens,
               answer: quizRef.current.q.answer,
               result: quizRef.current.result,
               seconds: quizRef.current.seconds,
               deadline: quizRef.current.deadline,
+              boss: !!quizRef.current.boss,
+              need: quizRef.current.need,
+              streak: quizRef.current.streak,
+              step: quizRef.current.step,
             }
           : null,
       }),
@@ -609,6 +675,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
         },
       ),
       questionTotal: ESCAPE_QUESTION_TOTAL,
+      missionPlan: () => escapeMissionPlan(levelRef.current?.course || course),
     };
     return () => { delete window.malmunEscape; };
   }, [move, answerQuiz]);
@@ -1017,6 +1084,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
               <button
                 key={c.id}
                 type="button"
+                data-testid={`escape-course-${c.id}`}
                 onClick={() => setCourse(c.id)}
                 aria-pressed={active}
                 className={'rounded-xl border px-3 py-2 text-left transition ' + (active ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300')}
@@ -1113,22 +1181,29 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
             미로 {meta.cols}×{meta.rows} · 잠긴 문 {meta.doors}개 · 문제 제한시간 {meta.quizSeconds}초 ·
             정답 +100점 / 오답 −25점(문 5초 잠금) · {meta.levels.join('·')} 문제 출제
           </p>
+          <p className="mt-1 text-[11px] font-semibold leading-relaxed text-indigo-600">
+            ⌨️ 타이핑 · 🧩 문장 나열 · 4지선다가 골고루 섞이고, 마지막 문은 👑 보스 미션(연속 3~5문제)이에요.
+          </p>
         </div>
       </div>
     </div>
   );
 }
 
-/** 잠긴 문 문제 모달 */
+/** 잠긴 문 문제 모달 — 객관식 · 한국어 타이핑(⌨️) · 문장 나열(🧩) · 보스 미션(👑) */
 function QuizModal({ quiz, onAnswer, onTimeout }) {
   const [now, setNow] = useState(Date.now());
   const firedRef = useRef(false);
 
   useEffect(() => {
+    firedRef.current = false;
+  }, [quiz.deadline]);
+
+  useEffect(() => {
     if (quiz.result) return undefined;
     const t = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(t);
-  }, [quiz.result]);
+  }, [quiz.result, quiz.deadline]);
 
   useEffect(() => {
     if (quiz.result || firedRef.current) return;
@@ -1138,6 +1213,28 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
     }
   }, [now, quiz.deadline, quiz.result, onTimeout]);
 
+  const q = quiz.q;
+  const type = q.type || 'choice';
+  const isBoss = !!quiz.boss;
+  const need = quiz.need || 1;
+  const streak = quiz.streak || 0;
+  const prompt = q.q || q.prompt || '';
+  const why = q.why || q.explanation || '';
+
+  /* 타이핑 입력값 · 나열 칩 — 다음 문제로 넘어가면 비운다 */
+  const [typed, setTyped] = useState('');
+  const [placed, setPlaced] = useState([]);
+  useEffect(() => {
+    setTyped('');
+    setPlaced([]);
+  }, [q.id, quiz.step]);
+
+  const chips = (q.tokens || []).map((word, i) => ({ id: i, word }));
+  const placedWords = placed.map((id) => chips[id]?.word).filter((w) => w !== undefined);
+  const remaining = chips.filter((c) => !placed.includes(c.id));
+  const canSubmitTyping = !quiz.result && typed.trim().length > 0;
+  const canSubmitOrder = !quiz.result && chips.length > 0 && placed.length === chips.length;
+
   const left = Math.max(0, Math.ceil((quiz.deadline - now) / 1000));
   const pct = Math.max(0, Math.min(100, ((quiz.deadline - now) / (quiz.seconds * 1000)) * 100));
 
@@ -1146,56 +1243,183 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
       <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-white">
           <p className="flex items-center gap-1.5 text-[12.5px] font-extrabold"><Lock className="h-4 w-4" /> 잠긴 문 · 한국어 문제</p>
-          <span className="flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11.5px] font-bold">
-            <Timer className="h-3.5 w-3.5" /> {left}초
-          </span>
+          <div className="flex items-center gap-1.5">
+            {isBoss ? (
+              <span data-testid="escape-quiz-boss-badge" className="rounded-full bg-amber-300/25 px-2 py-0.5 text-[10.5px] font-black text-amber-100">
+                👑 보스 미션 {bossProgress(streak, need)}
+              </span>
+            ) : null}
+            {type === MISSION_TYPING ? (
+              <span data-testid="escape-quiz-type" data-type={type} className="rounded-full bg-white/20 px-2 py-0.5 text-[10.5px] font-bold">⌨️ 타이핑</span>
+            ) : type === MISSION_ORDER ? (
+              <span data-testid="escape-quiz-type" data-type={type} className="rounded-full bg-white/20 px-2 py-0.5 text-[10.5px] font-bold">🧩 문장 나열</span>
+            ) : null}
+            <span className="flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11.5px] font-bold">
+              <Timer className="h-3.5 w-3.5" /> {left}초
+            </span>
+          </div>
         </div>
         <div className="h-1 bg-indigo-100">
           <div className={'h-1 transition-all ' + (pct < 30 ? 'bg-rose-500' : 'bg-indigo-500')} style={{ width: `${pct}%` }} />
         </div>
 
         <div className="px-4 py-4">
-          <div className="flex items-center gap-1.5">
-            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">{quiz.q.cat}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">{quiz.q.level}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isBoss ? (
+              <span data-testid="escape-quiz-boss-progress" data-streak={streak} data-need={need} className="flex items-center gap-1">
+                {Array.from({ length: need }).map((_, i) => (
+                  <span key={i} className={'h-2 w-2 rounded-full ' + (i < streak ? 'bg-amber-500' : 'bg-slate-300')} />
+                ))}
+                <span className="ml-1 text-[11px] font-black text-amber-700">{bossProgress(streak, need)}</span>
+              </span>
+            ) : null}
+            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">{q.cat === 'typing' ? '타이핑' : q.cat === 'order' ? '문장 나열' : q.cat}</span>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">{q.level}</span>
           </div>
-          <p className="mt-2 break-keep text-[15px] font-extrabold leading-relaxed text-slate-900">{quiz.q.q}</p>
+          {isBoss && !quiz.result ? (
+            <p className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1 text-[10.5px] font-bold text-amber-800" data-testid="escape-quiz-boss-intro">
+              {need}개를 연속으로 맞히면 문이 열립니다. 하나라도 틀리면 진행도가 0으로 돌아가요!
+            </p>
+          ) : null}
+          <p className="mt-2 break-keep text-[15px] font-extrabold leading-relaxed text-slate-900" data-testid="escape-quiz-prompt">{prompt}</p>
+          {q.hint ? <p className="mt-1 text-[11px] font-semibold text-slate-500" data-testid="escape-quiz-hint">힌트 · {q.hint}</p> : null}
 
-          <div className="mt-3 grid gap-2">
-            {quiz.q.options.map((opt) => {
-              const chosen = quiz.choice === opt;
-              const isAnswer = quiz.q.answer === opt;
-              const showResult = !!quiz.result;
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  data-testid="escape-quiz-option"
-                  disabled={showResult}
-                  onClick={() => onAnswer(opt)}
-                  className={
-                    'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-[13.5px] font-semibold transition ' +
-                    (showResult && isAnswer
-                      ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
-                      : showResult && chosen
-                        ? 'border-rose-400 bg-rose-50 text-rose-700'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/60')
-                  }
-                >
-                  <span className="break-keep">{opt}</span>
-                  {showResult && isAnswer && <Check className="h-4 w-4 shrink-0 text-emerald-600" />}
-                  {showResult && chosen && !isAnswer && <X className="h-4 w-4 shrink-0 text-rose-500" />}
-                </button>
-              );
-            })}
-          </div>
+          {/* ⌨️ 한국어 타이핑 */}
+          {type === MISSION_TYPING ? (
+            <form
+              className="mt-3 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (canSubmitTyping) onAnswer(typed);
+              }}
+            >
+              <input
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                disabled={!!quiz.result}
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                lang="ko"
+                aria-label="한국어 타이핑"
+                data-testid="escape-quiz-typing-input"
+                placeholder="한국어로 입력하세요"
+                className={
+                  'min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-[14px] font-semibold outline-none transition '
+                  + (quiz.result
+                    ? (quiz.result === 'correct' ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-700')
+                    : 'border-slate-200 bg-white text-slate-800 focus:border-indigo-400')
+                }
+              />
+              <button
+                type="submit"
+                disabled={!canSubmitTyping}
+                data-testid="escape-quiz-submit"
+                className="shrink-0 rounded-xl bg-slate-900 px-3.5 py-2.5 text-[12.5px] font-extrabold text-white disabled:opacity-40"
+              >
+                확인
+              </button>
+            </form>
+          ) : null}
+
+          {/* 🧩 문장 순서 나열 */}
+          {type === MISSION_ORDER ? (
+            <div className="mt-3">
+              <div
+                data-testid="escape-quiz-order-answer"
+                className={
+                  'flex min-h-[52px] flex-wrap items-center gap-1.5 rounded-xl border-2 border-dashed px-2 py-2 '
+                  + (quiz.result
+                    ? (quiz.result === 'correct' ? 'border-emerald-400 bg-emerald-50/60' : 'border-rose-300 bg-rose-50/60')
+                    : 'border-slate-200 bg-slate-50')
+                }
+              >
+                {placedWords.length === 0 ? (
+                  <span className="px-1 text-[11.5px] text-slate-400">단어 칩을 눌러 문장을 만드세요. 놓은 칩을 다시 누르면 돌아옵니다.</span>
+                ) : placedWords.map((word, i) => (
+                  <button
+                    key={`placed-${placed[i]}`}
+                    type="button"
+                    disabled={!!quiz.result}
+                    onClick={() => setPlaced((cur) => cur.filter((id) => id !== placed[i]))}
+                    data-testid="escape-quiz-order-placed"
+                    className="rounded-lg bg-indigo-600 px-2 py-1 text-[12.5px] font-bold text-white"
+                  >
+                    {word}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5" data-testid="escape-quiz-order-pool">
+                {remaining.map((chip) => (
+                  <button
+                    key={`chip-${chip.id}`}
+                    type="button"
+                    disabled={!!quiz.result}
+                    onClick={() => setPlaced((cur) => [...cur, chip.id])}
+                    data-testid="escape-quiz-order-chip"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12.5px] font-bold text-slate-700 transition hover:border-indigo-400 hover:bg-indigo-50/60"
+                  >
+                    {chip.word}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={!canSubmitOrder}
+                onClick={() => onAnswer(placedWords)}
+                data-testid="escape-quiz-submit"
+                className="mt-2 w-full rounded-xl bg-slate-900 px-3 py-2.5 text-[12.5px] font-extrabold text-white disabled:opacity-40"
+              >
+                확인
+              </button>
+            </div>
+          ) : null}
+
+          {/* 4지선다 */}
+          {type !== MISSION_TYPING && type !== MISSION_ORDER ? (
+            <div className="mt-3 grid gap-2">
+              {(q.options || []).map((opt) => {
+                const chosen = quiz.choice === opt;
+                const isAnswer = q.answer === opt;
+                const showResult = !!quiz.result;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    data-testid="escape-quiz-option"
+                    disabled={showResult}
+                    onClick={() => onAnswer(opt)}
+                    className={
+                      'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-[13.5px] font-semibold transition '
+                      + (showResult && isAnswer
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
+                        : showResult && chosen
+                          ? 'border-rose-400 bg-rose-50 text-rose-700'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/60')
+                    }
+                  >
+                    <span className="break-keep">{opt}</span>
+                    {showResult && isAnswer && <Check className="h-4 w-4 shrink-0 text-emerald-600" />}
+                    {showResult && chosen && !isAnswer && <X className="h-4 w-4 shrink-0 text-rose-500" />}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
 
           {quiz.result && (
-            <div className={'mt-3 rounded-xl px-3 py-2 ' + (quiz.result === 'correct' ? 'bg-emerald-50' : 'bg-rose-50')}>
+            <div className={'mt-3 rounded-xl px-3 py-2 ' + (quiz.result === 'correct' ? 'bg-emerald-50' : 'bg-rose-50')} data-testid="escape-quiz-result">
               <p className={'text-[12.5px] font-extrabold ' + (quiz.result === 'correct' ? 'text-emerald-700' : 'text-rose-700')}>
-                {quiz.result === 'correct' ? '정답! 문이 열립니다.' : '아쉬워요. 5초 뒤 다시 도전할 수 있어요.'}
+                {quiz.result === 'correct'
+                  ? (isBoss
+                    ? (streak >= need ? '보스 미션 성공! 문이 열립니다.' : `정답! 다음 문제로 → ${bossProgress(streak, need)}`)
+                    : '정답! 문이 열립니다.')
+                  : (isBoss ? '보스 미션 실패 — 진행도가 0으로 돌아갑니다.' : '아쉬워요. 5초 뒤 다시 도전할 수 있어요.')}
               </p>
-              <p className="mt-0.5 break-keep text-[11.5px] leading-relaxed text-slate-600">{quiz.q.why}</p>
+              {quiz.result === 'wrong' ? (
+                <p className="mt-0.5 break-keep text-[11.5px] font-bold text-slate-800" data-testid="escape-quiz-answer">정답: {q.answer}</p>
+              ) : null}
+              <p className="mt-0.5 break-keep text-[11.5px] leading-relaxed text-slate-600">{why}</p>
             </div>
           )}
         </div>
