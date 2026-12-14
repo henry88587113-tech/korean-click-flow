@@ -218,6 +218,28 @@ def slug_for(book):
     return s[:60]
 
 
+def order_for(title, fallback):
+    """시리즈 순서: 알파벳 → 왕초보 2~10 → 초급 1·2 → A1-1 → 300단어 → 고급1 → 듣기교재1"""
+    t = title
+    if '알파벳' in t:
+        return 1
+    m = re.search(r'왕초보\s*(\d+)\s*권', t)
+    if m:
+        return int(m.group(1))
+    m = re.search(r'초급\s*(\d+)\s*권', t)
+    if m:
+        return 10 + int(m.group(1))
+    if 'A1-1' in t:
+        return 13
+    if '300단어' in t:
+        return 14
+    if '고급' in t:
+        return 15
+    if '듣기교재' in t:
+        return 16
+    return 20 + int(fallback or 0)
+
+
 def level_for(title):
     t = title
     if '왕초보' in t or '초보' in t or '알파벳' in t or '300단어' in t:
@@ -306,7 +328,7 @@ def main():
             'thumbnail_url': cover_value,
             'webzine_url': book.get('webzine_url') or '',
             'step_count': len(pages),
-            'sort_order': float(book.get('sort_order') or 0),
+            'sort_order': float(order_for(title, book.get('sort_order'))),
             'active': True,
             'show_in_listen_library': True,
             'enable_from_first_page': False,
@@ -350,7 +372,7 @@ def main():
             'status': 'published',
             'is_published': True,
             'published_at': book.get('created_date') or now,
-            'sort_order': float(book.get('sort_order') or 0),
+            'sort_order': float(order_for(title, book.get('sort_order'))),
             'view_count': 0,
             'description': book.get('description') or '',
             'page_count': page_count,
