@@ -264,11 +264,13 @@ export class BugErrorBoundary extends React.Component {
 
 /* ── 🐛 버그 신고 버튼 ─────────────────────────────────────── */
 const CSS = `
-.bmn-bug-btn{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;
-  display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:8px 12px;
-  background:rgba(15,23,42,.82);color:#fff;font-size:12px;font-weight:800;cursor:pointer;
-  box-shadow:0 4px 14px rgba(2,6,23,.28);opacity:.78;transition:opacity .15s,transform .15s;font-family:inherit}
-.bmn-bug-btn:hover{opacity:1;transform:translateY(-1px)}
+.bmn-bug-btn{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;
+  width:40px;height:40px;border:0;border-radius:999px;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;
+  background:rgba(15,23,42,.66);color:#fff;cursor:pointer;
+  box-shadow:0 3px 12px rgba(2,6,23,.26);opacity:.72;transition:opacity .15s,transform .15s,background .15s;
+  font-family:inherit;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.bmn-bug-btn:hover{opacity:1;transform:translateY(-1px);background:rgba(15,23,42,.9)}
 .bmn-bug-btn:active{transform:translateY(0)}
 @media print{.bmn-bug-btn{display:none}}
 .bmn-bug-back{position:fixed;inset:0;z-index:2147483001;background:rgba(2,6,23,.55);display:flex;
@@ -305,8 +307,9 @@ export function installBugButton({ site }) {
   btn.id = 'bmn-bug-btn';
   btn.className = 'bmn-bug-btn';
   btn.type = 'button';
-  btn.title = '불편한 점을 알려 주세요';
-  btn.innerHTML = '<span aria-hidden="true">🐛</span> 버그 신고';
+  btn.title = '버그 신고 — 불편한 점을 알려 주세요';
+  btn.setAttribute('aria-label', '버그 신고');
+  btn.innerHTML = '<span aria-hidden="true">🐛</span>';
 
   const open = () => {
     const back = document.createElement('div');
