@@ -1345,10 +1345,9 @@ async function getListenRepeatOfficialContent(payload = {}) {
   const steps = allSteps
     .filter((s) => s.book_id === book.id)
     .sort((a, b) => num(a.step_no) - num(b.step_no));
-  if (stepHit) {
-    return { ok: true, allowed: true, book, step: stepHit };
-  }
-  const pages = steps.map((s) => {
+  // 단계(stepId) 진입도 화면이 기대하는 pages 배열 형태로 돌려준다.
+  const target = stepHit ? [stepHit] : steps;
+  const pages = target.map((s) => {
     // 구버전과 동일하게 한 페이지(단계)에 여러 문장이 들어갈 수 있다.
     // · sentences / sentence_translations 배열을 그대로 전달하고,
     // · 배열이 없는 단계는 기존처럼 korean_text 1문장으로 처리한다.
@@ -1374,7 +1373,15 @@ async function getListenRepeatOfficialContent(payload = {}) {
       language: s.language || 'ko',
     };
   });
-  return { ok: true, allowed: true, book, page_count: pages.length, pages, steps: pages };
+  return {
+    ok: true,
+    allowed: true,
+    book,
+    page_count: pages.length,
+    pages,
+    steps: pages,
+    ...(stepHit ? { step: pages[0] } : {}),
+  };
 }
 
 async function getListenRepeatBookCovers() {
