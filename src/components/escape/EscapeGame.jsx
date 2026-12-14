@@ -306,7 +306,12 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   /* 방 코드를 주소에 남긴다 — 새로고침해도 같은 방으로 다시 들어와 방장 자리·참가자 신원을 잃지 않는다. */
   const syncRoomUrl = useCallback((code) => {
     try {
-      const next = code ? `#/escape?room=${normalizeEscapeCode(code)}` : '#/escape';
+      // 이 탭이 '두 번째 참가자'(&newPlayer=1)로 열렸다면 그 표시를 주소에서 지우지 않는다 —
+      // 지우면 새로고침 뒤 기기 참가자 id 로 바뀌어 방의 내 칸을 못 찾는다.
+      const tabPlayer = /[?&]newPlayer=1(&|$)/.test(window.location.hash || '');
+      const next = code
+        ? `#/escape?room=${normalizeEscapeCode(code)}${tabPlayer ? '&newPlayer=1' : ''}`
+        : '#/escape';
       if (window.location.hash !== next) window.history.replaceState(null, '', next);
     } catch (e) { /* 주소를 못 바꿔도 게임은 그대로 된다 */ }
   }, []);
