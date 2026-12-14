@@ -2478,10 +2478,12 @@
       guideLang = savedG;
     } else {
       const nav = String(navigator.language || "").toLowerCase();
-      if (nav.indexOf("ja") === 0) guideLang = "ja";
+      if (nav.indexOf("ko") === 0) guideLang = "ko";
+      else if (nav.indexOf("ja") === 0) guideLang = "ja";
       else if (nav.indexOf("vi") === 0) guideLang = "vi";
       else if (nav.indexOf("id") === 0 || nav.indexOf("in-") === 0) guideLang = "id";
       else if (nav.indexOf("zh") === 0) guideLang = "zh";
+      else if (nav.indexOf("en") === 0) guideLang = "en";
       else guideLang = lang;
     }
   } catch (e) {}
