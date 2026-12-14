@@ -51,6 +51,7 @@ export default function EscapePage() {
             </h1>
             <p className="mt-3 max-w-2xl break-keep text-sm leading-relaxed text-indigo-100/85 md:text-base">
               아바타가 미로를 걸어 잠긴 문에 닿으면 어휘·문법·조사·맞춤법·생활 한국어·TOPIK 문제가 열립니다.
+              ⌨️ 한국어 타이핑 · 🧩 문장 순서 나열 · 4지선다가 골고루 섞이고, 마지막 문은 👑 보스 미션(연속 3~5문제)이에요.
               맞히면 문이 열리고, 틀리면 5초 뒤 다시 도전. 같은 문제가 반복되지 않게 매 판 새로 뽑아요.
             </p>
             <div className="mt-4 flex flex-wrap gap-1.5">
@@ -92,7 +93,7 @@ export default function EscapePage() {
             <p className="text-sm font-extrabold text-indigo-100">처음이세요? 이렇게 하면 돼요</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <Step icon={DoorOpen} title="1. 코스를 고르고 혼자 도전" body="입문 코스는 밝은 미로에 문 3개예요. 방향키(폰은 십자 버튼·스와이프)로 아바타를 움직이세요." />
-              <Step icon={KeyRound} title="2. 잠긴 문에서 문제 풀기" body="문에 닿으면 한국어 문제 4개 중 하나를 고릅니다. 정답이면 문이 열리고 +100점!" />
+              <Step icon={KeyRound} title="2. 잠긴 문에서 문제 풀기" body="문에 닿으면 한국어 문제가 열립니다. 타이핑으로 직접 쓰고, 단어 칩으로 문장을 만들고, 4지선다도 풀어요. 마지막 문은 3~5문제 연속 보스 미션!" />
               <Step icon={Trophy} title="3. 탈출구까지 달리기" body="틀리면 5초 잠금, 감점 25점. 그래도 멈추지 않고 다시 도전하면 돼요. 친구와 방 코드로 함께 달려도 좋아요." />
             </div>
             <div className="mt-4 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center">
