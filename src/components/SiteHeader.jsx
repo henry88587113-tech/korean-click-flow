@@ -195,16 +195,16 @@ export default function SiteHeader() {
           aria-expanded={isOpen}
           onClick={() => setOpenMenu(isOpen ? null : group.key)}
           className={
-            "relative inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 " +
+            "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:gap-1.5 xl:px-3 xl:py-1.5 xl:text-sm " +
             (active
               ? "bg-blue-500 text-white shadow-[0_0_14px_rgba(59,130,246,0.45)]"
               : "text-slate-300 hover:text-white hover:bg-white/10")
           }
         >
-          <Icon className="h-4 w-4" aria-hidden="true" />
+          <Icon className="hidden h-4 w-4 xl:block" aria-hidden="true" />
           <span>{t(group.tKey)}</span>
           <ChevronDown
-            className={"h-3.5 w-3.5 transition-transform " + (isOpen ? "rotate-180" : "")}
+            className={"h-3 w-3 shrink-0 transition-transform xl:h-3.5 xl:w-3.5 " + (isOpen ? "rotate-180" : "")}
             aria-hidden="true"
           />
           {showNewsBadge && (
@@ -257,12 +257,12 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-gradient-to-b from-[#0e2a5c] to-[#0a1733] shadow-lg shadow-black/20 backdrop-blur supports-[backdrop-filter]:bg-[#0b1d3f]/90">
       {showAuthMenu && <I18nProfileSyncBridge />}
       {/* max-w-7xl: 1280px 데스크톱에서도 헤더 항목이 화면 밖으로 밀리지 않게 폭을 넓힌다. */}
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 2xl:max-w-screen-2xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 xl:px-4 2xl:max-w-screen-2xl">
         {/* 왼쪽: 모바일 토글 + 로고 */}
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="xl:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? t("nav.menuClose") : t("nav.menuOpen")}
             aria-expanded={mobileOpen}
@@ -286,14 +286,14 @@ export default function SiteHeader() {
         {/* 가운데: 그룹 드롭다운 메뉴 (PC) */}
         <nav
           ref={desktopNavRef}
-          className="hidden xl:flex items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1"
+          className="hidden lg:flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 p-0.5 xl:gap-1 xl:p-1"
           aria-label={t("p5.navGroups.about")}
         >
           {NAV_GROUPS.map(renderDesktopGroup)}
         </nav>
 
         {/* 오른쪽: 인증 영역 + 언어 선택기 */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 xl:gap-2">
           <Link
             to="/apply"
             onClick={closeAll}
@@ -303,7 +303,7 @@ export default function SiteHeader() {
             상담 신청
           </Link>
           <div className="block">
-            <InstallAppButton variant="header" className="px-2.5 sm:px-3.5" />
+            <InstallAppButton variant="header" className="px-2.5 lg:px-2 xl:px-3.5" />
           </div>
           <div className="hidden sm:block">
             <LanguageSelector variant="desktop" />
@@ -312,7 +312,7 @@ export default function SiteHeader() {
             to="/support"
             onClick={closeAll}
             aria-label={t("nav.support")}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:h-9 xl:w-9"
           >
             <HelpCircle className="h-5 w-5" />
           </Link>
@@ -365,7 +365,7 @@ export default function SiteHeader() {
               <Link
                 to="/login"
                 onClick={closeAll}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 text-sm font-medium text-slate-200 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1.5 text-[13px] font-medium text-slate-200 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-3.5 xl:text-sm"
               >
                 <LogIn className="h-4 w-4" aria-hidden="true" />
                 {t("nav.login")}
@@ -373,7 +373,7 @@ export default function SiteHeader() {
               <Link
                 to="/register"
                 onClick={closeAll}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-blue-500 px-4 py-1.5 text-sm font-semibold text-white shadow-[0_0_14px_rgba(59,130,246,0.45)] transition-colors hover:bg-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-blue-500 px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-[0_0_14px_rgba(59,130,246,0.45)] transition-colors hover:bg-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-4 xl:text-sm"
               >
                 {t("nav.register")}
               </Link>
@@ -384,7 +384,7 @@ export default function SiteHeader() {
 
       {/* 모바일 드롭다운: 그룹 accordion */}
       {mobileOpen && (
-        <div className="xl:hidden border-t border-white/10 bg-[#0b1d3f]">
+        <div className="lg:hidden border-t border-white/10 bg-[#0b1d3f]">
           <nav ref={mobileNavRef} className="mx-auto flex max-w-7xl flex-col px-4 py-3" aria-label={t("nav.menuOpen")}>
             {NAV_GROUPS.map((group) => {
               const active = isGroupActive(group);
