@@ -1338,16 +1338,32 @@ async function getListenRepeatOfficialContent(payload = {}) {
     if (!step) return { ok: false, error: 'step_not_found' };
     return { ok: true, allowed: true, book, step };
   }
-  const pages = steps.map((s) => ({
-    id: s.id,
-    step_number: num(s.step_no),
-    stepNumber: num(s.step_no),
-    label: `PAGE ${num(s.step_no)}`,
-    sentences: [String(s.korean_text || '').trim()].filter(Boolean),
-    translations: [String(s.translation || '').trim()].filter(Boolean),
-    korean_text: s.korean_text || '',
-    translation: s.translation || '',
-  }));
+  const pages = steps.map((s) => {
+    // 구버전과 동일하게 한 페이지(단계)에 여러 문장이 들어갈 수 있다.
+    // · sentences / sentence_translations 배열을 그대로 전달하고,
+    // · 배열이 없는 단계는 기존처럼 korean_text 1문장으로 처리한다.
+    const sentences = Array.isArray(s.sentences)
+      ? s.sentences.map((x) => String(x || '').trim()).filter(Boolean)
+      : [String(s.korean_text || '').trim()].filter(Boolean);
+    const sentenceTranslations = Array.isArray(s.sentence_translations)
+      ? s.sentence_translations.map((x) => String(x || '').trim())
+      : Array.isArray(s.translations)
+        ? s.translations.map((x) => String(x || '').trim())
+        : [String(s.translation || '').trim()];
+    return {
+      id: s.id,
+      step_number: num(s.step_no),
+      stepNumber: num(s.step_no),
+      label: `PAGE ${num(s.step_no)}`,
+      title: s.title || '',
+      sentences,
+      sentence_translations: sentenceTranslations,
+      translations: sentenceTranslations,
+      korean_text: sentences[0] || '',
+      translation: sentenceTranslations[0] || '',
+      language: s.language || 'ko',
+    };
+  });
   return { ok: true, allowed: true, book, page_count: pages.length, pages, steps: pages };
 }
 
