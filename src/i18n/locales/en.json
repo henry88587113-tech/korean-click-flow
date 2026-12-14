@@ -2382,5 +2382,13 @@
     "dashNotPartner": "You are not an approved Student Partner yet.",
     "dashSuspendedMsg": "Your partner account has been suspended. Please contact the admin.",
     "backHome": "Home"
+  },
+  "share": {
+    "button": "Share",
+    "title": "MalmunClick — Learn Korean with games",
+    "text": "Games, textbooks, AI tutor and 1:1 classes for Korean! Join me on MalmunClick 🙂",
+    "mypageText": "Invite a friend to MalmunClick — just send the link and learn together 🙂",
+    "copied": "Link copied. Paste it in a chat or message to share.",
+    "failed": "Couldn't copy the link. Please copy the address bar URL instead."
   }
 }

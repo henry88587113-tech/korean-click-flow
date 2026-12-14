@@ -46,6 +46,7 @@ import {
 import { useI18n } from "@/i18n/I18nContext";
 import StudentPartnerRecruitmentCard from "@/components/student/StudentPartnerRecruitmentCard";
 import AccountDeletionSection from "@/components/student/AccountDeletionSection";
+import SiteShareButton from "@/components/SiteShareButton";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -138,6 +139,14 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
           <p className="mt-3 text-sm text-slate-600 md:text-base">
             {t("mypage.summary")}
           </p>
+          {/* 공유하기 — 친구에게 말문클릭을 알려 주는 버튼 (모바일 공유 시트 · PC 링크 복사) */}
+          <div className="mt-4 flex justify-center">
+            <SiteShareButton
+              size="sm"
+              text={t("share.mypageText")}
+              className="rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-blue-400 hover:text-blue-600"
+            />
+          </div>
         </div>
 
         <div className="mt-6">

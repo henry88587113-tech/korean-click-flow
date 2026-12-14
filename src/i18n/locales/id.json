@@ -2352,5 +2352,13 @@
     "dashNotPartner": "Kamu belum menjadi Student Partner yang disetujui.",
     "dashSuspendedMsg": "Akun mitra kamu ditangguhkan. Silakan hubungi admin.",
     "backHome": "Beranda"
+  },
+  "share": {
+    "button": "Bagikan",
+    "title": "MalmunClick — belajar bahasa Korea lewat game",
+    "text": "Game, buku, tutor AI, dan kelas 1:1 untuk belajar bahasa Korea! Yuk gabung MalmunClick 🙂",
+    "mypageText": "Ajak temanmu ke MalmunClick — cukup kirim tautannya 🙂",
+    "copied": "Tautan disalin. Tempel di chat atau pesan untuk membagikannya.",
+    "failed": "Tautan tidak bisa disalin. Salin URL di bilah alamat saja."
   }
 }

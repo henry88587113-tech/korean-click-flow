@@ -2352,5 +2352,13 @@
     "dashNotPartner": "Bạn chưa phải là Student Partner được phê duyệt.",
     "dashSuspendedMsg": "Tài khoản đối tác của bạn đã bị tạm ngưng. Vui lòng liên hệ quản trị viên.",
     "backHome": "Trang chủ"
+  },
+  "share": {
+    "button": "Chia sẻ",
+    "title": "MalmunClick — học tiếng Hàn qua trò chơi",
+    "text": "Trò chơi, sách, gia sư AI và lớp 1:1 để học tiếng Hàn! Cùng học MalmunClick nhé 🙂",
+    "mypageText": "Mời bạn bè cùng học MalmunClick — chỉ cần gửi liên kết 🙂",
+    "copied": "Đã sao chép liên kết. Dán vào tin nhắn để chia sẻ.",
+    "failed": "Không sao chép được liên kết. Hãy sao chép địa chỉ trên thanh địa chỉ."
   }
 }

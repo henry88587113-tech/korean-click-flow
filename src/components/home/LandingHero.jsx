@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nContext";
 import { base44 } from "@/api/base44Client";
 import HeroLearningMockup from "@/components/home/HeroLearningMockup";
+import SiteShareButton from "@/components/SiteShareButton";
 
 // 히어로는 게임만이 아니라 플랫폼 전체(교재·수업·게임·학습관리)를 설명한다.
 // 모든 UI 문구는 p5.home.* 키로 표시한다. 공식 WhatsApp 배너는 그대로 유지한다.
@@ -101,6 +102,8 @@ export default function LandingHero() {
                 {t("p5.home.ctaClasses")}
               </Button>
             </Link>
+            {/* 사이트 공유하기 — 모바일 공유 시트 · PC 링크 복사 */}
+            <SiteShareButton className="border-2 border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20" />
           </div>
 
           <ul className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 md:justify-start">
