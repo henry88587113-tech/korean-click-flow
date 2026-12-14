@@ -425,7 +425,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     if (!room?.code) return undefined;
     if (!['lobby', 'play', 'result'].includes(screen)) return undefined;
     let stop = false;
-    const gap = screen === 'lobby' ? 600 : 3500; // 대기실은 시작을 빨리 알아채도록 0.6초
+    const gap = screen === 'lobby' ? 900 : 3500; // 읽기 요금을 아끼려 대기실은 0.9초(시작 감지는 최대 0.9초 늦음)
     const tick = async () => {
       try {
         const fresh = await getEscapeRoom(room.code);
