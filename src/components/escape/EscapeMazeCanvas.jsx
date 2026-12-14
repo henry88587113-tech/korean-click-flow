@@ -16,6 +16,11 @@ export default function EscapeMazeCanvas({
   const visitedRef = useRef(new Set());
   const stateRef = useRef({ pos, openedDoors, cooldownUntil, frozen, wrongFlash });
 
+  // 미로는 (course, seed) 두 값으로 완전히 정해진다. 부모가 같은 미로를 새 객체로 다시 넘겨도
+  // 캔버스를 다시 잡지 않도록, 효과의존성은 객체가 아니라 이 두 값만 본다(깜박임 방지).
+  const levelSeed = level?.seed ?? null;
+  const levelCourse = level?.course ?? null;
+
   useEffect(() => {
     stateRef.current = { pos, openedDoors, cooldownUntil, frozen, wrongFlash };
   }, [pos, openedDoors, cooldownUntil, frozen, wrongFlash]);
@@ -23,15 +28,19 @@ export default function EscapeMazeCanvas({
   useEffect(() => {
     visitedRef.current = new Set();
     viewRef.current = { x: pos.x, y: pos.y };
-  }, [level]);
+  }, [levelSeed, levelCourse]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !level) return undefined;
     const ctx = canvas.getContext('2d');
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = Math.round(size * dpr);
-    canvas.height = Math.round(size * dpr);
+    // 같은 크기면 canvas.width 를 다시 대입하지 않는다 — 대입하는 순간 캔버스가 지워져 깜박인다.
+    const wantPx = Math.round(size * dpr);
+    if (canvas.width !== wantPx || canvas.height !== wantPx) {
+      canvas.width = wantPx;
+      canvas.height = wantPx;
+    }
     canvas.style.width = `${size}px`;
     canvas.style.height = `${size}px`;
 
@@ -358,7 +367,7 @@ export default function EscapeMazeCanvas({
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [level, size, noFog]);
+  }, [levelSeed, levelCourse, size, noFog]);
 
   return (
     <canvas

@@ -34,6 +34,7 @@ export const ESCAPE_START_DELAY_MS = 4200; // 3·2·1 + GO
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // O/0, I/1 같은 헷갈리는 글자 제외
 const PID_KEY = 'malmun_escape_pid_v1';
+const TAB_PID_KEY = 'malmun_escape_tab_pid_v1';
 const LOCAL_KEY = 'malmun_escape_rooms_v1';
 
 let remoteStatus = 'unknown'; // unknown | ok | local
@@ -42,18 +43,44 @@ export function escapeRoomTransport() {
   return remoteStatus;
 }
 
-export function getEscapePid() {
-  // sessionStorage = 탭마다 다른 참가자 id.
-  // 같은 기기에서 탭 두 개를 열면 1:1/다인원 방을 실제로 시험해 볼 수 있고,
-  // 새 탭으로 초대 링크를 열면 새 참가자로 들어간다. (탭을 새로고침해도 같은 참가자)
+function makePid() {
+  return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** 초대 링크에 &newPlayer=1 을 붙였는가 — 같은 기기에서 두 번째 참가자로 시험할 때만 쓴다 */
+function wantsNewPlayer() {
   try {
-    const saved = sessionStorage.getItem(PID_KEY);
-    if (saved) return saved;
-    const pid = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    return /[?&]newPlayer=1(&|$)/.test(`${window.location.search || ''}&${window.location.hash || ''}`);
+  } catch (e) {
+    return false;
+  }
+}
+
+export function getEscapePid() {
+  // 참가자 id 는 **이 브라우저(기기)** 의 사람이다 → localStorage.
+  // 예전에는 sessionStorage 에만 두어, 새 탭으로 초대 링크를 열거나 탭을 새로 열 때마다
+  // 같은 사람이 다른 참가자(유령)로 쌓이고 방장은 방장 권한을 잃었다.
+  // 같은 기기에서 1:1 을 시험하려면 초대 링크에 &newPlayer=1 을 붙인다(그 탭만 새 참가자).
+  try {
+    if (wantsNewPlayer()) {
+      const tabPid = sessionStorage.getItem(TAB_PID_KEY);
+      if (tabPid) return tabPid;
+      const pid = makePid();
+      sessionStorage.setItem(TAB_PID_KEY, pid);
+      return pid;
+    }
+    const saved = localStorage.getItem(PID_KEY);
+    if (saved) {
+      sessionStorage.setItem(PID_KEY, saved);
+      return saved;
+    }
+    const legacy = sessionStorage.getItem(PID_KEY); // 예전 버전이 남긴 id 는 그대로 이어받는다
+    const pid = legacy || makePid();
+    localStorage.setItem(PID_KEY, pid);
     sessionStorage.setItem(PID_KEY, pid);
     return pid;
   } catch (e) {
-    return `p${Math.random().toString(36).slice(2, 10)}`;
+    return makePid();
   }
 }
 

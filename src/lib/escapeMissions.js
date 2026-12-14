@@ -17,6 +17,12 @@ export const MISSION_BOSS = 'boss';
 /** 채점용 정규화 — 앞뒤 공백·대소문자·문장부호·연속 공백 차이는 틀린 답으로 보지 않는다 */
 export function normalizeAnswer(text) {
   return String(text == null ? '' : text)
+    // 한글 자모(NFD: 'ㅋㅓㅆ습니다')와 완성형(NFC: '컸습니다')은 화면에 같게 보여도 다른 글자다.
+    // 아이폰·갤럭시 기본 자판은 조합 중간 상태를 NFD 로 넘기는 경우가 있어,
+    // 정상 입력이 오답 처리되던 문제(2026-12-14 '컸습니다')를 여기서 NFC 로 맞춘다.
+    .normalize('NFC')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '') // 보이지 않는 폭 없는 문자
+    .replace(/[\u00A0\u3000]/g, ' ') // 줄바꿈 없는 공백·전각 공백
     .replace(/[’‘`´]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[.,!?;:。、]/g, '')

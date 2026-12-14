@@ -152,7 +152,6 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     return () => cancelAnimationFrame(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseRequest?.nonce]);
   useEffect(() => { screenRef.current = screen; }, [screen]);
   useEffect(() => { roomRef.current = room; }, [room]);
@@ -250,6 +249,14 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     beginPlay(lvl, Date.now());
   };
 
+  /* 방 코드를 주소에 남긴다 — 새로고침해도 같은 방으로 다시 들어와 방장 자리·참가자 신원을 잃지 않는다. */
+  const syncRoomUrl = useCallback((code) => {
+    try {
+      const next = code ? `#/escape?room=${normalizeEscapeCode(code)}` : '#/escape';
+      if (window.location.hash !== next) window.history.replaceState(null, '', next);
+    } catch (e) { /* 주소를 못 바꿔도 게임은 그대로 된다 */ }
+  }, []);
+
   const makeRoom = async () => {
     setBusy(true);
     setNotice('');
@@ -268,6 +275,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       setRoom(created);
       setTransport(escapeRoomTransport());
       setScreen('lobby');
+      syncRoomUrl(created.code);
     } catch (e) {
       setNotice(e?.message || '방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
@@ -296,6 +304,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       setRoom(fresh);
       setTransport(escapeRoomTransport());
       setScreen('lobby');
+      syncRoomUrl(fresh.code);
     } catch (e) {
       setNotice('입장에 실패했어요. 잠시 뒤 다시 시도해 주세요.');
     }
@@ -319,7 +328,6 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     if (!initialJoinCode || initialJoinCode.length !== 6 || autoJoinRef.current) return;
     autoJoinRef.current = true;
     enterRoom();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialJoinCode]);
 
   const exitToSetup = async () => {
@@ -331,12 +339,14 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     setLevel(null);
     setScreen('setup');
     setNotice('');
+    syncRoomUrl('');
   };
 
   const leaveToSetup = async () => {
     if (room?.code) await leaveEscapeRoom(room.code, myPid);
     setRoom(null);
     setScreen('setup');
+    syncRoomUrl('');
   };
 
   /* ---------------- 대기실 → 3·2·1 동시 출발 ---------------- */
@@ -1059,6 +1069,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
               <button
                 key={m.id}
                 type="button"
+                data-testid={`escape-mode-${m.id}`}
                 onClick={() => setMode(m.id)}
                 aria-pressed={active}
                 className={'flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ' + (active ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300')}
@@ -1170,6 +1181,19 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
                 입장
               </button>
             </div>
+            <p className="text-[10.5px] leading-relaxed text-slate-500">
+              같은 기기에서 두 사람(1:1)로 시험하려면{' '}
+              <a
+                data-testid="escape-new-player-link"
+                className="font-bold text-indigo-600 underline"
+                href={`${window.location.origin}${window.location.pathname}#/escape?newPlayer=1${joinCode.length === 6 ? `&room=${joinCode}` : ''}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                두 번째 참가자로 열기
+              </a>
+              {' '}— 이 탭만 새 참가자가 됩니다.
+            </p>
           </div>
         )}
 
