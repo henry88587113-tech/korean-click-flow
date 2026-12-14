@@ -425,7 +425,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     if (!room?.code) return undefined;
     if (!['lobby', 'play', 'result'].includes(screen)) return undefined;
     let stop = false;
-    const gap = screen === 'lobby' ? 900 : 3500;
+    const gap = screen === 'lobby' ? 600 : 3500; // 대기실은 시작을 빨리 알아채도록 0.6초
     const tick = async () => {
       try {
         const fresh = await getEscapeRoom(room.code);
@@ -440,7 +440,11 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
         if (fresh.status === 'playing' && screenRef.current === 'lobby') {
           const lvl = levelRef.current || buildEscapeLevel(fresh.course, fresh.seed);
           const startBase = fresh.start_ms || fresh.start_ms_pending || Date.now();
-          beginPlay(lvl, startBase + (fresh.start_delay_ms || 3000));
+          // 3·2·1 은 '내 화면'이 시작을 확인한 순간부터 최대 3초 — 시계 오차로 더 오래 막히지 않게 한다.
+          beginPlay(lvl, Math.min(
+            startBase + (fresh.start_delay_ms || 3000),
+            Date.now() + (fresh.start_delay_ms || 3000),
+          ));
         }
       } catch (e) { /* 폴링 실패는 다음 주기에 재시도 */ }
     };
