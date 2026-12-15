@@ -148,6 +148,27 @@ describe('speakVoiceApi — 실패 시 onError(폴백 신호)', () => {
 });
 
 describe('speakTutor — 성우 실패 시 브라우저 음성으로 자동 폴백', () => {
+  it('내장 음성 폴백이 rAF 정지(백그라운드)로 멈춰도 예상 시간 뒤 onEnd 로 풀린다', async () => {
+    // 백그라운드 탭에서는 requestAnimationFrame 이 돌지 않아 가상 발화 타임라인이 멈춘다.
+    // 그때 onEnd 가 영영 안 불리면 통화가 '말하는 중'에 갇혀 마이크가 켜지지 않는다.
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    vi.useFakeTimers();
+    try {
+      const onEnd = vi.fn();
+      speakTutor({ text: '안녕하세요 반갑습니다', onEnd });
+      // fetch 실패 → 폴백까지의 마이크로태스크를 풀어 준다
+      for (let i = 0; i < 20; i += 1) await Promise.resolve();
+      expect(onEnd).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(20000);
+      expect(onEnd).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('API 가 실패해도 onEnd 가 불려 아바타가 멈추지 않는다', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
     const onEngine = vi.fn();
