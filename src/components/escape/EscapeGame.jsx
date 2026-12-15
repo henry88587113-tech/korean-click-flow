@@ -749,11 +749,17 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
 
   useEffect(() => {
     const onKey = (e) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      // ⌨️ 입력 중에는 이동 키를 절대 가로채지 않는다 — 타이핑 문제에서 w·a·s·d 가 입력되지 않던 치명 버그
+      const t = e.target;
+      const tag = String(t?.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
+      if (t?.closest && t.closest('[data-testid="escape-quiz"]')) return;
       const dir = dirFromKey(e.key);
       if (!dir) return;
       if (screen !== 'play') return;
-      e.preventDefault(); // 화살표·스페이스로 화면이 스크롤되지 않게
-      if (quiz) return;
+      if (quiz || quizRef.current) return; // 문제 모달이 열려 있으면 이동도 막는다
+      e.preventDefault(); // 화살표로 화면이 스크롤되지 않게
       queueMove(dir);
     };
     window.addEventListener('keydown', onKey);

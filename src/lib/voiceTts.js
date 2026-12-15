@@ -15,6 +15,8 @@
  *    호출한 쪽(koreanSpeech)이 브라우저 내장 음성으로 즉시 폴백한다.
  */
 
+import { attachLipSync, readLipSyncLevel, resetLipSync, resumeLipSyncAudio, syntheticLipSyncLevel } from './lipSync.js';
+
 export const VOICE_API_BASE = 'https://younggo-voice-api.vercel.app/api/tts';
 
 const MAX_CHARS = 120;
@@ -99,6 +101,9 @@ export function unlockAudioPlayback() {
   } catch (e) {
     /* noop */
   }
+
+  // 1-b) 립싱크 분석기가 쓸 AudioContext 도 같은 제스처 안에서 깨워 둔다
+  resumeLipSyncAudio();
 
   // 2) 공용 엘리먼트 — 재생 중이면 건드리지 않는다
   try {
@@ -331,6 +336,7 @@ function playBlob(blob, state, onEnergy) {
       if (settled) return;
       settled = true;
       cleanup();
+      resetLipSync();
       onEnergy?.(0);
       state.playing = false;
       state.resolve = null;
@@ -346,12 +352,16 @@ function playBlob(blob, state, onEnergy) {
     el.onended = () => finish(true);
     el.onerror = () => finish(false, new Error('audio_play_error'));
     el.onplaying = () => {
+      // 재생이 시작된 순간(사용자 제스처 흐름 안)에 실제 파형 분석을 붙인다.
+      attachLipSync(el);
       const tick = () => {
         if (settled) return;
         const t = el.currentTime || 0;
-        const pulse = Math.abs(Math.sin(t * 9.4)) * 0.62 + Math.abs(Math.sin(t * 21.7)) * 0.28;
         const edge = t < 0.1 || (el.duration && el.duration - t < 0.1);
-        onEnergy?.(edge ? 0.12 : Math.min(1, 0.18 + pulse));
+        // 실제 음성 파형(AnalyserNode)에서 입 벌림을 읽는다 — 0원 실시간 립싱크.
+        const real = readLipSyncLevel();
+        const energy = real >= 0 ? real : syntheticLipSyncLevel(t);
+        onEnergy?.(edge ? energy * 0.5 : energy);
         raf = requestAnimationFrame(tick);
       };
       tick();
@@ -379,10 +389,11 @@ function playBlob(blob, state, onEnergy) {
  * @param {string} [opts.voice] 성우 이름 강제 지정
  * @param {string} [opts.rate='-4%'] 속도 ('-4%', '+0%' …)
  * @param {(energy:number)=>void} [opts.onEnergy]
+ * @param {(chunk:string)=>void} [opts.onChunk] 지금 재생하는 문장(자막용)
  * @param {()=>void} [opts.onEnd] 끝까지 재생됨
  * @param {(err:Error, info:{index:number, chunk:string, remaining:string})=>void} [opts.onError] 실패 → 폴백용
  */
-export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEnergy, onEnd, onError }) {
+export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEnergy, onChunk, onEnd, onError }) {
   const value = String(text || '').trim();
   const chunks = splitForSpeech(value);
   const durationMs = estimateVoiceMs(value);
@@ -426,6 +437,7 @@ export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEne
       }
       if (cancelled()) return;
       try {
+        onChunk?.(chunk);
         await playBlob(blob, state, onEnergy);
       } catch (err) {
         if (cancelled()) return;

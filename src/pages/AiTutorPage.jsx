@@ -8,6 +8,7 @@ import {
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import KoreanTutorAvatar from '@/components/ai-tutor/KoreanTutorAvatar';
+import VideoCallStage from '@/components/ai-tutor/VideoCallStage';
 import ScheduledCallCard from '@/components/ai-tutor/ScheduledCallCard';
 import CallReplayModal from '@/components/ai-tutor/CallReplayModal';
 import { Button } from '@/components/ui/button';
@@ -124,6 +125,10 @@ export default function AiTutorPage() {
   const [remainingSec, setRemainingSec] = useState(null);
   const [callLimitMin, setCallLimitMin] = useState(DEFAULT_CALL_MINUTES);
   const [timeUpNotice, setTimeUpNotice] = useState('');
+  /* 화상통화 스테이지 — 통화 중에는 아바타를 크게 보여 준다 */
+  const [callStageOpen, setCallStageOpen] = useState(false);
+  const [callElapsed, setCallElapsed] = useState(0);
+  const [speakLine, setSpeakLine] = useState({ ko: '', en: '' });
   const [lastReplay, setLastReplay] = useState(null);
   const [replayOpen, setReplayOpen] = useState(false);
   const [callAudioUrl, setCallAudioUrl] = useState('');
@@ -293,6 +298,7 @@ export default function AiTutorPage() {
     pauseMicForSpeech();
     aiSpeechRef.current = rememberAiSpeech(aiSpeechRef.current, text);
     setAiSpeaking(true);
+    setSpeakLine({ ko: '', en: '' });
     speakRef.current = speakTutor({
       text,
       lang: 'ko-KR',
@@ -300,6 +306,8 @@ export default function AiTutorPage() {
       rate: 0.94,
       onEnergy: (energy) => { energyRef.current = energy; },
       onEngine: (engine) => { if (mountedRef.current) setVoiceEngine(engine); },
+      /* 문장(chunk) 단위로 자막을 바꿔 준다 — 화상통화 자막이 실제 소리와 같이 흐른다 */
+      onChunk: (chunk) => { if (mountedRef.current) setSpeakLine({ ko: String(chunk || ''), en: '' }); },
       onEnd: () => {
         if (!mountedRef.current) return;
         setAiSpeaking(false);
@@ -321,6 +329,7 @@ export default function AiTutorPage() {
       lang: 'en-US',
       onEnergy: (energy) => { energyRef.current = energy; },
       onEngine: (engine) => { if (mountedRef.current) setVoiceEngine(engine); },
+      onChunk: (chunk) => { if (mountedRef.current) setSpeakLine((prev) => ({ ko: prev.ko, en: String(chunk || '') })); },
       onEnd: () => {
         if (!mountedRef.current) return;
         setAiSpeaking(false);
@@ -385,6 +394,8 @@ export default function AiTutorPage() {
     }
     stopSpeaking();
     setCallActive(false);
+    setCallStageOpen(false);
+    setSpeakLine({ ko: '', en: '' });
     callStateRef.current = 'idle';
     setCallState('idle');
     setCallHeard('');
@@ -667,6 +678,9 @@ export default function AiTutorPage() {
     }, 500) : null;
     if (call.rec) { try { call.rec.abort(); } catch (e) { /* noop */ } call.rec = null; }
     setCallActive(true);
+    setCallStageOpen(true);
+    setCallElapsed(0);
+    setSpeakLine({ ko: '', en: '' });
     setNotice(sttReady ? '' : '이 브라우저는 음성 인식을 지원하지 않아요. 아래 입력창에 한국어로 써 주세요.');
     setCallHeard('');
     setLastEngine('');
@@ -983,6 +997,16 @@ export default function AiTutorPage() {
     resetTutorHistory();
     setHistory(loadTutorHistory());
   };
+
+  /* 통화 경과 시간 — 화상통화 스테이지 시계 */
+  useEffect(() => {
+    if (!callActive) { setCallElapsed(0); return undefined; }
+    const started = callRef.current.startedAt || Date.now();
+    const id = setInterval(() => {
+      setCallElapsed(Math.max(0, Math.round((Date.now() - started) / 1000)));
+    }, 500);
+    return () => clearInterval(id);
+  }, [callActive]);
 
   const avatarListening = listening || (callActive && callState === 'listening');
   const callStatusText = {
@@ -1438,6 +1462,52 @@ export default function AiTutorPage() {
         </section>
       </main>
       <SiteFooter />
+
+      {/* 🎥 화상통화 스테이지 — 통화 중에는 하늘 선생님이 화면 가득, 입 모양은 실제 음성으로 움직인다 */}
+      <VideoCallStage
+        open={callActive && callStageOpen}
+        onEnd={endCall}
+        onMinimize={() => setCallStageOpen(false)}
+        avatar={(
+          <KoreanTutorAvatar
+            speaking={speaking}
+            listening={avatarListening}
+            thinking={thinking || callState === 'thinking'}
+            energyRef={energyRef}
+            name="하늘 선생님"
+            minimal
+            className="h-full w-full rounded-3xl"
+          />
+        )}
+        name="하늘 선생님"
+        subtitle="한국어 원어민 선생님 · 말이 끝나면 자동으로 들어오"
+        speaking={speaking}
+        listening={avatarListening}
+        thinking={thinking || callState === 'thinking'}
+        seconds={callElapsed}
+        limitSeconds={remainingSec !== null ? callLimitMin * 60 : 0}
+        engine={engineBadge === 'gemini' ? 'gemini' : 'local'}
+        engineLabel="✨ 실시간 회화"
+        localEngineLabel="내장 엔진"
+        caption={speakLine.ko}
+        captionKo={speakLine.en}
+        heard={callHeard}
+        micOn={sttReady}
+        micLabel={sttReady ? '🎙 내 마이크 켜짐' : '마이크 미지원'}
+        turns={messages.filter((m) => m.role === 'student').length}
+        primaryColor="#10b981"
+        labels={{
+          speaking: '하늘 선생님이 말하고 있어요',
+          listening: '듣고 있어요 — 편하게 말해 보세요',
+          thinking: '답을 생각하고 있어요…',
+          heard: '내 말',
+          end: '통화 종료',
+          me: '나',
+          minimize: '화면 접기 (통화는 계속)',
+          tikitaka: '티키타카 진행 중',
+          speakHint: '편하게 한국어로 말해 보세요. 다 들으면 선생님이 바로 답해요.',
+        }}
+      />
 
       {/* 통화 대본 다시 보기/듣기 — 방금 통화(이 기기) */}
       <CallReplayModal

@@ -12,6 +12,17 @@ import { cn } from '@/lib/utils';
  */
 
 const PHOTO_SRC = `${import.meta.env.BASE_URL}avatars/tutor-haneul-portrait.jpg`;
+/** 사진 원본 크기 — 입·눈 오버레이 위치를 정확히 얹기 위한 기준 */
+const IMG_W = 760;
+const IMG_H = 836;
+/** 사진 안에서의 입 위치 (비율) */
+const MOUTH = { x: 0.468, y: 0.566 };
+/** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 */
+const EYES = [{ x: 0.415, y: 0.388 }, { x: 0.593, y: 0.388 }];
+
+function nextBlinkDelay() {
+  return 2200 + Math.random() * 3600;
+}
 
 const SKIN = '#f7d9be';
 const SKIN_DARK = '#e9bd98';
@@ -139,36 +150,111 @@ export default function KoreanTutorAvatar({
   subtitle = '한국어 원어민 선생님 · 언제나 여기 있어요',
   topRight = null,
   compact = false,
+  minimal = false,
 }) {
   const localEnergyRef = useRef(0);
   const energyRef = energyRefProp || localEnergyRef;
   const speakingRef = useRef(speaking);
+  const listeningRef = useRef(listening);
   const mouthRef = useRef(null);
   const glowRef = useRef(null);
   const stageRef = useRef(null);
+  const faceRef = useRef(null);
+  const photoMouthRef = useRef(null);
+  const photoLipRef = useRef(null);
+  const lidRefs = useRef([null, null]);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [box, setBox] = useState({ w: 0, h: 0, left: 0, top: 0 });
 
   useEffect(() => {
     speakingRef.current = speaking;
   }, [speaking]);
 
-  /* 말할 때 빛 번짐 — 음성 에너지에 맞춰 커졌다 작아진다. */
+  useEffect(() => {
+    listeningRef.current = listening;
+  }, [listening]);
+
+  /* 사진이 잘려도 입·눈 위치가 맞도록 표시 영역을 계산한다 */
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const cw = el.clientWidth;
+      const ch = el.clientHeight;
+      if (!cw || !ch) return;
+      const scale = Math.max(cw / IMG_W, ch / IMG_H);
+      const w = IMG_W * scale;
+      const h = IMG_H * scale;
+      const idealTop = ch * 0.56 - MOUTH.y * h; // 입이 아래쪽 이름표에 가리지 않게
+      const top = Math.max(ch - h, Math.min(0, idealTop));
+      setBox({ w, h, left: (cw - w) / 2, top });
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (ro) ro.observe(el);
+    else window.addEventListener('resize', measure);
+    return () => {
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', measure);
+    };
+  }, [photoFailed, compact]);
+
+  /* 입·눈·호흡 — 한 프레임 루프에서 모두 처리 (실제 음성 파형 → 입 벌림) */
   useEffect(() => {
     let raf = 0;
     let current = 0;
-    const tick = () => {
+    let lid = 0;
+    let blinkAt = performance.now() + nextBlinkDelay();
+    let blinkStart = 0;
+    let last = performance.now();
+    const tick = (now) => {
       raf = requestAnimationFrame(tick);
+      last = now;
+      const t = now / 1000;
       const target = speakingRef.current ? Math.min(1, Math.max(0, energyRef.current || 0)) : 0;
-      current += (target - current) * (target > current ? 0.45 : 0.16);
-      if (mouthRef.current) {
-        mouthRef.current.setAttribute('ry', String(2.6 + current * 8.4));
-        mouthRef.current.setAttribute('rx', String(9.5 - current * 1.2));
-        mouthRef.current.style.opacity = String(0.55 + current * 0.45);
+      current += (target - current) * (target > current ? 0.5 : 0.22);
+      const open = current;
+
+      if (mouthRef.current) { // SVG 대체 아바타의 입
+        mouthRef.current.setAttribute('ry', String(2.6 + open * 8.4));
+        mouthRef.current.setAttribute('rx', String(9.5 - open * 1.2));
+        mouthRef.current.style.opacity = String(0.55 + open * 0.45);
+      }
+      if (photoMouthRef.current) { // 사진 위 입 모양
+        photoMouthRef.current.style.transform =
+          `translate(-50%, -50%) scale(${1 + open * 0.3}, ${0.45 + open * 1.7})`;
+        photoMouthRef.current.style.opacity = String(Math.min(0.9, open * 0.7));
+      }
+      if (photoLipRef.current) {
+        photoLipRef.current.style.transform = `translate(-50%, ${open * 44}%) scaleX(${1 + open * 0.14})`;
+        photoLipRef.current.style.opacity = String(0.16 + open * 0.45);
       }
       if (glowRef.current) {
-        glowRef.current.style.opacity = String(0.22 + current * 0.5);
-        glowRef.current.style.transform = `scale(${1 + current * 0.06})`;
+        glowRef.current.style.opacity = String(0.22 + open * 0.5);
+        glowRef.current.style.transform = `scale(${1 + open * 0.06})`;
+      }
+
+      /* 눈 깜박임 */
+      if (blinkStart === 0 && now >= blinkAt) blinkStart = now;
+      if (blinkStart > 0) {
+        const p = (now - blinkStart) / 150;
+        if (p >= 1) { blinkStart = 0; lid = 0; blinkAt = now + nextBlinkDelay(); }
+        else lid = p < 0.5 ? p * 2 : (1 - p) * 2;
+      }
+      lidRefs.current.forEach((el) => {
+        if (!el) return;
+        el.style.opacity = String(lid * 0.85);
+        el.style.transform = `translate(-50%, -50%) scaleY(${0.15 + lid * 0.85})`;
+      });
+
+      /* 고개 — 호흡 + 들을 때 끄덕임 + 말할 때 미세한 움직임 */
+      if (faceRef.current) {
+        const breath = Math.sin(t * 1.15) * 1.6;
+        const nod = listeningRef.current ? Math.sin(t * 3.4) * 1.1 : 0;
+        const talk = open * Math.sin(t * 7.2) * 0.9;
+        faceRef.current.style.transform =
+          `translateY(${breath + nod + talk}px) scale(${1 + Math.sin(t * 1.15) * 0.002})`;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -209,14 +295,78 @@ export default function KoreanTutorAvatar({
         {photoFailed ? (
           <SvgTutorFace mouthRef={mouthRef} glowRef={glowRef} />
         ) : (
-          <img
-            src={PHOTO_SRC}
-            alt="AI 한국어 선생님 하늘"
-            className="h-full w-full object-cover object-top"
-            draggable="false"
-            onError={() => setPhotoFailed(true)}
-            data-testid="korean-tutor-photo"
-          />
+          box.w > 0 && (
+            <div className="absolute" style={{ width: box.w, height: box.h, left: box.left, top: box.top }}>
+              <div ref={faceRef} className="h-full w-full will-change-transform" style={{ transformOrigin: '50% 62%' }}>
+                <img
+                  src={PHOTO_SRC}
+                  alt="AI 한국어 선생님 하늘"
+                  className="h-full w-full select-none object-cover"
+                  draggable="false"
+                  onError={() => setPhotoFailed(true)}
+                  data-testid="korean-tutor-photo"
+                />
+
+                {/* 눈꺼풀 — 깜박임 */}
+                {EYES.map((eye, i) => (
+                  <span
+                    key={i}
+                    ref={(el) => { lidRefs.current[i] = el; }}
+                    className="pointer-events-none absolute"
+                    style={{
+                      left: `${eye.x * 100}%`,
+                      top: `${eye.y * 100}%`,
+                      width: '4.6%',
+                      height: '2%',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(to bottom, rgba(38,26,22,0.85) 0%, rgba(60,42,34,0.32) 100%)',
+                      filter: 'blur(0.7px)',
+                      transform: 'translate(-50%, -50%) scaleY(0.15)',
+                      opacity: 0,
+                      willChange: 'transform, opacity',
+                    }}
+                    aria-hidden="true"
+                  />
+                ))}
+
+                {/* 입 — 실제 음성 파형에 맞춰 열린다 */}
+                <div
+                  ref={photoMouthRef}
+                  className="pointer-events-none absolute rounded-full"
+                  data-testid="korean-tutor-mouth"
+                  style={{
+                    left: `${MOUTH.x * 100}%`,
+                    top: `${MOUTH.y * 100}%`,
+                    width: '10%',
+                    height: '5.4%',
+                    transform: 'translate(-50%, -50%) scale(1, 0.45)',
+                    background:
+                      'radial-gradient(ellipse at 50% 42%, rgba(58,14,22,0.95) 0%, rgba(96,32,42,0.7) 52%, rgba(120,50,55,0.18) 88%, transparent 100%)',
+                    boxShadow: '0 0 10px rgba(0,0,0,0.2)',
+                    filter: 'blur(1.6px)',
+                    opacity: 0,
+                    willChange: 'transform, opacity',
+                  }}
+                />
+                <div
+                  ref={photoLipRef}
+                  className="pointer-events-none absolute rounded-full"
+                  aria-hidden="true"
+                  style={{
+                    left: `${MOUTH.x * 100}%`,
+                    top: `${MOUTH.y * 100 + 2.3}%`,
+                    width: '7%',
+                    height: '2.4%',
+                    transform: 'translate(-50%, 0)',
+                    background: 'radial-gradient(ellipse at 50% 30%, rgba(255,238,234,0.8) 0%, rgba(240,150,150,0.32) 60%, transparent 100%)',
+                    filter: 'blur(1.5px)',
+                    opacity: 0.16,
+                    willChange: 'transform, opacity',
+                  }}
+                />
+              </div>
+            </div>
+          )
         )}
 
         {/* 무대 조명 — 사진 위에 은은하게 (얼굴은 가리지 않게) */}
@@ -235,6 +385,8 @@ export default function KoreanTutorAvatar({
       )}
 
       {/* 상태 배지 */}
+      {!minimal && (
+      <>
       <div className="absolute left-3 top-3 flex items-center gap-1.5">
         <span
           className={cn(
@@ -289,6 +441,8 @@ export default function KoreanTutorAvatar({
           </span>
         )}
       </div>
+      </>
+      )}
 
       <style>{`
         @keyframes ktBar { 0%,100% { transform: scaleY(0.5); } 50% { transform: scaleY(1.5); } }

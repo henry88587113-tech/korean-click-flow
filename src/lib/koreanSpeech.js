@@ -126,7 +126,8 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95 }) {
     if (finished) return;
     const t = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt) / 1000;
     const pulse = Math.abs(Math.sin(t * 8.6)) * 0.62 + Math.abs(Math.sin(t * 19.3)) * 0.28;
-    onEnergy?.(Math.min(1, 0.16 + pulse));
+    // 브라우저 내장 음성은 소리를 직접 읽을 수 없다 → 사람 말소리 같은 대체 파형으로 입을 움직인다.
+    onEnergy?.(Math.max(0.06, 0.16 + pulse * 0.9));
     if (t * 1000 >= durationMs) {
       finish();
       return;
@@ -186,10 +187,11 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95 }) {
  * @param {()=>void} [opts.onStart]
  * @param {()=>void} [opts.onEnd]
  * @param {(engine:'api'|'browser')=>void} [opts.onEngine] 지금 쓰는 음성 엔진
+ * @param {(chunk:string)=>void} [opts.onChunk] 지금 읽는 문장 — 화상통화 자막용
  * @returns {{cancel:()=>void, durationMs:number, engine:string}}
  */
 export function speakTutor({
-  text, lang = 'ko-KR', voice, onEnergy, onStart, onEnd, onEngine, rate = 0.95,
+  text, lang = 'ko-KR', voice, onEnergy, onStart, onEnd, onEngine, onChunk, rate = 0.95,
 }) {
   const value = String(text || '').trim();
   if (!value) {
@@ -207,6 +209,7 @@ export function speakTutor({
     if (cancelled) return;
     engine = 'browser';
     onEngine?.('browser');
+    onChunk?.(String(remaining || value));
     active = speakBrowser({
       text: remaining || value,
       lang,
@@ -224,6 +227,7 @@ export function speakTutor({
     voice,
     rate: lang.startsWith('ko') ? '-4%' : '-6%',
     onEnergy,
+    onChunk,
     onEnd: () => {
       if (!cancelled) onEnd?.();
     },
