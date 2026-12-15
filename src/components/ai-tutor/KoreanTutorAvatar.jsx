@@ -8,18 +8,33 @@ import { syntheticLipSyncLevel } from '@/lib/lipSync';
  *  · 기본은 실사 사진(public/avatars/tutor-haneul-portrait.jpg) — 단아한 한국인 여성 선생님.
  *    사진은 표정이 자연스럽고 잘리지 않도록 object-cover object-top 으로 채운다.
  *  · 사진을 못 불러오면(오프라인·차단) 같은 자리에 직접 그린 SVG 얼굴로 자동 대체한다.
- *  · 말할 때: 얼굴 뒤 빛이 번지고 하단에 파형이 뜬다. 들을 때: 테두리가 파란색으로 맥동한다.
+ *  · 사진은 그대로 두고(가짜 입 스티커 없음) 눈꺼풀·테두리 빛 링·음성 파형으로 말하는 느낌을 만든다.
+ *  · 말할 때: 실제 음량(energyRef)에 맞춰 카드 테두리 빛 링이 맥동하고 하단 파형이 출렁이며 고개가 말의 리듬으로 살짝 끄덕인다.
+ *  · 들을 때: 테두리가 파란색으로 맥동한다.
  *  · 마우스를 올리면 아주 살짝 3D 로 기울어(parallax) 사람이 화면을 보는 느낌을 준다.
  */
 
 const PHOTO_SRC = `${import.meta.env.BASE_URL}avatars/tutor-haneul-portrait.jpg`;
-/** 사진 원본 크기 — 입·눈 오버레이 위치를 정확히 얹기 위한 기준 */
+/** 사진 원본 크기 — 화면 구도(입 부근을 중앙에) 잡기 위한 기준 */
 const IMG_W = 760;
 const IMG_H = 836;
-/** 사진 안에서의 입 위치 (비율) */
-const MOUTH = { x: 0.454, y: 0.572 };
+/** 사진에서 화면 중심에 두고 싶은 지점(입 부근) 비율 */
+const FACE_FOCUS = { y: 0.572 };
 /** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 */
 const EYES = [{ x: 0.336, y: 0.383 }, { x: 0.599, y: 0.383 }];
+/** 하늘 선생님의 목소리 빛 링 색 */
+const RING_COLOR = '#38bdf8';
+/** 음성 파형 막대 — 가운데가 가장 크게 출렁이도록 */
+const BAR_WEIGHTS = [0.56, 0.86, 1, 0.86, 0.56];
+
+/** '#38bdf8' → 'rgba(56,189,248,0.42)' — 프레임마다 빛 세기를 바꿔야 해서 필요하다 */
+function withAlpha(hex, alpha) {
+  const raw = String(hex || '#38bdf8').replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const n = parseInt(full, 16);
+  if (!Number.isFinite(n) || full.length !== 6) return `rgba(56,189,248,${alpha})`;
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
 
 function nextBlinkDelay() {
   return 2200 + Math.random() * 3600;
@@ -157,11 +172,13 @@ export default function KoreanTutorAvatar({
   const energyRef = energyRefProp || localEnergyRef;
   const speakingRef = useRef(speaking);
   const listeningRef = useRef(listening);
-  const mouthRef = useRef(null);
+  const mouthRef = useRef(null); // 도형 대체 얼굴의 그려진 입
   const glowRef = useRef(null);
   const stageRef = useRef(null);
   const faceRef = useRef(null);
-  const photoMouthRef = useRef(null);
+  const haloRef = useRef(null); // 카드 테두리 빛 링 (음량에 맞춰 맥동)
+  const rippleRef = useRef(null); // 한 박자 늦게 따라오는 안쪽 링
+  const barRefs = useRef([]); // 하단 음성 파형 막대
   const lidRefs = useRef([null, null]);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -186,7 +203,7 @@ export default function KoreanTutorAvatar({
       const scale = Math.max(cw / IMG_W, ch / IMG_H);
       const w = IMG_W * scale;
       const h = IMG_H * scale;
-      const idealTop = ch * 0.56 - MOUTH.y * h; // 입이 아래쪽 이름표에 가리지 않게
+      const idealTop = ch * 0.56 - FACE_FOCUS.y * h; // 얼굴이 아래쪽 이름표에 가리지 않게
       const top = Math.max(ch - h, Math.min(0, idealTop));
       setBox({ w, h, left: (cw - w) / 2, top });
     };
@@ -205,6 +222,7 @@ export default function KoreanTutorAvatar({
     let raf = 0;
     let current = 0;
     let lid = 0;
+    let lag = 0; // 빛 링이 한 박자 늦게 따라오는 값
     let blinkAt = performance.now() + nextBlinkDelay();
     let blinkStart = 0;
     let last = performance.now();
@@ -222,23 +240,36 @@ export default function KoreanTutorAvatar({
       const target = speakingRef.current ? (useFallback ? syntheticLipSyncLevel(t) : rawEnergy) : 0;
       current += (target - current) * (target > current ? 0.5 : 0.22);
       const open = current;
+      lag += (open - lag) * 0.09; // 테두리 빛이 살짝 늦게 번지며 따라온다
 
-      if (mouthRef.current) { // SVG 대체 아바타의 입
-        mouthRef.current.setAttribute('ry', String(2.6 + open * 8.4));
-        mouthRef.current.setAttribute('rx', String(9.5 - open * 1.2));
-        mouthRef.current.style.opacity = String(0.55 + open * 0.45);
-      }
-      if (photoMouthRef.current) { // 사진 위 입 모양
-        photoMouthRef.current.style.transform =
-          `translate(-50%, -50%) scale(${1 + open * 0.12}, ${0.6 + open * 0.7})`;
-        photoMouthRef.current.style.opacity = String(Math.min(0.55, open * 0.62));
-        // QA 확인용: 지금 입 모양이 실제 음성 파형인지(analyser) 대체 파형인지(fallback)
-        photoMouthRef.current.dataset.lip = useFallback ? 'fallback' : rawEnergy > 0.05 ? 'analyser' : 'silent';
+      if (mouthRef.current) { // 도형 대체 아바타의 그려진 입 — 살짝만 벌린다
+        mouthRef.current.setAttribute('ry', String(2.6 + open * 4.6));
+        mouthRef.current.setAttribute('rx', String(9.5 - open * 0.7));
+        mouthRef.current.style.opacity = String(0.75 + open * 0.2);
       }
       if (glowRef.current) {
-        glowRef.current.style.opacity = String(0.22 + open * 0.5);
-        glowRef.current.style.transform = `scale(${1 + open * 0.06})`;
+        glowRef.current.style.opacity = String(0.18 + open * 0.44);
+        glowRef.current.style.transform = `scale(${1 + open * 0.07})`;
       }
+      /* 목소리 빛 링 — 카드 테두리가 음량에 맞춰 맥동한다(입 스티커 대신) */
+      if (haloRef.current) {
+        haloRef.current.style.opacity = String(0.12 + open * 0.7);
+        haloRef.current.style.transform = `scale(${1 + open * 0.008})`;
+        // QA 확인용: 지금 링이 실제 음성 파형인지(analyser) 대체 파형인지(fallback)
+        haloRef.current.dataset.lip = useFallback ? 'fallback' : rawEnergy > 0.05 ? 'analyser' : 'silent';
+        haloRef.current.dataset.energy = open.toFixed(2);
+      }
+      if (rippleRef.current) {
+        rippleRef.current.style.opacity = String(0.04 + lag * 0.5);
+      }
+      /* 하단 파형 막대 — 실제 음량(open)에 막대별 무게·위상을 곱해 출렁인다 */
+      barRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const weight = BAR_WEIGHTS[i] ?? 0.6;
+        const wobble = 0.62 + 0.38 * Math.sin(t * 8.6 + i * 1.9);
+        el.style.height = `${(3 + open * weight * (10 + 9 * wobble)).toFixed(2)}px`;
+        el.style.opacity = String(open > 0.03 ? 0.55 + Math.min(0.45, open) : 0.3);
+      });
 
       /* 눈 깜박임 */
       if (blinkStart === 0 && now >= blinkAt) blinkStart = now;
@@ -253,13 +284,14 @@ export default function KoreanTutorAvatar({
         el.style.transform = `translate(-50%, -50%) scaleY(${0.15 + lid * 0.85})`;
       });
 
-      /* 고개 — 호흡 + 들을 때 끄덕임 + 말할 때 미세한 움직임 */
+      /* 고개 — 호흡 + 들을 때 끄덕임 + 말할 때 말의 리듬 */
       if (faceRef.current) {
         const breath = Math.sin(t * 1.15) * 1.6;
         const nod = listeningRef.current ? Math.sin(t * 3.4) * 1.1 : 0;
-        const talk = open * Math.sin(t * 7.2) * 0.9;
+        const talkNod = open * (Math.sin(t * 2.4) * 1.5 + Math.sin(t * 7.2) * 0.6);
+        const bounce = -open * 2.2;
         faceRef.current.style.transform =
-          `translateY(${breath + nod + talk}px) scale(${1 + Math.sin(t * 1.15) * 0.002})`;
+          `translateY(${breath + nod + talkNod + bounce}px) scale(${1 + Math.sin(t * 1.15) * 0.002 + open * 0.004})`;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -334,25 +366,6 @@ export default function KoreanTutorAvatar({
                   />
                 ))}
 
-                {/* 입 — 실제 음성 파형에 맞춰 열린다 */}
-                <div
-                  ref={photoMouthRef}
-                  className="pointer-events-none absolute rounded-full"
-                  data-testid="korean-tutor-mouth"
-                  style={{
-                    left: `${MOUTH.x * 100}%`,
-                    top: `${MOUTH.y * 100}%`,
-                    width: '9.5%',
-                    height: '3.8%',
-                    transform: 'translate(-50%, -50%) scale(1, 0.45)',
-                    background:
-                      'radial-gradient(ellipse at 50% 42%, rgba(58,14,22,0.95) 0%, rgba(96,32,42,0.7) 52%, rgba(120,50,55,0.18) 88%, transparent 100%)',
-                    boxShadow: '0 0 10px rgba(0,0,0,0.2)',
-                    filter: 'blur(2px)',
-                    opacity: 0,
-                    willChange: 'transform, opacity',
-                  }}
-                />
               </div>
             </div>
           )
@@ -364,6 +377,29 @@ export default function KoreanTutorAvatar({
           style={{ background: 'radial-gradient(60% 46% at 50% 30%, rgba(96,165,250,0.16) 0%, transparent 70%)' }}
         />
       </div>
+
+      {/* 목소리 빛 링 — 말할 때 실제 음량에 맞춰 카드 테두리가 맥동한다(가짜 입 대신) */}
+      <div
+        ref={haloRef}
+        className="pointer-events-none absolute inset-0 rounded-3xl"
+        style={{
+          boxShadow: `inset 0 0 0 2px ${withAlpha(RING_COLOR, 0.6)}, inset 0 0 30px ${withAlpha(RING_COLOR, 0.45)}`,
+          opacity: 0.1,
+          willChange: 'opacity, transform',
+        }}
+        data-testid="korean-tutor-halo"
+        aria-hidden="true"
+      />
+      <div
+        ref={rippleRef}
+        className="pointer-events-none absolute inset-[8px] rounded-[18px]"
+        style={{
+          boxShadow: `inset 0 0 0 1px ${withAlpha('#7dd3fc', 0.5)}, inset 0 0 18px ${withAlpha(RING_COLOR, 0.28)}`,
+          opacity: 0.05,
+          willChange: 'opacity',
+        }}
+        aria-hidden="true"
+      />
 
       {/* 들을 때 테두리 맥동 */}
       {listening && (
@@ -415,12 +451,17 @@ export default function KoreanTutorAvatar({
           <p className="truncate text-[10px] text-white/70">{subtitle}</p>
         </div>
         {speaking ? (
-          <span className="flex h-5 items-end gap-[2px]" data-testid="korean-tutor-wave" aria-hidden="true">
-            {[0, 1, 2, 3, 4].map((i) => (
+          <span className="flex h-6 items-end gap-[3px]" data-testid="korean-tutor-wave" aria-hidden="true">
+            {BAR_WEIGHTS.map((_, i) => (
               <span
                 key={i}
-                className="kt-bar w-[2px] rounded-full bg-emerald-300/90"
-                style={{ animationDelay: `${i * 0.12}s`, height: `${6 + (i % 3) * 4}px` }}
+                ref={(el) => { barRefs.current[i] = el; }}
+                className="w-[3px] rounded-full"
+                style={{
+                  height: `${3 + (BAR_WEIGHTS[i] || 0.6) * 12}px`,
+                  background: `linear-gradient(to top, ${withAlpha(RING_COLOR, 0.55)}, #bae6fd)`,
+                  willChange: 'height, opacity',
+                }}
               />
             ))}
           </span>
