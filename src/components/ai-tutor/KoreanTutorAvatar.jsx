@@ -17,9 +17,9 @@ const PHOTO_SRC = `${import.meta.env.BASE_URL}avatars/tutor-haneul-portrait.jpg`
 const IMG_W = 760;
 const IMG_H = 836;
 /** 사진 안에서의 입 위치 (비율) */
-const MOUTH = { x: 0.468, y: 0.566 };
+const MOUTH = { x: 0.437, y: 0.572 };
 /** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 */
-const EYES = [{ x: 0.415, y: 0.388 }, { x: 0.593, y: 0.388 }];
+const EYES = [{ x: 0.336, y: 0.383 }, { x: 0.599, y: 0.383 }];
 
 function nextBlinkDelay() {
   return 2200 + Math.random() * 3600;
