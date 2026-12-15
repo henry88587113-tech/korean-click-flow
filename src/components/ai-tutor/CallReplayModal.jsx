@@ -14,13 +14,13 @@ function atText(sec) {
 }
 
 const ROLE_META = {
-  tutor: { label: '하늘 선생님', icon: Headphones, tone: 'bg-white border-slate-200' },
+  tutor: { label: '민준 선생님', icon: Headphones, tone: 'bg-white border-slate-200' },
   student: { label: '학생', icon: Mic, tone: 'bg-blue-50/70 border-blue-200' },
   tip: { label: '교정 팁', icon: Volume2, tone: 'bg-amber-50 border-amber-200' },
 };
 
 /**
- * CallReplayModal — 통화 대본·교정 리포트를 자막 하이라이트 + 하늘 성우 음성으로 다시 듣는다.
+ * CallReplayModal — 통화 대본·교정 리포트를 자막 하이라이트 + 민준 성우 음성으로 다시 듣는다.
  *
  *  · 관리자·원장 화면(#/admin › AI 전화 현황, #/academy/dashboard)과 학생 화면(#/ai-tutor)에서 함께 쓴다.
  *  · 선생님 발화는 koreanSpeech(성우 API '인준' → 브라우저 음성 자동 폴백)로 읽고,

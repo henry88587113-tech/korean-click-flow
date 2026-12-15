@@ -26,8 +26,8 @@ export const TUTOR_SCENARIOS = [
     level: '초급',
     goal: '이름 · 나라 · 취미로 첫 문장 만들기',
     goal_en: 'Name, country and hobby in your first sentences',
-    opener: '안녕하세요! 저는 말문클릭 한국어 선생님 하늘입니다. 만나서 반가워요. 이름이 어떻게 되세요?',
-    opener_en: 'Hello! I am Haneul, your Korean teacher at Malmun Click. Nice to meet you. What is your name?',
+    opener: '안녕하세요! 저는 말문클릭 한국어 선생님 민준입니다. 만나서 반가워요. 이름이 어떻게 되세요?',
+    opener_en: 'Hello! I am Minjun, your Korean teacher at Malmun Click. Nice to meet you. What is your name?',
     chips: [
       { ko: '제 이름은 마리예요.', en: 'My name is Marie.' },
       { ko: '저는 마리라고 해요.', en: 'I go by Marie.' },

@@ -1,5 +1,5 @@
 /**
- * scheduledCall.js — AI 아바타(하늘) 「예약 전화」의 0원 구조 엔진. (말문클릭 한국어)
+ * scheduledCall.js — AI 아바타(민준) 「예약 전화」의 0원 구조 엔진. (말문클릭 한국어)
  *
  *  · 예약 정보(시간·반복 요일·대화 주제·ON/OFF)는 로그인 없이 localStorage 에 저장한다.
  *  · 예약 시각이 되면 앱 루트의 15초 워처가 앱 안 전화 수신 화면과 시스템 알림을 띄운다.
@@ -230,7 +230,7 @@ async function swRegistration() {
 }
 
 /**
- * 「📞 하늘 선생님 전화 왔어요」 시스템 알림. 다른 앱·탭을 보고 있어도 뜬다.
+ * 「📞 민준 선생님 전화 왔어요」 시스템 알림. 다른 앱·탭을 보고 있어도 뜬다.
  * 알림을 누르면 sw.js 의 notificationclick 이 #/ai-tutor?incoming_call=1&scenario=... 를 연다.
  */
 export async function showIncomingNotification({ title, body, scenario = 'intro', test = false }) {
@@ -368,14 +368,14 @@ export function stopVibrate() {
   }
 }
 
-/** 한국어 전화 인사 — 예약 전화를 받으면 하늘 선생님이 먼저 건네는 말.
+/** 한국어 전화 인사 — 예약 전화를 받으면 민준 선생님이 먼저 건네는 말.
  *  openerKo(그 시나리오의 첫 문장)을 넘기면 인사와 첫 문장을 '한 번의 발화'로 합친다. */
 export function buildPhoneGreeting(topicKo, openerKo) {
   const topic = String(topicKo || '한국어 회화').trim();
   // 조사 '으로/로' — 받침이 있으면 '으로'(카페 주문→으로), 없으면 '로'(자기소개→로)
   const last = topic.charCodeAt(topic.length - 1);
   const batchim = last >= 0xac00 && last <= 0xd7a3 ? (last - 0xac00) % 28 !== 0 : false;
-  const head = `안녕하세요! 하늘 선생님의 예약 한국어 통화예요. 오늘은 ${topic}${batchim ? '으로' : '로'} 이야기해요.`;
+  const head = `안녕하세요! 민준 선생님의 예약 한국어 통화예요. 오늘은 ${topic}${batchim ? '으로' : '로'} 이야기해요.`;
   const opener = String(openerKo || '').trim();
   if (!opener) return `${head} 잘 들려요? 그럼 시작해 볼까요?`;
   return `${head} ${opener}`;

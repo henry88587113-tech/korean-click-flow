@@ -38,7 +38,7 @@ export const HOMEWORK_GAMES = GAME_CATALOG.filter((g) => g.status === 'available
   area: (g.areas || [])[0] || '단어',
 }));
 
-/** AI 아바타 '하늘' 대화 주제 — /ai-tutor 화면의 시나리오와 같은 값 */
+/** AI 아바타 '민준' 대화 주제 — /ai-tutor 화면의 시나리오와 같은 값 */
 export const AI_SCENARIOS = [
   { id: 'intro', label: '첫 만남 · 자기소개' },
   { id: 'cafe', label: '카페에서 주문하기' },

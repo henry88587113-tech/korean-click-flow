@@ -24,7 +24,7 @@ describe('voiceTts 설정', () => {
     expect(VOICES.en).toBe('en-US-AvaMultilingualNeural');
   });
 
-  it('아바타 하늘의 기본 목소리는 남자 성우(인준)다', () => {
+  it('아바타 민준의 기본 목소리는 남자 성우(인준)다', () => {
     expect(TUTOR_VOICE_KO).toBe('ko-KR-InJoonNeural');
   });
 });

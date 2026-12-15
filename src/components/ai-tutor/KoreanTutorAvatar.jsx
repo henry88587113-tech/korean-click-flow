@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { syntheticLipSyncLevel } from '@/lib/lipSync';
 
 /**
- * KoreanTutorAvatar — AI 한국어 선생님 '하늘'의 무대.
+ * KoreanTutorAvatar — AI 한국어 선생님 '민준'의 무대.
  *
  *  · 기본은 실사 사진(public/avatars/tutor-haneul-male-portrait.jpg) — 잘생긴 한국인 남자 선생님.
  *    사진은 표정이 자연스럽고 잘리지 않도록 object-cover object-top 으로 채운다.
@@ -22,7 +22,7 @@ const IMG_H = 836;
 const FACE_FOCUS = { y: 0.574 };
 /** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 (실제 사진의 눈동자 중심을 픽셀로 재서 넣은 값) */
 const EYES = [{ x: 0.405, y: 0.395 }, { x: 0.616, y: 0.371 }];
-/** 하늘 선생님의 목소리 빛 링 색 */
+/** 민준 선생님의 목소리 빛 링 색 */
 const RING_COLOR = '#38bdf8';
 /** 음성 파형 막대 — 가운데가 가장 크게 출렁이도록 */
 const BAR_WEIGHTS = [0.56, 0.86, 1, 0.86, 0.56];
@@ -53,7 +53,7 @@ function SvgTutorFace({ mouthRef, glowRef }) {
       viewBox="0 0 320 380"
       className="h-full w-full"
       role="img"
-      aria-label="AI 한국어 선생님 하늘 아바타"
+      aria-label="AI 한국어 선생님 민준 아바타"
     >
       <defs>
         <radialGradient id="ktFace" cx="42%" cy="34%" r="70%">
@@ -162,7 +162,7 @@ export default function KoreanTutorAvatar({
   thinking = false,
   energyRef: energyRefProp,
   className,
-  name = '하늘 선생님',
+  name = '민준 선생님',
   subtitle = '한국어 원어민 선생님 · 언제나 여기 있어요',
   topRight = null,
   compact = false,
@@ -337,7 +337,7 @@ export default function KoreanTutorAvatar({
               <div ref={faceRef} className="h-full w-full will-change-transform" style={{ transformOrigin: '50% 62%' }}>
                 <img
                   src={PHOTO_SRC}
-                  alt="AI 한국어 선생님 하늘"
+                  alt="AI 한국어 선생님 민준"
                   className="h-full w-full select-none object-cover"
                   draggable="false"
                   onError={() => setPhotoFailed(true)}

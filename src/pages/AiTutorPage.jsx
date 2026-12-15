@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 /**
  * AiTutorPage — 외국인 한국어 학습자를 위한 실시간 AI 아바타 대화 (/ai-tutor)
  *
- *  · 왼쪽(모바일 위): 사람 선생님 아바타 '하늘' + 통화 컨트롤
+ *  · 왼쪽(모바일 위): 사람 선생님 아바타 '민준' + 통화 컨트롤
  *  · 오른쪽(모바일 아래): 대화 기록 · 교정 카드 · 추천 문장 · 텍스트 입력
  *  · 음성은 성우 음성(younggo-voice-api · Edge-TTS, 한국어 남자 성우 '인준' ko-KR-InJoonNeural)으로 읽는다.
  *    네트워크 오류·타임아웃이면 브라우저 내장 음성(ko-KR)으로 자동 폴백한다(음성 요금 0원).
@@ -265,7 +265,7 @@ export default function AiTutorPage() {
     setSpeaking(!!value);
   }, []);
 
-  /* AI(하늘)가 말하는 동안에는 마이크 인식을 멈춘다 — 아바타 목소리를 자기 말로 인식하지 않게 */
+  /* AI(민준)가 말하는 동안에는 마이크 인식을 멈춘다 — 아바타 목소리를 자기 말로 인식하지 않게 */
   const pauseMicForSpeech = useCallback(() => {
     const call = callRef.current;
     if (call.pauseTimer) { clearTimeout(call.pauseTimer); call.pauseTimer = null; }
@@ -288,7 +288,7 @@ export default function AiTutorPage() {
     setInterim('');
   }, []);
 
-  /** 하늘 선생님 발화 — 한국어(남자 성우 '인준' 우선)로 읽고, 끝나면 onDone */
+  /** 민준 선생님 발화 — 한국어(남자 성우 '인준' 우선)로 읽고, 끝나면 onDone */
   const speak = useCallback((text, onDone) => {
     if (!text) {
       onDone?.();
@@ -449,7 +449,7 @@ export default function AiTutorPage() {
   }, [identity, stopSpeaking]);
   endCallRef.current = endCall;
 
-  /* ── 제한 시간(기본 5분)이 다 되면 하늘이 마무리 인사를 하고 자동 종료 ── */
+  /* ── 제한 시간(기본 5분)이 다 되면 민준이 마무리 인사를 하고 자동 종료 ── */
   const handleTimeUp = useCallback(() => {
     const call = callRef.current;
     if (!call.active || call.timeUpDone) return;
@@ -461,7 +461,7 @@ export default function AiTutorPage() {
     const mins = call.limitMin || DEFAULT_CALL_MINUTES;
     const line = `오늘 ${mins}분 한국어 연습 시간이 다 됐어요! 정말 잘했어요. 다음에 또 이야기해요.`;
     recordTurn({ role: 'tutor', ko: line, en: `Time's up for today's ${mins}-minute practice. Great job today!` });
-    setTimeUpNotice(`오늘 ${mins}분 통화가 끝나 하늘 선생님이 마무리 인사를 했어요.`);
+    setTimeUpNotice(`오늘 ${mins}분 통화가 끝나 민준 선생님이 마무리 인사를 했어요.`);
     speak(line, () => { endCallRef.current?.(); });
   }, [pauseMicForSpeech, recordTurn, setCallPhase, speak]);
   timeUpRef.current = handleTimeUp;
@@ -1010,7 +1010,7 @@ export default function AiTutorPage() {
 
   const avatarListening = listening || (callActive && callState === 'listening');
   const callStatusText = {
-    speaking: '하늘 선생님이 말하고 있어요…',
+    speaking: '민준 선생님이 말하고 있어요…',
     listening: '듣고 있어요. 한국어로 말해 보세요.',
     thinking: '답을 생각하고 있어요…',
     paused: '마이크가 잠시 멈췄어요 (아래 버튼으로 다시 듣기)',
@@ -1054,7 +1054,7 @@ export default function AiTutorPage() {
             </h1>
             <p className="mt-3 max-w-2xl break-keep text-sm leading-relaxed text-blue-50 md:text-base">
               자기소개부터 카페 주문, 길 묻기, TOPIK 말하기까지. 말하면 선생님이 발음·조사·높임말을 바로 고쳐 주고,
-              다음 질문으로 대화를 이어 줍니다. 예약해 두면 하늘 선생님이 먼저 전화해요.
+              다음 질문으로 대화를 이어 줍니다. 예약해 두면 민준 선생님이 먼저 전화해요.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-2 text-[11.5px] text-blue-100/85">
               <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Mic className="h-3.5 w-3.5" /> {sttReady ? '음성 인식 사용 가능' : '음성 인식 미지원 브라우저'}</span>
@@ -1137,7 +1137,7 @@ export default function AiTutorPage() {
               >
                 <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-slate-600">
                   <Volume2 className={'h-3.5 w-3.5 ' + (voiceEngine === 'browser' ? 'text-amber-500' : 'text-emerald-600')} />
-                  {voiceEngine === 'browser' ? '내장 음성(자동 폴백)' : '성우 음성 · 하늘'}
+                  {voiceEngine === 'browser' ? '내장 음성(자동 폴백)' : '성우 음성 · 민준'}
                 </span>
                 <span className="truncate text-[10px] font-semibold text-slate-400">
                   {voiceEngine === 'browser' ? '네트워크 지연 시 자동 전환' : 'ko-KR 인준 · 실시간 MP3'}
@@ -1441,7 +1441,7 @@ export default function AiTutorPage() {
             <InfoCard
               icon={Phone}
               title="예약하면 먼저 전화해요"
-              body="매일·주 3회·원하는 요일과 시각을 정해 두면 하늘 선생님이 먼저 전화합니다. 10초 테스트 전화로 바로 확인하세요."
+              body="매일·주 3회·원하는 요일과 시각을 정해 두면 민준 선생님이 먼저 전화합니다. 10초 테스트 전화로 바로 확인하세요."
             />
             <InfoCard
               icon={ShieldCheck}
@@ -1463,7 +1463,7 @@ export default function AiTutorPage() {
       </main>
       <SiteFooter />
 
-      {/* 🎥 화상통화 스테이지 — 통화 중에는 하늘 선생님이 화면 가득, 입 모양은 실제 음성으로 움직인다 */}
+      {/* 🎥 화상통화 스테이지 — 통화 중에는 민준 선생님이 화면 가득, 입 모양은 실제 음성으로 움직인다 */}
       <VideoCallStage
         open={callActive && callStageOpen}
         onEnd={endCall}
@@ -1474,12 +1474,12 @@ export default function AiTutorPage() {
             listening={avatarListening}
             thinking={thinking || callState === 'thinking'}
             energyRef={energyRef}
-            name="하늘 선생님"
+            name="민준 선생님"
             minimal
             className="h-full w-full rounded-3xl"
           />
         )}
-        name="하늘 선생님"
+        name="민준 선생님"
         subtitle="한국어 원어민 선생님 · 말이 끝나면 자동으로 들어오"
         energyRef={energyRef}
         speaking={speaking}
@@ -1498,7 +1498,7 @@ export default function AiTutorPage() {
         turns={messages.filter((m) => m.role === 'student').length}
         primaryColor="#10b981"
         labels={{
-          speaking: '하늘 선생님이 말하고 있어요',
+          speaking: '민준 선생님이 말하고 있어요',
           listening: '듣고 있어요 — 편하게 말해 보세요',
           thinking: '답을 생각하고 있어요…',
           heard: '내 말',

@@ -16,7 +16,7 @@ const GOALS = [
   { tab: 'homework', icon: ClipboardList, title: '게임 숙제·미완료', desc: '안 한 학생만 골라 안내', tone: 'bg-amber-50 text-amber-600' },
   { tab: 'growth', icon: TrendingUp, title: '학습 성장 그래프', desc: '학부모 상담 자료', tone: 'bg-indigo-50 text-indigo-600' },
   { tab: 'consult', icon: MessageSquare, title: '카톡 상담 문구', desc: '복사해서 바로 전송', tone: 'bg-rose-50 text-rose-600' },
-  { tab: 'ai', icon: Bot, title: 'AI 하늘·방탈출', desc: '말하기 과제 배정', tone: 'bg-violet-50 text-violet-600' },
+  { tab: 'ai', icon: Bot, title: 'AI 민준·방탈출', desc: '말하기 과제 배정', tone: 'bg-violet-50 text-violet-600' },
 ];
 
 /**

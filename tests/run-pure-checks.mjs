@@ -52,7 +52,7 @@ ok('영어 문장도 같은 규칙', () => {
   assert.equal(echo.isLikelyEcho('I like playing soccer', ['Do you like playing soccer with your friends?']), false);
 });
 ok('긴 문장의 일부가 그대로 돌아오면 substring', () => {
-  const r = echo.compareWithAiSpeech('말문클릭 한국어 선생님 하늘입니다', '안녕하세요 저는 말문클릭 한국어 선생님 하늘입니다 만나서 반가워요');
+  const r = echo.compareWithAiSpeech('말문클릭 한국어 선생님 민준입니다', '안녕하세요 저는 말문클릭 한국어 선생님 민준입니다 만나서 반가워요');
   assert.equal(r.echo, true);
   assert.equal(r.reason, 'substring');
 });
@@ -120,10 +120,10 @@ ok('통화 인사 조사(으로/로)가 자연스럽다', () => {
 });
 ok('통화 인사는 인사 1회 + 주제 + 첫 문장', () => {
   const line = sched.buildPhoneGreeting('카페 주문', '어서 오세요! 뭐 드릴까요?');
-  assert.match(line, /하늘 선생님/);
+  assert.match(line, /민준 선생님/);
   assert.match(line, /카페 주문/);
   assert.match(line, /어서 오세요/);
-  assert.equal(line.split('하늘 선생님').length - 1, 1);
+  assert.equal(line.split('민준 선생님').length - 1, 1);
 });
 ok('예약 저장은 범위를 벗어난 값을 기본값으로 되돌린다', () => {
   const saved = sched.saveSchedule({ enabled: true, hour: 99, minute: -3, repeat: 'custom', days: [1, 3, 3], scenario: 'nope' });

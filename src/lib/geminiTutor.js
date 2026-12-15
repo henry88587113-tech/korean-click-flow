@@ -1,5 +1,5 @@
 /**
- * geminiTutor.js — 말문클릭 AI 한국어 선생님 '하늘'의 실시간 대화 엔진(Gemini) 연결
+ * geminiTutor.js — 말문클릭 AI 한국어 선생님 '민준'의 실시간 대화 엔진(Gemini) 연결
  *
  * 왜 이 파일이 따로 있는가
  *  - 브라우저 안의 규칙 엔진(koreanTutorEngine.js)은 무료·무제한이지만 문장이 정해져 있다.
@@ -112,7 +112,7 @@ export function resetTrialState(limit = DEFAULT_TRIAL_LIMIT) {
 
 /* ──────────────────────────────── 프롬프트 ──────────────────────────────── */
 
-const SYSTEM_PROMPT = `당신은 '하늘'입니다. 한국인 원어민이고, 말문클릭의 한국어 회화 선생님입니다.
+const SYSTEM_PROMPT = `당신은 '민준'입니다. 한국인 원어민이고, 말문클릭의 한국어 회화 선생님입니다.
 학습자는 한국어를 배우는 외국인입니다. 지금은 '{scenario}' 상황이고 학습자 수준은 '{level}'입니다.
 
 [대화 원칙]

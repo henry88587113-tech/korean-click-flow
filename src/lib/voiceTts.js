@@ -33,7 +33,7 @@ const LATIN = /[A-Za-z]/;
 /** 말문클릭 아바타 성우 */
 export const VOICES = {
   ko: 'ko-KR-SunHiNeural', // 선희 · 여성 — 예비(아바타는 남자 선생님이라 기본은 인준을 쓴다)
-  koMale: 'ko-KR-InJoonNeural', // 인준 · 남성 — 아바타 '하늘' 남자 선생님
+  koMale: 'ko-KR-InJoonNeural', // 인준 · 남성 — 아바타 '민준' 남자 선생님
   en: 'en-US-AvaMultilingualNeural', // Ava · 영어 문장
 };
 
@@ -211,7 +211,7 @@ export function splitForSpeech(text, max = MAX_CHARS) {
  * 문장(Chunk) 하나에 쓸 성우를 고른다.
  *  · 한국어 문장 → ko-KR-SunHiNeural (한국어 기본 성우)
  *  · 영어뿐인 문장/구절 → en-US-AvaMultilingualNeural
- *  · 아바타 '하늘'(남자 선생님)은 opts.voice 로 ko-KR-InJoonNeural 을 넘긴다
+ *  · 아바타 '민준'(남자 선생님)은 opts.voice 로 ko-KR-InJoonNeural 을 넘긴다
  */
 function pickVoice(text, lang, override) {
   if (override) return override;

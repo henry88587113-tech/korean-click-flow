@@ -188,7 +188,7 @@ export default function ScheduledCallCard({
     const scenario = (saveFirst ? draft.scenario : schedule.scenario) || 'intro';
     requestTestCall(10000, { scenario });
     logCallEvent('test_requested', { scenario, test: true, detail: '10s test call' });
-    setMsg('10초 뒤에 하늘 선생님이 전화해요. 앱을 켜 두세요.');
+    setMsg('10초 뒤에 민준 선생님이 전화해요. 앱을 켜 두세요.');
   }, [draft, schedule.scenario, persist]);
 
   /* 이름 저장 — 관리자 화면에서 누구인지 보이게 */
@@ -207,7 +207,7 @@ export default function ScheduledCallCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-[12px] font-extrabold text-slate-800">
-            <span className="text-[13px]">📞</span> 예약 전화 (하늘 선생님이 먼저 전화해요)
+            <span className="text-[13px]">📞</span> 예약 전화 (민준 선생님이 먼저 전화해요)
             <span
               className={cn(
                 'rounded-full px-1.5 py-0.5 text-[9.5px] font-black',
@@ -220,10 +220,10 @@ export default function ScheduledCallCard({
           </p>
           <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">
             {assigned
-              ? '선생님이 정한 주기로 하늘이 전화해요. 시간은 내가 골라요.'
+              ? '선생님이 정한 주기로 민준이 전화해요. 시간은 내가 골라요.'
               : isOn
                 ? `${repeatLabel(schedule)} ${timeText(schedule)} · ${getScenario(schedule.scenario).emoji} ${getScenario(schedule.scenario).title}`
-                : '시간을 정해 두면 그 시각에 하늘 선생님이 먼저 전화해요. (앱을 켜 둔 동안)'}
+                : '시간을 정해 두면 그 시각에 민준 선생님이 먼저 전화해요. (앱을 켜 둔 동안)'}
           </p>
           {assigned && (
             <p className="mt-1 flex flex-wrap items-center gap-1 text-[10.5px] font-bold text-emerald-700" data-testid="sched-assigned">
@@ -337,7 +337,7 @@ export default function ScheduledCallCard({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">📞 예약 전화 설정</DialogTitle>
             <DialogDescription className="text-[12px] leading-relaxed">
-              시간이 되면 하늘 선생님이 먼저 전화해요. 받으면 바로 한국어 대화가 시작됩니다.
+              시간이 되면 민준 선생님이 먼저 전화해요. 받으면 바로 한국어 대화가 시작됩니다.
             </DialogDescription>
           </DialogHeader>
 

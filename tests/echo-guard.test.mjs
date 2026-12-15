@@ -32,8 +32,8 @@ describe('echoGuard — 자문자답(에코) 차단', () => {
   });
 
   it('긴 문장의 일부만 그대로 돌아와도 substring 으로 잡는다', () => {
-    const ai = '안녕하세요 저는 말문클릭 한국어 선생님 하늘입니다 만나서 반가워요';
-    const r = compareWithAiSpeech('말문클릭 한국어 선생님 하늘입니다', ai);
+    const ai = '안녕하세요 저는 말문클릭 한국어 선생님 민준입니다 만나서 반가워요';
+    const r = compareWithAiSpeech('말문클릭 한국어 선생님 민준입니다', ai);
     expect(r.echo).toBe(true);
     expect(r.reason).toBe('substring');
   });

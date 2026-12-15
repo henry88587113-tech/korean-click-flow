@@ -23,7 +23,7 @@ export default function VideoCallStage({
   onEnd,
   onMinimize,
   avatar = null,
-  name = '하늘 선생님',
+  name = '민준 선생님',
   subtitle = '',
   speaking = false,
   listening = false,

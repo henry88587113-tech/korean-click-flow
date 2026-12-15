@@ -188,7 +188,7 @@ const NOTICE_SEEDS = [
   {
     title: '[본사] 겨울학기 게임·교재 업데이트 안내 (12/10 적용)',
     body:
-      '겨울학기부터 다음 내용이 새로 적용됩니다.\n\n1) 「빈칸 채우기」 중급 문제 60문항 추가\n2) 「AI 아바타 하늘」과 자유 대화 주제 3종 추가 (카페·길찾기·TOPIK)\n3) 「방탈출」 TOPIK 코스 추가\n4) 교재 듣기 음원 2종 교체\n\n숙제로 내실 때 참고해 주세요.',
+      '겨울학기부터 다음 내용이 새로 적용됩니다.\n\n1) 「빈칸 채우기」 중급 문제 60문항 추가\n2) 「AI 아바타 민준」과 자유 대화 주제 3종 추가 (카페·길찾기·TOPIK)\n3) 「방탈출」 TOPIK 코스 추가\n4) 교재 듣기 음원 2종 교체\n\n숙제로 내실 때 참고해 주세요.',
     pinned: false,
   },
 ];
@@ -401,7 +401,7 @@ export function seedDemoData({ force = false } = {}) {
     {
       id: `aim_demo_${a.code.replace('-', '').toLowerCase()}_1`,
       academy_code: a.code,
-      title: 'AI 하늘과 카페에서 주문하기',
+      title: 'AI 민준과 카페에서 주문하기',
       scenario: 'cafe',
       level: '초급',
       due_date: isoDate(addDays(today, 7)),
@@ -412,7 +412,7 @@ export function seedDemoData({ force = false } = {}) {
     {
       id: `aim_demo_${a.code.replace('-', '').toLowerCase()}_2`,
       academy_code: a.code,
-      title: 'AI 하늘과 오늘 하루 이야기',
+      title: 'AI 민준과 오늘 하루 이야기',
       scenario: 'daily',
       level: i === 2 ? '중급' : '초급',
       due_date: isoDate(addDays(today, 10)),

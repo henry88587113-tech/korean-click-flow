@@ -5,7 +5,7 @@ import { AI_SCENARIOS, ESCAPE_COURSES, LEVELS, LEVEL_TONE } from '@/lib/franchis
 import { deleteRow, saveRow, uid } from '@/lib/franchise/store';
 
 /**
- * AiEscapeTab — AI 아바타 ‘하늘’ 대화 미션 + 방탈출 배정
+ * AiEscapeTab — AI 아바타 ‘민준’ 대화 미션 + 방탈출 배정
  * 학생 계정 없이도 원장님이 ‘오늘의 말하기 과제’로 내고, 학생은 /ai-tutor · /escape 에서 수행한다.
  */
 const EMPTY = {
@@ -51,7 +51,7 @@ export default function AiEscapeTab({ academy, data, reload }) {
     try {
       const isAi = form.kind === 'ai';
       const autoTitle = isAi
-        ? `AI 하늘과 ${AI_SCENARIOS.find((s) => s.id === form.scenario)?.label || '대화'}`
+        ? `AI 민준과 ${AI_SCENARIOS.find((s) => s.id === form.scenario)?.label || '대화'}`
         : `방탈출 ${form.course} 코스`;
       await saveRow('aiMissions', {
         id: uid('aim'),
@@ -85,7 +85,7 @@ export default function AiEscapeTab({ academy, data, reload }) {
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Bot className="h-5 w-5" /></span>
           <span>
-            <span className="block text-[14px] font-bold text-slate-800">AI 하늘 대화 미션</span>
+            <span className="block text-[14px] font-bold text-slate-800">AI 민준 대화 미션</span>
             <span className="mt-0.5 block text-[11.5px] leading-relaxed text-slate-500">카페·길찾기·TOPIK 말하기를 학생이 AI 선생님과 연습합니다.</span>
           </span>
         </button>
@@ -149,7 +149,7 @@ export default function AiEscapeTab({ academy, data, reload }) {
       </SectionCard>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <SectionCard title="AI 하늘 대화 주제" desc="/ai-tutor 화면과 같은 주제">
+        <SectionCard title="AI 민준 대화 주제" desc="/ai-tutor 화면과 같은 주제">
           <ul className="space-y-1 text-[12px] text-slate-600">
             {AI_SCENARIOS.map((s) => (
               <li key={s.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5">
@@ -173,7 +173,7 @@ export default function AiEscapeTab({ academy, data, reload }) {
 
       <Modal
         open={!!form}
-        title={form?.kind === 'escape' ? '방탈출 수업 배정' : 'AI 하늘 대화 미션'}
+        title={form?.kind === 'escape' ? '방탈출 수업 배정' : 'AI 민준 대화 미션'}
         desc={form?.kind === 'escape' ? '급수에 맞는 코스를 골라 주세요.' : '학생이 AI 선생님과 연습할 주제를 골라 주세요.'}
         onClose={() => setForm(null)}
         footer={

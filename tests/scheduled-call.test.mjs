@@ -92,10 +92,10 @@ describe('scheduledCall — 예약 전화 엔진', () => {
 
   it('통화 인사는 주제와 첫 문장을 한 번의 발화로 합친다', () => {
     const line = mod.buildPhoneGreeting('카페 주문', '어서 오세요! 뭐 드릴까요?');
-    expect(line).toContain('하늘 선생님');
+    expect(line).toContain('민준 선생님');
     expect(line).toContain('카페 주문');
     expect(line).toContain('어서 오세요');
-    expect(line.split('하늘 선생님').length - 1).toBe(1); // 인사는 한 번만
+    expect(line.split('민준 선생님').length - 1).toBe(1); // 인사는 한 번만
   });
 
   it('예약 저장은 localStorage 에 남고 기본값이 안전하다', () => {

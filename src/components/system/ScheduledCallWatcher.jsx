@@ -18,7 +18,7 @@ import { logCallEvent, pushScheduleToCloud } from '@/lib/callTelemetry';
  *
  *  · 15초마다 예약(localStorage)을 확인한다. (테스트 전화는 따로 정확한 타이머)
  *  · 울릴 때: 앱 안 전체 화면 수신 화면 + 시스템 알림(다른 앱·탭을 보고 있어도) + 진동.
- *  · 「전화 받기」 → 벨소리 정지 · 오디오 잠금 해제 → #/ai-tutor 에서 하늘 선생님이 먼저 인사하며 통화 시작.
+ *  · 「전화 받기」 → 벨소리 정지 · 오디오 잠금 해제 → #/ai-tutor 에서 민준 선생님이 먼저 인사하며 통화 시작.
  *  · 앱이 완전히 꺼져 있을 때는 브라우저 타이머가 없으므로 울리지 않는다(무료 구조의 한계).
  */
 export default function ScheduledCallWatcher() {
@@ -59,7 +59,7 @@ export default function ScheduledCallWatcher() {
 
     if (!fromNotification) {
       showIncomingNotification({
-        title: '📞 하늘 선생님 전화 왔어요',
+        title: '📞 민준 선생님 전화 왔어요',
         body: `${getScenario(id).emoji} ${getScenario(id).title} — 한국어로 이야기해요`,
         scenario: id,
         test: !!test,
@@ -211,7 +211,7 @@ export default function ScheduledCallWatcher() {
           )}
         </span>
         <p className="mt-4 text-[13px] font-semibold text-white/60">전화가 왔어요</p>
-        <h2 className="mt-1 text-[26px] font-black leading-tight tracking-tight">하늘 선생님</h2>
+        <h2 className="mt-1 text-[26px] font-black leading-tight tracking-tight">민준 선생님</h2>
         <p className="text-[12px] font-medium text-white/70">말문클릭 한국어 선생님</p>
       </div>
 
@@ -236,7 +236,7 @@ export default function ScheduledCallWatcher() {
             <span className="mt-0.5 block text-[11px] font-normal text-white/60">{scenario.goal}</span>
           </p>
           <p className="mt-3 flex items-center justify-center gap-1 text-[10.5px] text-white/45">
-            <Bell className="h-3 w-3" /> 받으면 하늘 선생님이 먼저 한국어로 말해요
+            <Bell className="h-3 w-3" /> 받으면 민준 선생님이 먼저 한국어로 말해요
           </p>
         </div>
       </div>

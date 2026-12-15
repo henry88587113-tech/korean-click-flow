@@ -49,7 +49,7 @@ export default function HomeAiEscapeSection() {
                 <div className="relative h-16 w-16 overflow-hidden rounded-2xl bg-blue-100 shadow-lg shadow-blue-500/25 ring-2 ring-white transition group-hover:scale-105 sm:h-24 sm:w-24 sm:rounded-3xl">
                   <img
                     src={`${import.meta.env.BASE_URL}avatars/tutor-haneul-male-square.jpg`}
-                    alt="AI 한국어 선생님 하늘"
+                    alt="AI 한국어 선생님 민준"
                     className="h-full w-full object-cover object-top"
                     loading="lazy"
                     draggable="false"

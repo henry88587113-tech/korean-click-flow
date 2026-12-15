@@ -3,7 +3,7 @@
  *
  * 음성은 두 단계로 동작한다.
  *  1) 성우 음성(우선) — younggo-voice-api(Edge-TTS)에서 MP3 를 받아 재생한다. (voiceTts.js)
- *     아바타 '하늘'(남자 선생님) = ko-KR-InJoonNeural, 영어 문장 = en-US-AvaMultilingualNeural
+ *     아바타 '민준'(남자 선생님) = ko-KR-InJoonNeural, 영어 문장 = en-US-AvaMultilingualNeural
  *     (여성 성우 ko-KR-SunHiNeural 은 예비 — 필요할 때만 voice 로 넘긴다)
  *     · 120자 단위로 나눠 첫소리를 빨리 내고, 뒤 문장은 재생 중에 미리 받아 둔다(공백 없음).
  *     · 공용 <audio> 1개 재사용 + 사용자 제스처에서 잠금 해제 → 모바일 크롬·사파리 자동재생 통과.
@@ -20,7 +20,7 @@ import {
   speakVoiceApi, stopVoiceAudio, unlockAudioPlayback, estimateVoiceMs, VOICES,
 } from './voiceTts';
 
-/** 아바타 '하늘' — 한국어 남자 성우(인준). 사진 아바타도 남자 선생님이라 목소리를 맞춘다 */
+/** 아바타 '민준' — 한국어 남자 성우(인준). 사진 아바타도 남자 선생님이라 목소리를 맞춘다 */
 export const TUTOR_VOICE_KO = VOICES.koMale;
 /** 남자 선생님 캐릭터용 — TUTOR_VOICE_KO 와 같은 값(옛 이름, 호환용) */
 export const TUTOR_VOICE_KO_MALE = VOICES.koMale;
@@ -302,7 +302,7 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
   rec.maxAlternatives = 1;
 
   rec.onresult = (event) => {
-    // AI(하늘)가 말하는 중이면 스피커 잔향이 '학생 발화'로 들어온다 — 결과를 통째로 버린다
+    // AI(민준)가 말하는 중이면 스피커 잔향이 '학생 발화'로 들어온다 — 결과를 통째로 버린다
     if (typeof isBlocked === 'function' && isBlocked()) return;
     let text = '';
     let isFinal = false;
