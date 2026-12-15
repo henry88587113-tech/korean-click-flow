@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, MicOff, PhoneOff, Volume2, VolumeX, ChevronDown, Sparkles, Cpu } from 'lucide-react';
+import { Mic, MicOff, PhoneOff, Volume2, VolumeX, ChevronDown, Sparkles, Cpu, Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import VoiceWaveBars from '@/components/ai-tutor/VoiceWaveBars';
 
@@ -40,6 +40,9 @@ export default function VideoCallStage({
   micLabel = '내 마이크',
   soundOn = true,
   onToggleSound,
+  onSendNow,
+  canSend = false,
+  sendLabel = '말 끝',
   turns = 0,
   primaryColor = '#10b981',
   energyRef = null,
@@ -244,7 +247,24 @@ export default function VideoCallStage({
           </span>
         </div>
 
-        <div className="flex items-center justify-center gap-4">
+        <div className="flex items-center justify-center gap-3">
+          {onSendNow && (
+            <button
+              type="button"
+              onClick={onSendNow}
+              className={cn(
+                'flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-black transition active:scale-95',
+                canSend
+                  ? 'bg-emerald-500 text-white shadow-lg hover:bg-emerald-400'
+                  : 'bg-emerald-500/40 text-white/70'
+              )}
+              aria-label={sendLabel}
+              data-testid="video-call-send-now"
+            >
+              <Send className="h-4 w-4" />
+              {sendLabel}
+            </button>
+          )}
           {onToggleSound && (
             <button
               type="button"

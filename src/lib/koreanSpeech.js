@@ -310,7 +310,14 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
       text += event.results[i][0].transcript;
       if (event.results[i].isFinal) isFinal = true;
     }
-    onResult?.(text.trim(), isFinal);
+    // 이번 인식 세션에서 지금까지 들린 '전체' 문장 — 말이 끝나기 전에 자르지 않고 누적하기 위한 값
+    const all = [];
+    for (let i = 0; i < event.results.length; i += 1) all.push(event.results[i][0].transcript);
+    const info = {
+      full: all.join(' '),
+      lastFinal: event.results.length ? !!event.results[event.results.length - 1].isFinal : false,
+    };
+    onResult?.(text.trim(), isFinal, info);
   };
   rec.onerror = (event) => {
     const code = event?.error || 'unknown';
@@ -328,4 +335,273 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
   rec.onend = () => onEnd?.();
 
   return rec;
+}
+
+/* ────────────────── 말 끝 감지 — 끊기지 않는 한 문장 인식 ────────────────── */
+
+/**
+ * 다 말했다고 판단하는 침묵 시간(ms).
+ *  · 안드로이드 크롬은 `continuous = false` 일 때 첫 결과(또는 0.5~1초 호흡)에서 `onend` 를 불러
+ *    문장을 잘라 버린다. 그래서 인식기는 `continuous = true` 로 계속 듣고,
+ *    **마지막으로 들린 말에서 이만큼 조용해졌을 때만** 한 문장으로 보낸다.
+ *  · 짧은 호흡으로 문장이 끊기지 않도록 1.6~2.0초 사이로 둔다.
+ */
+export const UTTERANCE_SILENCE_MS = 1800;
+/** 한 번의 발화로 묶어 주는 최대 시간 — 계속 말해도 이때까지 들은 말을 보낸다 */
+export const UTTERANCE_MAX_MS = 60000;
+/** 브라우저가 인식을 스스로 끝냈을 때 다시 켜기까지의 간격 */
+export const UTTERANCE_RESTART_GAP_MS = 160;
+/** 20초 넘게 아무 결과가 없으면(마이크가 멈춘 경우) 인식 세션을 새로 연다 */
+export const UTTERANCE_STALL_MS = 20000;
+
+const squeezeText = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+
+function joinSpoken(a, b) {
+  const left = squeezeText(a);
+  const right = squeezeText(b);
+  if (!left) return right;
+  if (!right) return left;
+  return `${left} ${right}`;
+}
+
+/**
+ * 한 번의 '말'을 끝까지 모으는 인식기.
+ *
+ *  · 결과가 올 때마다 누적해 onPartial 로 보여 준다(중간에 들린 말도 화면에 바로).
+ *  · 브라우저가 인식을 스스로 끝내면(onend) **버리지 않고** 이어받아 다시 켠다 — 말하는 도중에 끊기지 않는다.
+ *  · 마지막 말에서 silenceMs 만큼 조용해지면 onCommit 한 번(자동 전송),
+ *    `flush()` 를 부르면 기다리지 않고 바로 보낸다(화면의 [말 끝 · 보내기] 버튼).
+ *  · `stop()` 은 보내지 않고 취소한다(마이크 끄기·AI 발화 시작·통화 종료).
+ *
+ * @param {object} opts
+ * @param {(text:string)=>void} [opts.onPartial] 지금까지 들린 말(누적)
+ * @param {(text:string)=>void} [opts.onCommit] 말이 끝났다 — 한 문장 전송
+ * @param {(message:string, code:string)=>void} [opts.onError]
+ * @param {(state:'listening'|'committed'|'stopped'|'blocked')=>void} [opts.onState]
+ * @param {()=>boolean} [opts.isBlocked] AI 발화 중 등 결과를 버려야 할 때
+ * @param {number} [opts.silenceMs] 말 끝으로 보는 침묵 시간
+ * @param {number} [opts.maxMs] 한 발화 최대 시간
+ * @returns {{start:()=>boolean, stop:()=>void, flush:()=>void, abort:()=>void, getText:()=>string, isActive:()=>boolean}}
+ */
+export function createUtteranceListener({
+  lang = 'ko-KR',
+  silenceMs = UTTERANCE_SILENCE_MS,
+  maxMs = UTTERANCE_MAX_MS,
+  isBlocked = null,
+  onPartial,
+  onCommit,
+  onError,
+  onState,
+} = {}) {
+  let stopped = true;
+  let rec = null;
+  let carry = '';        // 앞 인식 세션에서 이어받은 말
+  let sessionText = '';   // 지금 세션에서 들린 말
+  let lastWasFinal = false;
+  let silenceTimer = 0;
+  let restartTimer = 0;
+  let stallTimer = 0;
+  let maxTimer = 0;
+  let restartStreak = 0;
+  let hardErrorStreak = 0;
+
+  const currentText = () => joinSpoken(carry, sessionText);
+
+  const clearTimer = (id) => {
+    const next = Number(id) || 0;
+    if (next) clearTimeout(next);
+    return 0;
+  };
+
+  const clearAllTimers = () => {
+    silenceTimer = clearTimer(silenceTimer);
+    restartTimer = clearTimer(restartTimer);
+    stallTimer = clearTimer(stallTimer);
+    maxTimer = clearTimer(maxTimer);
+  };
+
+  const detach = () => {
+    const r = rec;
+    rec = null;
+    if (!r) return;
+    try {
+      r.onend = null;
+      r.onerror = null;
+      r.onresult = null;
+      r.abort();
+    } catch (e) {
+      /* noop */
+    }
+  };
+
+  const finish = (reason) => {
+    clearAllTimers();
+    detach();
+    onState?.(reason);
+  };
+
+  const commit = () => {
+    if (stopped) return;
+    // AI 가 말하는 중이면(스피커 잔향 위험) 보내지 않고 잠시 기다린다
+    if (typeof isBlocked === 'function' && isBlocked()) {
+      armSilence();
+      return;
+    }
+    const text = currentText();
+    stopped = true;
+    finish('committed');
+    if (text) onCommit?.(text);
+  };
+
+  const armSilence = () => {
+    silenceTimer = clearTimer(silenceTimer);
+    // 마지막 결과가 '확정'이 아니면 말을 이어 갈 수 있으니 조금 더 기다린다
+    const delay = lastWasFinal ? silenceMs : silenceMs + 700;
+    silenceTimer = setTimeout(() => {
+      silenceTimer = 0;
+      commit();
+    }, delay);
+  };
+
+  const armStall = () => {
+    stallTimer = clearTimer(stallTimer);
+    stallTimer = setTimeout(() => {
+      stallTimer = 0;
+      if (stopped) return;
+      // 20초 동안 아무 결과도 없음 — 들은 말은 유지한 채 인식 세션만 새로 연다
+      carry = currentText();
+      sessionText = '';
+      openSession();
+    }, UTTERANCE_STALL_MS);
+  };
+
+  const scheduleRestart = (delay) => {
+    restartTimer = clearTimer(restartTimer);
+    restartTimer = setTimeout(() => {
+      restartTimer = 0;
+      openSession();
+    }, delay);
+  };
+
+  const handleResult = (delta, isFinal, info) => {
+    if (stopped) return;
+    restartStreak = 0;
+    hardErrorStreak = 0;
+    sessionText = squeezeText(info?.full ?? delta);
+    if (typeof info?.lastFinal === 'boolean') lastWasFinal = info.lastFinal;
+    else lastWasFinal = !!isFinal;
+    const shown = currentText();
+    armStall();
+    if (!shown) return;
+    onPartial?.(shown);
+    armSilence();
+  };
+
+  const handleEnd = () => {
+    rec = null;
+    if (stopped) return;
+    // 브라우저가 스스로 인식을 끝냈다 → 들은 말을 이어받아 다시 켠다(말이 사라지지 않는다)
+    carry = currentText();
+    sessionText = '';
+    restartStreak += 1;
+    scheduleRestart(Math.min(UTTERANCE_RESTART_GAP_MS * restartStreak, 1200));
+  };
+
+  const handleError = (message, code) => {
+    if (stopped) return;
+    if (code === 'aborted') return;
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      stopped = true;
+      finish('blocked');
+      onError?.(message, code);
+      return;
+    }
+    // 조용해서 끝난 경우(no-speech)는 오류가 아니다 — onend 가 다시 듣기를 맡는다
+    if (code === 'no-speech') return;
+    hardErrorStreak += 1;
+    // 같은 오류를 계속 띄우지 않는다(두 번까지). 계속 실패하면 멈추고 한 번만 알린다.
+    if (hardErrorStreak <= 2) onError?.(message, code);
+    if (hardErrorStreak >= 5) {
+      stopped = true;
+      finish('stopped');
+    }
+  };
+
+  function openSession() {
+    if (stopped) return;
+    detach();
+    if (typeof isBlocked === 'function' && isBlocked()) {
+      scheduleRestart(300);
+      return;
+    }
+    const next = createRecognizer({
+      lang,
+      continuous: true,
+      isBlocked,
+      onResult: handleResult,
+      onEnd: handleEnd,
+      onError: handleError,
+    });
+    if (!next) {
+      stopped = true;
+      finish('stopped');
+      onError?.('이 브라우저는 음성 인식을 지원하지 않아요. 아래 입력창에 한국어로 써 주세요.', 'unsupported');
+      return;
+    }
+    rec = next;
+    try {
+      rec.start();
+      onState?.('listening');
+      armStall();
+    } catch (e) {
+      scheduleRestart(400);
+    }
+  }
+
+  return {
+    start: () => {
+      if (!recognitionSupported()) {
+        onError?.('이 브라우저는 음성 인식을 지원하지 않아요. 아래 입력창에 한국어로 써 주세요.', 'unsupported');
+        return false;
+      }
+      if (!stopped) return true;
+      stopped = false;
+      carry = '';
+      sessionText = '';
+      lastWasFinal = false;
+      restartStreak = 0;
+      hardErrorStreak = 0;
+      maxTimer = setTimeout(() => {
+        maxTimer = 0;
+        commit();
+      }, maxMs);
+      openSession();
+      return true;
+    },
+    /** 말이 끝났다고 보고 지금까지 들린 말을 바로 보낸다 */
+    flush: () => {
+      if (stopped) {
+        // 이미 자동 전송됐거나 멈춘 상태 — 아무것도 하지 않는다
+        return;
+      }
+      commit();
+    },
+    /** 보내지 않고 취소 */
+    stop: () => {
+      if (stopped) {
+        detach();
+        return;
+      }
+      stopped = true;
+      finish('stopped');
+    },
+    /** 옛 호출부 호환 — abort 는 stop 과 같다 */
+    abort: () => {
+      if (stopped) { detach(); return; }
+      stopped = true;
+      finish('stopped');
+    },
+    getText: () => currentText(),
+    isActive: () => !stopped,
+  };
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  VOICE_API_BASE, VOICES, splitText, estimateVoiceMs, speakVoiceApi, stopVoiceAudio,
+  FIRST_CHUNK_CHARS, FIRST_TIMEOUT_MS, VOICE_API_BASE, VOICES, splitText, splitForSpeech, estimateVoiceMs, speakVoiceApi, stopVoiceAudio,
 } from '@/lib/voiceTts';
 import { speakTutor, TUTOR_VOICE_KO } from '@/lib/koreanSpeech';
 
@@ -56,6 +56,42 @@ describe('splitText', () => {
     expect(chunks.length).toBeGreaterThan(1);
     chunks.forEach((c) => expect(c.length).toBeLessThanOrEqual(120));
     expect(chunks.join(' ').replace(/\s+/g, ' ')).toContain('한국어를 배우는');
+  });
+});
+
+describe('splitForSpeech — 첫 덩어리를 짧게(첫소리 지연 단축)', () => {
+  it('첫 덩어리는 56자 이하로 잘라 첫 MP3 응답을 빨리 받는다', () => {
+    expect(FIRST_CHUNK_CHARS).toBeLessThanOrEqual(60);
+    const text = '오늘은 카페에서 커피를 주문하는 연습을 해 볼 거예요. 무엇을 마시고 싶으세요? 달콤한 라테도 좋고 진한 아메리카노도 좋아요.';
+    const chunks = splitForSpeech(text);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks[0].length).toBeLessThanOrEqual(FIRST_CHUNK_CHARS);
+    // 나머지는 120자 이하로 다시 합쳐 요청 횟수를 늘리지 않는다
+    chunks.forEach((c) => expect(c.length).toBeLessThanOrEqual(120));
+    // 말이 사라지지 않고 순서대로 이어진다
+    const joined = chunks.join(' ').replace(/\s+/g, ' ').trim();
+    expect(joined).toBe(text.replace(/\s+/g, ' ').trim());
+  });
+
+  it('짧은 문장은 나누지 않는다', () => {
+    expect(splitForSpeech('안녕하세요! 만나서 반가워요.')).toEqual(['안녕하세요! 만나서 반가워요.']);
+  });
+
+  it('첫 성우 요청의 글자 수가 56자 이하다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    vi.stubGlobal('fetch', fetchMock);
+    speakVoiceApi({
+      text: '네, 좋아요. 오늘 날씨가 정말 좋네요. 주말에 뭐 하셨어요? 저는 친구랑 영화를 봤어요.',
+      lang: 'ko-KR',
+      voice: VOICES.koMale,
+    });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled(), { timeout: 3000 });
+    const firstUrl = new URL(fetchMock.mock.calls[0][0]);
+    expect([...(firstUrl.searchParams.get('text') || '')].length).toBeLessThanOrEqual(FIRST_CHUNK_CHARS);
+  });
+
+  it('첫 문장 타임아웃은 4.5초 — 느린 서버는 브라우저 음성으로 빨리 넘긴다', () => {
+    expect(FIRST_TIMEOUT_MS).toBeLessThanOrEqual(4500);
   });
 });
 

@@ -19,7 +19,12 @@ const CONFIG_ID = 'gemini_tutor';
 const TRIAL_STORE_KEY = 'malmun_gemini_trial_v1';
 export const DEFAULT_TRIAL_LIMIT = 5;
 const HISTORY_TURNS = 8;
-const REQUEST_TIMEOUT_MS = 12000;
+/**
+ * Gemini 응답 대기 한도(ms).
+ *  · flash-lite + JSON 스키마 응답은 보통 0.6~2초에 온다.
+ *  · 12초까지 기다리면 체감상 '끊긴' 것과 같아서 7초로 줄였다 — 넘으면 내장 엔진이 바로 답한다.
+ */
+const REQUEST_TIMEOUT_MS = 7000;
 
 let configCache = null;
 let configPromise = null;
@@ -245,7 +250,8 @@ export async function askGeminiTutor({ scenarioTitle = '자유 대화', level = 
     contents: buildContents(history, userText),
     generationConfig: {
       temperature: 1.0,
-      maxOutputTokens: 900,
+      // 답은 1~2문장 + 교정 1~2개면 충분하다. 출력 토큰을 줄이면 생성이 그만큼 빨리 끝난다.
+      maxOutputTokens: 480,
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA,
     },

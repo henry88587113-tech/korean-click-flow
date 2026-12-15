@@ -8,8 +8,8 @@
  *  · 한 개의 공용 <audio> 엘리먼트를 계속 재사용한다.
  *    (안드로이드 크롬·iOS 사파리는 "사용자 제스처 안에서 한 번 재생에 성공한 엘리먼트"를
  *     이후에도 계속 재생할 수 있게 해 주기 때문에, 매번 new Audio() 하면 자동재생이 막힌다)
- *  · 서버 제한은 500자지만 Edge-TTS 는 문장을 다 합성한 뒤에야 응답한다 → 120자 단위로 나눠
- *    첫소리를 빨리 낸다. 뒤 문장은 재생되는 동안 미리 병렬로 받아 두어(prefetch) 사이 공백을 줄인다.
+ *  · 서버 제한은 500자지만 Edge-TTS 는 문장을 다 합성한 뒤에야 응답한다 → 120자(첫 덩어리는 56자) 단위로
+ *    나누어 첫소리를 빨리 낸다. 뒤 문장은 재생되는 동안 미리 병렬로 받아 두어(prefetch) 사이 공백을 줄인다.
  *  · 받은 MP3 는 Blob 으로 메모리에 조금 캐시해 두어 같은 문장을 다시 들을 때 즉시 재생한다.
  *  · 실패(네트워크·타임아웃·HTTP 오류·재생 오류)는 onError 로 알린다.
  *    호출한 쪽(koreanSpeech)이 브라우저 내장 음성으로 즉시 폴백한다.
@@ -20,10 +20,16 @@ import { attachLipSync, hasLipSyncAnalyser, readLipSyncLevel, resetLipSync, resu
 export const VOICE_API_BASE = 'https://younggo-voice-api.vercel.app/api/tts';
 
 const MAX_CHARS = 120;
+/**
+ * 첫 덩어리는 더 짧게 끊는다.
+ *  · Edge-TTS 는 문장을 다 합성한 뒤에야 MP3 를 돌려준다 → 첫 덩어리가 길수록 첫소리가 늦다.
+ *  · 120자 → 56자로 줄이면 첫 MP3 응답이 대략 절반으로 빨라지고, 남은 문장은 뒤에서 합쳐(prefetch) 들린다.
+ */
+export const FIRST_CHUNK_CHARS = 56;
 /** 첫 문장은 이 시간 안에 받지 못하면 실패로 보고 즉시 폴백한다 */
-const FIRST_TIMEOUT_MS = 9000;
+export const FIRST_TIMEOUT_MS = 4500;
 /** 뒤 문장은 재생되는 동안 미리 받으므로 여유를 둔다 */
-const NEXT_TIMEOUT_MS = 20000;
+export const NEXT_TIMEOUT_MS = 20000;
 const PREFETCH_MAX = 5;
 const CACHE_LIMIT = 24;
 
@@ -184,10 +190,11 @@ export function splitText(text, max = MAX_CHARS) {
  * 발화용 분할 — 길이 분할(120자) 결과를 다시 '성우가 바뀌는 지점'에서 나눈다.
  *  · 한국어 문장 사이에 '온전한 영어 문장'이 있으면 그 문장만 Ava 가 읽게 따로 떼어낸다.
  *    (K-pop, TOPIK 처럼 한국어 문장 속 낱말은 한국어 성우가 그대로 읽는다)
+ *  · 첫 덩어리는 firstMax(56자) 이하로 한 번 더 자른다 — 첫소리가 나오는 시간을 줄인다.
  */
-export function splitForSpeech(text, max = MAX_CHARS) {
+export function splitForSpeech(text, max = MAX_CHARS, firstMax = FIRST_CHUNK_CHARS) {
   const base = splitText(text, max);
-  const out = [];
+  const voiced = [];
   for (const chunk of base) {
     const sentences = (chunk.match(/[^.!?。！？\n]+[.!?。！？]*\s*|\n+/g) || [chunk])
       .map((s) => s.trim())
@@ -201,10 +208,29 @@ export function splitForSpeech(text, max = MAX_CHARS) {
       if (last && last.lang === lang) last.text += ' ' + s;
       else segs.push({ text: s, lang });
     }
-    if (segs.length <= 1) out.push(chunk);
-    else segs.forEach((seg) => out.push(seg.text.trim()));
+    if (segs.length <= 1) voiced.push(chunk);
+    else segs.forEach((seg) => voiced.push(seg.text.trim()));
   }
-  return out.filter(Boolean);
+  const out = voiced.filter(Boolean);
+  if (!out.length || !(firstMax > 0) || out[0].length <= firstMax) return out;
+
+  // 첫 덩어리만 더 잘게 — 남은 조각은 다시 max 로 합쳐 요청 횟수를 늘리지 않는다
+  const pieces = splitText(out[0], firstMax);
+  if (pieces.length <= 1) return out;
+  const head = pieces.shift();
+  let tail = '';
+  const tailChunks = [];
+  for (const piece of pieces) {
+    const merged = (tail + ' ' + piece).trim();
+    if (tail && merged.length > max) {
+      tailChunks.push(tail);
+      tail = piece;
+    } else {
+      tail = merged;
+    }
+  }
+  if (tail) tailChunks.push(tail);
+  return [head, ...tailChunks, ...out.slice(1)].filter(Boolean);
 }
 
 /**
