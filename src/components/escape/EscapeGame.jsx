@@ -30,10 +30,12 @@ const BEST_KEY = 'malmun_escape_best_v1';
 const NAME_KEY = 'malmun_escape_name_v1';
 
 const MODES = [
-  { id: 'solo', label: '혼자 도전', icon: User, desc: '로그인 없이 바로' },
-  { id: 'duel', label: '1:1 대결', icon: Users, desc: '방 코드로 둘이 레이스' },
-  { id: 'class', label: '다인원 방', icon: Wifi, desc: '방 코드 하나로 최대 30명' },
+  { id: 'solo', label: '혼자 테스트', icon: User, desc: '로그인 없이 바로' },
 ];
+
+/* 친구들과의 팀 대결(2:2 · 3:3)·방 만들기·중계·순위표는 배틀링고 방탈출 대회에서 한다.
+   말문클릭 안에서는 혼자 테스트만 기본 흐름으로 두고, 대결은 이 링크로 넘긴다. */
+const BATTLELINGO_ESCAPE_URL = 'https://henry88587113-tech.github.io/battlelingo-app/escape';
 
 function buzz() {
   try {
@@ -334,7 +336,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     } catch (e) { /* 주소를 못 바꿔도 게임은 그대로 된다 */ }
   }, []);
 
-  const makeRoom = async () => {
+  const makeRoom = async (roomMode = mode) => {
     setBusy(true);
     setNotice('');
     try {
@@ -342,9 +344,9 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       const seed = Math.floor(Math.random() * 1e9);
       const lvl = buildEscapeLevel(course, seed);
       deckRef.current = buildEscapeDeck(course, seed);
-      const cap = mode === 'duel' ? 2 : Math.max(2, Math.min(ESCAPE_MAX_PLAYERS, capacity));
+      const cap = roomMode === 'duel' ? 2 : Math.max(2, Math.min(ESCAPE_MAX_PLAYERS, capacity));
       const created = await createEscapeRoom({
-        course, capacity: cap, mode, nickname: nickname.trim() || '학습자 1',
+        course, capacity: cap, mode: roomMode, nickname: nickname.trim() || '학습자 1',
         doorTotal: lvl.doorTotal, seed,
       });
       levelRef.current = lvl;
@@ -1278,8 +1280,8 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
           <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">문제 {ESCAPE_QUESTION_TOTAL}문항 · 랜덤 출제</span>
         </div>
 
-        {/* 모드 */}
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        {/* 모드 — ① 말문클릭 안에서는 혼자 테스트(기본) ② 친구들과 팀 대결은 배틀링고로 */}
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {MODES.map((m) => {
             const Icon = m.icon;
             const active = mode === m.id;
@@ -1296,12 +1298,34 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
                   <Icon className="h-4.5 w-4.5" />
                 </span>
                 <span className="min-w-0">
-                  <span className={'block text-[12.5px] font-extrabold ' + (active ? 'text-indigo-700' : 'text-slate-800')}>{m.label}</span>
+                  <span className={'block text-[12.5px] font-extrabold ' + (active ? 'text-indigo-700' : 'text-slate-800')}>
+                    {m.label}
+                    <span className="ml-1.5 rounded-full bg-indigo-600 px-1.5 py-0.5 align-middle text-[9px] font-black text-white">기본</span>
+                  </span>
                   <span className="block text-[10.5px] text-slate-500">{m.desc}</span>
                 </span>
               </button>
             );
           })}
+
+          <a
+            data-testid="escape-battlelingo"
+            href={BATTLELINGO_ESCAPE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="group flex items-center gap-2.5 rounded-xl border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-white to-amber-50 px-3 py-2.5 text-left shadow-sm transition hover:border-amber-500 hover:shadow-md"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-white">
+              <Trophy className="h-4.5 w-4.5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[12.5px] font-extrabold text-slate-800">🏆 친구들과 대결 · 2:2 / 3:3 팀전은 배틀링고에서!</span>
+              <span className="block text-[10.5px] text-slate-500">방 만들기·초대 코드·중계 화면·순위표가 있는 배틀링고 방탈출 대회로 이동합니다.</span>
+              <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-black text-amber-700 group-hover:underline">
+                <Users className="h-3 w-3" /> 배틀링고에서 대결하기 →
+              </span>
+            </span>
+          </a>
         </div>
 
         {/* 코스 */}
@@ -1329,7 +1353,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
           })}
         </div>
 
-        {/* 이름 / 방 코드 */}
+        {/* 이름 */}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="text-[11.5px] font-bold text-slate-600">이름 (순위표에 표시)</span>
@@ -1341,79 +1365,83 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
               placeholder="예: 마리"
             />
           </label>
-          {mode === 'class' ? (
+          <div className="flex items-end">
+            <p className="text-[11px] leading-relaxed text-slate-500">로그인 없이 바로 시작해요. 기록은 이 기기에만 저장됩니다. 친구들과의 팀 대결은 위의 배틀링고에서 열어요.</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-testid="escape-solo-start"
+          onClick={startSolo}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3.5 text-[15px] font-black text-white shadow-lg shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500"
+        >
+          <Play className="h-5 w-5" /> 혼자 테스트 시작
+        </button>
+
+        {/* 예전 초대 링크·방 코드 — 기존 1:1·다인원 방을 계속 쓸 수 있게 작게 접어 둔다.
+            초대 링크(#/escape?room=CODE)로 들어오면 위 흐름과 상관없이 자동 입장한다. */}
+        <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[11.5px] font-extrabold text-slate-700">
+            <Wifi className="h-3.5 w-3.5 text-indigo-600" /> 방 코드로 입장 · 방 만들기
+            <span className="ml-auto text-[11px] text-slate-400">펼치기</span>
+          </summary>
+          <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">
+            예전에 받은 초대 링크나 6자리 방 코드가 있으면 여기서 들어갈 수 있어요. (1:1·다인원 방 시험용)
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              value={joinCode}
+              onChange={(e) => setJoinCode(normalizeEscapeCode(e.target.value))}
+              placeholder="방 코드 6자리"
+              maxLength={6}
+              className="h-11 flex-1 rounded-xl border border-slate-200 px-3 font-mono text-[15px] font-bold tracking-[0.2em] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            />
+            <button
+              type="button"
+              data-testid="escape-join-room"
+              disabled={busy || joinCode.length !== 6}
+              onClick={enterRoom}
+              className="h-11 rounded-xl bg-slate-800 px-4 text-[13px] font-extrabold text-white disabled:opacity-40"
+            >
+              입장
+            </button>
+          </div>
+          <div className="mt-2 flex flex-wrap items-end gap-2">
             <label className="block">
-              <span className="text-[11.5px] font-bold text-slate-600">최대 인원</span>
+              <span className="block text-[10.5px] font-bold text-slate-600">최대 인원</span>
               <select
                 value={capacity}
                 onChange={(e) => setCapacity(Number(e.target.value))}
-                className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+                className="mt-1 h-10 rounded-xl border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               >
                 {[2, 5, 10, 20, 30].map((n) => <option key={n} value={n}>{n}명</option>)}
               </select>
             </label>
-          ) : (
-            <div className="flex items-end">
-              <p className="text-[11px] leading-relaxed text-slate-500">
-                {mode === 'duel' ? '방 코드를 만든 뒤 친구에게 알려 주세요. 둘이 같은 미로를 달립니다.' : '로그인 없이 바로 시작해요. 기록은 이 기기에만 저장됩니다.'}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {mode === 'solo' ? (
-          <button
-            type="button"
-            data-testid="escape-solo-start"
-            onClick={startSolo}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3.5 text-[15px] font-black text-white shadow-lg shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500"
-          >
-            <Play className="h-5 w-5" /> 혼자 도전 시작
-          </button>
-        ) : (
-          <div className="mt-4 space-y-2">
             <button
               type="button"
               data-testid="escape-create-room"
               disabled={busy}
-              onClick={makeRoom}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-[14px] font-black text-white shadow-lg shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
+              onClick={() => { setMode('class'); makeRoom('class'); }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-extrabold text-slate-800 hover:border-indigo-400 disabled:opacity-50"
             >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />} 방 만들기 (방 코드 발급)
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4 text-indigo-600" />} 방 만들기 (방 코드 발급)
             </button>
-            <div className="flex items-center gap-2">
-              <input
-                value={joinCode}
-                onChange={(e) => setJoinCode(normalizeEscapeCode(e.target.value))}
-                placeholder="방 코드 6자리"
-                maxLength={6}
-                className="h-11 flex-1 rounded-xl border border-slate-200 px-3 font-mono text-[15px] font-bold tracking-[0.2em] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-              />
-              <button
-                type="button"
-                data-testid="escape-join-room"
-                disabled={busy || joinCode.length !== 6}
-                onClick={enterRoom}
-                className="h-11 rounded-xl bg-slate-800 px-4 text-[13px] font-extrabold text-white disabled:opacity-40"
-              >
-                입장
-              </button>
-            </div>
-            <p className="text-[10.5px] leading-relaxed text-slate-500">
-              같은 기기에서 두 사람(1:1)로 시험하려면{' '}
-              <a
-                data-testid="escape-new-player-link"
-                className="font-bold text-indigo-600 underline"
-                href={`${window.location.origin}${window.location.pathname}#/escape?newPlayer=1${joinCode.length === 6 ? `&room=${joinCode}` : ''}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                두 번째 참가자로 열기
-              </a>
-              {' '}— 이 탭만 새 참가자가 됩니다.
-            </p>
           </div>
-        )}
+          <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+            같은 기기에서 두 사람(1:1)로 시험하려면{' '}
+            <a
+              data-testid="escape-new-player-link"
+              className="font-bold text-indigo-600 underline"
+              href={`${window.location.origin}${window.location.pathname}#/escape?newPlayer=1${joinCode.length === 6 ? `&room=${joinCode}` : ''}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              두 번째 참가자로 열기
+            </a>
+            {' '}— 이 탭만 새 참가자가 됩니다.
+          </p>
+        </details>
 
         {notice ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] font-semibold text-amber-800">{notice}</p> : null}
 

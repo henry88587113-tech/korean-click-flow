@@ -43,7 +43,7 @@ export default function EscapePage() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">
                 <Sparkles className="h-3.5 w-3.5" /> NEW · 랜덤 문제 {KOREAN_ESCAPE_TOTAL}개
               </span>
-              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-indigo-100">혼자 · 1:1 · 다인원</span>
+              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-indigo-100">혼자 테스트 · 친구 대결은 배틀링고</span>
               <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200">매 판 새 문제</span>
             </div>
             <h1 className="mt-4 break-keep text-3xl font-extrabold leading-tight md:text-4xl">
@@ -92,9 +92,9 @@ export default function EscapePage() {
           <div className="mx-auto mt-6 max-w-4xl rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-white sm:p-5">
             <p className="text-sm font-extrabold text-indigo-100">처음이세요? 이렇게 하면 돼요</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <Step icon={DoorOpen} title="1. 코스를 고르고 혼자 도전" body="입문 코스는 밝은 미로에 문 3개예요. 방향키(폰은 십자 버튼·스와이프)로 아바타를 움직이세요." />
+              <Step icon={DoorOpen} title="1. 코스를 고르고 혼자 테스트" body="입문 코스는 밝은 미로에 문 3개예요. 방향키(폰은 십자 버튼·스와이프)로 아바타를 움직이세요." />
               <Step icon={KeyRound} title="2. 잠긴 문에서 문제 풀기" body="문에 닿으면 한국어 문제가 열립니다. 타이핑으로 직접 쓰고, 단어 칩으로 문장을 만들고, 4지선다도 풀어요. 마지막 문은 3~5문제 연속 보스 미션!" />
-              <Step icon={Trophy} title="3. 탈출구까지 달리기" body="틀리면 5초 잠금, 감점 25점. 그래도 멈추지 않고 다시 도전하면 돼요. 친구와 방 코드로 함께 달려도 좋아요." />
+              <Step icon={Trophy} title="3. 탈출구까지 달리기" body="틀리면 5초 잠금, 감점 25점. 그래도 멈추지 않고 다시 도전하면 돼요. 친구와 2:2·3:3 팀전은 배틀링고 방탈출 대회에서 열립니다." />
             </div>
             <div className="mt-4 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center">
               <p className="text-[11.5px] text-white/50">문제를 풀다 막히면 AI 선생님과 대화로 같은 표현을 연습해 보세요.</p>
