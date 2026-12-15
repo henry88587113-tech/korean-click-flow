@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Pause, Square, Volume2, Mic, Headphones, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { speakTutor, stopTutorSpeech, primeSpeech } from '@/lib/koreanSpeech';
+import { speakTutor, stopTutorSpeech, primeSpeech, TUTOR_VOICE_KO } from '@/lib/koreanSpeech';
 import { cn } from '@/lib/utils';
 
 function pad2(n) {
@@ -97,7 +97,7 @@ export default function CallReplayModal({ open, onOpenChange, replay, title = 'â
       timerRef.current = setTimeout(advance, 300);
       return;
     }
-    speakTutor({ text, lang: 'ko-KR', onEngine: setEngine, onEnd: advance });
+    speakTutor({ text, lang: 'ko-KR', voice: TUTOR_VOICE_KO, onEngine: setEngine, onEnd: advance });
   }, [turns]);
 
   const play = useCallback(() => {

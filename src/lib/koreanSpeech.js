@@ -3,7 +3,8 @@
  *
  * 음성은 두 단계로 동작한다.
  *  1) 성우 음성(우선) — younggo-voice-api(Edge-TTS)에서 MP3 를 받아 재생한다. (voiceTts.js)
- *     '하늘'(여성) = ko-KR-SunHiNeural, 남자 선생님 = ko-KR-InJoonNeural, 영어 문장 = en-US-AvaMultilingualNeural
+ *     아바타 '하늘'(남자 선생님) = ko-KR-InJoonNeural, 영어 문장 = en-US-AvaMultilingualNeural
+ *     (여성 성우 ko-KR-SunHiNeural 은 예비 — 필요할 때만 voice 로 넘긴다)
  *     · 120자 단위로 나눠 첫소리를 빨리 내고, 뒤 문장은 재생 중에 미리 받아 둔다(공백 없음).
  *     · 공용 <audio> 1개 재사용 + 사용자 제스처에서 잠금 해제 → 모바일 크롬·사파리 자동재생 통과.
  *  2) 브라우저 내장 음성(자동 폴백) — 네트워크 오류·타임아웃(첫 문장 9초)·재생 실패 시
@@ -19,10 +20,12 @@ import {
   speakVoiceApi, stopVoiceAudio, unlockAudioPlayback, estimateVoiceMs, VOICES,
 } from './voiceTts';
 
-/** 아바타 '하늘' — 한국어 여성 성우 */
-export const TUTOR_VOICE_KO = VOICES.ko;
-/** 남자 선생님 캐릭터용 */
+/** 아바타 '하늘' — 한국어 남자 성우(인준). 사진 아바타도 남자 선생님이라 목소리를 맞춘다 */
+export const TUTOR_VOICE_KO = VOICES.koMale;
+/** 남자 선생님 캐릭터용 — TUTOR_VOICE_KO 와 같은 값(옛 이름, 호환용) */
 export const TUTOR_VOICE_KO_MALE = VOICES.koMale;
+/** 여성 성우(선희) — 아바타가 여자이던 시절의 목소리. 필요할 때만 명시해서 쓴다 */
+export const TUTOR_VOICE_KO_FEMALE = VOICES.ko;
 
 export function ttsSupported() {
   return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function';
@@ -69,12 +72,19 @@ export function primeSpeech() {
   }
 }
 
-function pickBrowserVoice(lang) {
+function pickBrowserVoice(lang, { male = false } = {}) {
   if (!ttsSupported()) return null;
   const voices = window.speechSynthesis.getVoices() || [];
   if (!voices.length) return null;
   const base = String(lang || 'ko-KR').slice(0, 2);
   if (base === 'ko') {
+    // 남자 선생님 — 기기에 남자 한국어 음성(윈도우·엣지의 InJoon 등)이 있으면 그것을 먼저 쓴다
+    if (male) {
+      const maleVoice = voices.find(
+        (v) => /^ko/i.test(v.lang) && /InJoon|GookMin|BongJin|MinSeok|JinHo|Male|\uB0A8/i.test(v.name),
+      );
+      if (maleVoice) return maleVoice;
+    }
     return (
       voices.find((v) => /^ko[-_]KR/i.test(v.lang) && /Google|Yuna|SunHi|Heami|Microsoft|Sora/i.test(v.name)) ||
       voices.find((v) => /^ko/i.test(v.lang)) ||
@@ -99,7 +109,7 @@ export function estimateSpeechMs(text) {
  * 브라우저 내장 음성(speechSynthesis)으로 읽는다. — 폴백 전용
  * onStart 는 부르지 않는다(상위 speakTutor 가 이미 불렀다).
  */
-function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95 }) {
+function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95, male = false }) {
   const value = String(text || '').trim();
   const durationMs = estimateSpeechMs(value);
   let finished = false;
@@ -142,8 +152,9 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95 }) {
       utterance = new window.SpeechSynthesisUtterance(value);
       utterance.lang = lang;
       utterance.rate = rate;
-      utterance.pitch = 1.0;
-      const voice = pickBrowserVoice(lang);
+      // 남자 선생님 — 기기에 남자 음성이 없을 때도 목소리가 낮게 들리도록 음높이를 내린다
+      utterance.pitch = male ? 0.88 : 1.0;
+      const voice = pickBrowserVoice(lang, { male });
       if (voice) utterance.voice = voice;
       utterance.onend = () => {
         // 음성 장치가 없는 환경(헤드리스·무음)에서는 onend 가 즉시 불린다.
@@ -205,6 +216,8 @@ export function speakTutor({
   let engine = 'api';
   let active = null;
 
+  const male = voice === VOICES.koMale;
+
   const useBrowser = (remaining) => {
     if (cancelled) return;
     engine = 'browser';
@@ -214,6 +227,7 @@ export function speakTutor({
       text: remaining || value,
       lang,
       rate,
+      male,
       onEnergy,
       onEnd: () => {
         if (!cancelled) onEnd?.();

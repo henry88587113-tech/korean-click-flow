@@ -5,7 +5,7 @@ import { syntheticLipSyncLevel } from '@/lib/lipSync';
 /**
  * KoreanTutorAvatar — AI 한국어 선생님 '하늘'의 무대.
  *
- *  · 기본은 실사 사진(public/avatars/tutor-haneul-portrait.jpg) — 단아한 한국인 여성 선생님.
+ *  · 기본은 실사 사진(public/avatars/tutor-haneul-male-portrait.jpg) — 잘생긴 한국인 남자 선생님.
  *    사진은 표정이 자연스럽고 잘리지 않도록 object-cover object-top 으로 채운다.
  *  · 사진을 못 불러오면(오프라인·차단) 같은 자리에 직접 그린 SVG 얼굴로 자동 대체한다.
  *  · 사진은 그대로 두고(가짜 입 스티커 없음) 눈꺼풀·테두리 빛 링·음성 파형으로 말하는 느낌을 만든다.
@@ -14,14 +14,14 @@ import { syntheticLipSyncLevel } from '@/lib/lipSync';
  *  · 마우스를 올리면 아주 살짝 3D 로 기울어(parallax) 사람이 화면을 보는 느낌을 준다.
  */
 
-const PHOTO_SRC = `${import.meta.env.BASE_URL}avatars/tutor-haneul-portrait.jpg`;
+const PHOTO_SRC = `${import.meta.env.BASE_URL}avatars/tutor-haneul-male-portrait.jpg`;
 /** 사진 원본 크기 — 화면 구도(입 부근을 중앙에) 잡기 위한 기준 */
 const IMG_W = 760;
 const IMG_H = 836;
 /** 사진에서 화면 중심에 두고 싶은 지점(입 부근) 비율 */
-const FACE_FOCUS = { y: 0.572 };
-/** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 */
-const EYES = [{ x: 0.336, y: 0.383 }, { x: 0.599, y: 0.383 }];
+const FACE_FOCUS = { y: 0.574 };
+/** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 (실제 사진의 눈동자 중심을 픽셀로 재서 넣은 값) */
+const EYES = [{ x: 0.405, y: 0.395 }, { x: 0.616, y: 0.371 }];
 /** 하늘 선생님의 목소리 빛 링 색 */
 const RING_COLOR = '#38bdf8';
 /** 음성 파형 막대 — 가운데가 가장 크게 출렁이도록 */
@@ -353,8 +353,8 @@ export default function KoreanTutorAvatar({
                     style={{
                       left: `${eye.x * 100}%`,
                       top: `${eye.y * 100}%`,
-                      width: '4.6%',
-                      height: '2%',
+                      width: '5.2%',
+                      height: '2.2%',
                       borderRadius: '999px',
                       background: 'linear-gradient(to bottom, rgba(38,26,22,0.85) 0%, rgba(60,42,34,0.32) 100%)',
                       filter: 'blur(0.7px)',

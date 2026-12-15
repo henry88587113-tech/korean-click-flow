@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   VOICE_API_BASE, VOICES, splitText, estimateVoiceMs, speakVoiceApi, stopVoiceAudio,
 } from '@/lib/voiceTts';
-import { speakTutor } from '@/lib/koreanSpeech';
+import { speakTutor, TUTOR_VOICE_KO } from '@/lib/koreanSpeech';
 
 /**
  * 성우 음성(younggo-voice-api) 모듈의 순수 로직 검증.
@@ -22,6 +22,10 @@ describe('voiceTts 설정', () => {
     expect(VOICES.ko).toBe('ko-KR-SunHiNeural');
     expect(VOICES.koMale).toBe('ko-KR-InJoonNeural');
     expect(VOICES.en).toBe('en-US-AvaMultilingualNeural');
+  });
+
+  it('아바타 하늘의 기본 목소리는 남자 성우(인준)다', () => {
+    expect(TUTOR_VOICE_KO).toBe('ko-KR-InJoonNeural');
   });
 });
 

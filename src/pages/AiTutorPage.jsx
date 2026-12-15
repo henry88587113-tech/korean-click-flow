@@ -39,7 +39,7 @@ import { cn } from '@/lib/utils';
  *
  *  · 왼쪽(모바일 위): 사람 선생님 아바타 '하늘' + 통화 컨트롤
  *  · 오른쪽(모바일 아래): 대화 기록 · 교정 카드 · 추천 문장 · 텍스트 입력
- *  · 음성은 성우 음성(younggo-voice-api · Edge-TTS, 한국어 '선희' ko-KR-SunHiNeural)으로 읽는다.
+ *  · 음성은 성우 음성(younggo-voice-api · Edge-TTS, 한국어 남자 성우 '인준' ko-KR-InJoonNeural)으로 읽는다.
  *    네트워크 오류·타임아웃이면 브라우저 내장 음성(ko-KR)으로 자동 폴백한다(음성 요금 0원).
  *  · 대화는 실시간 Gemini(gemini-3.5-flash-lite)가 먼저 받아치고, 무료 체험 5회를 다 쓰거나
  *    호출이 실패하면 브라우저 내장 한국어 엔진으로 끊김 없이 이어진다.
@@ -288,7 +288,7 @@ export default function AiTutorPage() {
     setInterim('');
   }, []);
 
-  /** 하늘 선생님 발화 — 한국어(성우 '선희' 우선)로 읽고, 끝나면 onDone */
+  /** 하늘 선생님 발화 — 한국어(남자 성우 '인준' 우선)로 읽고, 끝나면 onDone */
   const speak = useCallback((text, onDone) => {
     if (!text) {
       onDone?.();
