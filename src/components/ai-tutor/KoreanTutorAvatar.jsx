@@ -17,7 +17,7 @@ const PHOTO_SRC = `${import.meta.env.BASE_URL}avatars/tutor-haneul-portrait.jpg`
 const IMG_W = 760;
 const IMG_H = 836;
 /** 사진 안에서의 입 위치 (비율) */
-const MOUTH = { x: 0.437, y: 0.572 };
+const MOUTH = { x: 0.454, y: 0.572 };
 /** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 */
 const EYES = [{ x: 0.336, y: 0.383 }, { x: 0.599, y: 0.383 }];
 
@@ -162,7 +162,6 @@ export default function KoreanTutorAvatar({
   const stageRef = useRef(null);
   const faceRef = useRef(null);
   const photoMouthRef = useRef(null);
-  const photoLipRef = useRef(null);
   const lidRefs = useRef([null, null]);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -231,14 +230,10 @@ export default function KoreanTutorAvatar({
       }
       if (photoMouthRef.current) { // 사진 위 입 모양
         photoMouthRef.current.style.transform =
-          `translate(-50%, -50%) scale(${1 + open * 0.3}, ${0.45 + open * 1.7})`;
-        photoMouthRef.current.style.opacity = String(Math.min(0.9, open * 0.7));
+          `translate(-50%, -50%) scale(${1 + open * 0.12}, ${0.6 + open * 0.7})`;
+        photoMouthRef.current.style.opacity = String(Math.min(0.55, open * 0.62));
         // QA 확인용: 지금 입 모양이 실제 음성 파형인지(analyser) 대체 파형인지(fallback)
         photoMouthRef.current.dataset.lip = useFallback ? 'fallback' : rawEnergy > 0.05 ? 'analyser' : 'silent';
-      }
-      if (photoLipRef.current) {
-        photoLipRef.current.style.transform = `translate(-50%, ${open * 44}%) scaleX(${1 + open * 0.14})`;
-        photoLipRef.current.style.opacity = String(0.16 + open * 0.45);
       }
       if (glowRef.current) {
         glowRef.current.style.opacity = String(0.22 + open * 0.5);
@@ -347,30 +342,14 @@ export default function KoreanTutorAvatar({
                   style={{
                     left: `${MOUTH.x * 100}%`,
                     top: `${MOUTH.y * 100}%`,
-                    width: '10%',
-                    height: '5.4%',
+                    width: '9.5%',
+                    height: '3.8%',
                     transform: 'translate(-50%, -50%) scale(1, 0.45)',
                     background:
                       'radial-gradient(ellipse at 50% 42%, rgba(58,14,22,0.95) 0%, rgba(96,32,42,0.7) 52%, rgba(120,50,55,0.18) 88%, transparent 100%)',
                     boxShadow: '0 0 10px rgba(0,0,0,0.2)',
-                    filter: 'blur(1.6px)',
+                    filter: 'blur(2px)',
                     opacity: 0,
-                    willChange: 'transform, opacity',
-                  }}
-                />
-                <div
-                  ref={photoLipRef}
-                  className="pointer-events-none absolute rounded-full"
-                  aria-hidden="true"
-                  style={{
-                    left: `${MOUTH.x * 100}%`,
-                    top: `${MOUTH.y * 100 + 2.3}%`,
-                    width: '7%',
-                    height: '2.4%',
-                    transform: 'translate(-50%, 0)',
-                    background: 'radial-gradient(ellipse at 50% 30%, rgba(255,238,234,0.8) 0%, rgba(240,150,150,0.32) 60%, transparent 100%)',
-                    filter: 'blur(1.5px)',
-                    opacity: 0.16,
                     willChange: 'transform, opacity',
                   }}
                 />
