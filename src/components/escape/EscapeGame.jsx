@@ -16,7 +16,7 @@ import {
   bossProgress, isMissionCorrect, missionSeconds,
 } from '@/lib/escapeMissions';
 import {
-  ESCAPE_MAX_PLAYERS, clearEscapeProgress, closeEscapeRoom, createEscapeRoom, escapeRoomTransport,
+  ESCAPE_MAX_PLAYERS, clearEscapeProgress, createEscapeRoom, escapeRoomTransport,
   finishEscapePlayer, getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, loadEscapeProgress,
   normalizeEscapeCode, purgeStaleEscapeRooms, saveEscapeProgress, startEscapeRoom, updateEscapeProgress,
 } from '@/lib/escapeRooms';
@@ -109,6 +109,24 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   const roomRef = useRef(null);
   const [level, setLevel] = useState(null);
   const levelRef = useRef(null);
+
+  /* 다른 참가자의 실시간 위치 — 미로 위에 다른 색 마커 + 닉네임으로만 그린다.
+     내 HUD·위치·열린 문은 내 값만 쓰므로 상대 기록과 섞이지 않는다. */
+  const [peers, setPeers] = useState([]);
+  const peersListRef = useRef([]);
+  useEffect(() => {
+    const list = (room?.players || [])
+      .filter((p) => !p.left && p.pid !== myPid)
+      .map((p) => ({
+        pid: p.pid,
+        name: p.name,
+        px: Number(p.px) || 0,
+        py: Number(p.py) || 0,
+        escaped: Number(p.escaped_ms) > 0,
+      }));
+    peersListRef.current = list;
+    setPeers(list);
+  }, [room, myPid]);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const posRef = useRef({ x: 0, y: 0 });
   const [openIds, setOpenIds] = useState([]);
@@ -365,11 +383,13 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       syncRoomUrl(fresh.code);
       if (res.rejoined) {
         // 게임 중 새로고침/재입장 — 문·위치·점수를 되살려 그 자리에서 계속한다.
+        // ⏹ 새로고침 화면에서는 카운트다운을 다시 돌리지 않는다(즉시 이동 가능 + 경과 시간 이어짐).
         const mine = (fresh.players || []).find((p) => p.pid === myPid);
-        const backup = loadEscapeProgress(fresh.code);
+        const backup = loadEscapeProgress(fresh.code, myPid);
         const serverHas = !!mine && ((Number(mine.doors) || 0) > 0 || (mine.open || []).length > 0);
         const saved = serverHas ? mine : (backup || mine || {});
-        resumePlay(lvl, (fresh.start_ms || Date.now()) + (fresh.start_delay_ms || 3000), saved);
+        const startBase = fresh.start_ms || fresh.start_ms_pending || Date.now();
+        resumePlay(lvl, Math.min(startBase + (fresh.start_delay_ms || 3000), Date.now()), saved);
         setBusy(false);
         return;
       }
@@ -401,14 +421,16 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
 
   const exitToSetup = async () => {
     if (room?.code) {
-      if (isHost) await closeEscapeRoom(room.code);
-      else await leaveEscapeRoom(room.code, myPid);
+      // 방장이 나가도 남은 참가자가 있으면 방은 유지하고 방장만 넘긴다(leaveEscapeRoom 이 판단).
+      // 남는 사람이 없으면 방 문서가 지워진다(빈 방 정리).
+      await leaveEscapeRoom(room.code, myPid);
     }
-    if (room?.code) clearEscapeProgress(room.code);
+    if (room?.code) clearEscapeProgress(room.code, myPid);
     setRoom(null);
     setLevel(null);
     setScreen('setup');
     setNotice('');
+    setJoinCode('');
     syncRoomUrl('');
   };
 
@@ -459,11 +481,12 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   useEffect(() => {
     const code = roomRef.current?.code;
     if (!code || screen !== 'play') return;
-    saveEscapeProgress(code, {
+    saveEscapeProgress(code, myPid, {
+      name: nickname,
       px: pos.x, py: pos.y, open: openIds, doors: doorsDone, correct, wrong,
       escaped_ms: finished?.ms || null,
     });
-  }, [screen, pos, openIds, doorsDone, correct, wrong, finished]);
+  }, [screen, pos, openIds, doorsDone, correct, wrong, finished, myPid, nickname]);
 
   const pushSnapshot = useCallback((force = false) => {
     const code = roomRef.current?.code;
@@ -549,19 +572,28 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     const courseId = levelRef.current?.course || course;
     const baseSeconds = levelRef.current?.meta?.quizSeconds || 35;
     const kind = missionKindForDoor(courseId, door.id);
+    /** 문제은행에서 못 당겨도 문이 '그냥 안 열리는' 일은 없게 — 이 코스 묶음에서 하나 뽑는다 */
+    const fallbackOne = () => {
+      const pool = deckRef.current || [];
+      if (!pool.length) return null;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      return picked ? { ...picked, type: MISSION_CHOICE } : null;
+    };
     if (kind === MISSION_BOSS) {
       const items = drawBossMission(courseId, deckRef.current, usedIdsRef.current);
-      if (!items.length) return;
-      const first = items[0];
-      const seconds = missionSeconds(first.type, baseSeconds);
-      const st = {
-        doorId: door.id, boss: true, need: items.length, streak: 0, step: 0,
-        mission: items, q: first, result: '', choice: '', seconds,
-        deadline: Date.now() + seconds * 1000,
-      };
-      quizRef.current = st;
-      setQuiz(st);
-      return;
+      if (items.length) {
+        const first = items[0];
+        const seconds = missionSeconds(first.type, baseSeconds);
+        const st = {
+          doorId: door.id, boss: true, need: items.length, streak: 0, step: 0,
+          mission: items, q: first, result: '', choice: '', seconds,
+          deadline: Date.now() + seconds * 1000,
+        };
+        quizRef.current = st;
+        setQuiz(st);
+        return;
+      }
+      // 보스 묶음을 못 만들었으면 일반 문제로 대체 — 잠긴 문이 영영 안 열리지 않게
     }
     let q = null;
     if (kind === MISSION_TYPING || kind === MISSION_ORDER) {
@@ -570,6 +602,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       const picked = drawEscapeQuestion(deckRef.current, usedIdsRef.current);
       q = picked ? { ...picked, type: MISSION_CHOICE } : null;
     }
+    if (!q) q = fallbackOne();
     if (!q) return;
     const seconds = missionSeconds(q.type, baseSeconds);
     const st = {
@@ -610,7 +643,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
           const baseSeconds = levelRef.current?.meta?.quizSeconds || 35;
           const seconds = missionSeconds(nextQ.type, baseSeconds);
           // 정답 순간에 시계를 새로 주면 남은 시간이 늘어나 보인다 → 다음 문제가 나타날 때 시작한다.
-          const advance = { ...nextState, step, q: nextQ, seconds, deadline: st.deadline };
+          const advance = { ...nextState, step, q: nextQ, seconds, deadline: Date.now() + seconds * 1000 };
           quizRef.current = advance;
           setQuiz(advance);
           setTimeout(() => {
@@ -657,12 +690,24 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
 
   /* ---------------- 이동 ---------------- */
 
+  /* 미로·문이 비어 있으면 방에 적힌 (코스, 시드)로 다시 만든다 — 문이 하나도 안 보이는 판 방지 */
+  const healLevel = useCallback(() => {
+    const cur = levelRef.current;
+    if (cur && Array.isArray(cur.doors) && cur.doors.length) return cur;
+    const roomNow = roomRef.current;
+    if (!roomNow?.code) return cur;
+    const rebuilt = buildEscapeLevel(roomNow.course, roomNow.seed);
+    levelRef.current = rebuilt;
+    setLevel(rebuilt);
+    return rebuilt;
+  }, []);
+
   const move = useCallback((dir) => {
     if (screenRef.current !== 'play') return;
     if (finishedRef.current || quizRef.current) return;
     if (Date.now() < startRef.current) return;
     if (Date.now() - lastStepRef.current < 85) return;
-    const lvl = levelRef.current;
+    const lvl = healLevel();
     if (!lvl) return;
     const cur = posRef.current;
     if (!canWalk(lvl, cur.x, cur.y, dir)) return;
@@ -683,24 +728,42 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     posRef.current = nxt;
     setPos(nxt);
     if (nxt.x === lvl.exit.x && nxt.y === lvl.exit.y) endRun();
-  }, [endRun, openQuiz, flashNotice]);
+  }, [endRun, openQuiz, flashNotice, healLevel]);
+
+  /* 입력을 잃지 않는 이동 — 두 번 연속 눌렀을 때 두 번째가 버려지지 않도록 마지막 입력을 잡아 둔다 */
+  const pendingDirRef = useRef('');
+  const pendingTimerRef = useRef(0);
+  const queueMove = useCallback((dir) => {
+    const since = Date.now() - lastStepRef.current;
+    if (since >= 85) { move(dir); return; }
+    pendingDirRef.current = dir;
+    if (pendingTimerRef.current) return;
+    pendingTimerRef.current = window.setTimeout(() => {
+      pendingTimerRef.current = 0;
+      const dir2 = pendingDirRef.current;
+      pendingDirRef.current = '';
+      if (dir2) move(dir2);
+    }, Math.max(10, 85 - since + 4));
+  }, [move]);
+  useEffect(() => () => { if (pendingTimerRef.current) window.clearTimeout(pendingTimerRef.current); }, []);
 
   useEffect(() => {
     const onKey = (e) => {
       const dir = dirFromKey(e.key);
       if (!dir) return;
-      if (screen !== 'play' || quiz) return;
-      e.preventDefault();
-      move(dir);
+      if (screen !== 'play') return;
+      e.preventDefault(); // 화살표·스페이스로 화면이 스크롤되지 않게
+      if (quiz) return;
+      queueMove(dir);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [screen, quiz, move]);
+  }, [screen, quiz, queueMove]);
 
   const startHold = (dir) => {
-    move(dir);
+    queueMove(dir);
     stopHold();
-    holdRef.current = setInterval(() => move(dir), 150);
+    holdRef.current = setInterval(() => queueMove(dir), 110);
   };
   const stopHold = () => {
     if (holdRef.current) clearInterval(holdRef.current);
@@ -721,8 +784,8 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
-    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'e' : 'w');
-    else move(dy > 0 ? 's' : 'n');
+    if (Math.abs(dx) > Math.abs(dy)) queueMove(dx > 0 ? 'e' : 'w');
+    else queueMove(dy > 0 ? 's' : 'n');
   };
 
   /* 검수용 최소 API — 화면 조작 없이 현재 상태·미로를 읽고 방향 이동을 지시할 수 있다 */
@@ -740,6 +803,11 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
         escapedMs: finishedRef.current?.ms ?? null,
         roomCode: roomRef.current?.code || '',
         countdownLeft: Math.max(0, startRef.current - Date.now()),
+        startAt: startRef.current,
+        elapsedMs: startRef.current
+          ? Math.max(0, (finishedRef.current ? startRef.current + finishedRef.current.ms : Date.now()) - startRef.current)
+          : 0,
+        peers: peersListRef.current.map((p) => ({ pid: p.pid, name: p.name, px: p.px, py: p.py })),
         quiz: quizRef.current
           ? {
               id: quizRef.current.q.id,
@@ -759,7 +827,9 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
           : null,
       }),
       level: () => levelRef.current,
+      peers: () => peersListRef.current,
       move,
+      queueMove,
       answer: (choice) => answerQuiz(choice),
       nextStep: (target) => nextStepToward(
         levelRef.current,
@@ -773,7 +843,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       questionTotal: ESCAPE_QUESTION_TOTAL,
       missionPlan: () => escapeMissionPlan(levelRef.current?.course || course),
     };
-  }, [move, answerQuiz]);
+  }, [move, queueMove, answerQuiz]);
   // 검수 API 는 화면이 살아 있는 동안 항상 있어야 한다 — 콜백이 바뀔 때 잠깐 사라지면 검사가 흔들린다.
   useEffect(() => () => { delete window.malmunEscape; }, []);
 
@@ -929,6 +999,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
                 cooldownUntil={cooldowns}
                 frozen={frozen}
                 wrongFlash={wrongFlash}
+                peers={peers}
                 size={canvasSize}
               />
               {cd > 0 ? (
@@ -1366,7 +1437,7 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
             ) : type === MISSION_ORDER ? (
               <span data-testid="escape-quiz-type" data-type={type} className="rounded-full bg-white/20 px-2 py-0.5 text-[10.5px] font-bold">🧩 문장 나열</span>
             ) : null}
-            <span className="flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11.5px] font-bold">
+            <span data-testid="escape-quiz-time" data-left={left} data-total={quiz.seconds} className="flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11.5px] font-bold">
               <Timer className="h-3.5 w-3.5" /> {left}초
             </span>
           </div>

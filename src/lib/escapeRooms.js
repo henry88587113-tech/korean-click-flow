@@ -84,13 +84,24 @@ export function getEscapePid() {
   }
 }
 
-/* ── 내 진행도 로컬 백업 — 게임 중 새로고침해도 서버 값이 늦으면 이 값으로 내 자리·문·점수를 되살린다 ── */
-const PROGRESS_PREFIX = 'malmun_escape_progress_v1:';
+/* ── 내 진행도 로컬 백업 — 새로고침해도 내 자리·문·점수로 돌아온다.
+ *  🔑 키 = 방코드 + 참가자 id. (예전에는 방코드만 써서 같은 기기에서 참가자를 바꾸면
+ *     앞사람 위치·열린 문·오답이 그대로 되살아나 진행도가 섞렸다 — 뮤즈 검수 FAIL) */
+const PROGRESS_PREFIX = 'malmun_escape_progress_v2:';
 
-export function saveEscapeProgress(code, data) {
-  if (!code) return;
+function progressKey(code, pid) {
+  const clean = normalizeEscapeCode(code);
+  if (!clean || !pid) return '';
+  return `${PROGRESS_PREFIX}${clean}:${String(pid)}`;
+}
+
+export function saveEscapeProgress(code, pid, data) {
+  const key = progressKey(code, pid);
+  if (!key) return;
   try {
-    localStorage.setItem(`${PROGRESS_PREFIX}${normalizeEscapeCode(code)}`, JSON.stringify({
+    localStorage.setItem(key, JSON.stringify({
+      pid: String(pid),
+      name: String(data?.name || '').slice(0, 16),
       px: Number(data.px) || 0,
       py: Number(data.py) || 0,
       open: Array.isArray(data.open) ? data.open : [],
@@ -103,18 +114,24 @@ export function saveEscapeProgress(code, data) {
   } catch (e) { /* 저장소를 못 써도 게임은 그대로 된다 */ }
 }
 
-export function loadEscapeProgress(code) {
-  if (!code) return null;
+export function loadEscapeProgress(code, pid) {
+  const key = progressKey(code, pid);
+  if (!key) return null;
   try {
-    return JSON.parse(localStorage.getItem(`${PROGRESS_PREFIX}${normalizeEscapeCode(code)}`) || 'null');
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    // 다른 참가자 id 로 저장된 값은 절대 쓰지 않는다(같은 기기에서 사람이 바뀐 경우)
+    if (saved && saved.pid && String(saved.pid) !== String(pid)) return null;
+    return saved;
   } catch (e) {
     return null;
   }
 }
 
-export function clearEscapeProgress(code) {
-  if (!code) return;
-  try { localStorage.removeItem(`${PROGRESS_PREFIX}${normalizeEscapeCode(code)}`); } catch (e) { /* noop */ }
+/** 이 방에서 내 진행도 키만 지운다 — 다른 참가자 기록은 건드리지 않는다 */
+export function clearEscapeProgress(code, pid) {
+  const key = progressKey(code, pid);
+  if (!key) return;
+  try { localStorage.removeItem(key); } catch (e) { /* noop */ }
 }
 
 export function makeEscapeCode() {
@@ -370,12 +387,21 @@ export async function leaveEscapeRoom(code, pid) {
       const snap = await tx.get(ref);
       if (!snap.exists()) return;
       const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      const rest = (room.players || []).filter((p) => p.pid !== pid && !p.left);
+      // 🧹 빈 방 정리 — 나까지 포함해 남는 사람이 없으면 방 문서를 지운다(게임 중 전원 퇴장 포함)
+      if (!rest.length) {
+        tx.delete(ref);
+        return;
+      }
       if (room.status === 'waiting') {
-        const players = (room.players || []).filter((p) => p.pid !== pid);
-        tx.update(ref, { players });
+        tx.update(ref, { players: (room.players || []).filter((p) => p.pid !== pid) });
       } else {
         const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, left: true } : p));
-        tx.update(ref, { players });
+        // 방장이 나가면 가장 먼저 들어온 남은 사람에게 방장 자리를 넘긴다
+        const patch = room.host_pid === pid
+          ? { players, host_pid: rest.sort((a, b) => (a.joined_ms || 0) - (b.joined_ms || 0))[0]?.pid || '' }
+          : { players };
+        tx.update(ref, patch);
       }
     });
     return true;

@@ -10,11 +10,25 @@ import React, { useEffect, useRef } from 'react';
  */
 export default function EscapeMazeCanvas({
   level, pos, openedDoors, cooldownUntil, frozen, size = 360, wrongFlash = 0, noFog = false,
+  peers = [],
 }) {
   const canvasRef = useRef(null);
   const viewRef = useRef({ x: pos.x, y: pos.y });
   const visitedRef = useRef(new Set());
   const stateRef = useRef({ pos, openedDoors, cooldownUntil, frozen, wrongFlash });
+
+  // 다른 참가자 위치는 몇 초 늦게 들어온다 — 캔버스 효과를 다시 걸지 않도록 ref 로만 건넨다.
+  const peersRef = useRef([]);
+  peersRef.current = Array.isArray(peers) ? peers : [];
+
+  /** 다른 참가자 마커 색 — pid 해시로 사람마다 고정 */
+  const peerColor = (pid) => {
+    const palette = ['#f472b6', '#38bdf8', '#facc15', '#a78bfa', '#fb923c', '#4ade80', '#22d3ee', '#f87171', '#e879f9'];
+    let h = 0;
+    const s = String(pid || '');
+    for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) % 100003;
+    return palette[h % palette.length];
+  };
 
   // 미로는 (course, seed) 두 값으로 완전히 정해진다. 부모가 같은 미로를 새 객체로 다시 넘겨도
   // 캔버스를 다시 잡지 않도록, 효과의존성은 객체가 아니라 이 두 값만 본다(깜박임 방지).
@@ -243,6 +257,50 @@ export default function EscapeMazeCanvas({
         }
       }
       ctx.stroke();
+
+      // 다른 참가자 — 각자 다른 색 마커 + 닉네임 말풍선 (내 위치·열린 문과는 별개 값)
+      for (const peer of peersRef.current) {
+        const gx = Number(peer?.px);
+        const gy = Number(peer?.py);
+        if (!Number.isFinite(gx) || !Number.isFinite(gy)) continue;
+        if (gx < 0 || gy < 0 || gx >= level.cols || gy >= level.rows) continue;
+        const cx = px(gx) + cell / 2;
+        const cy = py(gy) + cell / 2;
+        if (cx < -cell || cy < -cell || cx > size + cell || cy > size + cell) continue;
+        const col = peerColor(peer.pid);
+        ctx.save();
+        ctx.globalAlpha = peer.escaped ? 0.55 : 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy + cell * 0.18, cell * 0.24, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, cell * 0.25, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = Math.max(1.1, cell * 0.045);
+        ctx.stroke();
+        const label = String(peer.name || '참가자').slice(0, 10);
+        ctx.font = `800 ${Math.max(9, Math.round(cell * 0.28))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(label).width;
+        const bw = tw + cell * 0.34;
+        const bh = Math.max(11, cell * 0.38);
+        const bx = Math.max(1, Math.min(size - bw - 1, cx - bw / 2));
+        const by = Math.max(1, cy - cell * 0.72 - bh / 2);
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, bh * 0.35);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(8,15,28,0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#08111f';
+        ctx.fillText(label, bx + bw / 2, by + bh / 2 + 0.5);
+        ctx.restore();
+      }
 
       // 아바타
       const ax = ox + (view.x + 0.5) * cell;
