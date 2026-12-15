@@ -1381,10 +1381,11 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
 
         {/* 예전 초대 링크·방 코드 — 기존 1:1·다인원 방을 계속 쓸 수 있게 작게 접어 둔다.
             초대 링크(#/escape?room=CODE)로 들어오면 위 흐름과 상관없이 자동 입장한다. */}
-        <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <details className="group mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[11.5px] font-extrabold text-slate-700">
             <Wifi className="h-3.5 w-3.5 text-indigo-600" /> 방 코드로 입장 · 방 만들기
-            <span className="ml-auto text-[11px] text-slate-400">펼치기</span>
+            <span className="ml-auto text-[11px] text-slate-400 group-open:hidden">펼치기</span>
+            <span className="ml-auto hidden text-[11px] text-slate-400 group-open:inline">접기</span>
           </summary>
           <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">
             예전에 받은 초대 링크나 6자리 방 코드가 있으면 여기서 들어갈 수 있어요. (1:1·다인원 방 시험용)
