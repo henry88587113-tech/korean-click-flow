@@ -4,6 +4,8 @@ import App from '@/App.jsx'
 import { I18nProvider } from '@/i18n/I18nContext'
 import '@/index.css'
 import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter'
+import { installAiHelp } from '@/lib/aiHelpWidget'
+import { AI_HELP_SITE } from '@/lib/aiHelpSite'
 
 // PWA: 서비스워커 등록(설치형 앱 + 오프라인 캐시). 실패해도 웹 사용에는 지장이 없다.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -17,6 +19,12 @@ installErrorCollector({ site: 'malmun' })
 if (typeof document !== 'undefined') {
   if (document.body) installBugButton({ site: 'malmun' })
   else document.addEventListener('DOMContentLoaded', () => installBugButton({ site: 'malmun' }))
+}
+
+// 💬 AI 안내 도우미 — 내장 FAQ(즉시) + 무료 LLM(0원) 폴백 (우하단 🐛 버튼 위에 뜬다)
+if (typeof document !== 'undefined') {
+  if (document.body) installAiHelp(AI_HELP_SITE)
+  else document.addEventListener('DOMContentLoaded', () => installAiHelp(AI_HELP_SITE))
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
