@@ -1481,6 +1481,7 @@ export default function AiTutorPage() {
         )}
         name="하늘 선생님"
         subtitle="한국어 원어민 선생님 · 말이 끝나면 자동으로 들어오"
+        energyRef={energyRef}
         speaking={speaking}
         listening={avatarListening}
         thinking={thinking || callState === 'thinking'}
