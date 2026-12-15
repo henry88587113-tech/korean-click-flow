@@ -247,6 +247,10 @@ export function buildLearningSessionPayload(data: any, rankingEligible: boolean)
       ? `낱말 퍼즐 ${totalQuestions}단어 중 ${correctCount}단어를 맞혔습니다. 정확도는 ${Math.round(
           accuracyPercent
         )}%입니다.`
+      : data.gameType === "topik_exam"
+      ? `TOPIK 실전 ${totalQuestions}문제 중 ${correctCount}문제를 맞혔습니다. 정확도는 ${Math.round(
+          accuracyPercent
+        )}%입니다.`
       : `${data.gameType === "sentence_transform" ? "문장 변신" : "타이핑게임"} ${totalQuestions}문제 중 ${correctCount}문제를 맞혔습니다. 정확도는 ${Math.round(
           accuracyPercent
         )}%입니다.`;

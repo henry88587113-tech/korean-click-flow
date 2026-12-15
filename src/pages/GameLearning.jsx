@@ -106,6 +106,11 @@ function GameCard({ game }) {
       </div>
       <h3 className="mt-4 text-lg font-bold text-slate-800">
         {name}
+        {game.badge && (
+          <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 align-middle text-[10px] font-bold text-violet-700">
+            {game.badge}
+          </span>
+        )}
         {game.pilot && (
           <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">{t("p2.catalog.pilot")}</span>
         )}
@@ -209,6 +214,35 @@ export default function GameLearning() {
               {t("p2.catalog.titleDesc")}
             </p>
           </div>
+        </section>
+
+        {/* 📝 TOPIK I·II 실전 게임 — 목록 맨 위에서 바로 찾을 수 있게 안내한다. */}
+        <section className="mx-auto max-w-6xl px-4 pt-8">
+          <Link
+            to="/topik-game"
+            aria-label={t("topik.entry.aria")}
+            className="group flex flex-col gap-4 rounded-2xl border-2 border-violet-200 bg-gradient-to-r from-violet-50 to-white p-5 transition hover:border-violet-400 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between md:p-6"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-600 text-2xl">
+                📝
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-black text-slate-800">{t("topik.entry.title")}</span>
+                  <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    TOPIK I · II
+                  </span>
+                </div>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-slate-600">
+                  {t("topik.entry.desc")}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-bold text-white transition group-hover:bg-violet-700">
+              {t("topik.entry.cta")} <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
         </section>
 
         {/* 필터 */}

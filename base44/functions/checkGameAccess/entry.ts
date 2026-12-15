@@ -20,6 +20,7 @@ const GUEST_ALLOWED_GAMES = [
   "fill_blank",
   "tikitaka",
   "listening",
+  "topik_exam",
 ];
 
 function json(data: unknown, status = 200): Response {

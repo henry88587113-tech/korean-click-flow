@@ -108,6 +108,9 @@ const ClassGuidePage = lazy(() => import('@/pages/ClassGuidePage'));
 const MalmoonClickTVPage = lazy(() => import('@/pages/MalmoonClickTVPage'));
 const VideoDetailPage = lazy(() => import('@/pages/VideoDetailPage'));
 const AdminVideosPage = lazy(() => import('@/pages/admin/AdminVideosPage'));
+// 📝 TOPIK I·II 실전 게임 (게임 학습 → TOPIK 실전)
+const TopikGameIntro = lazy(() => import('@/pages/TopikGameIntro'));
+const TopikGamePage = lazy(() => import('@/pages/TopikGamePage'));
 // Add page imports here
 
 
@@ -206,6 +209,13 @@ const AuthenticatedApp = () => {
       <Route path="/games/sentence-transform/intermediate-advanced" element={<Navigate to="/games/sentence-transform/intermediate_advanced" replace />} />
       <Route path="/games/start/:gameCode" element={<GameStartPage />} />
       <Route path="/games/word-rush" element={<WordRushDormantScreen />} />
+      {/* 📝 TOPIK I·II 실전 게임 — 소개 → 급수별 실전(topik1 | topik2) */}
+      <Route path="/topik-game" element={<TopikGameIntro />} />
+      <Route path="/topik-game/topik1" element={<TopikGamePage level="topik1" />} />
+      <Route path="/topik-game/topik2" element={<TopikGamePage level="topik2" />} />
+      <Route path="/topik-game/:level" element={<TopikGamePage level="topik1" />} />
+      <Route path="/games/topik" element={<Navigate to="/topik-game" replace />} />
+      <Route path="/games/topik-game" element={<Navigate to="/topik-game" replace />} />
       <Route path="/rankings" element={<RankingsPage />} />
       <Route path="/games" element={<GameLearning />} />
       <Route path="/ai-tutor" element={<AiTutorPage />} />

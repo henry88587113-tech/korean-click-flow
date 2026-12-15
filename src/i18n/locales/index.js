@@ -16,6 +16,7 @@ import { ABOUT_V2_TRANSLATIONS } from "../p5-aboutv2-translations";
 import { TV_TRANSLATIONS } from "../p5-tv-translations";
 import { P6_TRANSLATIONS } from "../p6-ai-escape-translations";
 import { P7_TRANSLATIONS } from "../p7-ai-tutor-paywall-translations";
+import { P8_TRANSLATIONS } from "../p8-topik-translations";
 
 // Premium 결제 시스템 신규 키를 각 언어 사전에 deep-merge.
 // 기존 JSON 파일은 수정하지 않고 런타임 병합만 수행한다.
@@ -47,9 +48,11 @@ for (const lang of Object.keys(rawLocales)) {
   const p6 = P6_TRANSLATIONS[lang] ? { p6: P6_TRANSLATIONS[lang] } : {};
   // AI 아바타 대화 무료 체험 종료 안내 — { p7: { aiTutor: { trial } } } 형태로 병합한다.
   const p7 = P7_TRANSLATIONS[lang] ? { p7: P7_TRANSLATIONS[lang] } : {};
+  // 📝 TOPIK I·II 실전 게임 — { topik: {...}, p5: { navGroups }, game: { catalog } } 형태로 병합한다.
+  const p8 = P8_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = deepMerge(
-    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
-    p6), p7
+    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
+    p6), p7), p8
   );
 }
 

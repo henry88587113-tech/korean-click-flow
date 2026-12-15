@@ -17,6 +17,8 @@ import {
 import { KOREAN_ESCAPE_QUESTIONS } from '../src/data/koreanEscapeQuestions.js';
 import { isMissionCorrect, normalizeAnswer } from '../src/lib/escapeMissions.js';
 import { ESCAPE_COURSES, buildEscapeLevel, verifyEscapeReachability, escapeCourse } from '../src/lib/escapeMaze.js';
+import { TOPIK_LEVELS, TOPIK_QUESTIONS, TOPIK_TYPES } from '../src/data/koreanTopikQuestions.js';
+import { buildTopikRound } from '../src/lib/topikGameUtils.js';
 
 const SEEDS = Number(process.env.SEEDS || 120);
 const r = makeReporter('말문클릭');
@@ -155,5 +157,65 @@ if (!process.env.SKIP_MAZE) {
   });
   console.log(`   ${maze.checked}판 검사 · 길을 뚫어 고친 판 ${maze.repaired}`);
 }
+
+console.log('== 6) 📝 TOPIK I·II 실전 게임 문제은행');
+const MIN_PER_LEVEL = 15;      // 급수별 최소 문항
+const MIN_PER_TYPE = 3;        // 급수 × 유형별 최소 문항
+const tq = makeUniqueGuard(r, 'TOPIK', { promptWarn: true });
+let topikTotal = 0;
+for (const level of TOPIK_LEVELS) {
+  const byType = TOPIK_QUESTIONS[level.id] || {};
+  let levelCount = 0;
+  for (const type of TOPIK_TYPES) {
+    const list = byType[type] || [];
+    if (list.length < MIN_PER_TYPE) {
+      r.fail(`TOPIK ${level.id}`, `${type} 문항 ${list.length}개 — ${MIN_PER_TYPE}개 이상 필요`);
+    }
+    for (const q of list) {
+      const where = `TOPIK ${q.id}`;
+      tq.id(q.id, where);
+      tq.prompt([q.question, q.passage].filter(Boolean).join(' '), where);
+      if (q.level !== level.id) r.fail(where, `급수 불일치: ${q.level} ≠ ${level.id}`);
+      if (q.type !== type) r.fail(where, `유형 불일치: ${q.type} ≠ ${type}`);
+      if (!q.why) r.fail(where, '해설(why) 없음');
+      else scanText(r, `${where} 해설`, q.why);
+      if (q.passage) scanText(r, `${where} 지문`, q.passage);
+      if (type === 'order') {
+        const tokens = Array.isArray(q.tokens) ? q.tokens : [];
+        if (tokens.length < 4) r.fail(where, `단어 칩 4개 미만(${tokens.length})`);
+        if (tokens.some((t) => !norm(t))) r.fail(where, '빈 단어 칩');
+        if (new Set(tokens).size !== tokens.length) r.fail(where, '같은 단어 칩이 두 번 들어감');
+        if (norm(tokens.join(' ')) !== norm(q.answer)) {
+          r.fail(where, `단어를 이어 붙인 문장이 정답과 다름: "${tokens.join(' ')}" ≠ "${q.answer}"`);
+        }
+        if (!/[가-힣]/.test(q.answer || '')) r.fail(where, `한국어 정답이 아님: ${q.answer}`);
+      } else {
+        checkChoice(r, { where, prompt: q.question, options: q.options, answer: q.answer });
+        if (!/[가-힣]/.test(String(q.answer || ''))) r.fail(where, `한국어 정답이 아님: ${q.answer}`);
+      }
+      levelCount += 1;
+    }
+  }
+  if (levelCount < MIN_PER_LEVEL) {
+    r.fail(`TOPIK ${level.id}`, `문항 ${levelCount}개 — ${MIN_PER_LEVEL}개 이상 필요`);
+  }
+  topikTotal += levelCount;
+  console.log(`   ${level.label}: ${levelCount}문항`);
+}
+// 한 판(10문제) 구성 검사 — 늘 10문항이고 유형이 골고루 섞이며 문항이 중복되지 않아야 한다.
+for (const level of TOPIK_LEVELS) {
+  for (let seed = 1; seed <= 60; seed += 1) {
+    const roundQuestions = buildTopikRound(level.id);
+    if (roundQuestions.length !== 10) r.fail(`TOPIK ${level.id} 판구성`, `문항 ${roundQuestions.length}개 ≠ 10`);
+    if (new Set(roundQuestions.map((q) => q.id)).size !== roundQuestions.length) {
+      r.fail(`TOPIK ${level.id} 판구성`, '같은 문항이 한 판에 두 번 나옴');
+    }
+    const typeCount = new Set(roundQuestions.map((q) => q.type)).size;
+    if (typeCount < TOPIK_TYPES.length) {
+      r.fail(`TOPIK ${level.id} 판구성`, `유형 ${typeCount}종 — ${TOPIK_TYPES.length}종이 모두 나와야 함`);
+    }
+  }
+}
+console.log(`   총 ${topikTotal}문항 · 판 구성 120회 검사`);
 
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

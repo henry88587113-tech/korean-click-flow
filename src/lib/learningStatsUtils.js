@@ -22,6 +22,7 @@ export const GAME_TYPE_LABELS = {
   sentence_transform: "문장 변신",
   word_match: "단어 매칭",
   word_puzzle: "낱말 퍼즐",
+  topik_exam: "TOPIK 실전",
 };
 
 export const DIFFICULTY_LABELS = {
@@ -310,6 +311,7 @@ export const GAME_OVERVIEW_LABELS = {
   sentence_transform: "문장 변신",
   word_match: "단어 매칭",
   word_puzzle: "낱말 퍼즐",
+  topik_exam: "TOPIK 실전",
 };
 
 // 랭킹·학습 이력 화면용 공식 게임 이름 — word_match도 동일 체계로 표시된다.

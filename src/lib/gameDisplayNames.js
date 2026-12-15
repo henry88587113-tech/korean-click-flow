@@ -23,6 +23,7 @@ export const GAME_NAME_KEYS = {
   word_match: "game.catalog.word_match.name",
   word_puzzle: "game.catalog.word_puzzle.name",
   sentence_chain_ai: "game.catalog.sentence_chain_ai.name",
+  topik_exam: "game.catalog.topik_exam.name",
   initial_consonant_ai: "game.catalog.initial_consonant_ai.name",
 };
 

@@ -29,6 +29,7 @@ import {
   ArrowLeftRight,
   Puzzle,
   Hash,
+  ClipboardCheck,
 } from "lucide-react";
 
 import { LEVEL_LABELS, getLevelLabel } from "@/lib/levelLabels";
@@ -256,6 +257,22 @@ export const GAME_CATALOG = [
     to: "/games/word-puzzle",
     route: "/games/word-puzzle",
     recommendedLevelText: "초급 · 중급 · 고급",
+  },
+  {
+    code: "topik_exam",
+    name: "TOPIK 실전 게임",
+    Icon: ClipboardCheck,
+    description:
+      "실제 TOPIK 읽기 유형(어휘·문법, 빈칸, 순서 배열, 중심 생각, 내용 일치)을 10문제로 풀어 보는 실전 게임입니다. 급수를 고르고 타이머 안에서 풀면 해설과 오답 복습까지 이어집니다.",
+    areas: ["단어", "문법", "문장"],
+    levels: ["beginner", "intermediate", "advanced"],
+    estMinutes: 8,
+    available: true,
+    status: "available",
+    to: "/topik-game",
+    route: "/topik-game",
+    badge: "TOPIK I · II",
+    recommendedLevelText: "초급 · 중·고급",
   },
   {
     code: "sentence_chain_ai",

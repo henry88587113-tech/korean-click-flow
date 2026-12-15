@@ -59,6 +59,8 @@ export default function GameAnswerReview({ clientSessionId, embedded = false }) 
     sentence_transform: "문장 변신",
     // 단어 매칭 — 오답노트·복습 화면 표시용
     word_match: "단어 매칭",
+    // 📝 TOPIK I·II 실전 게임 — 오답노트·복습 화면 표시용
+    topik_exam: "TOPIK 실전",
   };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
