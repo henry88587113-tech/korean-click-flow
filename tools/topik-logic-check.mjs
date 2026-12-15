@@ -1,4 +1,8 @@
-// 임시 검증 스크립트 — TOPIK 게임 출제·채점 로직이 실제로 맞는지 확인한다(저장소에 남기지 않음).
+// TOPIK 게임 출제·채점 로직 검증 스크립트.
+//   실행: node tools/topik-logic-check.mjs
+// · 문항마다 정답 판정/오답 판정, 순서 배열 칩 복원, 해설 유무를 확인한다.
+// · 한 판 구성(10문항·유형 5종)·점수 계산·유형별 정확도·오답 복습 문항 조회까지 검사한다.
+// · 배포 전 차단기(qa-gate/gate.mjs)가 같은 항목을 검사하므로, 문항을 고친 뒤 빠르게 볼 때 쓴다.
 import { TOPIK_LEVELS, TOPIK_QUESTIONS, TOPIK_TYPES } from '../src/data/koreanTopikQuestions.js';
 import {
   buildTopikRound, judgeTopikAnswer, shuffleTokens, computeTopikScore,
