@@ -299,18 +299,22 @@ export default function TopikGameRunner({ level = "topik1" }) {
           </div>
 
           <div className="mt-6 rounded-2xl border-2 border-violet-100 bg-violet-50 p-6 text-center">
-            <p className="text-xs font-bold text-violet-500">총 점수</p>
+            <p className="text-xs font-bold text-violet-500">{isReview ? "다시 푼 결과" : "총 점수"}</p>
             <p className="mt-1 text-5xl font-black tabular-nums text-violet-700">
-              {score}
-              <span className="ml-1 text-lg font-bold text-violet-400">/ {TOPIK_MAX_SCORE}</span>
+              {isReview ? correctCount : score}
+              <span className="ml-1 text-lg font-bold text-violet-400">
+                {isReview ? `/ ${records.length}` : `/ ${TOPIK_MAX_SCORE}`}
+              </span>
             </p>
             <p className="mt-2 text-sm font-medium text-slate-600">정확도 {accuracy}%</p>
-            <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-600">
-              {gradeHint}
-            </p>
+            {!isReview && (
+              <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-600">
+                {gradeHint}
+              </p>
+            )}
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className={`mt-4 grid gap-3 ${isReview ? "grid-cols-2" : "grid-cols-3"}`}>
             <div className="rounded-xl bg-white p-3 text-center shadow-sm">
               <p className="text-xs font-medium text-slate-500">정답</p>
               <p className="mt-1 text-xl font-black tabular-nums text-emerald-600">
@@ -323,12 +327,14 @@ export default function TopikGameRunner({ level = "topik1" }) {
                 {wrongCount} / {records.length}
               </p>
             </div>
-            <div className="rounded-xl bg-white p-3 text-center shadow-sm">
-              <p className="text-xs font-medium text-slate-500">푼 시간</p>
-              <p className="mt-1 text-xl font-black tabular-nums text-slate-700">
-                {formatTopikClock(totalElapsed)}
-              </p>
-            </div>
+            {!isReview && (
+              <div className="rounded-xl bg-white p-3 text-center shadow-sm">
+                <p className="text-xs font-medium text-slate-500">푼 시간</p>
+                <p className="mt-1 text-xl font-black tabular-nums text-slate-700">
+                  {formatTopikClock(totalElapsed)}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
@@ -363,7 +369,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
             </div>
           </div>
 
-          {isAuthenticated ? (
+          {!isReview && (isAuthenticated ? (
             <div className="mt-5 text-center">
               {saveState === "saving" && (
                 <p className="text-sm font-medium text-slate-500">점수를 저장하고 있습니다…</p>
@@ -393,7 +399,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
                 </Link>
               </div>
             </div>
-          )}
+          ))}
 
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
             {wrongQuestions.length > 0 && !isReview && (
