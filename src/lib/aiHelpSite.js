@@ -50,6 +50,7 @@ export const AI_HELP_SITE = {
   intents: [
     {
       id: 'topik',
+      strong: ['topik', '토픽'],
       keywords: {
         ko: ['topik', '토픽', '시험', '실전', '문제', '말하기 시험'],
         en: ['topik', 'exam', 'test', 'practice questions'],
@@ -66,6 +67,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'escape',
+      strong: ['방탈출'],
       keywords: {
         ko: ['방탈출', '탈출', '미로', '혼자', '연습'],
         en: ['escape', 'escape room', 'solo', 'practice'],
@@ -82,6 +84,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'call',
+      strong: ['민준', '전화'],
       keywords: {
         ko: ['민준', '전화', '통화', '대화', '선생님', '아바타', 'ai'],
         en: ['minjun', 'call', 'talk', 'avatar', 'ai', 'speak'],
@@ -98,6 +101,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'trial',
+      strong: ['무료', '몇 번', '몇 회', '체험'],
       keywords: {
         ko: ['무료', '체험', '몇 회', '횟수', '제한', '잠금', '유료'],
         en: ['free', 'trial', 'how many', 'limit', 'paid'],
@@ -114,6 +118,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'tournament',
+      strong: ['대회'],
       keywords: {
         ko: ['대회', '참가', '배틀', '토너먼트', '경쟁'],
         en: ['tournament', 'compete', 'battle'],
@@ -130,6 +135,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'guide',
+      strong: ['가이드', '사용법'],
       keywords: {
         ko: ['가이드', '사용법', '어떻게 하', '설명', '30초', '처음'],
         en: ['guide', 'how to use', 'manual', 'tutorial', 'start'],
@@ -146,6 +152,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'class',
+      strong: ['수업 신청', '수업'],
       keywords: {
         ko: ['수업', '수업 신청', '신청', '레슨', '등록', '선생님 수업'],
         en: ['lesson', 'class', 'apply', 'enroll', 'teacher'],
@@ -162,6 +169,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'franchise',
+      strong: ['가맹', '도입'],
       keywords: {
         ko: ['가맹', '가맹점', '도입', '학원', '기관', '학교', '제휴'],
         en: ['franchise', 'partnership', 'academy', 'school', 'institution'],
@@ -178,6 +186,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'textbook',
+      strong: ['교재', '듣기'],
       keywords: {
         ko: ['교재', '책', '듣기', '따라 말하기', '해석'],
         en: ['textbook', 'book', 'listening', 'repeat', 'translation'],
@@ -194,6 +203,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'signup',
+      strong: ['회원가입', '로그인'],
       keywords: {
         ko: ['가입', '회원가입', '로그인', '계정', '비밀번호', '기록'],
         en: ['sign up', 'signup', 'login', 'log in', 'account', 'password'],
@@ -210,6 +220,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'trouble',
+      strong: ['오류', '버그'],
       keywords: {
         ko: ['오류', '에러', '버그', '안 돼', '안돼', '소리', '마이크', '먹통', '안 들려'],
         en: ['bug', 'error', 'not working', "doesn't work", 'microphone', 'sound'],
@@ -226,6 +237,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'contact',
+      strong: ['문의', '고객센터'],
       keywords: {
         ko: ['문의', '연락', '상담', '고객센터', '사람'],
         en: ['contact', 'inquiry', 'support', 'help', 'human'],

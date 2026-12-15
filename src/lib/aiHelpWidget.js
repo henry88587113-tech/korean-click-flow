@@ -138,6 +138,11 @@ function bumpLlmCalls() {
 
 function scoreIntent(intent, normalized) {
   let score = 0;
+  // strong: 한 단어만 맞아도 확실한 표현("방탈출", "가맹" 등) — 문턱(2점)을 넘긴다.
+  for (const raw of intent.strong || []) {
+    const key = normalize(raw);
+    if (key && normalized.includes(key)) score += 6;
+  }
   const groups = intent.keywords || {};
   for (const lang of Object.keys(groups)) {
     for (const raw of groups[lang]) {
@@ -159,6 +164,9 @@ function matchIntent(site, question) {
   }
   if (GREET_WORDS.some((w) => {
     const key = normalize(w);
+    if (!key) return false;
+    // 한국어 인사는 붙여 쓴다("안녕하세요", "안녕!"), 영어는 단어 경계로 본다("hi there").
+    if (/[가-힣]/.test(key)) return normalized.startsWith(key);
     return normalized === key || normalized.startsWith(`${key} `);
   })) {
     return { special: 'intro' };
@@ -231,6 +239,8 @@ function buildSystemPrompt(site, lang) {
     '- links: 1-3 ids from LINKS that are actually useful for this question. Use [] if none fit.',
     '- followups: up to 3 very short questions (max 6 words each) the user could ask next.',
     '- NEVER invent prices, discounts, dates, tournament schedules, phone numbers, emails, teacher names or URLs.',
+    '- Do not name menu items, buttons or file types that are not in FACTS. When you are not sure where it is,',
+    '  say what the user can do in one plain sentence and attach the closest link instead of guessing a path.',
     '- If FACTS do not cover it, say honestly that you are not sure, and point to the closest link',
     '  (guide / support / inquiry). Do not guess.',
     '- Never ask for personal information, passwords, or payment details.',
@@ -740,6 +750,13 @@ export function installAiHelp(siteConfig, options = {}) {
   // 테스트·디버깅용 손잡이 (화면에는 영향 없음)
   window.__aiHelp = { open: openPanel, close: closePanel, ask, el: root };
   return root;
+}
+
+// 시험용: 어떤 질문이 어느 의도로 잡히는지 본다(화면에는 영향 없음).
+export function __debugMatch(siteConfig, question) {
+  const m = matchIntent(siteConfig, question);
+  if (!m) return null;
+  return m.special || m.id || null;
 }
 
 export default installAiHelp;
