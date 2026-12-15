@@ -1,0 +1,1 @@
+import{j as o}from"./vendor-BTuJORgO.js";import{W as t}from"./WordPuzzleGameRunner-SCG3oVM4.js";import"./index-2jVwIcpj.js";import"./WordMatchExitModal-Dk4mLr7G.js";import"./useGameAccessGate-QYqgNdsN.js";import"./useGuestTrial-CJXeqwF-.js";import"./useGameResultSave-ri0SYbsR.js";function e({difficulty:r="beginner"}){return o.jsx(t,{difficulty:r})}export{e as default};
