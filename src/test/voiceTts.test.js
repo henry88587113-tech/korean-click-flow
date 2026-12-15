@@ -7,7 +7,7 @@ import { speakTutor, TUTOR_VOICE_KO } from '@/lib/koreanSpeech';
 /**
  * 성우 음성(younggo-voice-api) 모듈의 순수 로직 검증.
  * - 문장 분할(120자·문장 경계) → 첫소리가 빨리 나오는지의 근거
- * - 한국어/영어 성우 선택 규칙 (ko → SunHi, 남자 캐릭터 → InJoon, 영어 문장 → Ava)
+ * - 한국어/영어 성우 선택 규칙 (ko → SunHi, 남자 캐릭터 → InJoon, 영어 문장 → Jenny)
  * - 실패(타임아웃·HTTP 오류) 시 onError 로 알려 폴백이 걸리는지
  */
 
@@ -21,7 +21,7 @@ describe('voiceTts 설정', () => {
     expect(VOICE_API_BASE).toBe('https://younggo-voice-api.vercel.app/api/tts');
     expect(VOICES.ko).toBe('ko-KR-SunHiNeural');
     expect(VOICES.koMale).toBe('ko-KR-InJoonNeural');
-    expect(VOICES.en).toBe('en-US-AvaMultilingualNeural');
+    expect(VOICES.en).toBe('en-US-JennyNeural');
   });
 
   it('아바타 민준의 기본 목소리는 남자 성우(인준)다', () => {
@@ -128,15 +128,15 @@ describe('speakVoiceApi — 실패 시 onError(폴백 신호)', () => {
     expect(decodeURIComponent(url)).toContain('text=안녕하세요');
   });
 
-  it('영어뿐인 문장은 Ava 성우로, 남자 캐릭터는 인준 성우로 요청한다', async () => {
+  it('영어뿐인 문장은 Jenny 성우로, 남자 캐릭터는 인준 성우로 요청한다', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
     vi.stubGlobal('fetch', fetchMock);
-    // 한국어 설명 뒤에 영어 문장이 오면 문장 단위로 나뉘어 영어 문장만 Ava 가 읽는다
+    // 한국어 설명 뒤에 영어 문장이 오면 문장 단위로 나뉘어 영어 문장만 Jenny 가 읽는다
     speakVoiceApi({ text: '좋아요. Nice to meet you.', lang: 'ko-KR' });
     await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2), { timeout: 3000 });
     const urls = fetchMock.mock.calls.map((c) => decodeURIComponent(c[0]).replace(/\+/g, ' '));
     expect(urls.some((u) => u.includes('voice=ko-KR-SunHiNeural') && u.includes('좋아요'))).toBe(true);
-    expect(urls.some((u) => u.includes('voice=en-US-AvaMultilingualNeural') && u.includes('Nice to meet you'))).toBe(true);
+    expect(urls.some((u) => u.includes('voice=en-US-JennyNeural') && u.includes('Nice to meet you'))).toBe(true);
 
     stopVoiceAudio();
     const male = vi.fn().mockResolvedValue({ ok: false, status: 500 });

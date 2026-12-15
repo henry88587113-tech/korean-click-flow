@@ -40,7 +40,7 @@ const LATIN = /[A-Za-z]/;
 export const VOICES = {
   ko: 'ko-KR-SunHiNeural', // 선희 · 여성 — 예비(아바타는 남자 선생님이라 기본은 인준을 쓴다)
   koMale: 'ko-KR-InJoonNeural', // 인준 · 남성 — 아바타 '민준' 남자 선생님
-  en: 'en-US-AvaMultilingualNeural', // Ava · 영어 문장
+  en: 'en-US-JennyNeural', // Jenny · 영어 문장 (Ava 는 이 서버에서 첫 응답이 6초 가까이 걸려 Jenny 로 바꿨다)
 };
 
 const blobCache = new Map(); // key → Blob
@@ -188,7 +188,7 @@ export function splitText(text, max = MAX_CHARS) {
 
 /**
  * 발화용 분할 — 길이 분할(120자) 결과를 다시 '성우가 바뀌는 지점'에서 나눈다.
- *  · 한국어 문장 사이에 '온전한 영어 문장'이 있으면 그 문장만 Ava 가 읽게 따로 떼어낸다.
+ *  · 한국어 문장 사이에 '온전한 영어 문장'이 있으면 그 문장만 영어 성우가 읽게 따로 떼어낸다.
  *    (K-pop, TOPIK 처럼 한국어 문장 속 낱말은 한국어 성우가 그대로 읽는다)
  *  · 첫 덩어리는 firstMax(56자) 이하로 한 번 더 자른다 — 첫소리가 나오는 시간을 줄인다.
  */
@@ -236,7 +236,7 @@ export function splitForSpeech(text, max = MAX_CHARS, firstMax = FIRST_CHUNK_CHA
 /**
  * 문장(Chunk) 하나에 쓸 성우를 고른다.
  *  · 한국어 문장 → ko-KR-SunHiNeural (한국어 기본 성우)
- *  · 영어뿐인 문장/구절 → en-US-AvaMultilingualNeural
+ *  · 영어뿐인 문장/구절 → en-US-JennyNeural
  *  · 아바타 '민준'(남자 선생님)은 opts.voice 로 ko-KR-InJoonNeural 을 넘긴다
  */
 function pickVoice(text, lang, override) {
@@ -246,7 +246,7 @@ function pickVoice(text, lang, override) {
   const latin = (text.match(/[A-Za-z]/g) || []).length;
 
   if (base === 'ko') {
-    // 완전히 영어인 문장은 Ava 가 자연스럽다. (K-pop, TOPIK 같은 낱말은 선희가 그대로 읽는다)
+    // 완전히 영어인 문장은 영어 성우(Jenny)가 자연스럽다. (K-pop, TOPIK 같은 낱말은 선희가 그대로 읽는다)
     if (hangul === 0 && latin > 0) return VOICES.en;
     return VOICES.ko;
   }
