@@ -1140,7 +1140,7 @@ export default function AiTutorPage() {
                   {voiceEngine === 'browser' ? '내장 음성(자동 폴백)' : '성우 음성 · 하늘'}
                 </span>
                 <span className="truncate text-[10px] font-semibold text-slate-400">
-                  {voiceEngine === 'browser' ? '네트워크 지연 시 자동 전환' : 'ko-KR 선희 · 실시간 MP3'}
+                  {voiceEngine === 'browser' ? '네트워크 지연 시 자동 전환' : 'ko-KR 인준 · 실시간 MP3'}
                 </span>
               </div>
 

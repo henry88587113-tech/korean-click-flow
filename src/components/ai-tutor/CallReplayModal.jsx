@@ -23,7 +23,7 @@ const ROLE_META = {
  * CallReplayModal — 통화 대본·교정 리포트를 자막 하이라이트 + 하늘 성우 음성으로 다시 듣는다.
  *
  *  · 관리자·원장 화면(#/admin › AI 전화 현황, #/academy/dashboard)과 학생 화면(#/ai-tutor)에서 함께 쓴다.
- *  · 선생님 발화는 koreanSpeech(성우 API '선희' → 브라우저 음성 자동 폴백)로 읽고,
+ *  · 선생님 발화는 koreanSpeech(성우 API '인준' → 브라우저 음성 자동 폴백)로 읽고,
  *    학생 발화는 자막만 보여 주며 잠깐 멈춘다.
  *  · 통화 중 녹음한 오디오(audioUrl)가 있으면 함께 재생·다운로드할 수 있다.
  */
@@ -184,7 +184,7 @@ export default function CallReplayModal({ open, onOpenChange, replay, title = '�
             {active < 0 ? `0 / ${total}` : `${active + 1} / ${total}`}
           </span>
           <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-            {engine === 'browser' ? '브라우저 음성' : '🎙️ 성우 음성(선희)'}
+            {engine === 'browser' ? '브라우저 음성' : '🎙️ 성우 음성(인준)'}
           </span>
         </div>
 
