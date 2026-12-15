@@ -17,7 +17,7 @@
  */
 
 import {
-  speakVoiceApi, stopVoiceAudio, unlockAudioPlayback, estimateVoiceMs, VOICES,
+  speakVoiceApi, stopVoiceAudio, unlockAudioPlayback, estimateVoiceMs, VOICES, warmVoiceApi,
 } from './voiceTts';
 
 /** 아바타 '민준' — 한국어 남자 성우(인준). 사진 아바타도 남자 선생님이라 목소리를 맞춘다 */
@@ -59,6 +59,7 @@ export function recognitionSupported() {
  */
 export function primeSpeech() {
   unlockAudioPlayback();
+  warmVoiceApi();
   if (!ttsSupported()) return;
   try {
     window.speechSynthesis.getVoices();

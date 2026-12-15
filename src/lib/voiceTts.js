@@ -488,6 +488,24 @@ export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEne
   };
 }
 
+/**
+ * 성우 서버와의 연결을 미리 열어 둔다(첫 발화의 TLS·콜드스타트 지연 감소).
+ *  · 같은 주소는 Vercel 이 캐시하므로 두 번째부터는 거의 즉시 끝난다. 실패는 조용히 무시.
+ *  · 사용자 제스처(통화 시작·마이크·전송) 안에서 한 번만 부른다.
+ */
+let warmPromise = null;
+export function warmVoiceApi() {
+  if (warmPromise) return warmPromise;
+  warmPromise = (async () => {
+    try {
+      await fetch(buildUrl('안녕', VOICES.koMale, '-4%'), { mode: 'cors', headers: { Accept: 'audio/mpeg' } });
+    } catch (e) {
+      /* 네트워크가 없어도 대화는 계속된다 */
+    }
+  })();
+  return warmPromise;
+}
+
 /** 재생 중인 성우 음성을 즉시 멈춘다 */
 export function stopVoiceAudio() {
   seq += 1;
