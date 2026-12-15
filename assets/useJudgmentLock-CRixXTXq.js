@@ -1,0 +1,1 @@
+import{r}from"./vendor-BTuJORgO.js";function u(){const e=r.useRef(!1),t=r.useCallback(()=>e.current?!1:(e.current=!0,!0),[]),c=r.useCallback(()=>{e.current=!1},[]);return{isLocked:e,tryAcquireLock:t,releaseLock:c}}export{u};
