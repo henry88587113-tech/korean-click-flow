@@ -1579,7 +1579,7 @@ function MessageBubble({ message, speaking, onSpeak, onChip, correctionOpen }) {
     <div className="max-w-[95%] sm:max-w-[88%]">
       <div className="flex items-start gap-2">
         <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-[13px] text-white shadow-sm">
-          하
+          민
         </span>
         <div className="min-w-0">
           <div className="rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
