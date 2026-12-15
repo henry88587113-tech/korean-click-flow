@@ -62,9 +62,10 @@ export function getEscapePid() {
   // 같은 사람이 다른 참가자(유령)로 쌓이고 방장은 방장 권한을 잃었다.
   // 같은 기기에서 1:1 을 시험하려면 초대 링크에 &newPlayer=1 을 붙인다(그 탭만 새 참가자).
   try {
+    // 이 탭에서 '새 참가자'로 확정된 경우(&newPlayer=1 또는 다른 이름으로 입장)는 그 id 를 쓴다.
+    const tabPid = sessionStorage.getItem(TAB_PID_KEY);
+    if (tabPid && (wantsNewPlayer() || sessionStorage.getItem(`${TAB_PID_KEY}:pinned`) === '1')) return tabPid;
     if (wantsNewPlayer()) {
-      const tabPid = sessionStorage.getItem(TAB_PID_KEY);
-      if (tabPid) return tabPid;
       const pid = makePid();
       sessionStorage.setItem(TAB_PID_KEY, pid);
       return pid;
@@ -82,6 +83,19 @@ export function getEscapePid() {
   } catch (e) {
     return makePid();
   }
+}
+
+/**
+ * 이 탭을 '새 참가자'로 바꾼다 — 같은 기기·같은 브라우저에서 다른 이름으로 입장할 때.
+ * (방장의 localStorage id 를 그대로 쓰면 위치·진행도·타이머가 이어져 버린다 — 뮤즈 검수 FAIL)
+ */
+export function rotateEscapePid() {
+  const pid = makePid();
+  try {
+    sessionStorage.setItem(TAB_PID_KEY, pid);
+    sessionStorage.setItem(`${TAB_PID_KEY}:pinned`, '1');
+  } catch (e) { /* 저장소를 못 써도 이번 판은 새 참가자로 돈다 */ }
+  return pid;
 }
 
 /* ── 내 진행도 로컬 백업 — 새로고침해도 내 자리·문·점수로 돌아온다.
@@ -278,9 +292,10 @@ export async function getEscapeRoom(code) {
 /**
  * 대기실 입장. 같은 브라우저(pid)로 다시 들어오면 중복 추가하지 않는다.
  */
-export async function joinEscapeRoom(code, nickname) {
+export async function joinEscapeRoom(code, nickname, pidOverride) {
   const clean = normalizeEscapeCode(code);
-  const pid = getEscapePid();
+  // pidOverride: 같은 기기에서 '다른 이름'으로 들어와 새 참가자로 확정된 id
+  const pid = pidOverride || getEscapePid();
   const name = String(nickname || '').trim().slice(0, 12) || '학생';
   if (remoteStatus === 'local') return localJoin(clean, name, pid);
 

@@ -115,8 +115,8 @@ export default function VideoCallStage({
       </div>
 
       {/* 가운데: 아바타 + 자막 + 내 화면 */}
-      <div className="relative z-10 min-h-0 flex-1 px-2 pb-1 pt-2 sm:px-4">
-        <div className="relative h-full w-full overflow-hidden rounded-3xl bg-slate-900 ring-1 ring-inset ring-white/10">
+      <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-2 pb-1 pt-2 sm:px-4">
+        <div className="relative h-full w-full max-w-[560px] overflow-hidden rounded-3xl bg-slate-900 ring-1 ring-inset ring-white/10">
           {avatar}
 
           <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-2">

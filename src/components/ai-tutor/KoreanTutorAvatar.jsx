@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { syntheticLipSyncLevel } from '@/lib/lipSync';
 
 /**
  * KoreanTutorAvatar — AI 한국어 선생님 '하늘'의 무대.
@@ -208,11 +209,18 @@ export default function KoreanTutorAvatar({
     let blinkAt = performance.now() + nextBlinkDelay();
     let blinkStart = 0;
     let last = performance.now();
+    let quietMs = 0; // 실제 음성이 0으로만 들어오는 환경(무음 기기·미리듣기 차단) 감지용
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       const t = now / 1000;
-      const target = speakingRef.current ? Math.min(1, Math.max(0, energyRef.current || 0)) : 0;
+      const rawEnergy = Math.min(1, Math.max(0, energyRef.current || 0));
+      if (rawEnergy > 0.05) quietMs = 0;
+      else if (speakingRef.current) quietMs += dt * 1000;
+      // 실제 파형이 계속 0 이면(무음 장치·오디오 잠금) 말소리 대체 파형으로 입을 계속 움직인다
+      const useFallback = speakingRef.current && quietMs > 650;
+      const target = speakingRef.current ? (useFallback ? syntheticLipSyncLevel(t) : rawEnergy) : 0;
       current += (target - current) * (target > current ? 0.5 : 0.22);
       const open = current;
 

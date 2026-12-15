@@ -18,7 +18,7 @@ import {
 import {
   ESCAPE_MAX_PLAYERS, clearEscapeProgress, createEscapeRoom, escapeRoomTransport,
   finishEscapePlayer, getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, loadEscapeProgress,
-  normalizeEscapeCode, purgeStaleEscapeRooms, saveEscapeProgress, startEscapeRoom, updateEscapeProgress,
+  normalizeEscapeCode, purgeStaleEscapeRooms, rotateEscapePid, saveEscapeProgress, startEscapeRoom, updateEscapeProgress,
 } from '@/lib/escapeRooms';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
 import { base44 } from '@/api/base44Client';
@@ -85,7 +85,7 @@ function saveName(name) {
  * · HUD는 캔버스 바깥에 두어 모바일에서도 아바타를 가리지 않는다.
  */
 export default function EscapeGame({ initialJoinCode = '', courseRequest = null }) {
-  const myPid = useMemo(() => getEscapePid(), []);
+  const [myPid, setMyPid] = useState(() => getEscapePid());
   const roomLinkOf = (code) => {
     if (!code) return '';
     const { origin, pathname } = window.location;
@@ -368,7 +368,19 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     setBusy(true);
     setNotice('');
     try {
-      const res = await joinEscapeRoom(code, nickname.trim() || '학습자');
+      const name = nickname.trim() || '학습자';
+      // 같은 기기·같은 브라우저에서 '다른 이름'으로 들어오면 새 참가자로 본다 —
+      // 방장의 위치·진행도·타이머를 물려받지 않고 출발점에서 새로 시작한다. (뮤즈 검수 FAIL)
+      let pidForJoin = myPid;
+      try {
+        const before = await getEscapeRoom(code);
+        const mineBefore = (before?.players || []).find((p) => p.pid === myPid && !p.left);
+        if (mineBefore && mineBefore.name && mineBefore.name !== name) {
+          pidForJoin = rotateEscapePid();
+          setMyPid(pidForJoin);
+        }
+      } catch (e) { /* 방을 미리 못 읽으면 그냥 평소처럼 입장한다 */ }
+      const res = await joinEscapeRoom(code, name, pidForJoin);
       if (res?.error === 'not_found') { setNotice('그 코드의 방을 찾지 못했어요. 코드를 다시 확인해 주세요.'); setBusy(false); return; }
       if (res?.error === 'already_started') { setNotice('이미 시작된 방이에요. 방장에게 새 방을 부탁해 주세요.'); setBusy(false); return; }
       if (res?.error === 'full') { setNotice('방이 가득 찼어요.'); setBusy(false); return; }
@@ -706,7 +718,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     if (screenRef.current !== 'play') return;
     if (finishedRef.current || quizRef.current) return;
     if (Date.now() < startRef.current) return;
-    if (Date.now() - lastStepRef.current < 85) return;
+    if (Date.now() - lastStepRef.current < 70) return;
     const lvl = healLevel();
     if (!lvl) return;
     const cur = posRef.current;
@@ -735,7 +747,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   const pendingTimerRef = useRef(0);
   const queueMove = useCallback((dir) => {
     const since = Date.now() - lastStepRef.current;
-    if (since >= 85) { move(dir); return; }
+    if (since >= 70) { move(dir); return; }
     pendingDirRef.current = dir;
     if (pendingTimerRef.current) return;
     pendingTimerRef.current = window.setTimeout(() => {
@@ -743,7 +755,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       const dir2 = pendingDirRef.current;
       pendingDirRef.current = '';
       if (dir2) move(dir2);
-    }, Math.max(10, 85 - since + 4));
+    }, Math.max(10, 70 - since + 4));
   }, [move]);
   useEffect(() => () => { if (pendingTimerRef.current) window.clearTimeout(pendingTimerRef.current); }, []);
 
@@ -793,6 +805,32 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     if (Math.abs(dx) > Math.abs(dy)) queueMove(dx > 0 ? 'e' : 'w');
     else queueMove(dy > 0 ? 's' : 'n');
   };
+
+  /* 마우스 드래그 이동 — 캔버스를 잡고 끌면 그 방향으로 걷는다 (마우스 스와이프 무반응 지적) */
+  const dragRef = useRef({ active: false, x: 0, y: 0, dir: '', at: 0 });
+  const onDragStart = (e) => {
+    if (e.pointerType === 'touch') return; // 터치는 위 스와이프가 처리
+    dragRef.current = { active: true, x: e.clientX, y: e.clientY, dir: '', at: 0 };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+  };
+  const onDragMove = (e) => {
+    const d = dragRef.current;
+    if (!d.active) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (Math.hypot(dx, dy) < 18) return;
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : (dy > 0 ? 's' : 'n');
+    const now = Date.now();
+    if (dir !== d.dir || now - d.at > 90) {
+      queueMove(dir);
+      d.dir = dir;
+      d.at = now;
+    }
+    // 기준점을 당긴 위치로 옮겨 계속 끌면 같은 방향으로 이어서 걷는다
+    d.x = e.clientX;
+    d.y = e.clientY;
+  };
+  const onDragEnd = () => { dragRef.current.active = false; };
 
   /* 검수용 최소 API — 화면 조작 없이 현재 상태·미로를 읽고 방향 이동을 지시할 수 있다 */
   useEffect(() => {
@@ -997,7 +1035,18 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
               </div>
             </div>
 
-            <div ref={canvasWrapRef} className="relative flex justify-center" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div
+              ref={canvasWrapRef}
+              className="relative flex justify-center touch-none select-none"
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
+              onPointerDown={onDragStart}
+              onPointerMove={onDragMove}
+              onPointerUp={onDragEnd}
+              onPointerCancel={onDragEnd}
+              onPointerLeave={onDragEnd}
+              data-testid="escape-canvas-wrap"
+            >
               <EscapeMazeCanvas
                 level={level}
                 pos={pos}
@@ -1366,8 +1415,15 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
         <div className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5">
           <p className="text-[11px] font-bold text-slate-600">{meta.label} 코스 규칙</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-            미로 {meta.cols}×{meta.rows} · 잠긴 문 {meta.doors}개 · 문제 제한시간 {meta.quizSeconds}초 ·
+            미로 {meta.cols}×{meta.rows} · 잠긴 문 {meta.doors}개 ·
             정답 +100점 / 오답 −25점(문 5초 잠금) · {meta.levels.join('·')} 문제 출제
+          </p>
+          {/* 제한시간은 문제 종류마다 다르다 — 안내 숫자와 실제 타이머가 어긋나지 않게 실제 값을 그대로 적는다 */}
+          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+            문제 제한시간 — 4지선다 <b>{missionSeconds(MISSION_CHOICE, meta.quizSeconds)}초</b> ·
+            ⌨️ 타이핑 <b>{missionSeconds(MISSION_TYPING, meta.quizSeconds)}초</b> ·
+            🧩 문장 나열 <b>{missionSeconds(MISSION_ORDER, meta.quizSeconds)}초</b>
+            (👑 보스 미션도 문제 종류마다 같은 시간)
           </p>
           <p className="mt-1 text-[11px] font-semibold leading-relaxed text-indigo-600">
             ⌨️ 타이핑 · 🧩 문장 나열 · 4지선다가 골고루 섞이고, 마지막 문은 👑 보스 미션(연속 3~5문제)이에요.
