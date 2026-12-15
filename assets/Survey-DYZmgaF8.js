@@ -1,0 +1,1 @@
+import{j as r}from"./vendor-BTuJORgO.js";import t from"./SurveyPage-BRoVXnqY.js";import"./index-DvoFS50J.js";import"./surveyConfig-B9GfqE63.js";import"./isoCountries-CD_OEdVM.js";function o(){return r.jsx(t,{})}export{o as default};
