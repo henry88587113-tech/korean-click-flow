@@ -122,6 +122,7 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95, male
     finished = true;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+    if (guard) clearTimeout(guard);
     onEnergy?.(0);
     onEnd?.();
   };
@@ -130,6 +131,13 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95, male
     onEnd?.();
     return { cancel: () => {}, durationMs: 0 };
   }
+
+  /**
+   * 안전장치 — 브라우저 음성 합성이 아예 없거나 화면이 백그라운드로 가서
+   * requestAnimationFrame 이 멈추면 onEnd 가 영영 불리지 않는다. 그때 통화가 '말하는 중'에
+   * 갈혀 마이크가 켜지지 않으므로, 예상 발화 시간 + 2.5초가 지나면 강제로 끝낸다.
+   */
+  const guard = setTimeout(() => finish(), durationMs + 2500);
 
   // 가상 발화 타임라인 — 실제 음성 유무와 무관하게 입이 움직인다.
   const startedAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -179,6 +187,7 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95, male
       finished = true;
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
+      if (guard) clearTimeout(guard);
       try {
         if (utterance && ttsSupported()) window.speechSynthesis.cancel();
       } catch (e) {
