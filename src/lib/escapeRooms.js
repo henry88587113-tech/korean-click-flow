@@ -64,7 +64,7 @@ export function getEscapePid() {
   try {
     // 이 탭에서 '새 참가자'로 확정된 경우(&newPlayer=1 또는 다른 이름으로 입장)는 그 id 를 쓴다.
     const tabPid = sessionStorage.getItem(TAB_PID_KEY);
-    if (tabPid && (wantsNewPlayer() || sessionStorage.getItem(`${TAB_PID_KEY}:pinned`) === '1')) return tabPid;
+    if (tabPid) return tabPid;
     if (wantsNewPlayer()) {
       const pid = makePid();
       sessionStorage.setItem(TAB_PID_KEY, pid);
@@ -83,6 +83,20 @@ export function getEscapePid() {
   } catch (e) {
     return makePid();
   }
+}
+
+/** 이 탭이 자기 참가자 id 를 이미 확정했는가 (새 탭 = false) */
+export function hasTabPid() {
+  try { return !!sessionStorage.getItem(TAB_PID_KEY); } catch (e) { return false; }
+}
+
+/** 이 탭의 참가자 id 를 확정한다 — 새로고침해도 같은 참가자로 이어지게 */
+export function pinEscapePid(pid) {
+  if (!pid) return;
+  try {
+    sessionStorage.setItem(TAB_PID_KEY, String(pid));
+    sessionStorage.setItem(`${TAB_PID_KEY}:pinned`, '1');
+  } catch (e) { /* noop */ }
 }
 
 /**

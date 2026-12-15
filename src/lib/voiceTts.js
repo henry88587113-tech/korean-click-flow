@@ -15,7 +15,7 @@
  *    호출한 쪽(koreanSpeech)이 브라우저 내장 음성으로 즉시 폴백한다.
  */
 
-import { attachLipSync, readLipSyncLevel, resetLipSync, resumeLipSyncAudio, syntheticLipSyncLevel } from './lipSync.js';
+import { attachLipSync, hasLipSyncAnalyser, readLipSyncLevel, resetLipSync, resumeLipSyncAudio, syntheticLipSyncLevel } from './lipSync.js';
 
 export const VOICE_API_BASE = 'https://younggo-voice-api.vercel.app/api/tts';
 
@@ -356,6 +356,8 @@ function playBlob(blob, state, onEnergy) {
       attachLipSync(el);
       const tick = () => {
         if (settled) return;
+        // AudioContext 가 늦게 열리는 기기(자동재생 잠금 해제 직후)도 놓치지 않게 매 프레임 재시도
+        if (!hasLipSyncAnalyser()) attachLipSync(el);
         const t = el.currentTime || 0;
         const edge = t < 0.1 || (el.duration && el.duration - t < 0.1);
         // 실제 음성 파형(AnalyserNode)에서 입 벌림을 읽는다 — 0원 실시간 립싱크.

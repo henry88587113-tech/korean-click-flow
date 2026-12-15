@@ -18,7 +18,7 @@ import {
 import {
   ESCAPE_MAX_PLAYERS, clearEscapeProgress, createEscapeRoom, escapeRoomTransport,
   finishEscapePlayer, getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, loadEscapeProgress,
-  normalizeEscapeCode, purgeStaleEscapeRooms, rotateEscapePid, saveEscapeProgress, startEscapeRoom, updateEscapeProgress,
+  hasTabPid, normalizeEscapeCode, pinEscapePid, purgeStaleEscapeRooms, rotateEscapePid, saveEscapeProgress, startEscapeRoom, updateEscapeProgress,
 } from '@/lib/escapeRooms';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
 import { base44 } from '@/api/base44Client';
@@ -349,6 +349,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       });
       levelRef.current = lvl;
       setLevel(lvl);
+      pinEscapePid(myPid); // 이 탭은 이 참가자 — 새로고침해도 방장 자리를 잃지 않는다
       setRoom(created);
       setTransport(escapeRoomTransport());
       setScreen('lobby');
@@ -375,9 +376,13 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       try {
         const before = await getEscapeRoom(code);
         const mineBefore = (before?.players || []).find((p) => p.pid === myPid && !p.left);
-        if (mineBefore && mineBefore.name && mineBefore.name !== name) {
+        // 이 기기의 참가자가 이미 이 방에 있는데 (a) 이 탭이 처음이거나 (b) 다른 이름으로 들어오면
+        // '두 번째 참가자'로 본다 — 방장 위치·진행도·타이머를 물려받지 않는다. (뮤즈 검수 FAIL)
+        if (mineBefore && (!hasTabPid() || (mineBefore.name && name && mineBefore.name !== name))) {
           pidForJoin = rotateEscapePid();
           setMyPid(pidForJoin);
+        } else {
+          pinEscapePid(pidForJoin); // 새로고침해도 같은 참가자로 이어지게
         }
       } catch (e) { /* 방을 미리 못 읽으면 그냥 평소처럼 입장한다 */ }
       const res = await joinEscapeRoom(code, name, pidForJoin);

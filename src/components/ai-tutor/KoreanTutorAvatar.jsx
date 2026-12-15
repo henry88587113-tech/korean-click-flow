@@ -233,6 +233,8 @@ export default function KoreanTutorAvatar({
         photoMouthRef.current.style.transform =
           `translate(-50%, -50%) scale(${1 + open * 0.3}, ${0.45 + open * 1.7})`;
         photoMouthRef.current.style.opacity = String(Math.min(0.9, open * 0.7));
+        // QA 확인용: 지금 입 모양이 실제 음성 파형인지(analyser) 대체 파형인지(fallback)
+        photoMouthRef.current.dataset.lip = useFallback ? 'fallback' : rawEnergy > 0.05 ? 'analyser' : 'silent';
       }
       if (photoLipRef.current) {
         photoLipRef.current.style.transform = `translate(-50%, ${open * 44}%) scaleX(${1 + open * 0.14})`;
