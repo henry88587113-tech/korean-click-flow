@@ -58,7 +58,6 @@ export function useTypingFocusGate(enabled, resetKey = '', onReady) {
       window.removeEventListener('keyup', noteKey, true);
     };
     // resetKey 가 바뀌면(다음 문제) 게이트를 다시 건다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, resetKey]);
 
   return ref;

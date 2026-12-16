@@ -1,0 +1,51 @@
+{
+  "base": "https://henry88587113-tech.github.io/korean-click-flow",
+  "checks": [
+    {
+      "name": "'-d'가 붙어 저장된 이름은 미리 채우지 않는다(기본 이름으로 시작)",
+      "ok": true,
+      "detail": "'학습자 1'"
+    },
+    {
+      "name": "저장된 이름에도 '-d'가 남지 않는다",
+      "ok": true,
+      "detail": "'학습자 1'"
+    },
+    {
+      "name": "정상 이름(성헌)은 그대로 미리 채워진다",
+      "ok": true,
+      "detail": "성헌"
+    },
+    {
+      "name": "이름란에 '-d'를 입력해도 하이픈은 들어가지 않는다",
+      "ok": true,
+      "detail": "'성헌d'"
+    },
+    {
+      "name": "문 앞에서 미션 창이 열림",
+      "ok": true,
+      "detail": "type=typing"
+    },
+    {
+      "name": "정답 창이 떠 있는 동안에도 상단 문 수가 이미 올라가 있다",
+      "ok": true,
+      "detail": "'0/3문' → '1/3문' (창 열림)"
+    },
+    {
+      "name": "그 시점에 정답 창은 아직 떠 있다(즉시 갱신 확인 조건)",
+      "ok": true,
+      "detail": "quizzes=1"
+    },
+    {
+      "name": "창이 닫힌 뒤 문 수·상태 일치",
+      "ok": true,
+      "detail": "doors=1 hud='1/3문'"
+    },
+    {
+      "name": "콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failures": []
+}
