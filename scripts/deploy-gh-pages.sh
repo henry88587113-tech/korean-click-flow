@@ -33,13 +33,18 @@ rm -rf "$TMP"
 mkdir -p "$TMP"
 
 # 이 작업 환경은 메모리가 빠듯해 vite 빌드가 간헐적으로 OOM 으로 죽는다(같은 소스가 다음 시도엔 성공).
-# 빌드만 최대 3번까지 재시도한다.
+# BUILD_WITH_ESBUILD=1 이면 RLIMIT_DATA 2GB 에도 들어가는 esbuild 번들러로 만든다.
 built=0
+if [ "${BUILD_WITH_ESBUILD:-0}" = "1" ] && [ -f scripts/build-esbuild.mjs ]; then
+  echo "⚡ esbuild 번들러로 빌드합니다(메모리 절약 모드)"
+  if node scripts/build-esbuild.mjs; then built=1; fi
+else
 for attempt in 1 2 3; do
   if npm run build; then built=1; break; fi
   echo "build attempt ${attempt} failed - retrying"
   sleep 3
 done
+fi
 if [ "$built" != "1" ]; then
   echo "build failed after 3 attempts" >&2
   exit 1
