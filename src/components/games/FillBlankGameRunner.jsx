@@ -8,6 +8,7 @@ import { useGameResultSave } from "@/hooks/useGameResultSave";
 import { createAnswerRecord, getAdvanceDelayMs, isLastQuestion } from "@/lib/gameEngine";
 import { POINTS_PER_CORRECT } from "@/lib/gameRulesConfig";
 import { normalizeFillBlankQuestion, shuffleOptions } from "@/lib/fillBlankUtils";
+import { saveFillBlankSession, clearFillBlankSession } from "@/lib/fillBlankSession";
 import FillBlankResultScreen from "@/components/games/FillBlankResultScreen";
 import MeaningPronunciation from "@/components/games/MeaningPronunciation";
 import { useI18n } from "@/i18n/I18nContext";
@@ -35,7 +36,7 @@ function formatClock(seconds) {
   return `${mm}:${ss}`;
 }
 
-export default function FillBlankGameRunner({ config, executionMode = "single", relayContext = null, questionsOverride = null, onRelayComplete = null }) {
+export default function FillBlankGameRunner({ config, executionMode = "single", relayContext = null, questionsOverride = null, onRelayComplete = null, initialSession = null }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const isRelay = executionMode === RELAY_EXECUTION_MODE;
@@ -62,21 +63,23 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
   const { speak, cancel } = useSpeechPlayer();
 
   const [phase, setPhase] = useState("playing");
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => Math.max(0, Number(initialSession?.currentIndex) || 0));
   const [feedback, setFeedback] = useState(null);
   const [selectedOption, setSelectedOption] = useState(null);
   const [feedbackCorrectAnswer, setFeedbackCorrectAnswer] = useState("");
+  // 예문은 정답을 낸 뒤(판정 응답)에만 받는다 — 답하기 전에는 화면에 없다. (뮤즈 검수 FAIL: 정답 사전 노출)
+  const [feedbackExample, setFeedbackExample] = useState(null);
   const [judgeError, setJudgeError] = useState(null);
   const [judging, setJudging] = useState(false);
-  const [answerRecords, setAnswerRecords] = useState([]);
-  const [score, setScore] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [wrongCount, setWrongCount] = useState(0);
+  const [answerRecords, setAnswerRecords] = useState(() => (Array.isArray(initialSession?.answerRecords) ? initialSession.answerRecords : []));
+  const [score, setScore] = useState(() => Number(initialSession?.score) || 0);
+  const [correctCount, setCorrectCount] = useState(() => Number(initialSession?.correctCount) || 0);
+  const [wrongCount, setWrongCount] = useState(() => Number(initialSession?.wrongCount) || 0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
   const [showPrevReview, setShowPrevReview] = useState(false);
 
-  const startedAtRef = useRef(Date.now());
+  const startedAtRef = useRef(Number(initialSession?.startedAtMs) || Date.now());
   const questionStartedAtRef = useRef(Date.now());
   const clientSessionIdRef = useRef(generateId("gs"));
   const clientLearningSessionIdRef = useRef(generateId("ls"));
@@ -101,6 +104,7 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
     setFeedback(null);
     setSelectedOption(null);
     setFeedbackCorrectAnswer("");
+    setFeedbackExample(null);
     setJudgeError(null);
     setJudging(false);
     advancingRef.current = false;
@@ -124,6 +128,27 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [phase]);
+
+  // 진행 상황을 브라우저에 남긴다 — 새로고침(F5)해도 보던 문제·점수에서 이어진다.
+  useEffect(() => {
+    if (isRelay) return;
+    if (phase !== "playing" || !questions.length) return;
+    saveFillBlankSession(level, {
+      questions,
+      currentIndex,
+      answerRecords,
+      score,
+      correctCount,
+      wrongCount,
+      startedAtMs: startedAtRef.current,
+    });
+  }, [isRelay, level, phase, questions, currentIndex, answerRecords, score, correctCount, wrongCount]);
+
+  // 결과 화면에 도착했거나 다시 시작했으면 남긴 진행을 지운다(다음에는 새 판).
+  useEffect(() => {
+    if (isRelay) return;
+    if (phase === "result") clearFillBlankSession(level);
+  }, [isRelay, level, phase]);
 
   useEffect(() => {
     return () => {
@@ -228,6 +253,15 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
     const correctAnswer = String(judgment.correct_answer || "");
     const feedbackText = String(judgment.feedback || "");
     const errorType = String(judgment.error_type || (isCorrect ? "none" : "wrong_choice"));
+    const judgedExample = String(judgment.example || "").trim();
+    if (judgedExample) {
+      setFeedbackExample({
+        example: judgedExample,
+        translation: String(judgment.example_translation || "").trim(),
+      });
+    } else {
+      setFeedbackExample(null);
+    }
 
     const record = {
       ...createAnswerRecord({
@@ -314,12 +348,14 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
     setPhase("playing");
     setCurrentIndex(0);
     setAnswerRecords([]);
+    clearFillBlankSession(level);
     setScore(0);
     setCorrectCount(0);
     setWrongCount(0);
     setFeedback(null);
     setSelectedOption(null);
     setFeedbackCorrectAnswer("");
+    setFeedbackExample(null);
     setJudgeError(null);
     setJudging(false);
     autoPlayedIndexRef.current = -1;
@@ -415,12 +451,12 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
             hintText={currentQuestion.hint || currentQuestion.meaning || ""}
           />
 
-          {feedback && currentQuestion.example && (
+          {feedback && feedbackExample?.example && (
             <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
               <p className="text-xs font-bold text-blue-500">{t("p2.run.exampleLabel")}</p>
-              <p className="mt-1 break-keep text-base font-semibold text-blue-800">{currentQuestion.example}</p>
-              {currentQuestion.example_translation && (
-                <p className="mt-1 break-keep text-sm text-blue-600">{currentQuestion.example_translation}</p>
+              <p className="mt-1 break-keep text-base font-semibold text-blue-800">{feedbackExample.example}</p>
+              {feedbackExample.translation && (
+                <p className="mt-1 break-keep text-sm text-blue-600">{feedbackExample.translation}</p>
               )}
             </div>
           )}

@@ -6,6 +6,7 @@ import SiteFooter from '@/components/SiteFooter';
 import EscapeGame from '@/components/escape/EscapeGame';
 import { KOREAN_ESCAPE_CATEGORY_COUNTS, KOREAN_ESCAPE_TOTAL } from '@/data/koreanEscapeQuestions';
 import { ESCAPE_COURSES } from '@/lib/escapeMaze';
+import { MISSION_CHOICE, MISSION_ORDER, MISSION_TYPING, missionSeconds } from '@/lib/escapeMissions';
 
 /** HashRouter 쿼리에서 방 코드만 읽는다 (#/escape?room=ABC123) */
 function readRoomCode(search) {
@@ -82,7 +83,9 @@ export default function EscapePage() {
                   {c.label} 코스
                 </p>
                 <p className="mt-1 text-[10.5px] leading-relaxed text-white/45">{c.tagline}</p>
-                <p className="mt-1 text-[10px] font-semibold text-white/35">문제 제한 {c.quizSeconds}초 · {c.levels.join('·')}</p>
+                <p className="mt-1 text-[10px] font-semibold text-white/35">
+                  문제 제한 — 4지선다 {missionSeconds(MISSION_CHOICE, c.quizSeconds)}초 · 타이핑 {missionSeconds(MISSION_TYPING, c.quizSeconds)}초 · 나열 {missionSeconds(MISSION_ORDER, c.quizSeconds)}초 ({c.levels.join('·')})
+                </p>
                 <p className="mt-1.5 text-[10px] font-bold text-emerald-300/80">이 코스로 선택 →</p>
               </button>
             ))}

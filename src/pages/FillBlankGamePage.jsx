@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import FillBlankGameRunner from "@/components/games/FillBlankGameRunner";
 import { usePracticeTypingQuestions } from "@/hooks/usePracticeTypingQuestions";
 import { useI18n } from "@/i18n/I18nContext";
+import { loadFillBlankSession } from "@/lib/fillBlankSession";
 
 /**
  * 빈칸 채우기 게임 공통 페이지.
@@ -26,6 +27,10 @@ export default function FillBlankGamePage({ difficulty = "beginner" }) {
   const levelLabel = t(levelKey);
   const gameName = t("p2.wrapper.gameFillBlank");
 
+  // 새로고침(F5)으로 들어와도 보던 판을 이어 간다 — 저장된 문제·진행·점수를 그대로 쓰고,
+  // 이때는 새 문제를 받아 오지 않아도 되므로 로딩·문항 부족 화면에 막히지 않는다.
+  const resumed = React.useMemo(() => loadFillBlankSession(difficulty), [difficulty]);
+
   const questionState = usePracticeTypingQuestions({
     gameType: "fill_blank",
     language: "korean",
@@ -33,7 +38,7 @@ export default function FillBlankGamePage({ difficulty = "beginner" }) {
     count: 10,
   });
 
-  if (questionState.status === "loading") {
+  if (!resumed && questionState.status === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white px-4">
         <div className="text-center">
@@ -44,7 +49,7 @@ export default function FillBlankGamePage({ difficulty = "beginner" }) {
     );
   }
 
-  if (questionState.status === "insufficient") {
+  if (!resumed && questionState.status === "insufficient") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -70,7 +75,7 @@ export default function FillBlankGamePage({ difficulty = "beginner" }) {
     );
   }
 
-  if (questionState.status === "error") {
+  if (!resumed && questionState.status === "error") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -94,11 +99,11 @@ export default function FillBlankGamePage({ difficulty = "beginner" }) {
     level: difficulty,
     gameType: "fill_blank",
     title: `${levelLabel} ${gameName} ${t("p2.game.gameSuffix")}`,
-    questions: questionState.questions,
+    questions: resumed?.questions?.length ? resumed.questions : questionState.questions,
     questionSource: questionState.source,
     availableQuestionCount: questionState.availableCount,
     backTo: "/games/fill-blank",
   };
 
-  return <FillBlankGameRunner config={config} />;
+  return <FillBlankGameRunner config={config} initialSession={resumed} />;
 }

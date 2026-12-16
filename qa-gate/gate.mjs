@@ -19,6 +19,7 @@ import { isMissionCorrect, normalizeAnswer } from '../src/lib/escapeMissions.js'
 import { ESCAPE_COURSES, buildEscapeLevel, verifyEscapeReachability, escapeCourse } from '../src/lib/escapeMaze.js';
 import { TOPIK_LEVELS, TOPIK_QUESTIONS, TOPIK_TYPES } from '../src/data/koreanTopikQuestions.js';
 import { buildTopikRound } from '../src/lib/topikGameUtils.js';
+import { toFillBlankReveal, toPublicFillBlankQuestion } from '../src/lib/fillBlankBuild.js';
 
 const SEEDS = Number(process.env.SEEDS || 120);
 const r = makeReporter('말문클릭');
@@ -217,5 +218,39 @@ for (const level of TOPIK_LEVELS) {
   }
 }
 console.log(`   총 ${topikTotal}문항 · 판 구성 120회 검사`);
+
+console.log('== 8) 빈칸 채우기 — 정답·예문 사전 노출 금지');
+{
+  // 뮤즈 검수 FAIL: 답하기 전부터 완성 예문('Example 저는 한국어를 공부해요.')이 보여 정답이 노출됐다.
+  // 출제 응답에는 예문이 없고, 예문은 제출 뒤 판정 응답에서만 나와야 한다.
+  const banks = JSON.parse(fs.readFileSync(new URL('../src/api/content/banks.json', import.meta.url), 'utf8'));
+  const levels = Object.keys(banks.sentences || {});
+  let checked = 0;
+  for (const level of levels) {
+    for (const src of banks.sentences[level] || []) {
+      const where = `빈칸 ${src.code}`;
+      const options = [src.key, ...(src.wrongs || []).slice(0, 3)];
+      const pub = toPublicFillBlankQuestion({ ...src, batch: `kcf-fill-${level}` }, options);
+      if (!pub.prompt.includes('___')) r.fail(where, '빈칸(___) 없는 문제 문장');
+      if (pub.prompt.includes(src.key)) r.fail(where, `문제 문장에 정답 노출: "${pub.prompt}"`);
+      if ('example' in pub || 'example_translation' in pub) r.fail(where, '출제 응답에 예문이 들어 있음');
+      for (const field of ['prompt', 'hint', 'meaning']) {
+        if (String(pub[field] || '').includes(src.sentence)) r.fail(where, `${field}에 완성 문장(정답 포함) 노출`);
+      }
+      const reveal = toFillBlankReveal(src);
+      if (reveal.example !== src.sentence) r.fail(where, '제출 뒤 공개할 예문이 원문과 다름');
+      checked += 1;
+    }
+  }
+  console.log(`   ${checked}문항 · 레벨 ${levels.length}종`);
+
+  // 빌더 자체가 예문을 다시 넣지 않는지도 본다(헬퍼만 고치고 호출부를 되돌리는 일 방지)
+  const qsrc = fs.readFileSync(new URL('../src/api/questions.js', import.meta.url), 'utf8');
+  const from = qsrc.indexOf('export function buildFillBlankQuestions');
+  const to = qsrc.indexOf('function findFillBlankSourceByCode');
+  const builder = from >= 0 && to > from ? qsrc.slice(from, to) : '';
+  if (!builder) r.fail('빈칸 출제 빌더', 'buildFillBlankQuestions 를 찾지 못함');
+  else if (/example/.test(builder)) r.fail('빈칸 출제 빌더', '출제 응답에 예문(example)을 담는 코드가 있음');
+}
 
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

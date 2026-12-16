@@ -6,6 +6,7 @@
  * question_code 로 정답표를 조회해 채점한다. 정답은 출제 응답에 넣지 않는다.
  */
 import banks from './content/banks.json';
+import { toFillBlankReveal, toPublicFillBlankQuestion } from '../lib/fillBlankBuild.js';
 
 export const BANK = banks;
 
@@ -91,21 +92,24 @@ export function buildFillBlankQuestions(level = 'beginner', count = 10) {
   const chosen = pick(rows, Math.min(count, rows.length));
   return chosen.map((s) => {
     fillBlankAnswers.set(s.code, s);
-    const prompt = s.sentence.replace(s.key, '___');
     const options = shuffle([s.key, ...s.wrongs.slice(0, 3)]);
-    return {
-      question_code: s.code,
-      revision: 1,
-      game_type: 'fill_blank',
-      source_batch_code: `kcf-fill-${level}`,
-      prompt: prompt === s.sentence ? s.sentence.replace(/\S+$/, '___') : prompt,
-      options,
-      hint: s.meaning,
-      meaning: s.meaning,
-      example: s.sentence,
-      example_translation: s.meaning,
-    };
+    // ⛔ 예문(정답이 든 완성 문장)은 출제 응답에 넣지 않는다 — judgeFillBlank(제출 뒤)에서만 공개.
+    return toPublicFillBlankQuestion(
+      { ...s, batch: `kcf-fill-${level}` },
+      options
+    );
   });
+}
+
+/** 문제 코드로 원문 문장을 찾는다 — 새로고침 뒤 복원된 문제도 채점할 수 있게(메모리 맵 미스 대비). */
+function findFillBlankSourceByCode(code) {
+  const key = String(code ?? '');
+  if (!key) return null;
+  for (const level of LEVELS) {
+    const hit = (BANK.sentences[level] || []).find((s) => s.code === key);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 export function buildListeningQuestions(level = 'beginner', count = 10) {
@@ -417,7 +421,12 @@ export function judgeChoiceAnswer(map, questionCode, selected, { errorType = 'wr
 }
 
 export function judgeFillBlank(questionCode, selected) {
-  return judgeChoiceAnswer(fillBlankAnswers, questionCode, selected);
+  const row = fillBlankAnswers.get(questionCode) || findFillBlankSourceByCode(questionCode);
+  if (!row) return { ok: false, error: 'question_not_found' };
+  const judged = judgeChoiceAnswer(new Map([[questionCode, row]]), questionCode, selected);
+  if (!judged.ok) return judged;
+  // 예문은 정답과 함께, 답을 낸 뒤에만 돌려준다.
+  return { ...judged, ...toFillBlankReveal(row) };
 }
 
 export function judgeListening(questionCode, selected) {

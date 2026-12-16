@@ -16,7 +16,9 @@ import { POINTS_PER_CORRECT } from "./scoringConfig.ts";
 
 export const FILL_BLANK_POINTS_PER_QUESTION = POINTS_PER_CORRECT;
 
-/** 학생 응답에 노출해도 안전한 공개 필드 화이트리스트 */
+/** 학생 응답에 노출해도 안전한 공개 필드 화이트리스트
+ *  ⛔ example/example_translation 은 정답 단어가 든 완성 문장이라 답을 내기 전에 보이면 정답이 그대로 노출된다.
+ *     → 판정(judgeFillBlankAnswer) 결과에만 담아 제출 뒤에 공개한다. (뮤즈 검수 FAIL: 정답 사전 노출) */
 export const FILL_BLANK_PUBLIC_FIELDS = [
   "question_code",
   "revision",
@@ -27,8 +29,6 @@ export const FILL_BLANK_PUBLIC_FIELDS = [
   "options",
   "meaning",
   "hint",
-  "example",
-  "example_translation",
   "pronunciation",
   "pronunciation_symbol",
 ] as const;
@@ -111,6 +111,20 @@ export function sanitizeFillBlankQuestionForClient(
     if (key in question) out[key] = question[key];
   }
   return out;
+}
+
+/**
+ * 제출 뒤 공개할 해설 문구 — 완성 예문과 그 뜻.
+ * 문제 원본(정답 포함)을 가진 쪽만 호출한다(판정 응답 조립용).
+ */
+export function fillBlankRevealForClient(
+  question: Record<string, unknown>
+): { example: string; example_translation: string } {
+  const example = String(question?.example ?? question?.sentence ?? "").trim();
+  const translation = String(
+    question?.example_translation ?? question?.exampleTranslation ?? question?.meaning ?? ""
+  ).trim();
+  return { example, example_translation: translation };
 }
 
 /**

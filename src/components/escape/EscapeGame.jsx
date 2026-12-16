@@ -19,6 +19,7 @@ import {
   ESCAPE_MAX_PLAYERS, clearEscapeProgress, createEscapeRoom, escapeRoomTransport,
   finishEscapePlayer, getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, loadEscapeProgress,
   hasTabPid, normalizeEscapeCode, pinEscapePid, purgeStaleEscapeRooms, rotateEscapePid, saveEscapeProgress, startEscapeRoom, updateEscapeProgress,
+  clearSoloEscape, loadSoloEscape, saveSoloEscape,
 } from '@/lib/escapeRooms';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
 import { base44 } from '@/api/base44Client';
@@ -97,7 +98,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   const [screen, setScreen] = useState('setup'); // setup | lobby | play | result
   const screenRef = useRef('setup');
   const [mode, setMode] = useState(initialJoinCode ? 'class' : 'solo');
-  const [course, setCourse] = useState('초급');
+  const [course, setCourse] = useState('입문');
   const [nickname, setNickname] = useState(() => loadName() || '학습자 1');
   const [capacity, setCapacity] = useState(30);
   const [joinCode, setJoinCode] = useState(initialJoinCode ? normalizeEscapeCode(initialJoinCode) : '');
@@ -111,6 +112,8 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   const roomRef = useRef(null);
   const [level, setLevel] = useState(null);
   const levelRef = useRef(null);
+  // 혼자 테스트(방 없이) 시드 — 새로고침해도 같은 미로를 다시 만들어 자리·문을 살린다.
+  const soloRef = useRef(null); // { seed, course }
 
   /* 다른 참가자의 실시간 위치 — 미로 위에 다른 색 마커 + 닉네임으로만 그린다.
      내 HUD·위치·열린 문은 내 값만 쓰므로 상대 기록과 섞이지 않는다. */
@@ -323,6 +326,46 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     beginPlay(lvl, Date.now());
   };
 
+  /* 혼자 테스트 새로고침 복원 — 방 코드가 없어도 같은 시드로 미로를 다시 만들어 자리·열린 문·점수를 살린다.
+     (뮤즈 검수 FAIL: 솔로 1/3 진행 후 새로고침하면 설정 화면으로 돌아가고 코스도 초급으로 초기화) */
+  const soloResumeTriedRef = useRef(false);
+  useEffect(() => {
+    if (soloResumeTriedRef.current) return;
+    soloResumeTriedRef.current = true;
+    if (initialJoinCode) return;
+    const saved = loadSoloEscape();
+    if (!saved) return;
+    if (!ESCAPE_COURSES.some((c) => c.id === saved.course)) return;
+    try {
+      const lvl = buildEscapeLevel(saved.course, saved.seed);
+      deckRef.current = buildEscapeDeck(saved.course, saved.seed);
+      setCourse(saved.course);
+      setTransport('solo');
+      resumePlay(lvl, Number(saved.start_ms) || Date.now(), saved);
+      setNotice('이어서 계속합니다 — 처음부터 하려면 결과 화면에서 "새 미로로 다시 도전"을 눌러 주세요.');
+    } catch (e) { /* 복원에 실패하면 평소처럼 설정 화면에서 시작한다 */ }
+  }, [initialJoinCode, resumePlay]);
+
+  /* 혼자 판 진행 저장 — 새로고침 직전 상태까지 남긴다(방 모드는 방 문서·진행도 백업을 따로 쓴다). */
+  useEffect(() => {
+    if (screen !== 'play' && screen !== 'result') return;
+    if (roomRef.current?.code) return;
+    const lvl = levelRef.current;
+    if (!lvl?.seed) return;
+    saveSoloEscape({
+      course: lvl.course,
+      seed: lvl.seed,
+      start_ms: startRef.current,
+      px: pos.x,
+      py: pos.y,
+      open: openIds,
+      doors: doorsDone,
+      correct,
+      wrong,
+      escaped_ms: finished?.ms || null,
+    });
+  }, [screen, pos, openIds, doorsDone, correct, wrong, finished]);
+
   /* 방 코드를 주소에 남긴다 — 새로고침해도 같은 방으로 다시 들어와 방장 자리·참가자 신원을 잃지 않는다. */
   const syncRoomUrl = useCallback((code) => {
     try {
@@ -445,6 +488,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       await leaveEscapeRoom(room.code, myPid);
     }
     if (room?.code) clearEscapeProgress(room.code, myPid);
+    else clearSoloEscape(); // 혼자 판을 그만두면 이어하기도 지운다
     setRoom(null);
     setLevel(null);
     setScreen('setup');
@@ -455,6 +499,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
 
   const leaveToSetup = async () => {
     if (room?.code) await leaveEscapeRoom(room.code, myPid);
+    else clearSoloEscape();
     setRoom(null);
     setScreen('setup');
     syncRoomUrl('');
