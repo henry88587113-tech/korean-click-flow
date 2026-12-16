@@ -725,23 +725,27 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       correctRef.current += 1;
       setCorrect(correctRef.current);
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(20);
-      // 보스 미션 — 남은 문제가 있으면 다음 미션으로 넘어간다(문은 아직 잠김)
+      // 보스 미션 — 남은 문제가 있으면 정답 피드백을 잠깐 보여 준 뒤 다음 미션으로 넘어간다(문은 아직 잠김)
       if (st.boss && streak < st.need) {
-        const step = (st.step || 0) + 1;
-        const nextQ = st.mission[step];
+        const curStep = st.step || 0;
+        const nextStep = curStep + 1;
+        const nextQ = st.mission[nextStep];
         if (nextQ) {
           const baseSeconds = levelRef.current?.meta?.quizSeconds || 35;
           const seconds = missionSeconds(nextQ.type, baseSeconds);
-          // 정답 순간에 시계를 새로 주면 남은 시간이 늘어나 보인다 → 다음 문제가 나타날 때 시작한다.
-          const advance = { ...nextState, step, q: nextQ, seconds, deadline: Date.now() + seconds * 1000 };
-          quizRef.current = advance;
-          setQuiz(advance);
+          // 정답 순간에 다음 문제를 바로 끼워 넣으면 이전 문제의 '정답 표시·해설'(result/choice)이
+          // 다음 문제 위에 그대로 겹쳐 답을 미리 알 수 있다(뮤즈 검수) →
+          // 피드백 1.1초 동안은 지금 문제를 그대로 두고, 다음 문제로 넘어갈 때
+          // 문제·단계·채점 상태·입력값을 한 번에 초기화하고 제한시간을 새로 시작한다.
           setTimeout(() => {
             const cur = quizRef.current;
-            if (!cur || cur.doorId !== st.doorId || cur.step !== step || cur.result !== 'correct') return;
-            const cleared = { ...cur, result: '', choice: '', deadline: Date.now() + seconds * 1000 };
-            quizRef.current = cleared;
-            setQuiz(cleared);
+            if (!cur || cur.doorId !== st.doorId || (cur.step || 0) !== curStep || cur.result !== 'correct') return;
+            const next = {
+              ...cur, step: nextStep, q: nextQ, seconds,
+              result: '', choice: '', deadline: Date.now() + seconds * 1000,
+            };
+            quizRef.current = next;
+            setQuiz(next);
           }, 1100);
           return;
         }
@@ -1575,6 +1579,9 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
   const isBoss = !!quiz.boss;
   const need = quiz.need || 1;
   const streak = quiz.streak || 0;
+  // 진행 라벨은 '지금 몇 번째 문제인지'(step+1)를 보여 준다 — 완료 개수(streak)를 쓰면 1 작게 보인다.
+  const questionNo = Math.max(1, Math.min(need, (quiz.step || 0) + 1));
+  const progressLabel = bossProgress(questionNo, need);
   const prompt = q.q || q.prompt || '';
   const why = q.why || q.explanation || '';
 
@@ -1605,7 +1612,7 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
           <div className="flex items-center gap-1.5">
             {isBoss ? (
               <span data-testid="escape-quiz-boss-badge" className="rounded-full bg-amber-300/25 px-2 py-0.5 text-[10.5px] font-black text-amber-100">
-                👑 보스 미션 {bossProgress(streak, need)}
+                👑 보스 미션 {progressLabel}
               </span>
             ) : null}
             {type === MISSION_TYPING ? (
@@ -1629,7 +1636,7 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
                 {Array.from({ length: need }).map((_, i) => (
                   <span key={i} className={'h-2 w-2 rounded-full ' + (i < streak ? 'bg-amber-500' : 'bg-slate-300')} />
                 ))}
-                <span className="ml-1 text-[11px] font-black text-amber-700">{bossProgress(streak, need)}</span>
+                <span className="ml-1 text-[11px] font-black text-amber-700">{progressLabel}</span>
               </span>
             ) : null}
             <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">{q.cat === 'typing' ? '타이핑' : q.cat === 'order' ? '문장 나열' : q.cat}</span>
@@ -1771,7 +1778,7 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
               <p className={'text-[12.5px] font-extrabold ' + (quiz.result === 'correct' ? 'text-emerald-700' : 'text-rose-700')}>
                 {quiz.result === 'correct'
                   ? (isBoss
-                    ? (streak >= need ? '보스 미션 성공! 문이 열립니다.' : `정답! 다음 문제로 → ${bossProgress(streak, need)}`)
+                    ? (streak >= need ? '보스 미션 성공! 문이 열립니다.' : `정답! 다음 문제로 → ${bossProgress(questionNo, need)}`)
                     : '정답! 문이 열립니다.')
                   : (isBoss ? '보스 미션 실패 — 진행도가 0으로 돌아갑니다.' : '아쉬워요. 5초 뒤 다시 도전할 수 있어요.')}
               </p>
