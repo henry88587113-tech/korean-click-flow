@@ -5,6 +5,7 @@ import {
   UTTERANCE_SILENCE_CONTINUE_MS,
   UTTERANCE_SILENCE_ENDING_MS,
   createUtteranceListener,
+  mergeHeardText,
   settleDelayFor,
 } from '@/lib/koreanSpeech';
 
@@ -17,8 +18,12 @@ import {
  *    "안녕하세요 저는" 까지만 잘려서 선생님께 가고, 뒤에 이어 말한 "학생이에요" 는 다음 턴이 됐다.
  *  · 그래서 인식기는 continuous=true 로 계속 듣고, 브라우저가 스스로 끝내면(onend) 들은 말을
  *    이어받아 다시 켜며, 마지막 말에서 조용해졌을 때 **한 번만** 전송한다.
- *  · 2026-12-16: 1.8초(+미확정 2.5초)는 "답변이 늦다"는 지적을 받아, 들린 말의 끝 모양을 보고
- *    0.65초(문장 끝) ~ 1.5초(이어 말하는 중) 사이에서 고른다.
+ *  · 2026-12-16 낮: 1.8초(+미확정 2.5초)는 "답변이 늦다"는 지적을 받아 0.65~1.5초로 줄였다.
+ *  · 2026-12-16 저녁: 그 0.65초가 실기기에서 더 큰 문제를 만들었다. 성헌님이 폰으로 통화해 보시고
+ *    "내가 말할 때는 계속 듣고 있어야 하는데 중간에 계속 끊어지니까 앞에 있는 걸 아바타가 못 알아들어"
+ *    라고 제보하셨다. → 침묵 대기는 **최소 1.6초** 로 되돌리고(1.6~2.1초),
+ *      인식 결과는 덮어쓰지 않고 병합해(mergeHeardText) 어떤 경우에도 앞말이 사라지지 않게 한다.
+ *      긴 문장은 [누르고 말하기](holdStart~holdEnd)로 침묵 타이머 없이 말하고 손을 떼면 0초 전송.
  *
  * 이 시험은 진짜 마이크 대신 브라우저 인식기를 흉내 내 그 동작을 고정한다.
  */
@@ -93,9 +98,12 @@ afterEach(() => {
 });
 
 describe('말 끝 감지(createUtteranceListener)', () => {
-  it('기본 침묵 시간은 0.85~1.0초(예전 1.8초보다 짧다)', () => {
-    expect(UTTERANCE_SILENCE_MS).toBeGreaterThanOrEqual(850);
-    expect(UTTERANCE_SILENCE_MS).toBeLessThanOrEqual(1000);
+  it('자동 전송 침묵 시간은 최소 1.6초 — 숨 고르기로 문장이 잘리지 않는다', () => {
+    expect(UTTERANCE_SILENCE_MS).toBeGreaterThanOrEqual(1600);
+    expect(UTTERANCE_SILENCE_MS).toBeLessThanOrEqual(1800);
+    expect(UTTERANCE_SILENCE_FINAL_MS).toBeGreaterThanOrEqual(1600);
+    expect(UTTERANCE_SILENCE_ENDING_MS).toBeGreaterThanOrEqual(1600);
+    expect(UTTERANCE_SILENCE_CONTINUE_MS).toBeGreaterThanOrEqual(1600);
   });
 
   it('들린 말의 끝 모양으로 대기 시간을 고른다 — 문장 끝은 짧게, 이어 말하는 중은 넉넉히', () => {
@@ -120,13 +128,13 @@ describe('말 끝 감지(createUtteranceListener)', () => {
     listener.stop();
   });
 
-  it('문장이 끝난 확정 결과는 0.7초 침묵이면 바로 보낸다(답이 늦지 않게)', () => {
+  it('문장이 끝난 확정 결과도 1.6초는 기다린 뒤 보낸다 — 1초 호흡으로 잘리지 않게', () => {
     const { listener, commits } = makeListener();
     listener.start();
     last().emit([['오늘 날씨가 정말 좋네요', true]]);
-    vi.advanceTimersByTime(300);
-    expect(commits).toEqual([]);                  // 0.3초로는 자르지 않는다
-    vi.advanceTimersByTime(450);
+    vi.advanceTimersByTime(1000);                 // 1초 숨 고르기 — 아직 보내지 않는다
+    expect(commits).toEqual([]);
+    vi.advanceTimersByTime(700);                  // 1.7초 — 이제 말이 끝난 것으로 본다
     expect(commits).toEqual(['오늘 날씨가 정말 좋네요']);
   });
 
@@ -164,6 +172,62 @@ describe('말 끝 감지(createUtteranceListener)', () => {
 
     vi.advanceTimersByTime(UTTERANCE_SILENCE_MS);
     expect(commits).toEqual(['안녕하세요 저는 학생이에요']);
+  });
+
+  it('같은 인식 세션에서 결과 배열이 비워져도(reset) 앞말이 사라지지 않는다 — 앞말 유실 제보의 핵심', () => {
+    const { listener, commits, partials } = makeListener();
+    listener.start();
+    const rec = last();
+    // 안드로이드 크롬이 결과 배열을 비우고 새 조각만 보내는 상황
+    rec.emit([['안녕하세요 저는', true]]);
+    rec.emit([['학생이에요', false]], 0);
+    expect(partials[partials.length - 1]).toBe('안녕하세요 저는 학생이에요');
+    rec.emit([['학생이에요', false], ['잘 부탁드립니다', false]], 0);
+    expect(partials[partials.length - 1]).toBe('안녕하세요 저는 학생이에요 잘 부탁드립니다');
+    vi.advanceTimersByTime(UTTERANCE_SILENCE_CONTINUE_MS);
+    expect(commits).toEqual(['안녕하세요 저는 학생이에요 잘 부탁드립니다']);
+  });
+
+  it('마이크가 여러 번 끊겼다 다시 켜져도 조각이 순서대로 한 문장으로 이어진다', () => {
+    const { listener, commits } = makeListener();
+    listener.start();
+    last().emit([['어제 친구랑', true]]);
+    last().end();
+    vi.advanceTimersByTime(200);
+    last().emit([['영화를 봤는데', true]]);
+    last().end();
+    vi.advanceTimersByTime(400);
+    last().emit([['정말 재미있었어요', true]]);
+    vi.advanceTimersByTime(UTTERANCE_SILENCE_ENDING_MS);
+    expect(commits).toEqual(['어제 친구랑 영화를 봤는데 정말 재미있었어요']);
+  });
+
+  it('[누르고 말하기] 는 누르고 있는 동안 절대 자동 전송하지 않고, 손을 떼면 0초로 보낸다', () => {
+    const { listener, commits } = makeListener();
+    listener.start();
+    const rec = last();
+    listener.holdStart();
+    rec.emit([['오늘은 날씨가 좋아서', true]]);
+    vi.advanceTimersByTime(UTTERANCE_SILENCE_CONTINUE_MS * 3); // 아주 길게 쉬어도
+    expect(commits).toEqual([]);                                // 자동 전송 없음
+    expect(listener.getText()).toBe('오늘은 날씨가 좋아서');
+
+    rec.emit([['오늘은 날씨가 좋아서', true], ['산책을 했어요', true]]);
+    listener.holdEnd();                                         // 손을 떼는 순간
+    expect(commits).toEqual(['오늘은 날씨가 좋아서 산책을 했어요']);
+    expect(listener.isActive()).toBe(false);
+  });
+
+  it('[누르고 말하기] 를 아무 말 없이 떼면 계속 듣는다', () => {
+    const { listener, commits } = makeListener();
+    listener.start();
+    listener.holdStart();
+    listener.holdEnd();
+    expect(commits).toEqual([]);
+    expect(listener.isActive()).toBe(true);
+    last().emit([['다시 말해 볼게요', true]]);
+    vi.advanceTimersByTime(UTTERANCE_SILENCE_ENDING_MS);
+    expect(commits).toEqual(['다시 말해 볼게요']);
   });
 
   it('[말 끝 · 보내기] flush() 는 침묵을 기다리지 않고 지금까지 들린 말을 바로 보낸다', () => {
@@ -235,5 +299,29 @@ describe('말 끝 감지(createUtteranceListener)', () => {
     last().emit([['아주 긴 이야기를', true]]);
     vi.advanceTimersByTime(5000);
     expect(commits).toEqual(['아주 긴 이야기를']);
+  });
+});
+
+describe('앞말 병합(mergeHeardText)', () => {
+  it('늘어난 결과는 새 값을 쓴다', () => {
+    expect(mergeHeardText('오늘 날씨가', '오늘 날씨가 좋아요')).toBe('오늘 날씨가 좋아요');
+  });
+
+  it('줄어든 결과(결과 배열 초기화)는 긴 앞말을 지킨다', () => {
+    expect(mergeHeardText('오늘 날씨가 좋아요', '좋아요')).toBe('오늘 날씨가 좋아요');
+    expect(mergeHeardText('오늘 날씨가 좋아요', '오늘 날씨가')).toBe('오늘 날씨가 좋아요');
+  });
+
+  it('겹치는 자리는 두 번 붙이지 않는다', () => {
+    expect(mergeHeardText('저는 어제 친구랑', '친구랑 떡볶이를 먹었어요'))
+      .toBe('저는 어제 친구랑 떡볶이를 먹었어요');
+  });
+
+  it('아무 겹침이 없는 새 조각은 뒤에 이어 붙인다(잃지 않는다)', () => {
+    expect(mergeHeardText('안녕하세요', '반갑습니다')).toBe('안녕하세요 반갑습니다');
+  });
+
+  it('같은 문장을 고쳐 말하면 더 긴 쪽을 쓴다', () => {
+    expect(mergeHeardText('오늘 날씨가 좋아요', '오늘 날씨가 좋네요')).toBe('오늘 날씨가 좋네요');
   });
 });

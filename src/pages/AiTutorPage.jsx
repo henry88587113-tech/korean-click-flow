@@ -48,7 +48,7 @@ import { cn } from '@/lib/utils';
  *
  *  📞 예약 전화(2026-12-13 탑재)
  *   · 예약(매일/주3회/요일 직접/1회) + 10초 테스트 전화 + 전체 화면 수신 + 성우 인사 + 자동 마이크
- *   · 에코(자문자답) 차단: 발화 중 인식 차단 + 650ms 대기 + 문장 유사도 필터(echoGuard)
+ *   · 에코(자문자답) 차단: 발화 중 인식 차단 + 발화 직후 280ms 잔향 가드 + 다시 듣기 400ms + 문장 유사도 필터(echoGuard)
  *   · 통화 연속성: 무음·일시 오류로 끊기지 않음(마이크 권한 거부만 예외)
  *   · 예약/배정 통화는 5회 체험 컷오프 없이 Gemini 티키타카, 관리자가 정한 5분 타이머로만 종료
  *   · 통화 대본 리플레이 + 관리자 화면 실시간 현황·사용량(가맹점 원장 화면과 같은 데이터)
@@ -153,6 +153,10 @@ export default function AiTutorPage() {
 
   /* 자문자답(에코 루프) 차단용 — AI 발화 중에는 어떤 인식 결과도 처리하지 않는다 */
   const isAiSpeakingRef = useRef(false);
+  /** 발화가 '끝난 순간'부터 잠시(ms) — 폰 스피커의 잔향이 마이크로 들어오는 구간을 한 번 더 막는다 */
+  const aiSpeechEndAtRef = useRef(0);
+  /** [누르고 말하기] 를 누르고 있는 중인지 — 이 동안은 침묵 타이머가 돌지 않는다 */
+  const holdToTalkRef = useRef(false);
   const aiSpeechRef = useRef([]);
   const resumeListeningSoonRef = useRef(null);
   const callRef = useRef({
@@ -168,6 +172,7 @@ export default function AiTutorPage() {
   const callTipRef = useRef(callTip);
   const sendRef = useRef(null);
   const sendNowRef = useRef(null);
+  const startHoldToTalkRef = useRef(null);
   const beginListeningRef = useRef(null);
   const endCallRef = useRef(null);
   const startCallRef = useRef(null);
@@ -293,6 +298,7 @@ export default function AiTutorPage() {
 
   const stopListening = useCallback(() => {
     window.clearTimeout(restartTimer.current);
+    holdToTalkRef.current = false;
     try { recRef.current?.stop(); } catch (e) { /* noop */ }
     recRef.current = null;
     // 통화 중이면 통화용 인식기도 같이 멈춘다(보내지 않는다)
@@ -340,6 +346,7 @@ export default function AiTutorPage() {
       onEnd: () => {
         if (!mountedRef.current) return;
         setAiSpeaking(false);
+        aiSpeechEndAtRef.current = Date.now() + 280; // 잔향이 사라질 때까지 결과를 버린다
         energyRef.current = 0;
         onDone?.();
       },
@@ -362,6 +369,7 @@ export default function AiTutorPage() {
       onEnd: () => {
         if (!mountedRef.current) return;
         setAiSpeaking(false);
+        aiSpeechEndAtRef.current = Date.now() + 280; // 잔향이 사라질 때까지 결과를 버린다
         energyRef.current = 0;
         onDone?.();
       },
@@ -373,6 +381,7 @@ export default function AiTutorPage() {
     speakRef.current = null;
     stopTutorSpeech();
     setAiSpeaking(false);
+    aiSpeechEndAtRef.current = Date.now() + 200;
     energyRef.current = 0;
   }, [setAiSpeaking]);
 
@@ -540,12 +549,16 @@ export default function AiTutorPage() {
     setThinking(false);
   }, [stopSpeaking]);
 
-  /* ── 통화 모드: 선생님이 말한 뒤 자동으로 듣기 ── */
-  const beginListening = useCallback(() => {
+  /* ── 통화 모드: 선생님이 말한 뒤 자동으로 듣기 ──
+   *  · 인식 결과는 앞말을 덮어쓰지 않고 병합한다(안드로이드 크롬이 중간에 세션을 끊어도 앞말이 사라지지 않는다).
+   *  · 자동 전송은 마지막 말 뒤 1.6초 이상 조용해졌을 때만 — 숨 고르기로 문장이 잘리지 않는다.
+   *  · [누르고 말하기](opts.hold) 로 열면 누르고 있는 동안 침묵 타이머가 아예 돌지 않는다. */
+  const beginListening = useCallback((opts = {}) => {
     const call = callRef.current;
     if (!call.active) return;
+    if (opts?.hold) holdToTalkRef.current = true;
     // AI 가 아직 말하거나 답을 만드는 중이면 마이크를 켜지 않는다(자문자답 차단 — 끝난 뒤 다시 예약)
-    if (isAiSpeakingRef.current || busyRef.current) {
+    if (isAiSpeakingRef.current || busyRef.current || Date.now() < aiSpeechEndAtRef.current) {
       resumeListeningSoonRef.current?.();
       return;
     }
@@ -558,10 +571,11 @@ export default function AiTutorPage() {
     const token = call.token;
     setNotice('');
     setCallHeard('');
-    // 말하는 도중에 끊기지 않는 인식기 — 짧은 호흡으로는 자르지 않고, 다 말한 뒤(1.8초 침묵)에 한 번만 보낸다.
+    const listenedByHold = holdToTalkRef.current;
+    // 앞말을 잃지 않는 인식기 — 세션이 여러 번 끊겨도 한 문장으로 모으고, 1.6초 침묵에만 보낸다.
     const listener = createUtteranceListener({
-      // 라이브러리 차원의 2중 차단 — 발화 중·답변 작성 중이면 인식기가 결과를 버린다
-      isBlocked: () => isAiSpeakingRef.current || busyRef.current,
+      // 라이브러리 차원의 2중 차단 — 발화 중·답변 작성 중·발화 직후 잔향 구간이면 인식기가 결과를 버린다
+      isBlocked: () => isAiSpeakingRef.current || busyRef.current || Date.now() < aiSpeechEndAtRef.current,
       onState: (state) => {
         if (state === 'listening') {
           const c = callRef.current;
@@ -579,6 +593,7 @@ export default function AiTutorPage() {
       },
       onCommit: (text) => {
         const c = callRef.current;
+        holdToTalkRef.current = false;
         if (!c.active || c.token !== token) return;
         c.rec = null;
         const heard = String(text || '').trim();
@@ -616,12 +631,46 @@ export default function AiTutorPage() {
     call.rec = listener;
     if (!listener.start()) {
       call.rec = null;
+      holdToTalkRef.current = false;
       setCallPhase('paused');
       return;
     }
+    // 누르고 말하기로 열었으면 누르고 있는 동안 침묵 타이머를 잠근다
+    if (listenedByHold) listener.holdStart?.();
     setCallPhase('listening');
   }, [setCallPhase]);
   beginListeningRef.current = beginListening;
+
+  /** [누르고 말하기] 시작 — 누르고 있는 동안은 절대 자동 전송하지 않는다 */
+  const startHoldToTalk = useCallback(() => {
+    holdToTalkRef.current = true;
+    const call = callRef.current;
+    if (call.active) {
+      if (call.rec && call.rec.isActive?.()) {
+        call.rec.holdStart?.();
+        setCallPhase('listening');
+        return;
+      }
+      beginListeningRef.current?.({ hold: true });
+      return;
+    }
+    startListeningRef.current?.({ hold: true });
+  }, [setCallPhase]);
+  startHoldToTalkRef.current = startHoldToTalk;
+
+  /** [누르고 말하기] 손을 뗌 — 0초 대기로 바로 보낸다 */
+  const endHoldToTalk = useCallback(() => {
+    if (!holdToTalkRef.current) return;
+    holdToTalkRef.current = false;
+    const call = callRef.current;
+    const listener = call.active ? call.rec : recRef.current;
+    if (!listener) return;
+    if (typeof listener.holdEnd === 'function') {
+      listener.holdEnd();
+      return;
+    }
+    listener.flush?.();
+  }, []);
 
   /** 화면의 [말 끝 · 보내기] — 침묵을 기다리지 않고 지금까지 들린 말을 바로 보낸다 */
   const sendNow = useCallback(() => {
@@ -970,13 +1019,13 @@ export default function AiTutorPage() {
   sendRef.current = sendText;
 
   /** 듣기 시작 — 통화 모드에서는 선생님이 말을 마치면 자동으로 들어간다 */
-  const startListening = useCallback(() => {
+  const startListening = useCallback((opts = {}) => {
     if (!paidAccess && Number(trial.remaining) <= 0) {
       setPaywallOpen(true);
       return;
     }
     if (callRef.current.active) {
-      beginListeningRef.current?.();
+      beginListeningRef.current?.(opts);
       return;
     }
     if (!sttReady) {
@@ -986,9 +1035,10 @@ export default function AiTutorPage() {
     }
     if (speaking || thinking || busyRef.current) return;
     try { recRef.current?.stop(); } catch (e) { /* noop */ }
-    // 텍스트 입력창 옆 마이크 — 통화와 같은 원리: 말하는 도중에 자르지 않고 다 말한 뒤(1.8초 침묵)에 보낸다
+    // 텍스트 입력창 옆 마이크 — 통화와 같은 원리: 말하는 도중에 자르지 않고 다 말한 뒤(1.6초 침묵)에 보낸다
+    const listenedByHold = !!opts?.hold || holdToTalkRef.current;
     const listener = createUtteranceListener({
-      isBlocked: () => isAiSpeakingRef.current,
+      isBlocked: () => isAiSpeakingRef.current || busyRef.current || Date.now() < aiSpeechEndAtRef.current,
       onState: (state) => {
         if (!mountedRef.current) return;
         if (state === 'committed' || state === 'stopped' || state === 'blocked') setListening(false);
@@ -1009,6 +1059,7 @@ export default function AiTutorPage() {
         if (!mountedRef.current) return;
         const heard = String(text || '').trim();
         recRef.current = null;
+        holdToTalkRef.current = false;
         setInterim('');
         setListening(false);
         if (!heard) return;
@@ -1026,9 +1077,11 @@ export default function AiTutorPage() {
     primeSpeech();
     if (!listener.start()) {
       recRef.current = null;
+      holdToTalkRef.current = false;
       setListening(false);
       return;
     }
+    if (listenedByHold) listener.holdStart?.();
     setListening(true);
     setNotice('');
   }, [paidAccess, speaking, sttReady, thinking, trial.remaining]);
@@ -1089,7 +1142,7 @@ export default function AiTutorPage() {
   const avatarListening = listening || (callActive && callState === 'listening');
   const callStatusText = {
     speaking: '민준 선생님이 말하고 있어요…',
-    listening: '듣고 있어요 — 다 말하면 자동으로 보내요 ([말 끝]을 누르면 바로)',
+    listening: '듣고 있어요 — 다 말하고 1.6초 조용하면 자동 전송 ([말 끝]·[누르고 말하기]도 있어요)',
     thinking: '답을 생각하고 있어요…',
     paused: '마이크가 잠시 멈췄어요 (아래 버튼으로 다시 듣기)',
     idle: '',
@@ -1291,10 +1344,32 @@ export default function AiTutorPage() {
                     </div>
                   )}
 
+                  {/* 🎙️ 누르고 말하기 — 누르고 있는 동안은 침묵 타이머가 돌지 않아 길게 말해도 절대 끊기지 않는다 */}
+                  <button
+                    type="button"
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+                      startHoldToTalk();
+                    }}
+                    onPointerUp={(e) => { e.preventDefault(); endHoldToTalk(); }}
+                    onPointerCancel={() => endHoldToTalk()}
+                    onLostPointerCapture={() => endHoldToTalk()}
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="mt-1.5 flex h-12 w-full touch-none select-none items-center justify-center gap-2 rounded-xl bg-blue-600 text-[13px] font-extrabold text-white shadow-sm transition active:scale-[0.99] active:bg-blue-700"
+                    data-testid="tutor-call-hold"
+                  >
+                    <Mic className="h-4 w-4" /> 누르고 말하기 <span className="text-[11px] font-bold text-blue-100">(손 떼면 바로 보내기)</span>
+                  </button>
+                  <p className="mt-1 text-center text-[10px] leading-snug text-blue-800/70">
+                    길게 말할 때는 이 버튼을 <b>누른 채로</b> 말하세요 — 숨 고르기로 끊기지 않아요.
+                  </p>
+
                   <div className="mt-1.5 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
+                        holdToTalkRef.current = false;
                         if (callState === 'listening') { stopListening(); setCallPhase('paused'); } else beginListeningRef.current?.();
                       }}
                       className={cn(
@@ -1304,7 +1379,7 @@ export default function AiTutorPage() {
                       data-testid="tutor-call-mic"
                     >
                       {callState === 'listening' ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                      {callState === 'listening' ? '듣는 중… (눌러서 멈춤)' : '말하기'}
+                      {callState === 'listening' ? '듣는 중… (눌러서 멈춤)' : '자동 듣기'}
                     </button>
                     <button
                       type="button"
@@ -1314,8 +1389,7 @@ export default function AiTutorPage() {
                       data-testid="tutor-call-send-now"
                     >
                       <Send className="h-4 w-4" /> 말 끝 · 보내기
-                    </button>
-                    <button
+                    </button>                    <button
                       type="button"
                       onClick={stopSpeaking}
                       disabled={!speaking}
@@ -1568,6 +1642,9 @@ export default function AiTutorPage() {
         onEnd={endCall}
         onMinimize={() => setCallStageOpen(false)}
         onSendNow={sendNow}
+        onHoldStart={startHoldToTalk}
+        onHoldEnd={endHoldToTalk}
+        holdLabel="누르고 말하기"
         canSend={Boolean(callHeard) || callState === 'listening'}
         sendLabel="말 끝 · 보내기"
         avatar={(

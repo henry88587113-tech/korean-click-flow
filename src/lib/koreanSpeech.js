@@ -354,21 +354,26 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
  *  · 안드로이드 크롬은 `continuous = false` 일 때 첫 결과(또는 0.5~1초 호흡)에서 `onend` 를 불러
  *    문장을 잘라 버린다. 그래서 인식기는 `continuous = true` 로 계속 듣고,
  *    **마지막으로 들린 말에서 이만큼 조용해졌을 때만** 한 문장으로 보낸다.
- *  · 예전에는 1.8초(+미확정이면 2.5초)를 기다려 답이 늦게 느껴졌다.
- *    지금은 0.95초를 기본으로 두고, 말이 끝난 모양인지(문장 어미·마침표)와
- *    아직 이어 말하는 중인지(연결어·너무 짧은 말)를 보고 0.65~1.5초 사이에서 고른다.
+ *  · 2026-12-16 낮에 답을 빨리 주려고 0.65~1.5초로 줄였더니, 성헌님이 폰으로 통화해 보시고
+ *    "말할 때는 계속 듣고 있어야 하는데 중간에 끊어져서 앞에 있는 걸 아바타가 못 알아듣는다"고 하셨다.
+ *    → 자동 전송 침묵 대기는 **최소 1.6초** 로 되돌린다. 사람이 숨을 고르는 시간(0.8~1.5초)보다
+ *      길어야 문장이 앞부분만 잘려 나가지 않는다. (전송 뒤 응답·음성은 이미 1.4초대로 빨라졌다.)
  */
-export const UTTERANCE_SILENCE_MS = 950;
-/** 문장이 확실히 끝난 모양(마침표·서술 어미) — 조금만 기다린다 */
-export const UTTERANCE_SILENCE_FINAL_MS = 650;
+export const UTTERANCE_SILENCE_MS = 1700;
+/** 문장이 확실히 끝난 모양(마침표·물음표) — 사람이 더 말을 잇지 않는다 */
+export const UTTERANCE_SILENCE_FINAL_MS = 1600;
+/** 서술 어미(요·다·까…)로 끝난 문장 — 문장이 끝난 모양이지만 조금 더 본다 */
+export const UTTERANCE_SILENCE_ENDING_MS = 1650;
 /** 아직 이어 말하는 중으로 보일 때(연결어로 끝남·아직 몇 글자) — 넉넉히 기다린다 */
-export const UTTERANCE_SILENCE_CONTINUE_MS = 1500;
+export const UTTERANCE_SILENCE_CONTINUE_MS = 2100;
 /** 한 번의 발화로 묶어 주는 최대 시간 — 계속 말해도 이때까지 들은 말을 보낸다 */
 export const UTTERANCE_MAX_MS = 60000;
 /** 브라우저가 인식을 스스로 끝냈을 때 다시 켜기까지의 간격 */
 export const UTTERANCE_RESTART_GAP_MS = 160;
 /** 20초 넘게 아무 결과가 없으면(마이크가 멈춘 경우) 인식 세션을 새로 연다 */
 export const UTTERANCE_STALL_MS = 20000;
+/** [누르고 말하기] 에서 손을 뗀 순간 — 기다리지 않고 바로 보낸다 */
+export const UTTERANCE_HOLD_RELEASE_MS = 0;
 
 const squeezeText = (value) => String(value || '').replace(/\s+/g, ' ').trim();
 
@@ -378,28 +383,6 @@ const CONTINUER_END = /(그리고|그런데|근데|그래서|그러면|하지만
 const SENTENCE_END = /[.!?。！？]$/;
 /** 한국어 서술 어미 — 문장이 끝난 모양(조금만 기다린다) */
 const KOREAN_END = /(요|다|까|죠|네요|지요|어요|아요|예요|에요|니다)\s*$/;
-/** 서술 어미로 끝난 문장의 침묵 (기본보다 조금 짧게) */
-export const UTTERANCE_SILENCE_ENDING_MS = 700;
-
-/**
- * 들린 말에 맞춰 '말 끝'까지 기다릴 시간을 고른다.
- *  · 연결어·어미로 끝나면 아직 이어 말하는 중 → 1.5초
- *  · 마침표로 끝났으면 0.65초, 서술 어미로 끝났으면 0.7초
- *  · 브라우저가 최종 결과로 끊었는데 문장 모양이 아니면(예: "오늘 날씨가") 기본 0.95초 —
- *    이때 바로 보내면 말이 중간에 잘리기 때문이다.
- * @param {string} text 지금까지 들린 말
- * @param {boolean} lastFinal 브라우저가 최종 결과로 표시했는지
- * @param {number} [base] 기본 침묵 시간
- */
-export function settleDelayFor(text, lastFinal, base = UTTERANCE_SILENCE_MS) {
-  const value = squeezeText(text);
-  if (!value) return base;
-  if (CONTINUER_END.test(value)) return Math.max(base, UTTERANCE_SILENCE_CONTINUE_MS);
-  if (SENTENCE_END.test(value)) return UTTERANCE_SILENCE_FINAL_MS;
-  if (KOREAN_END.test(value)) return Math.min(base, UTTERANCE_SILENCE_ENDING_MS);
-  if (value.length < 6) return Math.max(base, UTTERANCE_SILENCE_CONTINUE_MS);
-  return base;
-}
 
 function joinSpoken(a, b) {
   const left = squeezeText(a);
@@ -409,13 +392,83 @@ function joinSpoken(a, b) {
   return `${left} ${right}`;
 }
 
+/** 앞말의 꼬리와 뒷말의 머리가 겹치는 낱말 수 (겹치는 자리를 두 번 붙이지 않으려고) */
+function suffixPrefixOverlap(aWords, bWords) {
+  const max = Math.min(aWords.length, bWords.length);
+  for (let k = max; k >= 1; k -= 1) {
+    let same = true;
+    for (let i = 0; i < k; i += 1) {
+      if (aWords[aWords.length - k + i] !== bWords[i]) { same = false; break; }
+    }
+    if (same) return k;
+  }
+  return 0;
+}
+
+/**
+ * 앞말을 **절대 잃지 않는** 병합 — 성헌님 제보(앞말 유실)의 핵심 수정.
+ *
+ * 안드로이드 크롬의 음성 인식은 같은 세션 안에서도 `event.results` 를 비우고
+ * 새 조각만 담아 보내는 일이 있다(엔진이 내부적으로 다시 시작할 때).
+ * 그 값을 그대로 덮어쓰면 앞에서 말한 절반이 조용히 사라져,
+ * 아바타는 뒤에 남은 말만 듣고 엉뚱하게 답한다.
+ *
+ *  · 새 값이 앞말을 포함해 늘어났으면 → 새 값
+ *  · 새 값이 앞말의 일부로 줄었으면 → 긴 쪽(앞말) 유지
+ *  · 앞말의 꼬리와 새 값의 머리가 겹치면 → 겹친 자리는 한 번만
+ *  · 첫 낱말이 같으면 같은 문장을 고쳐 말한 것 → 더 긴 쪽
+ *  · 그 밖에는 새로 들린 말 → 앞말 뒤에 이어 붙인다
+ */
+export function mergeHeardText(prev, next) {
+  const a = squeezeText(prev);
+  const b = squeezeText(next);
+  if (!a) return b;
+  if (!b) return a;
+  if (a === b) return a;
+  if (b.startsWith(a)) return b;
+  if (a.startsWith(b)) return a;
+  if (a.includes(b)) return a;
+  if (b.includes(a)) return b;
+  const aWords = a.split(' ');
+  const bWords = b.split(' ');
+  const over = suffixPrefixOverlap(aWords, bWords);
+  if (over > 0 && over < bWords.length) return joinSpoken(a, bWords.slice(over).join(' '));
+  if (over > 0 && over === bWords.length) return a; // 새 값이 앞말 꼬리 그 자체 — 이미 들었다
+  if (aWords[0] === bWords[0]) return bWords.length >= aWords.length ? b : a;
+  return joinSpoken(a, b);
+}
+
+/**
+ * 들린 말에 맞춰 '말 끝'까지 기다릴 시간을 고른다.
+ *  · 연결어·어미로 끝나면 아직 이어 말하는 중 → 2.1초
+ *  · 마침표로 끝났으면 1.6초, 서술 어미로 끝났으면 1.65초
+ *  · 브라우저가 최종 결과로 끊었는데 문장 모양이 아니면(예: "오늘 날씨가") 기본 1.7초 —
+ *    이때 바로 보내면 말이 중간에 잘리기 때문이다.
+ * 어떤 경우에도 **1.6초보다 짧게 자르지 않는다**.
+ * @param {string} text 지금까지 들린 말
+ * @param {boolean} lastFinal 브라우저가 최종 결과로 표시했는지
+ * @param {number} [base] 기본 침묵 시간
+ */
+export function settleDelayFor(text, lastFinal, base = UTTERANCE_SILENCE_MS) {
+  const value = squeezeText(text);
+  if (!value) return base;
+  if (CONTINUER_END.test(value)) return Math.max(base, UTTERANCE_SILENCE_CONTINUE_MS);
+  if (SENTENCE_END.test(value)) return UTTERANCE_SILENCE_FINAL_MS;
+  if (KOREAN_END.test(value)) return UTTERANCE_SILENCE_ENDING_MS;
+  if (value.length < 6) return Math.max(base, UTTERANCE_SILENCE_CONTINUE_MS);
+  return Math.max(base, UTTERANCE_SILENCE_FINAL_MS);
+}
+
 /**
  * 한 번의 '말'을 끝까지 모으는 인식기.
  *
  *  · 결과가 올 때마다 누적해 onPartial 로 보여 준다(중간에 들린 말도 화면에 바로).
  *  · 브라우저가 인식을 스스로 끝내면(onend) **버리지 않고** 이어받아 다시 켠다 — 말하는 도중에 끊기지 않는다.
+ *  · 같은 세션 안에서 결과 배열이 비워져도 `mergeHeardText` 로 앞말을 지킨다.
  *  · 마지막 말에서 silenceMs 만큼 조용해지면 onCommit 한 번(자동 전송),
  *    `flush()` 를 부르면 기다리지 않고 바로 보낸다(화면의 [말 끝 · 보내기] 버튼).
+ *  · `holdStart()` ~ `holdEnd()` 는 [누르고 말하기] — 누르고 있는 동안은 침묵 타이머가 아예 돌지 않고,
+ *    손을 떼는 순간 0초 대기로 보낸다(길게 말해도 절대 중간에 끊기지 않는다).
  *  · `stop()` 은 보내지 않고 취소한다(마이크 끄기·AI 발화 시작·통화 종료).
  *
  * @param {object} opts
@@ -426,7 +479,8 @@ function joinSpoken(a, b) {
  * @param {()=>boolean} [opts.isBlocked] AI 발화 중 등 결과를 버려야 할 때
  * @param {number} [opts.silenceMs] 말 끝으로 보는 침묵 시간
  * @param {number} [opts.maxMs] 한 발화 최대 시간
- * @returns {{start:()=>boolean, stop:()=>void, flush:()=>void, abort:()=>void, getText:()=>string, isActive:()=>boolean}}
+ * @returns {{start:()=>boolean, stop:()=>void, flush:()=>void, abort:()=>void, holdStart:()=>void,
+ *   holdEnd:()=>void, isHolding:()=>boolean, getText:()=>string, isActive:()=>boolean}}
  */
 export function createUtteranceListener({
   lang = 'ko-KR',
@@ -449,6 +503,8 @@ export function createUtteranceListener({
   let maxTimer = 0;
   let restartStreak = 0;
   let hardErrorStreak = 0;
+  let holding = false;      // [누르고 말하기] — 누르고 있는 동안은 절대 자동 전송하지 않는다
+  let deferredCommit = false;
 
   const currentText = () => joinSpoken(carry, sessionText);
 
@@ -481,15 +537,32 @@ export function createUtteranceListener({
 
   const finish = (reason) => {
     clearAllTimers();
+    holding = false;
     detach();
     onState?.(reason);
   };
 
   const commit = () => {
     if (stopped) return;
+    // 누르고 말하는 중에는 손을 떼기 전까지 절대 보내지 않는다
+    if (holding) {
+      silenceTimer = clearTimer(silenceTimer);
+      return;
+    }
     // AI 가 말하는 중이면(스피커 잔향 위험) 보내지 않고 잠시 기다린다
     if (typeof isBlocked === 'function' && isBlocked()) {
       armSilence();
+      return;
+    }
+    // 브라우저가 인식기를 다시 켜는 아주 짧은 틈(rec 없음)에 잘라 보내면
+    // 그 틈에 이어 말한 앞부분이 사라진다 — 새 세션이 열릴 때까지 한 번만 미룬다
+    if (!rec && restartTimer && !deferredCommit) {
+      deferredCommit = true;
+      silenceTimer = clearTimer(silenceTimer);
+      silenceTimer = setTimeout(() => {
+        silenceTimer = 0;
+        commit();
+      }, UTTERANCE_RESTART_GAP_MS + 240);
       return;
     }
     const text = currentText();
@@ -500,7 +573,8 @@ export function createUtteranceListener({
 
   const armSilence = () => {
     silenceTimer = clearTimer(silenceTimer);
-    // 말이 끝난 모양이면 짧게, 아직 이어 말하는 중이면 넉넉히 — 티키타카를 끊지 않으면서 답을 빨리 보낸다
+    if (holding) return; // 누르고 있는 동안은 침묵 타이머를 돌리지 않는다
+    // 말이 끝난 모양이면 조금 짧게, 아직 이어 말하는 중이면 넉넉히 — 그래도 1.6초 아래로는 자르지 않는다
     const delay = settleDelayFor(currentText(), lastWasFinal, silenceMs);
     silenceTimer = setTimeout(() => {
       silenceTimer = 0;
@@ -532,7 +606,9 @@ export function createUtteranceListener({
     if (stopped) return;
     restartStreak = 0;
     hardErrorStreak = 0;
-    sessionText = squeezeText(info?.full ?? delta);
+    deferredCommit = false;
+    // 세션 안에서 결과 배열이 비워져도 앞말을 지킨다(덮어쓰지 않고 병합)
+    sessionText = mergeHeardText(sessionText, squeezeText(info?.full ?? delta));
     if (typeof info?.lastFinal === 'boolean') lastWasFinal = info.lastFinal;
     else lastWasFinal = !!isFinal;
     const shown = currentText();
@@ -546,7 +622,7 @@ export function createUtteranceListener({
     rec = null;
     if (stopped) return;
     // 브라우저가 스스로 인식을 끝냈다 → 들은 말을 이어받아 다시 켠다(말이 사라지지 않는다)
-    carry = currentText();
+    carry = mergeHeardText(carry, sessionText);
     sessionText = '';
     restartStreak += 1;
     scheduleRestart(Math.min(UTTERANCE_RESTART_GAP_MS * restartStreak, 1200));
@@ -616,6 +692,7 @@ export function createUtteranceListener({
       lastWasFinal = false;
       restartStreak = 0;
       hardErrorStreak = 0;
+      deferredCommit = false;
       maxTimer = setTimeout(() => {
         maxTimer = 0;
         commit();
@@ -629,8 +706,28 @@ export function createUtteranceListener({
         // 이미 자동 전송됐거나 멈춘 상태 — 아무것도 하지 않는다
         return;
       }
+      const wasHolding = holding;
+      holding = false;
+      if (!currentText()) {
+        holding = wasHolding; // 들린 말이 없으면 계속 듣는다
+        return;
+      }
       commit();
     },
+    /** [누르고 말하기] 시작 — 누르고 있는 동안 침묵 타이머가 돌지 않는다 */
+    holdStart: () => {
+      holding = true;
+      silenceTimer = clearTimer(silenceTimer);
+    },
+    /** [누르고 말하기] 손을 뗌 — 0초 대기로 바로 보낸다 */
+    holdEnd: () => {
+      holding = false;
+      if (stopped) return;
+      silenceTimer = clearTimer(silenceTimer);
+      if (!currentText()) return; // 아직 아무 말도 없으면 계속 듣는다
+      commit(); // 손을 떼는 순간 = 말이 끝난 순간 — 기다리지 않고 바로 보낸다
+    },
+    isHolding: () => holding,
     /** 보내지 않고 취소 */
     stop: () => {
       if (stopped) {

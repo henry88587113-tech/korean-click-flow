@@ -41,6 +41,9 @@ export default function VideoCallStage({
   soundOn = true,
   onToggleSound,
   onSendNow,
+  onHoldStart,
+  onHoldEnd,
+  holdLabel = '누르고 말하기',
   canSend = false,
   sendLabel = '말 끝',
   turns = 0,
@@ -221,6 +224,31 @@ export default function VideoCallStage({
 
       {/* 아래: 컨트롤 */}
       <div className="relative z-10 px-3 pb-4 pt-2 sm:px-5">
+        {onHoldStart ? (
+          <div className="mb-2">
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+                onHoldStart();
+              }}
+              onPointerUp={(e) => { e.preventDefault(); onHoldEnd?.(); }}
+              onPointerCancel={() => onHoldEnd?.()}
+              onLostPointerCapture={() => onHoldEnd?.()}
+              onContextMenu={(e) => e.preventDefault()}
+              className="flex h-14 w-full touch-none select-none items-center justify-center gap-2 rounded-2xl bg-blue-600 text-[14px] font-black text-white shadow-lg transition active:scale-[0.99] active:bg-blue-700"
+              data-testid="video-call-hold"
+            >
+              <Mic className="h-5 w-5" />
+              {holdLabel}
+              <span className="text-[11px] font-bold text-blue-100">· 손 떼면 바로 보내기</span>
+            </button>
+            <p className="mt-1 text-center text-[10px] leading-snug text-white/45">
+              누르고 있는 동안은 숨 고르기로 끊기지 않아요. 길게 말할 때 쓰세요.
+            </p>
+          </div>
+        ) : null}
         <div className="mb-2 flex flex-wrap items-center justify-center gap-1.5 text-[10.5px]">
           <span
             className={cn(

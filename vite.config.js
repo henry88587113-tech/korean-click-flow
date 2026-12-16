@@ -13,6 +13,11 @@ export default defineConfig({
       '@': path.resolve(process.cwd(), 'src'),
     },
   },
+  // 로컬 dev·테스트에서 localhost DNS 조회를 하지 않도록 IP 로 고정(영고·플레이온과 동일)
+  server: {
+    port: 5173,
+    host: '127.0.0.1',
+  },
   build: {
     outDir: 'dist',
     target: 'esnext',
