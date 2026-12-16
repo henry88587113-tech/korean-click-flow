@@ -225,6 +225,28 @@ console.log('== 8) 빈칸 채우기 — 정답·예문 사전 노출 금지');
   // 출제 응답에는 예문이 없고, 예문은 제출 뒤 판정 응답에서만 나와야 한다.
   const banks = JSON.parse(fs.readFileSync(new URL('../src/api/content/banks.json', import.meta.url), 'utf8'));
   const levels = Object.keys(banks.sentences || {});
+
+  // 보기(text)가 같은 문제 — 정답이 둘처럼 보이거나 보기가 하나 줄어든다 (kcf_v6_a_IMG_019 '시계' 중복)
+  const scanOptionDupes = (node, path) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach((item, i) => scanOptionDupes(item, `${path}[${i}]`));
+      return;
+    }
+    const opts = node.options;
+    if (Array.isArray(opts) && opts.length && typeof opts[0] === 'object') {
+      const texts = opts.map((o) => String(o?.text ?? '').trim()).filter((t) => t);
+      const code = node.question_code || node.code || path;
+      const dupes = texts.filter((t, i) => texts.indexOf(t) !== i);
+      if (dupes.length) r.fail(`보기 중복 ${code}`, `같은 보기가 두 번: ${[...new Set(dupes)].join(', ')}`);
+      const answer = String(node.answer_text ?? node.answer ?? '').trim();
+      if (answer && texts.filter((t) => t === answer).length > 1) {
+        r.fail(`보기 중복 ${code}`, `정답 보기가 두 번: ${answer}`);
+      }
+    }
+    for (const [key, value] of Object.entries(node)) scanOptionDupes(value, `${path}.${key}`);
+  };
+  scanOptionDupes(banks, 'banks');
   let checked = 0;
   for (const level of levels) {
     for (const src of banks.sentences[level] || []) {
