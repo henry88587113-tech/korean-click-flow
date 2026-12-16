@@ -19,9 +19,9 @@
     "meaning": "The weather is really nice today.",
     "key": "좋아요",
     "wrongs": [
-     "나빠요",
-     "추워요",
-     "더워요"
+     "먹어요",
+     "입어요",
+     "씻어요"
     ]
    },
    {
@@ -52,9 +52,9 @@
     "meaning": "Please give me a glass of water.",
     "key": "주세요",
     "wrongs": [
-     "드세요",
-     "사세요",
-     "파세요"
+     "읽어요",
+     "씻어요",
+     "그려요"
     ]
    },
    {
@@ -63,9 +63,9 @@
     "meaning": "This food is very delicious.",
     "key": "맛있어요",
     "wrongs": [
-     "매워요",
-     "짜요",
-     "달아요"
+     "먹어요",
+     "입어요",
+     "씻어요"
     ]
    },
    {
@@ -83,11 +83,11 @@
     "code": "kcf_beginner_s08",
     "sentence": "저는 학생이에요.",
     "meaning": "I am a student.",
-    "key": "학생",
+    "key": "이에요",
     "wrongs": [
-     "선생",
-     "의사",
-     "회사원"
+     "예요",
+     "이예요",
+     "에요"
     ]
    },
    {
@@ -107,9 +107,9 @@
     "meaning": "The bag is on the desk.",
     "key": "위에",
     "wrongs": [
-     "아래에",
-     "옆에",
-     "뒤에"
+     "으로",
+     "를",
+     "이"
     ]
    },
    {
@@ -118,9 +118,9 @@
     "meaning": "Thank you. Please speak slowly.",
     "key": "천천히",
     "wrongs": [
-     "빨리",
-     "크게",
-     "조용히"
+     "천천한",
+     "천천함",
+     "천천"
     ]
    },
    {
@@ -129,9 +129,9 @@
     "meaning": "I eat at home.",
     "key": "집에서",
     "wrongs": [
-     "학교에서",
-     "회사에서",
-     "밖에서"
+     "집이",
+     "집을",
+     "집은"
     ]
    },
    {
@@ -151,9 +151,9 @@
     "meaning": "Korean pronunciation is difficult.",
     "key": "어려워요",
     "wrongs": [
-     "쉬워요",
-     "재미있어요",
-     "심심해요"
+     "어려운",
+     "어려움",
+     "어려워서"
     ]
    },
    {
@@ -162,31 +162,31 @@
     "meaning": "I put sugar in the coffee.",
     "key": "넣어요",
     "wrongs": [
-     "빼요",
-     "버려요",
-     "씻어요"
+     "읽어요",
+     "씻어요",
+     "그려요"
     ]
    },
    {
     "code": "kcf_beginner_s16",
     "sentence": "저는 아침에 빵을 먹어요.",
     "meaning": "I eat bread in the morning.",
-    "key": "빵을",
+    "key": "을",
     "wrongs": [
-     "국을",
-     "약을",
-     "물을"
+     "를",
+     "이",
+     "가"
     ]
    },
    {
     "code": "kcf_beginner_s17",
     "sentence": "내일은 비가 와요.",
     "meaning": "It rains tomorrow.",
-    "key": "비가",
+    "key": "와요",
     "wrongs": [
-     "눈이",
-     "바람이",
-     "구름이"
+     "먹어요",
+     "자요",
+     "씻어요"
     ]
    },
    {
@@ -195,14 +195,14 @@
     "meaning": "I rest at home on the weekend.",
     "key": "쉬어요",
     "wrongs": [
-     "일해요",
-     "공부해요",
-     "운동해요"
+     "쉬여요",
+     "쉬어여",
+     "쉬요"
     ]
    },
    {
     "code": "kcf_beginner_s19",
-    "sentence": "이 가방은 얼마예요?",
+    "sentence": "이 가방은 값이 얼마예요?",
     "meaning": "How much is this bag?",
     "key": "얼마예요",
     "wrongs": [
@@ -215,11 +215,11 @@
     "code": "kcf_beginner_s20",
     "sentence": "화장실은 저쪽에 있어요.",
     "meaning": "The restroom is over there.",
-    "key": "저쪽에",
+    "key": "에",
     "wrongs": [
-     "여기에",
-     "안에",
-     "위에"
+     "를",
+     "이",
+     "와"
     ]
    },
    {
@@ -228,9 +228,9 @@
     "meaning": "I learn Korean.",
     "key": "배워요",
     "wrongs": [
-     "가르쳐요",
-     "팔아요",
-     "빌려요"
+     "배우어요",
+     "배우여요",
+     "배워여"
     ]
    },
    {
@@ -239,9 +239,9 @@
     "meaning": "My younger sibling is tall.",
     "key": "커요",
     "wrongs": [
-     "작아요",
-     "짧아요",
-     "낮아요"
+     "크어요",
+     "커서",
+     "클래요"
     ]
    },
    {
@@ -250,20 +250,20 @@
     "meaning": "The weather is cold today.",
     "key": "추워요",
     "wrongs": [
-     "더워요",
-     "따뜻해요",
-     "시원해요"
+     "춥어요",
+     "추어요",
+     "추워여"
     ]
    },
    {
     "code": "kcf_beginner_s24",
     "sentence": "저는 커피보다 차를 좋아해요.",
     "meaning": "I like tea more than coffee.",
-    "key": "차를",
+    "key": "를",
     "wrongs": [
-     "커피를",
-     "우유를",
-     "주스를"
+     "가",
+     "에",
+     "와"
     ]
    },
    {
@@ -272,9 +272,9 @@
     "meaning": "It takes ten minutes to walk to the subway station.",
     "key": "걸어서",
     "wrongs": [
-     "타고서",
-     "달려서",
-     "뛰어서"
+     "먹어서",
+     "자서",
+     "읽어서"
     ]
    },
    {
@@ -294,9 +294,9 @@
     "meaning": "The kimchi stew at this restaurant is delicious.",
     "key": "맛있어요",
     "wrongs": [
-     "비싸요",
-     "커요",
-     "차가워요"
+     "먹어요",
+     "읽어요",
+     "씻어요"
     ]
    }
   ],
@@ -318,9 +318,9 @@
     "meaning": "Because it rained, I went out with an umbrella.",
     "key": "비가 와서",
     "wrongs": [
-     "눈이 와서",
-     "바람이 불어서",
-     "날씨가 좋아서"
+     "잠이 와서",
+     "배가 고파서",
+     "시간이 없어서"
     ]
    },
    {
@@ -329,9 +329,9 @@
     "meaning": "If you have time, shall we have lunch together?",
     "key": "시간이 있으면",
     "wrongs": [
-     "시간이 없으면",
-     "돈이 있으면",
-     "날씨가 좋으면"
+     "시간이 잇으면",
+     "시간이 이으면",
+     "시간이 읏으면"
     ]
    },
    {
@@ -362,9 +362,9 @@
     "meaning": "You have to reserve that restaurant in advance.",
     "key": "미리",
     "wrongs": [
-     "나중에",
-     "천천히",
-     "갑자기"
+     "미리서",
+     "미리로",
+     "미리에"
     ]
    },
    {
@@ -373,9 +373,9 @@
     "meaning": "I rarely eat breakfast.",
     "key": "거의",
     "wrongs": [
-     "항상",
-     "자주",
-     "꼭"
+     "거의로",
+     "거의가",
+     "거의서"
     ]
    },
    {
@@ -395,9 +395,9 @@
     "meaning": "I went to the department store to give a gift to a friend.",
     "key": "주려고",
     "wrongs": [
-     "받으려고",
-     "팔려고",
-     "보려고"
+     "주려구",
+     "주려공",
+     "주령고"
     ]
    },
    {
@@ -461,9 +461,9 @@
     "meaning": "They say that person studied Korean for three years.",
     "key": "배웠대요",
     "wrongs": [
-     "가르쳤대요",
-     "잊었대요",
-     "연습했대요"
+     "배우대요",
+     "배웠대여",
+     "배워대요"
     ]
    },
    {
@@ -505,9 +505,9 @@
     "meaning": "I caught a cold, so I decided to rest today.",
     "key": "걸려서",
     "wrongs": [
-     "다쳐서",
-     "넘어져서",
-     "지쳐서"
+     "걸리서",
+     "걸려써",
+     "걸리어서"
     ]
    },
    {
@@ -516,9 +516,9 @@
     "meaning": "This question was easier than I thought.",
     "key": "쉬웠어요",
     "wrongs": [
-     "어려웠어요",
-     "복잡했어요",
-     "길었어요"
+     "쉬웠어여",
+     "쉬웠서요",
+     "쉬웟어요"
     ]
    },
    {
@@ -549,9 +549,9 @@
     "meaning": "The delivery is expected to arrive tomorrow afternoon.",
     "key": "도착할",
     "wrongs": [
-     "출발할",
-     "취소할",
-     "바꿀"
+     "도착해",
+     "도착해서",
+     "도착하면"
     ]
    },
    {
@@ -560,9 +560,9 @@
     "meaning": "I go to school without eating breakfast.",
     "key": "먹지 않고",
     "wrongs": [
-     "먹고 나서",
-     "먹으면서",
-     "먹기 전에"
+     "먹지 안고",
+     "먹지 않구",
+     "먹지 안쿠"
     ]
    },
    {
@@ -582,9 +582,9 @@
     "meaning": "I was sorry to my friend because I forgot our appointment.",
     "key": "잊어버려서",
     "wrongs": [
-     "기억해서",
-     "지켜서",
-     "미뤄서"
+     "잊어버리서",
+     "잊어버려써",
+     "잊어버리어서"
     ]
    },
    {
@@ -593,9 +593,9 @@
     "meaning": "These clothes have a pretty design but are a bit expensive.",
     "key": "비싸요",
     "wrongs": [
-     "싸요",
-     "가벼워요",
-     "커요"
+     "비싼",
+     "비쌌",
+     "비싸서"
     ]
    }
   ],
@@ -617,9 +617,9 @@
     "meaning": "It is difficult to predict what changes will occur in the market once this policy takes effect.",
     "key": "예측하기",
     "wrongs": [
-     "설명하기",
-     "확인하기",
-     "결정하기"
+     "예측하는",
+     "예측해서",
+     "예측하면"
     ]
    },
    {
@@ -628,9 +628,9 @@
     "meaning": "He stated his opinion clearly at the meeting and still respected the other person's position.",
     "key": "존중했습니다",
     "wrongs": [
-     "무시했습니다",
-     "비판했습니다",
-     "따랐습니다"
+     "존중합니다",
+     "존중할 것입니다",
+     "존중해서"
     ]
    },
    {
@@ -650,9 +650,9 @@
     "meaning": "Individual effort alone is not enough to solve environmental problems.",
     "key": "부족합니다",
     "wrongs": [
-     "충분합니다",
-     "필요합니다",
-     "가능합니다"
+     "부족한",
+     "부족해",
+     "부족해서"
     ]
    },
    {
@@ -661,9 +661,9 @@
     "meaning": "Whether that decision was right can only be judged after time passes.",
     "key": "판단할",
     "wrongs": [
-     "설득할",
-     "확인할",
-     "선택할"
+     "판단해",
+     "판단하면",
+     "판단해서"
     ]
    },
    {
@@ -705,9 +705,9 @@
     "meaning": "The rumor spread quickly without its truth having been confirmed.",
     "key": "퍼져 나갔다",
     "wrongs": [
-     "사라져 갔다",
-     "줄어들었다",
-     "멈추었다"
+     "퍼지 나갔다",
+     "퍼저 나갔다",
+     "퍼져 나가따"
     ]
    },
    {
@@ -716,9 +716,9 @@
     "meaning": "Because the budget is limited, priorities must be set carefully.",
     "key": "우선순위를",
     "wrongs": [
-     "일정을",
-     "인원을",
-     "장소를"
+     "우선순위가",
+     "우선순위에",
+     "우선순위는"
     ]
    },
    {
@@ -738,9 +738,9 @@
     "meaning": "Although this product is expensive, its performance is excellent to match.",
     "key": "성능이",
     "wrongs": [
-     "디자인이",
-     "무게가",
-     "색상이"
+     "성능을",
+     "성능에",
+     "성능은"
     ]
    },
    {
@@ -749,9 +749,9 @@
     "meaning": "From a long-term perspective, the current loss can be seen as an investment.",
     "key": "투자라고",
     "wrongs": [
-     "낭비라고",
-     "실수라고",
-     "위험이라고"
+     "투자",
+     "투자의",
+     "투자에서"
     ]
    },
    {
@@ -760,9 +760,9 @@
     "meaning": "Putting together the opinions of several experts, the conclusion becomes clear.",
     "key": "종합해",
     "wrongs": [
-     "무시해",
-     "비교해",
-     "반복해"
+     "종합하면",
+     "종합해서",
+     "종합하고"
     ]
    },
    {
@@ -837,9 +837,9 @@
     "meaning": "Experts advise investing from a long-term perspective.",
     "key": "장기적인",
     "wrongs": [
-     "단기적인",
-     "즉각적인",
-     "개인적인"
+     "장기적으로",
+     "장기적이다",
+     "장기적임"
     ]
    },
    {
@@ -881,9 +881,9 @@
     "meaning": "It is very difficult to predict market changes.",
     "key": "예측하기는",
     "wrongs": [
-     "설명하기는",
-     "외우기는",
-     "숨기기는"
+     "예측하는",
+     "예측해서",
+     "예측하면"
     ]
    },
    {
@@ -2552,8 +2552,8 @@
      "options": [
       "좋아서",
       "나빠서",
-      "추워서",
-      "더워서"
+      "비가 와서",
+      "바람이 불어서"
      ],
      "answer": 1
     },
@@ -2606,7 +2606,7 @@
      "prompt": "다음 중 문법에 맞는 문장을 고르십시오.",
      "options": [
       "지하철역까지 걸어서 십 분쯤 걸려요.",
-      "지하철역까지 걸어서 십 분쯤 걸어요.",
+      "지하철역까지 걸어서 십 분쯤 걸리어요.",
       "지하철역까지 걸어서 십 분쯤 남아요.",
       "지하철역까지 걸어서 십 분쯤 와요."
      ],
