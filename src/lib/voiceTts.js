@@ -25,7 +25,7 @@ const MAX_CHARS = 120;
  *  · Edge-TTS 는 문장을 다 합성한 뒤에야 MP3 를 돌려준다 → 첫 덩어리가 길수록 첫소리가 늦다.
  *  · 120자 → 56자로 줄이면 첫 MP3 응답이 대략 절반으로 빨라지고, 남은 문장은 뒤에서 합쳐(prefetch) 들린다.
  */
-export const FIRST_CHUNK_CHARS = 56;
+export const FIRST_CHUNK_CHARS = 48;
 /** 첫 문장은 이 시간 안에 받지 못하면 실패로 보고 즉시 폴백한다 */
 export const FIRST_TIMEOUT_MS = 4500;
 /** 뒤 문장은 재생되는 동안 미리 받으므로 여유를 둔다 */
@@ -339,6 +339,57 @@ function prefetch(text, lang, voiceOverride, rate) {
   fetchClip(text, lang, voiceOverride, rate, NEXT_TIMEOUT_MS).catch(() => {});
 }
 
+/**
+ * 첫 구절 전용 — 앞 구절이 이만큼 늦으면 같은 문장을 한 번 더 동시에 요청해 먼저 오는 소리를 쓴다.
+ *  · Edge-TTS 합성은 서버 사정에 따라 0.3~2초로 들쭉날쭉하다(실측).
+ *  · 통화에서 첫 소리는 한 번 늦으면 대화가 끊긴 것처럼 느껴지므로, 한 번 더 던져 두고 빠른 쪽을 쓴다.
+ *    두 요청 모두 무료이고, 같은 문장은 캐시에 남겨 다음에 즉시 재생된다.
+ */
+const FIRST_HEDGE_MS = 700;
+
+/** 캐시·중복요청 공유 없이 한 번 받아 온다(hedge 두 번째 요청용) */
+function fetchClipDirect(text, voice, rate, timeoutMs) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : 0;
+  return fetch(buildUrl(text, voice, rate), {
+    mode: 'cors',
+    signal: ctrl?.signal,
+    headers: { Accept: 'audio/mpeg' },
+  }).then(async (res) => {
+    if (!res.ok) throw new Error(`tts_http_${res.status}`);
+    const blob = await res.blob();
+    if (!blob || blob.size < 256) throw new Error('tts_empty');
+    return blob;
+  }).finally(() => { if (timer) clearTimeout(timer); });
+}
+
+/** 첫 구절: 700ms 안에 안 오면 한 번 더 요청해 빠른 쪽을 쓴다 */
+async function fetchFirstClip(text, lang, voiceOverride, rate, timeoutMs = FIRST_TIMEOUT_MS, hedgeAfterMs = FIRST_HEDGE_MS) {
+  const voice = pickVoice(text, lang, voiceOverride);
+  const key = cacheKey(text, voice, rate);
+  const cached = blobCache.get(key);
+  if (cached) return cached;
+
+  let settled = false;
+  const primary = fetchClip(text, lang, voiceOverride, rate, timeoutMs);
+  const hedge = new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (settled) return;
+      fetchClipDirect(text, voice, rate, timeoutMs)
+        .then((blob) => { remember(key, blob); resolve(blob); })
+        .catch(reject);
+    }, hedgeAfterMs);
+  });
+  try {
+    const blob = await Promise.race([primary, hedge]);
+    settled = true;
+    return blob;
+  } catch (err) {
+    settled = true;
+    throw err;
+  }
+}
+
 /* ────────────────────────────── 재생 ────────────────────────────── */
 
 function playBlob(blob, state, onEnergy) {
@@ -457,7 +508,9 @@ export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEne
       const chunk = chunks[i];
       let blob;
       try {
-        blob = await fetchClip(chunk, lang, voice, rate, i === 0 ? FIRST_TIMEOUT_MS : NEXT_TIMEOUT_MS);
+        blob = i === 0
+          ? await fetchFirstClip(chunk, lang, voice, rate, FIRST_TIMEOUT_MS)
+          : await fetchClip(chunk, lang, voice, rate, NEXT_TIMEOUT_MS);
       } catch (err) {
         if (cancelled()) return;
         onError?.(err, { index: i, chunk, remaining: chunks.slice(i).join(' ') });
