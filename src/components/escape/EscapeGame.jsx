@@ -22,6 +22,7 @@ import {
   clearSoloEscape, loadSoloEscape, saveSoloEscape,
 } from '@/lib/escapeRooms';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
+import { useTypingFocusGate } from '@/lib/typingFocus';
 import { base44 } from '@/api/base44Client';
 
 const SCORE_CORRECT = 100;
@@ -29,6 +30,14 @@ const SCORE_WRONG = -25;
 const WRONG_LOCK_MS = 5000; // 오답 시 문 잠금(5초 페널티)
 const BEST_KEY = 'malmun_escape_best_v1';
 const NAME_KEY = 'malmun_escape_name_v1';
+// 이름은 한글·영문·숫자·공백만 받는다 — 이동키(d)·하이픈 같은 잔여 입력이나 브라우저 자동완성이
+// 이름 뒤에 붙어 저장되는 일을 막는다(뮤즈 재검수 FAIL: 시작 화면 이름란에 '-d'가 붙어 미리 채워짐).
+const NAME_BLOCKED = /[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ\s]/g;
+// 저장된 이름으로 인정하는 모양 — 한글·영문·숫자·공백만(1~12자).
+const NAME_OK = /^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ ]{1,12}$/;
+function cleanName(value) {
+  return String(value ?? '').replace(NAME_BLOCKED, '').replace(/\s+/g, ' ').replace(/^\s+/, '').slice(0, 12);
+}
 
 const MODES = [
   { id: 'solo', label: '혼자 테스트', icon: User, desc: '로그인 없이 바로' },
@@ -66,7 +75,16 @@ function saveBest(course, ms) {
 
 function loadName() {
   try {
-    return localStorage.getItem(NAME_KEY) || '';
+    const raw = String(localStorage.getItem(NAME_KEY) || '');
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    // 이름에 쓸 수 없는 문자(-, 구두점, 이모지 등)가 섞여 저장된 값은 미리 채우지 않고 지운다.
+    // (뮤즈 재검수 FAIL: 다른 사이트에서 쓰던 이름 뒤에 '-d'가 붙어 시작 화면에 미리 채워졌다)
+    if (!NAME_OK.test(trimmed)) {
+      localStorage.removeItem(NAME_KEY);
+      return '';
+    }
+    return trimmed.slice(0, 12);
   } catch (e) {
     return '';
   }
@@ -74,7 +92,9 @@ function loadName() {
 
 function saveName(name) {
   try {
-    localStorage.setItem(NAME_KEY, name);
+    const clean = cleanName(name);
+    if (NAME_OK.test(clean)) localStorage.setItem(NAME_KEY, clean);
+    else localStorage.removeItem(NAME_KEY);
   } catch (e) { /* noop */ }
 }
 
@@ -720,12 +740,15 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
           return;
         }
       }
+      // 문 통과·문 수는 정답을 맞힌 즉시 반영한다 — 정답 창을 읽는 동안 상단 ‘0/3문’이 남지 않게.
+      // (뮤즈 재검수 FAIL: 정답 창이 떠 있는 동안 상단 문 수가 이전 값으로 남았다)
+      openRef.current.add(st.doorId);
+      setOpenIds([...openRef.current]);
+      doorsRef.current = openRef.current.size;
+      setDoorsDone(doorsRef.current);
+      pushSnapshot(true);
       setTimeout(() => {
         const lvl = levelRef.current;
-        openRef.current.add(st.doorId);
-        setOpenIds([...openRef.current]);
-        doorsRef.current = openRef.current.size;
-        setDoorsDone(doorsRef.current);
         quizRef.current = null;
         setQuiz(null);
         const door = lvl?.doors.find((d) => d.id === st.doorId);
@@ -1404,8 +1427,12 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
             <span className="text-[11.5px] font-bold text-slate-600">이름 (순위표에 표시)</span>
             <input
               value={nickname}
-              onChange={(e) => setNickname(e.target.value.slice(0, 12))}
+              onChange={(e) => setNickname(cleanName(e.target.value))}
               maxLength={12}
+              autoComplete="off"
+              name="escape-nickname"
+              spellCheck={false}
+              data-testid="escape-nickname"
               className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-[13px] outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               placeholder="예: 마리"
             />
@@ -1547,6 +1574,8 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
 
   /* 타이핑 입력값 · 나열 칩 — 다음 문제로 넘어가면 비운다 */
   const [typed, setTyped] = useState('');
+  // 이동키를 누른 채 문이 열리면 남은 키가 입력창에 먼저 들어간다 → 키가 조용해진 뒤에 포커스한다.
+  const typingInputRef = useTypingFocusGate(type === MISSION_TYPING && !quiz.result, `${quiz.doorId}:${quiz.step || 0}`, () => setTyped(''));
   const [placed, setPlaced] = useState([]);
   useEffect(() => {
     setTyped('');
@@ -1618,10 +1647,10 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
               }}
             >
               <input
+                ref={typingInputRef}
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 disabled={!!quiz.result}
-                autoFocus
                 autoComplete="off"
                 spellCheck={false}
                 lang="ko"
