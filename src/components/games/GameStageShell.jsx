@@ -83,7 +83,8 @@ export default function GameStageShell({
   const timeText =
     elapsedSeconds != null ? formatClock(elapsedSeconds) : timerSeconds != null ? formatClock(timerSeconds) : "";
 
-  const exitButton = onExit ? (
+  const showExit = variant === "full" || typeof onExit === "function";
+  const exitButton = showExit && (onExit ? (
     <button type="button" onClick={onExit} className="gs-exit" aria-label={exitLabel}>
       <X className="h-4 w-4" aria-hidden="true" />
       <span className="gs-exit__label">{exitLabel}</span>
@@ -93,7 +94,7 @@ export default function GameStageShell({
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
       <span className="gs-exit__label">{exitLabel}</span>
     </Link>
-  );
+  ));
 
   return (
     <div
@@ -170,7 +171,7 @@ export default function GameStageShell({
                 ))}
               </span>
             )}
-            {exitButton}
+            {showExit && exitButton}
           </div>
         </header>
       )}
