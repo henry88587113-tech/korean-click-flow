@@ -189,6 +189,8 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
   const [timeLeft, setTimeLeft] = useState(timeLimit);
   const [userInput, setUserInput] = useState("");
   const [feedback, setFeedback] = useState(null);
+  // 오답 진단 문구 — 왜 틀렸는지(한글 아님·글자 누락·순서 등)를 화면에 보여 준다.
+  const [feedbackDetail, setFeedbackDetail] = useState("");
   const [, setAttemptCount] = useState(0);
   const [inputDisabled, setInputDisabled] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -352,6 +354,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     setUserInput("");
     userInputRef.current = "";
     setFeedback(null);
+    setFeedbackDetail("");
     setAttemptCount(0);
     setInputDisabled(false);
     setIsSubmitting(false);
@@ -404,6 +407,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     setCurrentIndex((i) => i + 1);
     setTimeLeft(timeLimit);
     setFeedback(null);
+    setFeedbackDetail("");
     setUserInput("");
     userInputRef.current = "";
     setAttemptCount(0);
@@ -514,6 +518,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
       setAnswerRecords(nextRecords);
     }
     setFeedback("wrong");
+    setFeedbackDetail(result.errorDetail || "");
     setWrongCount((c) => c + 1);
     setInputDisabled(true);
     // 판정 잠금 유지 — 같은 문제 중복 채점 방지 (goToNextQuestion에서 해제)
@@ -555,6 +560,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     setUserInput("");
     userInputRef.current = "";
     setFeedback(null);
+    setFeedbackDetail("");
     setAttemptCount(0);
     setInputDisabled(false);
     setIsSubmitting(false);
@@ -984,6 +990,9 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
               </p>
               <p className="mt-2 text-sm text-slate-500">{t("p2.game.answerLabel")}</p>
               <p className="mt-1 text-lg font-bold text-slate-800">{target}</p>
+              {feedbackDetail ? (
+                <p className="mt-2 text-sm font-medium text-amber-700" data-testid="typing-error-detail">💡 {feedbackDetail}</p>
+              ) : null}
             </div>
           )}
 
