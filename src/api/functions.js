@@ -10,7 +10,7 @@ import { auth, db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { createEntityApi, fetchEntityRows, invalidate } from './db';
 import { effectiveOwnerId } from '@/lib/ownerId';
-import { buildGameSessionPayload } from '@/lib/gameResultPayloadUtils';
+import { buildGameSessionPayload, buildLearningSessionPayload, determineRankingEligible, isWordMatchGameType } from '@/lib/gameResultPayloadUtils';
 import {
   computeUserGrowth,
   buildTimeline,
@@ -1013,6 +1013,18 @@ async function saveGameResult(payload = {}) {
     client_session_id: clientSessionId,
   });
   const records = Array.isArray(payload.answerRecords) ? payload.answerRecords : [];
+  const totalQuestionsNum = num(payload.totalQuestions || payload.total_questions);
+  const correctCountNum = num(payload.correctCount || payload.correct_count);
+  const wrongCountNum = num(payload.wrongCount || payload.wrong_count);
+  // ranking_eligible 판정은 원본 서버 함수(saveGameResult)와 같은 공통 규칙을 쓴다.
+  const rankingEligible = determineRankingEligible({
+    userRole: isAdmin() ? 'admin' : 'user',
+    completionStatus: 'completed',
+    totalQuestions: totalQuestionsNum,
+    correctCount: correctCountNum,
+    wrongCount: wrongCountNum,
+    answeredCount: isWordMatchGameType(gameTypes[0]) ? totalQuestionsNum : records.length,
+  });
   for (let i = 0; i < records.length; i += 1) {
     const r = records[i] || {};
     await answers.create({
@@ -1029,21 +1041,23 @@ async function saveGameResult(payload = {}) {
       error_type: r.errorType || '',
     });
   }
+  // LearningSession 은 원본 서버 함수와 같은 공통 페이로드(buildLearningSessionPayload)로 만든다.
+  // (예전에는 필드를 손으로 몇 개만 넣어 completion_status·wrong_count·ranking_points·
+  //  elapsed_duration_seconds 등이 빠졌고, 마이페이지 이력이 '미완료 · 점수 0 · 오답 0 · 0초'로 보였다.)
+  const learningPayload = buildLearningSessionPayload({ ...payload, gameType: gameTypes[0] }, rankingEligible);
   await learning.create({
+    ...learningPayload,
     owner_user_id: user.uid,
-    source: 'game',
+    owner_email: user.email,
+    created_by_id: user.uid,
     game_type: gameTypes[0],
     game_types: gameTypes,
     difficulty: payload.difficulty || 'beginner',
     score: num(payload.score || payload.raw_score),
-    score_percent: num(built.score_percent),
-    accuracy_percent: num(built.accuracy_percent),
-    total_questions: num(payload.totalQuestions || payload.total_questions),
-    correct_count: num(payload.correctCount || payload.correct_count),
-    played_at: payload.endedAt || nowIso(),
+    played_at: learningPayload.ended_at,
     session_id: session.id,
   });
-  return { ok: true, session_id: session.id, ranking_eligible: true };
+  return { ok: true, session_id: session.id, learning_session_id: (await fetchEntityRows('LearningSession')).find((l) => l.session_id === session.id)?.id || null, ranking_eligible: rankingEligible };
 }
 
 function aggregateRanking(sessions) {
