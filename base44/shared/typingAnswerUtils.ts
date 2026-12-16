@@ -39,7 +39,7 @@ export interface TypingAnswerComparison {
   isCorrect: boolean;
   normalizedUserAnswer: string;
   normalizedCorrectAnswer: string;
-  errorType: "none" | "empty" | "missing_character" | "extra_character" | "typo_or_order";
+  errorType: "none" | "empty" | "missing_character" | "extra_character" | "typo_or_order" | "wrong_script" | "wrong_order";
   errorDetail: string;
 }
 
@@ -78,7 +78,20 @@ export function compareTypingAnswers({
 
   let errorType: TypingAnswerComparison["errorType"] = "typo_or_order";
   let errorDetail = "글자가 누락되었거나, 추가되었거나, 오타 또는 순서가 다릅니다.";
-  if (normalizedUserAnswer.length < normalizedCorrectAnswer.length) {
+  const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/u;
+  const LATIN = /[A-Za-z]/;
+  if (HANGUL.test(normalizedCorrectAnswer) && !HANGUL.test(normalizedUserAnswer) && LATIN.test(normalizedUserAnswer)) {
+    // 영어(알파벳)로 바꿔 쓴 답 — 예전에는 '글자가 누락되었습니다'로 잘못 진단했다.
+    errorType = "wrong_script";
+    errorDetail = "영어로 입력되었습니다. 한국어(한글)로 입력해 주세요.";
+  } else if (
+    normalizedUserAnswer.length === normalizedCorrectAnswer.length
+    && normalizedUserAnswer.split("").sort().join("") === normalizedCorrectAnswer.split("").sort().join("")
+  ) {
+    // 같은 글자를 다른 순서로 적은 경우
+    errorType = "wrong_order";
+    errorDetail = "글자 순서가 다릅니다.";
+  } else if (normalizedUserAnswer.length < normalizedCorrectAnswer.length) {
     errorType = "missing_character";
     errorDetail = "글자가 누락되었습니다.";
   } else if (normalizedUserAnswer.length > normalizedCorrectAnswer.length) {

@@ -97,7 +97,7 @@ await page.screenshot({ path: `${OUT}/tikitaka-meaning.png` });
 /* ④ 타이핑 — 안내 문구와 판정 일치 */
 await page.goto(`${BASE}/#/games/typing/beginner`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(6000);
-const typingStart = page.getByRole("button", { name: /^시작/ });
+const typingStart = page.getByRole("button", { name: /게임 시작|^시작/ });
 if (await typingStart.count()) { await typingStart.first().click().catch(() => {}); await page.waitForTimeout(2500); }
 const ruleNote = await page.evaluate(() => document.querySelector('[data-testid="typing-rule-note"]')?.innerText || "");
 check("타이핑: 채점 규칙 안내 표시", /띄어쓰기/.test(ruleNote), ruleNote);

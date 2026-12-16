@@ -1,0 +1,77 @@
+{
+  "base": "https://henry88587113-tech.github.io/korean-click-flow",
+  "checks": [
+    {
+      "name": "목록: 비회원 안내 문구",
+      "ok": true,
+      "detail": "{\"hasGuestNotice\":true,\"memberBadges\":8,\"memberCodes\":[\"verb_typing\",\"wrong_sentence\",\"listening_dictation\",\"initial_consonant_ai\",\"sentence_transform\",\"word_match\",\"word_puzzle\",\"sentence_chain_ai\"],\"availableCount\":7,\"memberTextCount\":8}"
+    },
+    {
+      "name": "목록: 회원 전용 배지 8개 이상",
+      "ok": true,
+      "detail": "badges=8 codes=verb_typing,wrong_sentence,listening_dictation,initial_consonant_ai,sentence_transform,word_match,word_puzzle,sentence_chain_ai"
+    },
+    {
+      "name": "목록: 배지 코드에 로그인벽 게임 포함",
+      "ok": true,
+      "detail": "verb_typing,wrong_sentence,listening_dictation,initial_consonant_ai,sentence_transform,word_match,word_puzzle,sentence_chain_ai"
+    },
+    {
+      "name": "빈칸: 게임 진입",
+      "ok": true,
+      "detail": "빈칸 채우기 | 초급 |  | 1 | / 10 | 0 | 00:06 |  | 문제 1 / 10 |  | 빈칸에 들어갈 알맞은 단어를 선택하세요 |  | 주말에 영화를 ___. |  | 문제 듣기 | 힌트 보기 |  | 영어 뜻 | I watch a movie on the weekend."
+    },
+    {
+      "name": "빈칸: 힌트가 다음 문항에서 자동으로 닫힘",
+      "ok": true,
+      "detail": "before=open after=closed answered=true"
+    },
+    {
+      "name": "티키타카: English meaning 칸에 영어",
+      "ok": true,
+      "detail": "It's really warm."
+    },
+    {
+      "name": "타이핑: 채점 규칙 안내 표시",
+      "ok": true,
+      "detail": "띄어쓰기·문장부호가 달라도 정답이에요. 글자만 정확히 입력하세요."
+    },
+    {
+      "name": "이미지: 초성 힌트 표시",
+      "ok": true,
+      "detail": "ㅇㅊㅁ ㅍㄹㅇㅍ ㄷㅁ ㄴㅈㄱ"
+    },
+    {
+      "name": "이미지: 나가기/목록 버튼 존재",
+      "ok": true,
+      "detail": "{\"hint\":\"ㅇㅊㅁ\\nㅍㄹㅇㅍ\\nㄷㅁ\\nㄴㅈㄱ\",\"hintToggle\":true,\"quit\":true,\"back\":true,\"imgLoaded\":true}"
+    },
+    {
+      "name": "이미지: 문제 이미지 로드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "이미지: Quit game → 확인 모달 열림",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "이미지: Back to games → 확인 모달 열림",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "이미지: 확인 후 목록으로 이동",
+      "ok": true,
+      "detail": "https://henry88587113-tech.github.io/korean-click-flow/#/games"
+    },
+    {
+      "name": "미로: 방향키 단타 1회 = 1칸 이동",
+      "ok": true,
+      "detail": "before={\"x\":0,\"y\":0} after={\"x\":1,\"y\":0} doors=3"
+    }
+  ],
+  "failures": [],
+  "errors": []
+}
