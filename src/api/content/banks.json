@@ -384,9 +384,9 @@
     "meaning": "Have you ever seen this movie?",
     "key": "본 적이 있어요",
     "wrongs": [
-     "볼 거예요",
-     "보는 중이에요",
-     "보지 않았어요"
+     "보았어요",
+     "보아요",
+     "볼까요"
     ]
    },
    {
@@ -406,9 +406,9 @@
     "meaning": "I like the room because it is quiet and bright.",
     "key": "마음에 들어요",
     "wrongs": [
-     "마음에 안 들어요",
-     "비싸요",
-     "좁아요"
+     "마음에 드러요",
+     "마음에 들여요",
+     "마음에 들어써요"
     ]
    },
    {
@@ -428,9 +428,9 @@
     "meaning": "In Korea, you give things to elders with both hands.",
     "key": "드려요",
     "wrongs": [
-     "받아요",
-     "버려요",
-     "숨겨요"
+     "드리어요",
+     "드려써요",
+     "드리였다"
     ]
    },
    {
@@ -450,9 +450,9 @@
     "meaning": "You must submit these documents by tomorrow morning.",
     "key": "제출해야 합니다",
     "wrongs": [
-     "보관해야 합니다",
-     "버려야 합니다",
-     "읽어야 합니다"
+     "제출하빈다",
+     "제출함니다",
+     "제출합나다"
     ]
    },
    {
@@ -483,9 +483,9 @@
     "meaning": "I tried the restaurant my friend recommended.",
     "key": "추천한",
     "wrongs": [
-     "추천하지 않은",
-     "추천할",
-     "추천하는"
+     "추천하한",
+     "추천했는",
+     "추천하언"
     ]
    },
    {
@@ -538,9 +538,9 @@
     "meaning": "In Korea, you give things to elders with both hands.",
     "key": "드려요",
     "wrongs": [
-     "받아요",
-     "던져요",
-     "숨겨요"
+     "드리어요",
+     "드려써요",
+     "드리였다"
     ]
    },
    {
@@ -571,9 +571,9 @@
     "meaning": "The meeting starts at three and ends at five.",
     "key": "끝나요",
     "wrongs": [
-     "시작해요",
-     "열려요",
-     "바뀌어요"
+     "끝나여",
+     "끝났서요",
+     "끝나었어요"
     ]
    },
    {
@@ -694,9 +694,9 @@
     "meaning": "In this negotiation, it is important that both sides yield a little to each other.",
     "key": "양보하는",
     "wrongs": [
-     "주장하는",
-     "요구하는",
-     "포기하는"
+     "양보하므로",
+     "양보하지만",
+     "양보하거든"
     ]
    },
    {
@@ -727,9 +727,9 @@
     "meaning": "He regained trust by admitting his mistake and apologizing immediately.",
     "key": "되찾았다",
     "wrongs": [
-     "잃었다",
-     "포기했다",
-     "미루었다"
+     "되찾아여",
+     "되찾았서요",
+     "되찾었어요"
     ]
    },
    {
@@ -804,9 +804,9 @@
     "meaning": "The development of technology has greatly changed our way of life.",
     "key": "발전은",
     "wrongs": [
-     "후퇴는",
-     "정지는",
-     "실패는"
+     "바꾸어여",
+     "바꾸었서요",
+     "바꾸아요"
     ]
    },
    {
@@ -848,9 +848,9 @@
     "meaning": "That problem can be solved only when several departments cooperate.",
     "key": "협력해야",
     "wrongs": [
-     "경쟁해야",
-     "반대해야",
-     "거절해야"
+     "협력해여",
+     "협력햇야",
+     "협력하야"
     ]
    },
    {
@@ -859,9 +859,9 @@
     "meaning": "Since the budget is insufficient, we need to set priorities again.",
     "key": "부족하므로",
     "wrongs": [
-     "충분하므로",
-     "남으므로",
-     "늘어나므로"
+     "정하빈다",
+     "정함니다",
+     "정합나다"
     ]
    },
    {
@@ -881,9 +881,9 @@
     "meaning": "It is very difficult to predict market changes.",
     "key": "예측하기는",
     "wrongs": [
-     "예측하는",
-     "예측해서",
-     "예측하면"
+     "예측한",
+     "예측할",
+     "예측해"
     ]
    },
    {
