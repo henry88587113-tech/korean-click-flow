@@ -347,7 +347,9 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   };
 
   /* 혼자 테스트 새로고침 복원 — 방 코드가 없어도 같은 시드로 미로를 다시 만들어 자리·열린 문·점수를 살린다.
-     (뮤즈 검수 FAIL: 솔로 1/3 진행 후 새로고침하면 설정 화면으로 돌아가고 코스도 초급으로 초기화) */
+     (뮤즈 검수 FAIL: 솔로 1/3 진행 후 새로고침하면 설정 화면으로 돌아가고 코스도 초급으로 초기화)
+     경과 타이머는 저장해 둔 실제 플레이 시간(elapsed_ms)만큼만 되감는다 —
+     예전엔 저장된 start_ms 를 그대로 써서 자리 비운 시간까지 더해져 73:32 처럼 불어났다. */
   const soloResumeTriedRef = useRef(false);
   useEffect(() => {
     if (soloResumeTriedRef.current) return;
@@ -361,7 +363,9 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       deckRef.current = buildEscapeDeck(saved.course, saved.seed);
       setCourse(saved.course);
       setTransport('solo');
-      resumePlay(lvl, Number(saved.start_ms) || Date.now(), saved);
+      const playedMs = Math.max(0, Number(saved.elapsed_ms) || 0);
+      const resumedStart = playedMs > 0 ? Date.now() - playedMs : Number(saved.start_ms) || Date.now();
+      resumePlay(lvl, resumedStart, saved);
       setNotice('이어서 계속합니다 — 처음부터 하려면 결과 화면에서 "새 미로로 다시 도전"을 눌러 주세요.');
     } catch (e) { /* 복원에 실패하면 평소처럼 설정 화면에서 시작한다 */ }
   }, [initialJoinCode, resumePlay]);
@@ -376,6 +380,8 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       course: lvl.course,
       seed: lvl.seed,
       start_ms: startRef.current,
+      // 지금까지 실제로 뛴 시간 — 다시 열었을 때 자리 비운 시간이 붙지 않게 이 값을 쓴다.
+      elapsed_ms: finished?.ms || Math.max(0, Date.now() - startRef.current),
       px: pos.x,
       py: pos.y,
       open: openIds,

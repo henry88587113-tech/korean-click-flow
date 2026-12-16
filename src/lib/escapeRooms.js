@@ -174,6 +174,8 @@ export function saveSoloEscape(data) {
       course: String(data?.course || ''),
       seed: Number(data?.seed) || 0,
       start_ms: Number(data?.start_ms) || Date.now(),
+      // 실제로 미로를 뛴 시간(누적) — 자리 비운 시간은 빼고 저장한다.
+      elapsed_ms: Math.max(0, Math.round(Number(data?.elapsed_ms) || 0)),
       px: Number(data?.px) || 0,
       py: Number(data?.py) || 0,
       open: Array.isArray(data?.open) ? data.open : [],

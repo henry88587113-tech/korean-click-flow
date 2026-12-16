@@ -1,0 +1,32 @@
+{
+  "base": "http://127.0.0.1:8162",
+  "checks": [
+    {
+      "name": "홈 카드에 옛 '1:1 · Group' 문구가 남아 있지 않고 혼자 연습으로 안내한다",
+      "ok": true,
+      "detail": "옛 문구=false · 새 문구=true"
+    },
+    {
+      "name": "홈 카드가 친구 대결은 배틀링고로 안내한다",
+      "ok": true,
+      "detail": "배틀링고 안내 있음"
+    },
+    {
+      "name": "혼자 방탈출이 시작되고 진행이 저장된다",
+      "ok": true,
+      "detail": "시계=0:04 · keys=malmun_escape_solo_v1"
+    },
+    {
+      "name": "새로고침 복귀 시 경과 타이머가 자리 비운 시간을 더하지 않는다",
+      "ok": true,
+      "detail": "시계=0:16 (16초) · 플레이 화면=true · 주입=완료"
+    },
+    {
+      "name": "콘솔/페이지 오류 없음",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failures": [],
+  "errors": []
+}
