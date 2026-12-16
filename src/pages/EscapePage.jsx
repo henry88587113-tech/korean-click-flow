@@ -7,6 +7,7 @@ import EscapeGame from '@/components/escape/EscapeGame';
 import { KOREAN_ESCAPE_CATEGORY_COUNTS, KOREAN_ESCAPE_TOTAL } from '@/data/koreanEscapeQuestions';
 import { ESCAPE_COURSES } from '@/lib/escapeMaze';
 import { MISSION_CHOICE, MISSION_ORDER, MISSION_TYPING, missionSeconds } from '@/lib/escapeMissions';
+import UsageGuideButton from '@/components/help/UsageGuide';
 
 /** HashRouter 쿼리에서 방 코드만 읽는다 (#/escape?room=ABC123) */
 function readRoomCode(search) {
@@ -35,10 +36,13 @@ export default function EscapePage() {
           <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
           <div className="pointer-events-none absolute -right-10 bottom-0 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
           <div className="relative mx-auto max-w-6xl px-4">
-            <nav className="flex items-center gap-1 text-xs text-indigo-200/70">
-              <Link to="/" className="hover:text-white">홈</Link>
-              <span>›</span>
-              <span className="text-white">한국어 미로 방탈출</span>
+            <nav className="flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-200/70">
+              <span className="flex items-center gap-1">
+                <Link to="/" className="hover:text-white">홈</Link>
+                <span>›</span>
+                <span className="text-white">한국어 미로 방탈출</span>
+              </span>
+              <UsageGuideButton guideId="escape" theme="dark" testId="escape-usage-guide" />
             </nav>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-bold text-emerald-200">

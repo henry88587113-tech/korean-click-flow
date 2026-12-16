@@ -15,6 +15,7 @@ import {
 } from "@/lib/gameCatalog";
 import { getGameNameKey } from "@/lib/gameDisplayNames";
 import GameReviewPreview from "@/components/games/GameReviewPreview";
+import UsageGuideButton from "@/components/help/UsageGuide";
 
 // 카탈로그의 내부 값(한국어 코드)은 필터 비교용으로 그대로 유지하고,
 // 화면에 출력되는 문자열만 t()로 변환한다. game key·URL·available은 변경하지 않는다.
@@ -209,7 +210,10 @@ export default function GameLearning() {
         {/* 헤더 영역 */}
         <section className="bg-gradient-to-b from-blue-50 to-white">
           <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
-            <h1 className="break-keep text-3xl font-bold text-slate-800 md:text-4xl">{t("p2.catalog.titleHero")}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h1 className="break-keep text-3xl font-bold text-slate-800 md:text-4xl">{t("p2.catalog.titleHero")}</h1>
+              <UsageGuideButton guideId="games" testId="games-usage-guide" />
+            </div>
             <p className="mt-4 max-w-2xl break-keep text-base leading-relaxed text-slate-600 md:text-lg">
               {t("p2.catalog.titleDesc")}
             </p>

@@ -8,6 +8,7 @@ import {
   normalizeGameUiTheme,
   saveGameUiTheme,
 } from "@/lib/gameUiTheme";
+import UsageGuideButton from "@/components/help/UsageGuide";
 
 /**
  * 관리자 > 게임 UI 테마 선택.
@@ -83,15 +84,18 @@ export default function GameUiThemeSection() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading || saving}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-            새로고침
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <UsageGuideButton guideId="admin-theme" testId="admin-theme-usage-guide" />
+            <button
+              type="button"
+              onClick={load}
+              disabled={loading || saving}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              새로고침
+            </button>
+          </div>
         </div>
 
         {error && (

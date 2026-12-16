@@ -30,6 +30,7 @@ import AdminSurveySection from "@/components/admin/AdminSurveySection";
 import AdminHomeworkSection from "@/components/admin/homework/AdminHomeworkSection";
 import AiCallAdminSection from "@/components/admin/AiCallAdminSection";
 import GameUiThemeSection from "@/components/admin/GameUiThemeSection";
+import UsageGuideButton from "@/components/help/UsageGuide";
 
 const sectionMap = {
   "ai-calls": AiCallAdminSection,
@@ -178,18 +179,30 @@ export default function AdminDashboard({ initialActive }) {
               말문<span className="text-blue-600">클릭</span> 관리자
             </span>
           </Link>
-          <span className="hidden text-sm font-semibold text-slate-500 sm:block">
-            관리자 대시보드
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-sm font-semibold text-slate-500 sm:block">
+              관리자 대시보드
+            </span>
+            <UsageGuideButton
+              guideId={active === "game-theme" ? "admin-theme" : "admin"}
+              testId="admin-usage-guide"
+            />
+          </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-7xl px-4 py-8 md:py-10">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-800 md:text-3xl">관리자 대시보드</h1>
-          <p className="mt-2 text-sm text-slate-600 md:text-base">
-            말문클릭 회원, 학습, 문제 및 운영 현황을 관리합니다.
-          </p>
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800 md:text-3xl">관리자 대시보드</h1>
+            <p className="mt-2 text-sm text-slate-600 md:text-base">
+              말문클릭 회원, 학습, 문제 및 운영 현황을 관리합니다.
+            </p>
+          </div>
+          <UsageGuideButton
+            guideId={active === "game-theme" ? "admin-theme" : "admin"}
+            testId="admin-usage-guide-inline"
+          />
         </div>
 
         <div className="flex flex-col gap-6 md:flex-row">

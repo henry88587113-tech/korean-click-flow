@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, BookMarked } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import { WrongNotebookPanel } from "@/components/games/WrongAnswerNotebook";
+import UsageGuideButton from "@/components/help/UsageGuide";
 
 /**
  * #/wrong-notebook — 누적 오답노트.
@@ -22,9 +23,12 @@ export default function WrongNotebookPage() {
           >
             <ArrowLeft className="h-4 w-4" /> 게임 학습으로
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-500 shadow-sm">
-            <BookMarked className="h-3.5 w-3.5" /> 오답노트
-          </span>
+          <div className="flex items-center gap-2">
+            <UsageGuideButton guideId="wrong-notebook" testId="wrong-usage-guide" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-500 shadow-sm">
+              <BookMarked className="h-3.5 w-3.5" /> 오답노트
+            </span>
+          </div>
         </div>
 
         <div className="mb-5">

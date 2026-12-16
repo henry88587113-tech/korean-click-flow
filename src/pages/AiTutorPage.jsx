@@ -10,6 +10,7 @@ import SiteFooter from '@/components/SiteFooter';
 import KoreanTutorAvatar from '@/components/ai-tutor/KoreanTutorAvatar';
 import VideoCallStage from '@/components/ai-tutor/VideoCallStage';
 import ScheduledCallCard from '@/components/ai-tutor/ScheduledCallCard';
+import UsageGuideButton from '@/components/help/UsageGuide';
 import CallReplayModal from '@/components/ai-tutor/CallReplayModal';
 import { Button } from '@/components/ui/button';
 import {
@@ -1158,10 +1159,13 @@ export default function AiTutorPage() {
           <div className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-16 right-0 h-80 w-80 rounded-full bg-amber-300/20 blur-3xl" />
           <div className="relative mx-auto max-w-6xl px-4">
-            <nav className="flex items-center gap-1 text-xs text-blue-100/80">
-              <Link to="/" className="hover:text-white">홈</Link>
-              <ChevronRight className="h-3.5 w-3.5" />
-              <span className="text-white">AI 한국어 아바타 대화</span>
+            <nav className="flex flex-wrap items-center justify-between gap-2 text-xs text-blue-100/80">
+              <span className="flex items-center gap-1">
+                <Link to="/" className="hover:text-white">홈</Link>
+                <ChevronRight className="h-3.5 w-3.5" />
+                <span className="text-white">AI 한국어 아바타 대화</span>
+              </span>
+              <UsageGuideButton guideId="ai-tutor" theme="dark" testId="ai-tutor-usage-guide" />
             </nav>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur">
