@@ -1,17 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
-  UTTERANCE_SILENCE_MS, createUtteranceListener,
+  UTTERANCE_SILENCE_MS,
+  UTTERANCE_SILENCE_FINAL_MS,
+  UTTERANCE_SILENCE_CONTINUE_MS,
+  UTTERANCE_SILENCE_ENDING_MS,
+  createUtteranceListener,
+  settleDelayFor,
 } from '@/lib/koreanSpeech';
 
 /**
- * 「말하는 도중에 끊겨」 회귀 시험.
+ * 「말하는 도중에 끊겨」 + 「답이 늦다」 회귀 시험.
  *
  * 배경 (성헌님 실기기 관찰)
  *  · 안드로이드 크롬은 SpeechRecognition 을 continuous=false 로 쓰면 첫 결과(또는 0.5~1초 호흡)에서
  *    onend 를 부르고, 그 순간까지 들린 말만 '확정'이 된다. 앱이 그 확정을 곧바로 전송하면
  *    "안녕하세요 저는" 까지만 잘려서 선생님께 가고, 뒤에 이어 말한 "학생이에요" 는 다음 턴이 됐다.
  *  · 그래서 인식기는 continuous=true 로 계속 듣고, 브라우저가 스스로 끝내면(onend) 들은 말을
- *    이어받아 다시 켜며, 마지막 말에서 1.8초 조용해졌을 때 **한 번만** 전송한다.
+ *    이어받아 다시 켜며, 마지막 말에서 조용해졌을 때 **한 번만** 전송한다.
+ *  · 2026-12-16: 1.8초(+미확정 2.5초)는 "답변이 늦다"는 지적을 받아, 들린 말의 끝 모양을 보고
+ *    0.65초(문장 끝) ~ 1.5초(이어 말하는 중) 사이에서 고른다.
  *
  * 이 시험은 진짜 마이크 대신 브라우저 인식기를 흉내 내 그 동작을 고정한다.
  */
@@ -86,9 +93,23 @@ afterEach(() => {
 });
 
 describe('말 끝 감지(createUtteranceListener)', () => {
-  it('기본 침묵 시간은 1.6~2.0초 사이(짧은 호흡으로 자르지 않는다)', () => {
-    expect(UTTERANCE_SILENCE_MS).toBeGreaterThanOrEqual(1600);
-    expect(UTTERANCE_SILENCE_MS).toBeLessThanOrEqual(2000);
+  it('기본 침묵 시간은 0.85~1.0초(예전 1.8초보다 짧다)', () => {
+    expect(UTTERANCE_SILENCE_MS).toBeGreaterThanOrEqual(850);
+    expect(UTTERANCE_SILENCE_MS).toBeLessThanOrEqual(1000);
+  });
+
+  it('들린 말의 끝 모양으로 대기 시간을 고른다 — 문장 끝은 짧게, 이어 말하는 중은 넉넉히', () => {
+    // 마침표·물음표로 끝난 문장
+    expect(settleDelayFor('오늘 날씨가 좋네요.', false)).toBe(UTTERANCE_SILENCE_FINAL_MS);
+    // 서술 어미(요)로 끝난 문장 — 기본보다 조금 짧게
+    expect(settleDelayFor('오늘 날씨가 좋네요', false)).toBe(UTTERANCE_SILENCE_ENDING_MS);
+    // 연결어로 끝나면 아직 말이 이어질 것 같다 — 넉넉히 기다린다
+    expect(settleDelayFor('그런데', false)).toBe(UTTERANCE_SILENCE_CONTINUE_MS);
+    expect(settleDelayFor('저는 어제 친구랑', false)).toBe(UTTERANCE_SILENCE_CONTINUE_MS);
+    // 브라우저가 최종 결과로 끊었는데 문장 모양이 아니면 기본 침묵 — 여기서 바로 자르면 말이 끊긴다
+    expect(settleDelayFor('오늘 날씨가', true)).toBe(UTTERANCE_SILENCE_MS);
+    // 아직 몇 글자뿐이면 더 기다린다
+    expect(settleDelayFor('저', false)).toBe(UTTERANCE_SILENCE_CONTINUE_MS);
   });
 
   it('인식기는 continuous=true 로 계속 듣는다', () => {
@@ -99,25 +120,29 @@ describe('말 끝 감지(createUtteranceListener)', () => {
     listener.stop();
   });
 
-  it('확정 결과가 와도 바로 보내지 않고, 말이 이어지면 계속 누적한다', () => {
+  it('문장이 끝난 확정 결과는 0.7초 침묵이면 바로 보낸다(답이 늦지 않게)', () => {
+    const { listener, commits } = makeListener();
+    listener.start();
+    last().emit([['오늘 날씨가 정말 좋네요', true]]);
+    vi.advanceTimersByTime(300);
+    expect(commits).toEqual([]);                  // 0.3초로는 자르지 않는다
+    vi.advanceTimersByTime(450);
+    expect(commits).toEqual(['오늘 날씨가 정말 좋네요']);
+  });
+
+  it('아직 이어 말하는 중(연결어로 끝남)이면 기다렸다가 한 문장으로 보낸다', () => {
     const { listener, commits, partials } = makeListener();
     listener.start();
     const rec = last();
 
-    rec.emit([['오늘 날씨가', true]]);
-    vi.advanceTimersByTime(700);              // 0.7초 호흡 — 아직 말이 끝나지 않았다
+    rec.emit([['저는 어제 친구랑', true]]);
+    vi.advanceTimersByTime(1000);                 // 1초 호흡 — 아직 이어 말한다
     expect(commits).toEqual([]);
 
-    rec.emit([['오늘 날씨가', true], ['정말 좋네요', true]]);
-    vi.advanceTimersByTime(1200);             // 1.2초 — 여전히 기다린다
-    expect(commits).toEqual([]);
-
-    rec.emit([['오늘 날씨가', true], ['정말 좋네요', false], ['카페에 갈까요', false]]);
-    expect(partials[partials.length - 1]).toBe('오늘 날씨가 정말 좋네요 카페에 갈까요');
-
-    // 마지막 결과가 아직 '확정'이 아니므로(말을 이어 갈 수 있으니) 침묵+0.7초 뒤에 보낸다
-    vi.advanceTimersByTime(UTTERANCE_SILENCE_MS + 700);
-    expect(commits).toEqual(['오늘 날씨가 정말 좋네요 카페에 갈까요']);
+    rec.emit([['저는 어제 친구랑', true], ['떡볶이를 먹었어요', true]]);
+    expect(partials[partials.length - 1]).toBe('저는 어제 친구랑 떡볶이를 먹었어요');
+    vi.advanceTimersByTime(UTTERANCE_SILENCE_MS);  // 말이 끝났으니 기본 침묵 뒤에 보낸다
+    expect(commits).toEqual(['저는 어제 친구랑 떡볶이를 먹었어요']);
   });
 
   it('브라우저가 말 도중 인식을 끝내도(onend) 문장이 잘리지 않고 이어 붙는다', () => {
@@ -134,8 +159,8 @@ describe('말 끝 감지(createUtteranceListener)', () => {
     expect(second.started).toBe(true);
 
     second.emit([['학생이에요', true]]);
-    vi.advanceTimersByTime(1000);
-    expect(commits).toEqual([]);              // 1초 침묵으로는 자르지 않는다
+    vi.advanceTimersByTime(500);
+    expect(commits).toEqual([]);              // 0.5초 침묵으로는 자르지 않는다
 
     vi.advanceTimersByTime(UTTERANCE_SILENCE_MS);
     expect(commits).toEqual(['안녕하세요 저는 학생이에요']);
@@ -173,12 +198,12 @@ describe('말 끝 감지(createUtteranceListener)', () => {
     blocked = true;
     rec.emit([['안녕하세요 오늘은', true], ['뭐 해요', true]]);
     expect(partials[partials.length - 1]).toBe('안녕하세요 오늘은');
-    vi.advanceTimersByTime(UTTERANCE_SILENCE_MS * 2);
+    vi.advanceTimersByTime(UTTERANCE_SILENCE_CONTINUE_MS * 2);
     expect(commits).toEqual([]);
 
     // AI 발화가 끝나면 들고 있던 말을 그대로 보낸다
     blocked = false;
-    vi.advanceTimersByTime(UTTERANCE_SILENCE_MS);
+    vi.advanceTimersByTime(UTTERANCE_SILENCE_CONTINUE_MS);
     expect(commits).toEqual(['안녕하세요 오늘은']);
   });
 

@@ -16,7 +16,8 @@ import {
   TUTOR_ENGINE_STATUS, TUTOR_SCENARIOS, analyzeKorean, buildOpening, buildTutorTurn,
   getScenario, loadTutorHistory, recordTutorTurn, resetTutorHistory,
 } from '@/lib/koreanTutorEngine';
-import { askGeminiTutor, getGeminiStatus, loadTrialState, reasonMessage, resetTrialState } from '@/lib/geminiTutor';
+import { askGeminiTutor, consumeTrial, getGeminiStatus, loadTrialState, reasonMessage, resetTrialState } from '@/lib/geminiTutor';
+import { askFastTutor } from '@/lib/fastTutor';
 import { useI18n } from '@/i18n/I18nContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdminEmail } from '@/lib/firebase';
@@ -638,7 +639,7 @@ export default function AiTutorPage() {
   sendNowRef.current = sendNow;
 
   /* 발화가 끝난 뒤 650ms 쉬었다가 다시 듣기 — 폰 스피커 잔향이 사라진 뒤에만 */
-  const resumeListeningSoon = useCallback((delay = 650) => {
+  const resumeListeningSoon = useCallback((delay = 400) => {
     const call = callRef.current;
     if (!call.active) return;
     const token = call.token;
@@ -845,18 +846,50 @@ export default function AiTutorPage() {
 
     const startedAt = Date.now();
     (async () => {
-      const remote = await askGemini({
-        scenarioTitle: scenario.title,
-        level: scenario.level,
-        history: historyForAi,
-        userText: text,
-        // 예약·배정·관리자 통화는 5회 체험 컷오프 없이 무조건 Gemini 티키타카로 답한다
-        bypassLimit: fromCall || paidAccess,
-      });
-      markLatency({
-        geminiMs: Date.now() - startedAt,
-        source: remote?.ok ? 'gemini' : (remote?.reason || 'local'),
-      });
+      /* ① 초고속 경로 — younggo-voice-api /api/tutor (Groq, 실측 0.5~0.7초).
+         통화에서 '말 끝 → 첫 소리'가 가장 짧은 길이라 이것을 먼저 탄다. */
+      const allowAi = fromCall || paidAccess || Number(trial.remaining) > 0;
+      let remote = null;
+      if (allowAi) {
+        const fast = await askFastTutor({
+          scenarioTitle: scenario.title,
+          level: scenario.level,
+          history: historyForAi,
+          userText: text,
+        });
+        if (fast?.ok) {
+          remote = {
+            ok: true,
+            ko: fast.ko,
+            en: fast.en,
+            chips: fast.chips,
+            corrected: fast.corrected,
+            issues: fast.issues,
+            tip: fast.tip,
+            // 무료 체험 횟수는 어느 경로로 답했든 똑같이 센다(통화는 세지 않는다)
+            trial: (fromCall || paidAccess) ? undefined : consumeTrial(trial.limit),
+          };
+        }
+        markLatency({
+          geminiMs: Date.now() - startedAt,
+          source: fast?.ok ? 'fast' : (fast?.reason || 'local'),
+        });
+      }
+      /* ② 느리거나 막히면 기존 Gemini 직접 호출 → ③ 내장 엔진 */
+      if (!remote?.ok) {
+        remote = await askGemini({
+          scenarioTitle: scenario.title,
+          level: scenario.level,
+          history: historyForAi,
+          userText: text,
+          // 예약·배정·관리자 통화는 5회 체험 컷오프 없이 무조건 티키타카로 답한다
+          bypassLimit: fromCall || paidAccess,
+        });
+        markLatency({
+          geminiMs: Date.now() - startedAt,
+          source: remote?.ok ? 'gemini' : (remote?.reason || 'local'),
+        });
+      }
       // 답이 빨리 와도 '답을 만들고 있어요' 표시를 아주 잠깐 유지한다(성우 음성 합성보다 길면 지연만 늘어난다)
       const rest = 180 - (Date.now() - startedAt);
       if (rest > 0) await new Promise((r) => window.setTimeout(r, rest));
@@ -1090,7 +1123,7 @@ export default function AiTutorPage() {
                   data-testid="tikitaka-badge"
                   className="inline-flex items-center gap-1 rounded-full bg-emerald-400/90 px-3 py-1 text-xs font-black text-emerald-950"
                 >
-                  ✨ Gemini 티키타카
+                  ✨ 실시간 AI 티키타카
                 </span>
               )}
             </div>
@@ -1104,7 +1137,7 @@ export default function AiTutorPage() {
             <div className="mt-5 flex flex-wrap items-center gap-2 text-[11.5px] text-blue-100/85">
               <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Mic className="h-3.5 w-3.5" /> {sttReady ? '음성 인식 사용 가능' : '음성 인식 미지원 브라우저'}</span>
               <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Volume2 className="h-3.5 w-3.5" /> {ttsReady ? '한국어 음성 읽기 사용 가능' : '음성 읽기 미지원 브라우저'}</span>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Bot className="h-3.5 w-3.5" /> {aiStatus.connected ? `Gemini 실시간 대화 · ${t('p7.aiTutor.trial.badgeLeft', { remaining: trial.remaining, limit: trial.limit })}` : TUTOR_ENGINE_STATUS.short}</span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Bot className="h-3.5 w-3.5" /> {aiStatus.connected ? `실시간 AI 대화 · ${t('p7.aiTutor.trial.badgeLeft', { remaining: trial.remaining, limit: trial.limit })}` : TUTOR_ENGINE_STATUS.short}</span>
             </div>
           </div>
         </section>
@@ -1211,7 +1244,7 @@ export default function AiTutorPage() {
                             : 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200',
                         )}
                       >
-                        {engineBadge === 'gemini' ? '✨ Gemini 티키타카' : '내장 엔진'}
+                        {engineBadge === 'gemini' ? '✨ 실시간 AI 티키타카' : '내장 엔진'}
                       </span>
                     </div>
                     <button
@@ -1663,7 +1696,7 @@ function MessageBubble({ message, speaking, onSpeak, onChip, correctionOpen }) {
             </button>
             {message.source === 'gemini' && (
               <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white" data-testid="tutor-msg-engine">
-                <Sparkles className="h-2.5 w-2.5" /> ✨ Gemini 티키타카
+                <Sparkles className="h-2.5 w-2.5" /> ✨ 실시간 AI 티키타카
               </span>
             )}
             {message.source === 'local' && (

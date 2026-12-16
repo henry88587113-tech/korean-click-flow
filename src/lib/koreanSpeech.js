@@ -354,9 +354,15 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
  *  · 안드로이드 크롬은 `continuous = false` 일 때 첫 결과(또는 0.5~1초 호흡)에서 `onend` 를 불러
  *    문장을 잘라 버린다. 그래서 인식기는 `continuous = true` 로 계속 듣고,
  *    **마지막으로 들린 말에서 이만큼 조용해졌을 때만** 한 문장으로 보낸다.
- *  · 짧은 호흡으로 문장이 끊기지 않도록 1.6~2.0초 사이로 둔다.
+ *  · 예전에는 1.8초(+미확정이면 2.5초)를 기다려 답이 늦게 느껴졌다.
+ *    지금은 0.95초를 기본으로 두고, 말이 끝난 모양인지(문장 어미·마침표)와
+ *    아직 이어 말하는 중인지(연결어·너무 짧은 말)를 보고 0.65~1.5초 사이에서 고른다.
  */
-export const UTTERANCE_SILENCE_MS = 1800;
+export const UTTERANCE_SILENCE_MS = 950;
+/** 문장이 확실히 끝난 모양(마침표·서술 어미) — 조금만 기다린다 */
+export const UTTERANCE_SILENCE_FINAL_MS = 650;
+/** 아직 이어 말하는 중으로 보일 때(연결어로 끝남·아직 몇 글자) — 넉넉히 기다린다 */
+export const UTTERANCE_SILENCE_CONTINUE_MS = 1500;
 /** 한 번의 발화로 묶어 주는 최대 시간 — 계속 말해도 이때까지 들은 말을 보낸다 */
 export const UTTERANCE_MAX_MS = 60000;
 /** 브라우저가 인식을 스스로 끝냈을 때 다시 켜기까지의 간격 */
@@ -365,6 +371,35 @@ export const UTTERANCE_RESTART_GAP_MS = 160;
 export const UTTERANCE_STALL_MS = 20000;
 
 const squeezeText = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+
+/** 아직 이어 말하는 중이라고 보는 끝 (연결어·군말·연결 어미) */
+const CONTINUER_END = /(그리고|그런데|근데|그래서|그러면|하지만|아니|음+|어+|저기|약간|좀|는데|은데|지만|면서|려고|라고|이라고|하고|이랑|랑|하고서|어서|아서|서|고|면|and|but|because|so|then|um+|uh+)$/i;
+/** 문장이 끝난 모양 — 마침표·물음표 */
+const SENTENCE_END = /[.!?。！？]$/;
+/** 한국어 서술 어미 — 문장이 끝난 모양(조금만 기다린다) */
+const KOREAN_END = /(요|다|까|죠|네요|지요|어요|아요|예요|에요|니다)\s*$/;
+/** 서술 어미로 끝난 문장의 침묵 (기본보다 조금 짧게) */
+export const UTTERANCE_SILENCE_ENDING_MS = 700;
+
+/**
+ * 들린 말에 맞춰 '말 끝'까지 기다릴 시간을 고른다.
+ *  · 연결어·어미로 끝나면 아직 이어 말하는 중 → 1.5초
+ *  · 마침표로 끝났으면 0.65초, 서술 어미로 끝났으면 0.7초
+ *  · 브라우저가 최종 결과로 끊었는데 문장 모양이 아니면(예: "오늘 날씨가") 기본 0.95초 —
+ *    이때 바로 보내면 말이 중간에 잘리기 때문이다.
+ * @param {string} text 지금까지 들린 말
+ * @param {boolean} lastFinal 브라우저가 최종 결과로 표시했는지
+ * @param {number} [base] 기본 침묵 시간
+ */
+export function settleDelayFor(text, lastFinal, base = UTTERANCE_SILENCE_MS) {
+  const value = squeezeText(text);
+  if (!value) return base;
+  if (CONTINUER_END.test(value)) return Math.max(base, UTTERANCE_SILENCE_CONTINUE_MS);
+  if (SENTENCE_END.test(value)) return UTTERANCE_SILENCE_FINAL_MS;
+  if (KOREAN_END.test(value)) return Math.min(base, UTTERANCE_SILENCE_ENDING_MS);
+  if (value.length < 6) return Math.max(base, UTTERANCE_SILENCE_CONTINUE_MS);
+  return base;
+}
 
 function joinSpoken(a, b) {
   const left = squeezeText(a);
@@ -465,8 +500,8 @@ export function createUtteranceListener({
 
   const armSilence = () => {
     silenceTimer = clearTimer(silenceTimer);
-    // 마지막 결과가 '확정'이 아니면 말을 이어 갈 수 있으니 조금 더 기다린다
-    const delay = lastWasFinal ? silenceMs : silenceMs + 700;
+    // 말이 끝난 모양이면 짧게, 아직 이어 말하는 중이면 넉넉히 — 티키타카를 끊지 않으면서 답을 빨리 보낸다
+    const delay = settleDelayFor(currentText(), lastWasFinal, silenceMs);
     silenceTimer = setTimeout(() => {
       silenceTimer = 0;
       commit();
