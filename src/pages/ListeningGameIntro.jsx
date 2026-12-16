@@ -76,7 +76,7 @@ export default function ListeningGameIntro() {
         </div>
         <div className="mt-8 flex items-center justify-center gap-2 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-4 text-sm text-blue-700">
           <Volume2 className="h-5 w-5 shrink-0" />
-          {t("p2.intro.audioNote")}
+          {t("p2.intro.listening.audioNote")}
         </div>
       </section>
 

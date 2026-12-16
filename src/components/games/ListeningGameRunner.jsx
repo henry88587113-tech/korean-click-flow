@@ -110,14 +110,14 @@ export default function ListeningGameRunner({ config, executionMode = "single", 
   }, [currentIndex, phase, currentQuestion, cancel]);
 
   // 문제 진입 시 음성 자동 1회 재생(단판·릴레이 동일).
-  // 자동 재생도 문제당 최대 3회 횟수에 포함 → playCount=1, 이후 수동 2회 추가 가능.
+  // 자동 재생은 '횟수'에 포함하지 않는다 — 학생이 실제로 누른 [음성 듣기]만 3회로 센다.
+  //  (뮤즈 검수 FAIL: 안내는 '문제당 최대 3회'인데 Q1에 들어가자마자 2/3로 줄어 있었음)
   // autoPlayedIndexRef 로 문제별 중복 자동 재생 방지(재렌더링·중복 effect 실행 차단).
   // 브라우저 자동재생이 실패해도 게임 진행은 막지 않는다(수동 듣기 버튼 유지).
   useEffect(() => {
     if (phase !== "playing" || !currentQuestion) return;
     if (autoPlayedIndexRef.current === currentIndex) return;
     autoPlayedIndexRef.current = currentIndex;
-    setPlayCount(1);
     speak(currentQuestion.prompt);
   }, [phase, currentIndex, currentQuestion, speak]);
 

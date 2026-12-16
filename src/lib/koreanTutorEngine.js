@@ -229,6 +229,62 @@ const POLITE_CONVERSIONS = [
   { re: /(먹|가|와|오|보|하|자)어$/, why: '' },
 ];
 
+/* ── 시제 교정 ─────────────────────────────────────────────────────────
+ * '저는 어제 학교에 가요'처럼 지난 일을 현재형으로 말하면 과거형으로 고쳐 준다.
+ * (뮤즈 검수 FAIL: 시제를 고쳐 줬는데도 교정 카운터가 0회이고 설명이 없었음)
+ *  · 지난 일을 가리키는 말(어제·지난주·작년…)이 문장에 있고
+ *  · 문장 끝이 현재형(-아요/-어요/-해요, 줄임말 가요·와요·봐요 등)일 때만 고친다.
+ *  · 모르는 동사는 건드리지 않는다(잘못 고치느니 두는 편이 낫다).
+ */
+const PAST_TIME_MARKERS = ['어제', '어젯밤', '그저께', '지난주', '지난달', '지난해', '작년', '예전에', '아까', '방금'];
+
+const PRESENT_TO_PAST = {
+  가요: '갔어요', 와요: '왔어요', 오요: '왔어요', 봐요: '봤어요', 사요: '샀어요', 자요: '잤어요',
+  마셔요: '마셨어요', 먹어요: '먹었어요', 만나요: '만났어요', 배워요: '배웠어요', 가르쳐요: '가르쳤어요',
+  공부해요: '공부했어요', 일해요: '일했어요', 운동해요: '운동했어요', 요리해요: '요리했어요', 청소해요: '청소했어요',
+  좋아해요: '좋아했어요', 싫어해요: '싫어했어요', 사랑해요: '사랑했어요', 시작해요: '시작했어요', 끝나요: '끝났어요',
+  도착해요: '도착했어요', 출발해요: '출발했어요', 쉬어요: '쉬었어요', 걸어요: '걸었어요', 읽어요: '읽었어요',
+  써요: '썼어요', 들어요: '들었어요', 놀아요: '놀았어요', 이야기해요: '이야기했어요', 전화해요: '전화했어요',
+  씻어요: '씻었어요', 웃어요: '웃었어요', 울어요: '울었어요', 서요: '섰어요',
+  바빠요: '바빴어요', 아파요: '아팠어요', 좋아요: '좋았어요', 많아요: '많았어요', 재미있어요: '재미있었어요',
+  맛있어요: '맛있었어요', 어려워요: '어려웠어요', 쉬워요: '쉬웠어요', 더워요: '더웠어요', 추워요: '추웠어요',
+  예뻐요: '예뻤어요', 커요: '컸어요', 작아요: '작았어요', 비싸요: '비쌌어요', 싸요: '쌌어요',
+  해요: '했어요', 줘요: '줬어요', 받아요: '받았어요', 보내요: '보냈어요', 배달해요: '배달했어요',
+};
+
+const ALREADY_PAST = /(았|었|했|였|렸|켰|췄|났|봤|갔|왔|샀|잤|쌌|줬|썼|씻었|ㄹ 거예요|을 거예요|겠어요|니다)$/;
+
+function toPastForm(word) {
+  const token = String(word || '').replace(/[.,!?~]/g, '');
+  if (!token || ALREADY_PAST.test(token)) return null;
+  if (PRESENT_TO_PAST[token]) return PRESENT_TO_PAST[token];
+  return null;
+}
+
+/** 지난 일 표지 + 현재형 문장 끝 → 과거형으로 고친다. */
+function fixTense(text, issues) {
+  const source = String(text || '');
+  if (!source) return source;
+  const hasPastMarker = PAST_TIME_MARKERS.some((m) => source.includes(m));
+  if (!hasPastMarker) return source;
+  const tokens = source.split(' ');
+  for (let i = tokens.length - 1; i >= 0; i -= 1) {
+    const past = toPastForm(tokens[i]);
+    if (!past || past === tokens[i]) continue;
+    const before = tokens[i];
+    tokens[i] = past;
+    pushIssue(
+      issues,
+      'tense',
+      before,
+      past,
+      '지난 일을 말할 때는 과거형을 써요. / Use the past tense when you talk about the past.',
+    );
+    break;
+  }
+  return tokens.join(' ');
+}
+
 function pushIssue(issues, kind, from, to, why) {
   const cleanFrom = String(from || '').trim();
   if (!cleanFrom || cleanFrom === to) return;
@@ -384,6 +440,9 @@ export function analyzeKorean(input, options = {}) {
 
   // 3) 조사
   text = fixParticles(text, issues);
+
+  // 3-1) 시제 — '어제 … 가요' → '어제 … 갔어요'
+  text = fixTense(text, issues);
 
   // 4) 높임말 — 격식 있는 상황에서 반말을 쓰면 존댓말로 바꿔 준다
   if (FORMAL_SCENARIOS.has(scenarioId) && /^나는(?=\s|$)/.test(text)) {

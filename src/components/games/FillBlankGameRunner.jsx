@@ -167,14 +167,22 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
 
   useMobileGameViewport();
 
+  // 결과 화면의 '푼 시간(Total time)'과 같은 기준으로 평균을 낸다.
+  //  (뮤즈 검수 FAIL: Total 50초 · Avg 3.6초 — 문항별 응답시간 합은 피드백을 읽는 시간을 빼고 있어
+  //   같은 화면의 Total과 숫자가 어긋났다. 이제 Total ÷ 문항수 = Avg 로 항상 맞아떨어진다.)
   const averageResponseSeconds = useMemo(() => {
     if (answerRecords.length === 0) return 0;
+    const totalSeconds = Number(finalElapsedSeconds) || Number(elapsedSeconds) || 0;
+    const divisor = totalQuestions || answerRecords.length;
+    if (totalSeconds > 0 && divisor > 0) {
+      return Math.round((totalSeconds / divisor) * 10) / 10;
+    }
     const total = answerRecords.reduce(
       (sum, r) => sum + (Number(r.responseTimeSeconds) || Number(r.timeSpentSeconds) || 0),
       0
     );
     return Math.round((total / answerRecords.length) * 10) / 10;
-  }, [answerRecords]);
+  }, [answerRecords, elapsedSeconds, finalElapsedSeconds, totalQuestions]);
 
   const finishGame = (records, finalScore, finalCorrect, finalWrong) => {
     if (isRelay) {
@@ -323,6 +331,15 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
     if (isLastQuestion(currentIndex, totalQuestions)) {
       finishGame(answerRecords, score, correctCount, wrongCount);
     } else {
+      // 다음 문항을 그리기 '전에' 이전 문항의 정답/오답 표시를 즉시 비운다.
+      //  (뮤즈 검수 FAIL: '씻어요'가 Q4·Q5에서 흐리게/회색으로 남아 보임 —
+      //   effect에서 늦게 지우면 한 프레임 동안 이전 문항의 회색 보기 색이 남아 다음 문항 보기에 새어 든다)
+      setFeedback(null);
+      setSelectedOption(null);
+      setFeedbackCorrectAnswer("");
+      setFeedbackExample(null);
+      setJudgeError(null);
+      setJudging(false);
       setCurrentIndex((idx) => idx + 1);
       releaseLock();
       advancingRef.current = false;

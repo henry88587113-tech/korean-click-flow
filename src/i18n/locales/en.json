@@ -1342,14 +1342,15 @@
         "badge": "Korean Listening Game",
         "heroTitle": "Listening Game",
         "heroP1": "Listen to the audio and choose the correct answer.",
-        "heroP2": "Build listening skills with browser voice reading Korean sentences. Up to 3 plays per question.",
+        "heroP2": "Build listening skills with browser voice reading Korean sentences. Each question plays once automatically, and you can replay it up to 3 more times.",
         "step2": "Press play to listen to the Korean sentence.",
         "step3": "Pick the correct answer from 4 options.",
         "step4": "Correct/wrong is judged instantly.",
         "step5": "Check correct/wrong and finish 10 questions.",
         "descBeginner": "Listen to short Korean words and sentences and choose the correct answer.",
         "descIntermediate": "Listen to everyday conversation sentences and choose the correct answer.",
-        "descAdvanced": "Listen to natural conversational sentences and choose the correct answer."
+        "descAdvanced": "Listen to natural conversational sentences and choose the correct answer.",
+        "audioNote": "Best heard on browsers/devices with a Korean voice installed. Each question plays once automatically; press the listen button for up to 3 more plays."
       },
       "dictation": {
         "badge": "Korean Listening Dictation",

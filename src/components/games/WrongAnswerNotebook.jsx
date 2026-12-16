@@ -83,6 +83,19 @@ export default function WrongAnswerNotebook({
   const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
   const wrongCount = wrongRecords.length;
   const shown = compact ? 3 : 5;
+  // 결과 화면이 평균 시간을 넘기지 않을 때(오답 복습 패널 등)는 푼 기록에서 직접 계산한다.
+  //  (뮤즈 검수 FAIL: 오답 복습의 '평균 풀이'가 늘 '—'로 비어 있었음)
+  const derivedAverage = useMemo(() => {
+    const times = (Array.isArray(records) ? records : [])
+      .map((r) => Number(r?.responseTimeSeconds) || Number(r?.timeSpentSeconds) || 0)
+      .filter((n) => n > 0);
+    if (!times.length) return 0;
+    return Math.round((times.reduce((a, b) => a + b, 0) / times.length) * 10) / 10;
+  }, [records]);
+  const avgSeconds =
+    Number.isFinite(Number(averageResponseSeconds)) && Number(averageResponseSeconds) > 0
+      ? Number(averageResponseSeconds)
+      : derivedAverage;
 
   const reviewTitles = useMemo(() => {
     const seen = new Set();
@@ -146,9 +159,7 @@ export default function WrongAnswerNotebook({
         </div>
         <div className="wan-stat">
           <b>
-            {Number.isFinite(Number(averageResponseSeconds)) && Number(averageResponseSeconds) > 0
-              ? `${Number(averageResponseSeconds)}초`
-              : "—"}
+            {avgSeconds > 0 ? `${avgSeconds}초` : "—"}
           </b>
           <span>평균 풀이</span>
         </div>

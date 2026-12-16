@@ -8,9 +8,9 @@
     "meaning": "I drink coffee every morning.",
     "key": "마셔요",
     "wrongs": [
-     "마시어요",
-     "마셔여",
-     "마시여"
+     "마시기",
+     "마시는",
+     "마시고"
     ]
    },
    {
@@ -30,9 +30,9 @@
     "meaning": "I am meeting a friend tomorrow.",
     "key": "만나요",
     "wrongs": [
-     "만나어요",
-     "만나여요",
-     "만나여"
+     "만나기",
+     "만나는",
+     "만나고"
     ]
    },
    {
@@ -74,9 +74,9 @@
     "meaning": "Where are you going now?",
     "key": "가요",
     "wrongs": [
-     "가여요",
-     "가어요",
-     "가여"
+     "가기",
+     "가는",
+     "가고"
     ]
    },
    {
@@ -195,9 +195,9 @@
     "meaning": "I rest at home on the weekend.",
     "key": "쉬어요",
     "wrongs": [
-     "쉬여요",
-     "쉬어여",
-     "쉬요"
+     "쉬기",
+     "쉬는",
+     "쉬고"
     ]
    },
    {
@@ -228,9 +228,9 @@
     "meaning": "I learn Korean.",
     "key": "배워요",
     "wrongs": [
-     "배우어요",
-     "배우여요",
-     "배워여"
+     "배우기",
+     "배우는",
+     "배우고"
     ]
    },
    {
@@ -239,9 +239,9 @@
     "meaning": "My younger sibling is tall.",
     "key": "커요",
     "wrongs": [
-     "크어요",
-     "커서",
-     "클래요"
+     "크기",
+     "큰",
+     "크고"
     ]
    },
    {
@@ -250,9 +250,9 @@
     "meaning": "The weather is cold today.",
     "key": "추워요",
     "wrongs": [
-     "춥어요",
-     "추어요",
-     "추워여"
+     "춥기",
+     "추운",
+     "춥고"
     ]
    },
    {
@@ -351,9 +351,9 @@
     "meaning": "It takes about ten minutes on foot to the subway station.",
     "key": "걸려요",
     "wrongs": [
-     "걸러요",
-     "걸리어요",
-     "걸려써요"
+     "걸리기",
+     "걸리는",
+     "걸리고"
     ]
    },
    {
@@ -406,9 +406,9 @@
     "meaning": "I like the room because it is quiet and bright.",
     "key": "마음에 들어요",
     "wrongs": [
-     "마음에 드러요",
-     "마음에 들여요",
-     "마음에 들어써요"
+     "마음에 들기",
+     "마음에 드는",
+     "마음에 들고"
     ]
    },
    {
@@ -417,9 +417,9 @@
     "meaning": "Even though I took a taxi because I was late, there was not enough time.",
     "key": "모자랐어요",
     "wrongs": [
-     "모자라여",
-     "모자랐서요",
-     "모자르었어요"
+     "모자라기",
+     "모자라는",
+     "모자랄"
     ]
    },
    {
@@ -428,9 +428,9 @@
     "meaning": "In Korea, you give things to elders with both hands.",
     "key": "드려요",
     "wrongs": [
-     "드리어요",
-     "드려써요",
-     "드리였다"
+     "드리기",
+     "드리는",
+     "드리고"
     ]
    },
    {
@@ -538,9 +538,9 @@
     "meaning": "In Korea, you give things to elders with both hands.",
     "key": "드려요",
     "wrongs": [
-     "드리어요",
-     "드려써요",
-     "드리였다"
+     "드리기",
+     "드리는",
+     "드리고"
     ]
    },
    {
@@ -571,9 +571,9 @@
     "meaning": "The meeting starts at three and ends at five.",
     "key": "끝나요",
     "wrongs": [
-     "끝나여",
-     "끝났서요",
-     "끝나었어요"
+     "끝나기",
+     "끝나는",
+     "끝나고"
     ]
    },
    {
@@ -4054,7 +4054,7 @@
     "options": [
      "정말 따뜻해요.",
      "정말 맛있어요.",
-     "정말 조용해요.",
+     "정말 무거워요.",
      "정말 빠르게요."
     ],
     "en": "It's really warm."

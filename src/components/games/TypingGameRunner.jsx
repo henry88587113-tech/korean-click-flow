@@ -31,6 +31,7 @@ import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import GameBottomActionBar from "@/components/games/GameBottomActionBar";
 import GameStageShell from "@/components/games/GameStageShell";
 import { useI18n } from "@/i18n/I18nContext";
+import { loadGameSession, saveGameSession, clearGameSession } from "@/lib/gameSession";
 
 function formatTime(seconds) {
   const m = Math.floor(seconds / 60).toString().padStart(2, "0");
@@ -149,7 +150,16 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
   const relayQuestionCount = relayContext?.question_count ?? 0;
   const relayValid = !isRelay || (questionsOverrideArray.length === relayQuestionCount && relayQuestionCount > 0);
   const relayInvalid = isRelay && !relayValid;
-  const questions = isRelay ? questionsOverrideArray : configQuestions;
+  // 새로고침(F5) 이어하기 — 남겨 둔 판이 있으면 그 문제 목록·진행으로 이어서 시작한다.
+  //  (뮤즈 검수 FAIL: 타이핑 Q3/10·100점에서 새로고침하면 시작 화면으로 돌아가 진행이 사라짐)
+  const [resumeSession] = useState(() =>
+    isRelay ? null : loadGameSession("typing", `${gameType}:${level}`)
+  );
+  const questions = isRelay
+    ? questionsOverrideArray
+    : resumeSession?.questions?.length
+      ? resumeSession.questions
+      : configQuestions;
 
   const theme = THEMES[level] ?? THEMES.beginner;
   const navigate = useNavigate();
@@ -164,10 +174,12 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
   const clientLearningSessionIdRef = useRef(null);
   const hasMarkedCompletionRef = useRef(false);
   const saveStartedRef = useRef(false);
-  const gameStartedAtRef = useRef(null);
+  const gameStartedAtRef = useRef(Number(resumeSession?.startedAtMs) || null);
   const currentQuestionStartedAtRef = useRef(null);
-  const [answerRecords, setAnswerRecords] = useState([]);
-  const currentRecordedIndexRef = useRef(-1);
+  const [answerRecords, setAnswerRecords] = useState(() =>
+    Array.isArray(resumeSession?.answerRecords) ? resumeSession.answerRecords : []
+  );
+  const currentRecordedIndexRef = useRef(Number(resumeSession?.lastRecordedIndex));
   const userInputRef = useRef("");
   const relayCompletionSentRef = useRef(false);
 
@@ -181,11 +193,11 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
   const TOTAL_QUESTIONS = normalizedQuestions.length;
   const backPath = gameType === "verb_typing" ? "/practice?game=verb_typing" : "/games/typing";
 
-  const [gameState, setGameState] = useState(() => (isRelay ? "playing" : "intro"));
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [score, setScore] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [wrongCount, setWrongCount] = useState(0);
+  const [gameState, setGameState] = useState(() => (isRelay || resumeSession ? "playing" : "intro"));
+  const [currentIndex, setCurrentIndex] = useState(() => Math.max(0, Number(resumeSession?.currentIndex) || 0));
+  const [score, setScore] = useState(() => Number(resumeSession?.score) || 0);
+  const [correctCount, setCorrectCount] = useState(() => Number(resumeSession?.correctCount) || 0);
+  const [wrongCount, setWrongCount] = useState(() => Number(resumeSession?.wrongCount) || 0);
   const [timeLeft, setTimeLeft] = useState(timeLimit);
   const [userInput, setUserInput] = useState("");
   const [feedback, setFeedback] = useState(null);
@@ -198,8 +210,11 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
   const [showGuestAnswerModal, setShowGuestAnswerModal] = useState(false);
   const [resultViewMode, setResultViewMode] = useState("wrong");
-  const [startTime, setStartTime] = useState(null);
+  const [startTime, setStartTime] = useState(() => Number(resumeSession?.startTime) || null);
   const [totalTime, setTotalTime] = useState(0);
+  const [resumeNotice, setResumeNotice] = useState(
+    resumeSession ? `이어서 계속합니다 · ${Math.max(1, Number(resumeSession.currentIndex) + 1)}번째 문제부터` : ""
+  );
 
   // Timer countdown — setInterval 1개로 관리. retry·null일 때 계속 실행, 최종 정답·오답·시간종료 시 정지
   useEffect(() => {
@@ -345,6 +360,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     resetSave();
     setAnswerRecords([]);
     currentRecordedIndexRef.current = -1;
+    clearGameSession("typing", `${gameType}:${level}`);
     setGameState("playing");
     setCurrentIndex(0);
     setScore(0);
@@ -416,6 +432,36 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     isSubmittingRef.current = false;
     currentQuestionStartedAtRef.current = Date.now();
   };
+
+  // 진행 상황을 브라우저에 남긴다 — 새로고침(F5)해도 보던 문제·점수에서 이어진다.
+  useEffect(() => {
+    if (isRelay) return;
+    if (gameState !== "playing" || !normalizedQuestions.length) return;
+    saveGameSession("typing", `${gameType}:${level}`, {
+      questions: normalizedQuestions,
+      currentIndex,
+      answerRecords,
+      score,
+      correctCount,
+      wrongCount,
+      lastRecordedIndex: currentRecordedIndexRef.current,
+      startedAtMs: gameStartedAtRef.current,
+      startTime,
+    });
+  }, [isRelay, gameType, level, gameState, normalizedQuestions, currentIndex, answerRecords, score, correctCount, wrongCount, startTime]);
+
+  // 결과 화면에 도착했거나 새 판을 시작했으면 남긴 진행을 지운다.
+  useEffect(() => {
+    if (isRelay) return;
+    if (gameState === "result") clearGameSession("typing", `${gameType}:${level}`);
+  }, [isRelay, gameType, level, gameState]);
+
+  // 이어하기 안내는 몇 초만 보여 주고 사라지게 한다.
+  useEffect(() => {
+    if (!resumeNotice) return undefined;
+    const id = setTimeout(() => setResumeNotice(""), 4000);
+    return () => clearTimeout(id);
+  }, [resumeNotice]);
 
   const handleSubmit = () => {
     if (isSubmittingRef.current || inputDisabled) return;
@@ -551,6 +597,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     resetSave();
     setAnswerRecords([]);
     currentRecordedIndexRef.current = -1;
+    clearGameSession("typing", `${gameType}:${level}`);
     setGameState("intro");
     setCurrentIndex(0);
     setScore(0);
@@ -910,6 +957,12 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
         {isGuest && (
           <p className="mt-2 text-center text-xs text-slate-400">
             {t("p2.game.guestTrialNotice", { remaining: trialState.remainingPlayCount, completed: trialState.completedPlayCount })}
+          </p>
+        )}
+
+        {resumeNotice && (
+          <p data-testid="typing-resume-notice" className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-center text-xs font-semibold text-blue-700">
+            ♻️ {resumeNotice}
           </p>
         )}
 
