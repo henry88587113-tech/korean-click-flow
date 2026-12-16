@@ -14,6 +14,9 @@ import {
 } from "@/services/wordMatchService";
 import WordMatchResultScreen from "@/components/games/WordMatchResultScreen";
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Timer, XCircle } from "lucide-react";
+import GameStageShell from "@/components/games/GameStageShell";
+import { GAME_DISPLAY_LABELS } from "@/lib/wrongAnswerNotebook";
+import { getLevelLabel } from "@/lib/levelLabels";
 
 const CLEAR_FEEDBACK_MS = 400;
 const TIMEOUT_FEEDBACK_MS = 1400;
@@ -611,6 +614,13 @@ export default function WordMatchGameRunner({
     const isJudgeError = feedback?.type === "judge_error";
     const timeRatio = Math.max(0, Math.min(1, timeLeft / roundSeconds));
     return (
+      <GameStageShell
+        variant="frame"
+        gameCode="word_match"
+        gameName={GAME_DISPLAY_LABELS.word_match}
+        levelLabel={getLevelLabel(difficulty)}
+        backTo="/games/word-match"
+      >
       <div className="game-viewport-shell flex min-h-screen flex-col bg-white">
         <div className="game-viewport-inner mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-5">
           {/* 헤더 — 좌: 뒤로(단판) / 중: 진행·카테고리 / 우: 남은 시간 + 게임 끝내기(단판) */}
@@ -781,6 +791,7 @@ export default function WordMatchGameRunner({
           </>
         )}
       </div>
+      </GameStageShell>
     );
   }
 

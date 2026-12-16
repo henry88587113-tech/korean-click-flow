@@ -12,6 +12,7 @@ import { scheduleInputFocus } from "@/lib/gameInputFocus";
 import { useI18n } from "@/i18n/I18nContext";
 import PreviousImageReview from "@/components/games/PreviousImageReview";
 import { preloadImage, runOnIdle } from "@/lib/imagePreload";
+import GameStageShell from "@/components/games/GameStageShell";
 
 // Image Word Typing V2 — Beginner 규칙
 // - 최대 10장 이미지, 이미지 1장 = 1개 큰 문제
@@ -435,6 +436,13 @@ export default function ImageWordTypingGameRunner({ config }) {
       : 0;
 
   return (
+    <GameStageShell
+      variant="frame"
+      gameCode="image_word_typing"
+      gameName={t("game.catalog.image_word_typing.name")}
+      levelLabel={t(`game.${level}`)}
+      backTo="/games/image-word-typing"
+    >
     <div
       className="notranslate game-viewport-shell bg-slate-50"
       translate="no"
@@ -574,5 +582,6 @@ export default function ImageWordTypingGameRunner({ config }) {
         </div>
       ) : null}
     </div>
+    </GameStageShell>
   );
 }

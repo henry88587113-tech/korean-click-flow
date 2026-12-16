@@ -15,6 +15,7 @@ import {
   getBeginnerChoices,
   judgeSentenceTransformAnswer,
 } from "../../../base44/shared/sentenceTransformUtils";
+import GameStageShell from "@/components/games/GameStageShell";
 import {
   ArrowLeft,
   Volume2,
@@ -22,6 +23,8 @@ import {
   AlertCircle,
   Flame,
 } from "lucide-react";
+import { GAME_DISPLAY_LABELS } from "@/lib/wrongAnswerNotebook";
+import { getLevelLabel } from "@/lib/levelLabels";
 
 const FEEDBACK_DELAY_MS = 800;
 const TOTAL_QUESTIONS = 10;
@@ -366,7 +369,13 @@ export default function SentenceTransformGameRunner({ difficulty = "beginner" })
 
   // ===== 플레이 화면 =====
   return (
-    <div className="game-mobile-shell game-viewport-shell min-h-screen bg-white">
+    <GameStageShell
+      className="game-viewport-shell"
+      variant="frame"
+      gameCode="sentence_transform"
+      gameName={GAME_DISPLAY_LABELS.sentence_transform}
+      levelLabel={getLevelLabel(difficulty)}
+    >
       <div className="game-mobile-content game-viewport-inner mx-auto flex w-full max-w-2xl flex-col">
         {/* 헤더 */}
         <div className="game-compact-header flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
@@ -533,6 +542,6 @@ export default function SentenceTransformGameRunner({ difficulty = "beginner" })
           </div>
         )}
       </div>
-    </div>
+    </GameStageShell>
   );
 }

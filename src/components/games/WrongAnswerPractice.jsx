@@ -14,6 +14,8 @@ import {
   parsePiecesFromQuestion,
 } from "@/lib/sentenceOrderUtils";
 import { resolveImageWordTarget } from "@/lib/imageWordTypingUtils";
+import WrongAnswerNotebook from "@/components/games/WrongAnswerNotebook";
+import { listWrongRecords, recordWrongAnswersOnce } from "@/lib/wrongAnswerNotebook";
 import { judgeSentenceTransformAnswer } from "../../../base44/shared/sentenceTransformUtils";
 
 function normalize(value) {
@@ -34,21 +36,27 @@ function extractGaLine(prompt) {
   return text.replace(/^가\s*[:：]\s*/, "").trim();
 }
 
-export default function WrongAnswerPractice({ records = [], title, reviewQuestions = {} }) {
+export default function WrongAnswerPractice({
+  records = [],
+  title,
+  reviewQuestions = {},
+  autoOpen = false,
+  hideTrigger = false,
+  showNotebook = true,
+  onClose = null,
+}) {
   const { t } = useI18n();
   const ttl = title || t("p2.review.practiceTitle");
+  // 다시 풀기 대상: 정답이 기록된 오답(이미지 단어 찾기는 정답 배열이 없어도 재학습 가능).
   const wrong = useMemo(
-    () =>
-      records.filter((r) => {
-        if (!r?.isCorrect) {
-          if (r?.gameType === "image_word_typing") return true;
-          if (r?.correctAnswer) return true;
-        }
-        return false;
-      }),
+    () => listWrongRecords(records).filter((r) => r.gameType === "image_word_typing" || r.correctAnswer),
     [records]
   );
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!autoOpen);
+  // 결과 화면이 이 컴포넌트를 그릴 때 오답을 기기 오답노트에 한 번만 누적한다.
+  useEffect(() => {
+    if (!hideTrigger) recordWrongAnswersOnce(records, records?.[0]?.gameType || "");
+  }, [records, hideTrigger]);
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState("");
   const [judged, setJudged] = useState(null);
@@ -96,8 +104,7 @@ export default function WrongAnswerPractice({ records = [], title, reviewQuestio
         <RotateCcw className="mr-2 h-4 w-4" /> {t("p2.result.viewWrong")} (0)
       </Button>
     );
-  }
-  const isWrongSentence = gameType === "wrong_sentence";
+  }  const isWrongSentence = gameType === "wrong_sentence";
   const isFillBlank = gameType === "fill_blank";
   const isTikitaka = gameType === "tikitaka";
   const isSentenceOrder = gameType === "sentence_order";
@@ -168,6 +175,7 @@ export default function WrongAnswerPractice({ records = [], title, reviewQuestio
     setImageWordInput("");
     setImageWordFound([]);
     setImageWordFeedback(null);
+    if (typeof onClose === "function") onClose();
   };
   const next = () => {
     cancel();
@@ -230,7 +238,8 @@ export default function WrongAnswerPractice({ records = [], title, reviewQuestio
   };
 
   return <>
-    <Button type="button" onClick={() => setOpen(true)} variant="outline" className="h-11 rounded-xl border-amber-300 bg-amber-50 px-5 font-bold text-amber-800 hover:bg-amber-100"><RotateCcw className="mr-2 h-4 w-4" /> {t("p2.review.retryWrongOnly", { n: wrong.length })}</Button>
+    {showNotebook && !hideTrigger && <WrongAnswerNotebook records={records} reviewQuestions={reviewQuestions} showPracticeButton={false} className="wrong-review-notebook" />}
+    {!hideTrigger && <Button type="button" onClick={() => setOpen(true)} variant="outline" className="h-11 rounded-xl border-amber-300 bg-amber-50 px-5 font-bold text-amber-800 hover:bg-amber-100"><RotateCcw className="mr-2 h-4 w-4" /> {t("p2.review.retryWrongOnly", { n: wrong.length })}</Button>}
     {open && <div className="wrong-review-overlay fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true">
       <div className="wrong-review-shell w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl">
         <div className="wrong-review-header flex items-center justify-between"><div><p className="text-xs font-bold text-blue-600">{t("p2.review.reviewProgress", { x: Math.min(index + 1, wrong.length), y: wrong.length })}</p><h2 className="text-xl font-black text-slate-800">{ttl}</h2></div><button type="button" onClick={resetAll} className="rounded-full p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>

@@ -16,6 +16,7 @@ import { RELAY_EXECUTION_MODE, normalizeRelayGameResult } from "@/lib/relayRunne
 import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
+import GameStageShell from "@/components/games/GameStageShell";
 
 function generateId(prefix) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -515,7 +516,18 @@ export default function DictationGameRunner({ config, executionMode = "single", 
   const inputDisabled = !!feedback || judging;
 
   return (
-    <div className="game-mobile-shell overflow-x-hidden bg-slate-50" style={{ minHeight: "var(--game-viewport-height, 100dvh)" }}>
+    <GameStageShell
+      gameCode="listening_dictation"
+      gameName={t("game.catalog.listening_dictation.name")}
+      levelLabel={t(`game.${level}`)}
+      current={currentIndex + 1}
+      total={totalQuestions}
+      score={score}
+      correctCount={correctCount}
+      wrongCount={wrongCount}
+      elapsedSeconds={elapsedSeconds}
+      backTo={backTo}
+    >
       <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
         <div className="flex items-center justify-between gap-2">
           <Link to={backTo} className="inline-flex shrink-0 items-center text-sm text-slate-500 hover:text-slate-700">
@@ -651,6 +663,6 @@ export default function DictationGameRunner({ config, executionMode = "single", 
         {!isRelay && <GameBottomActionBar quitTo={backTo} listTo="/games" />}
         <PreviousQuestionReview open={showPrevReview} records={answerRecords} currentIndex={currentIndex} onClose={() => setShowPrevReview(false)} />
       </div>
-    </div>
+    </GameStageShell>
   );
 }

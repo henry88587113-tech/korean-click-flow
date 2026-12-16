@@ -47,6 +47,7 @@ import { useI18n } from "@/i18n/I18nContext";
 import StudentPartnerRecruitmentCard from "@/components/student/StudentPartnerRecruitmentCard";
 import AccountDeletionSection from "@/components/student/AccountDeletionSection";
 import SiteShareButton from "@/components/SiteShareButton";
+import MyWrongNotebookCard from "@/components/student/MyWrongNotebookCard";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -268,6 +269,11 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
           {activeTab === "overview" && (
             <MyReviewsSection />
           )}
+
+          {/* 오답노트 진입점(마이페이지) — 게임에서 틀린 문제 다시 풀기 */}
+          <div className="mt-2">
+            <MyWrongNotebookCard />
+          </div>
 
           {/* 오류·버그 신고 진입점(마이페이지) */}
           <div className="mt-2">

@@ -98,7 +98,8 @@
     "languageMenu": "اللغة",
     "newNews": "جديد",
     "menuOpen": "فتح القائمة",
-    "menuClose": "إغلاق القائمة"
+    "menuClose": "إغلاق القائمة",
+    "wrongNotebook": "دفتر الأخطاء"
   },
   "auth": {
     "loginTitle": "تسجيل الدخول",

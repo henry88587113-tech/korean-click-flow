@@ -98,7 +98,8 @@
     "languageMenu": "Idioma",
     "newNews": "Nuevo",
     "menuOpen": "Abrir menú",
-    "menuClose": "Cerrar menú"
+    "menuClose": "Cerrar menú",
+    "wrongNotebook": "Cuaderno de errores"
   },
   "auth": {
     "loginTitle": "Iniciar sesión",

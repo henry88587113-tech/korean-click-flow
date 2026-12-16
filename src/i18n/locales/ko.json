@@ -100,7 +100,8 @@
     "languageMenu": "언어 선택",
     "newNews": "새 소식",
     "menuOpen": "메뉴 열기",
-    "menuClose": "메뉴 닫기"
+    "menuClose": "메뉴 닫기",
+    "wrongNotebook": "오답노트"
   },
   "auth": {
     "loginTitle": "로그인",
@@ -1448,8 +1449,8 @@
       "verbSubtitle": "영어 뜻을 보고 한국어 동사를 입력하세요. (예: to go → 가다)",
       "verbResultTitle": "동사 타이핑 결과",
       "verbBadge": "동사 타이핑(초급)",
-    "verbBadgeIntermediate": "동사 타이핑(중급)",
-    "verbBadgeAdvanced": "동사 타이핑(고급)",
+      "verbBadgeIntermediate": "동사 타이핑(중급)",
+      "verbBadgeAdvanced": "동사 타이핑(고급)",
       "wrongPreparingTitle": "중급 교재 준비 중",
       "wrongPreparingDesc": "활성화된 중급 문제가 10개 이상 필요합니다.",
       "imagePreparingDesc": "현재 이 난이도의 교재를 준비하고 있습니다. 활성화된 문제가 등록되면 게임을 시작할 수 있습니다.",

@@ -44,6 +44,7 @@ const ListeningGamePage = lazy(() => import('@/pages/ListeningGamePage'));
 const DictationGameIntro = lazy(() => import('@/pages/DictationGameIntro'));
 const DictationGamePage = lazy(() => import('@/pages/DictationGamePage'));
 const RankingsPage = lazy(() => import('@/pages/RankingsPage'));
+const WrongNotebookPage = lazy(() => import('@/pages/WrongNotebookPage'));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
 const GameStartPage = lazy(() => import('@/pages/GameStartPage'));
 import WordRushDormantScreen from '@/components/games/WordRushDormantScreen';
@@ -217,6 +218,7 @@ const AuthenticatedApp = () => {
       <Route path="/games/topik" element={<Navigate to="/topik-game" replace />} />
       <Route path="/games/topik-game" element={<Navigate to="/topik-game" replace />} />
       <Route path="/rankings" element={<RankingsPage />} />
+      <Route path="/wrong-notebook" element={<WrongNotebookPage />} />
       <Route path="/games" element={<GameLearning />} />
       <Route path="/ai-tutor" element={<AiTutorPage />} />
       <Route path="/escape" element={<EscapePage />} />

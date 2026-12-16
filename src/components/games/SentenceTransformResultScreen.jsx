@@ -7,6 +7,7 @@ import {
   SENTENCE_TRANSFORM_ROUND_LABELS,
   SENTENCE_TRANSFORM_ROUND_TYPES,
 } from "../../../base44/shared/sentenceTransformUtils";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 function StatBox({ label, value, accent = "text-slate-800" }) {
   return (
@@ -40,6 +41,7 @@ export default function SentenceTransformResultScreen({
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10">
+      <WrongNotebookRecorder records={records} gameType="sentence_transform" />
       <div className="text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100">
           <CheckCircle2 className="h-7 w-7 text-violet-600" />

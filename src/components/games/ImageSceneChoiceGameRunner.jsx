@@ -13,6 +13,8 @@ import NextQuestionButton from "@/components/games/NextQuestionButton";
 import { base44 } from "@/api/base44Client";
 import { useI18n } from "@/i18n/I18nContext";
 import { ArrowLeft, Check, X, AlertCircle, Maximize2, Volume2 } from "lucide-react";
+import GameStageShell from "@/components/games/GameStageShell";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 const TOTAL_GAME_TIME_SECONDS = 120;
 const FEEDBACK_MS = 900;
@@ -329,6 +331,7 @@ export default function ImageSceneChoiceGameRunner({ config, onRequestRetry }) {
   if (phase === "result" && finalSummary) {
     return (
       <div className="notranslate game-viewport-shell bg-slate-50" translate="no">
+        <WrongNotebookRecorder records={records} gameType="image_word_typing" />
         <div className="game-viewport-inner mx-auto w-full max-w-2xl">
           <div className="rounded-2xl border-2 border-slate-200 bg-white p-6">
             <h1 className="text-xl font-bold text-slate-800">{finalSummary.byTimeout ? "V6 객관식 결과 (시간 초과)" : "V6 객관식 결과"}</h1>
@@ -373,6 +376,13 @@ export default function ImageSceneChoiceGameRunner({ config, onRequestRetry }) {
   const progressPercent = totalQuestions > 0 ? Math.min(100, (qIndex / totalQuestions) * 100) : 0;
 
   return (
+    <GameStageShell
+      variant="frame"
+      gameCode="image_word_typing"
+      gameName={t("game.catalog.image_word_typing.name")}
+      levelLabel={t(`game.${level}`)}
+      backTo="/games/image-word-typing"
+    >
     <div
       className="notranslate game-viewport-shell bg-slate-50"
       translate="no"
@@ -486,5 +496,6 @@ export default function ImageSceneChoiceGameRunner({ config, onRequestRetry }) {
         </div>
       ) : null}
     </div>
+    </GameStageShell>
   );
 }

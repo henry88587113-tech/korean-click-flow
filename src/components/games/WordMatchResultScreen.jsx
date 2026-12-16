@@ -14,6 +14,7 @@ import WordMatchPairReview, {
   buildWordMatchPairRows,
   parseWordMatchUserAnswerJson,
 } from "@/components/games/WordMatchPairReview";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 /**
  * 단어 매칭(word_match) 결과 화면 — pair 단위 부분점수 기준.
@@ -43,6 +44,7 @@ export default function WordMatchResultScreen({
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
+      <WrongNotebookRecorder records={records} gameType="word_match" />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-8">
         {/* 점수 요약 — 총 50 pair 기준 */}
         <section className="rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-sm">

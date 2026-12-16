@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Check, X, RotateCcw, Trophy, Sparkles, MessageSquareOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 function formatElapsed(seconds) {
   const s = Math.max(0, Number(seconds) || 0);
@@ -131,6 +132,7 @@ export default function ImageSceneSentenceResultScreen({
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <WrongNotebookRecorder records={records} gameType="image_word_typing" />
       <div className="mx-auto max-w-2xl px-4 py-8 md:py-12">
         <div className="rounded-2xl border-2 border-violet-100 bg-white p-6 text-center shadow-sm">
           <div className="mb-3 flex justify-start">

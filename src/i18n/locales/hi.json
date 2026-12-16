@@ -98,7 +98,8 @@
     "languageMenu": "भाषा",
     "newNews": "नया",
     "menuOpen": "मेन्यू खोलें",
-    "menuClose": "मेन्यू बंद करें"
+    "menuClose": "मेन्यू बंद करें",
+    "wrongNotebook": "गलतियों की नोटबुक"
   },
   "auth": {
     "loginTitle": "लॉग इन",

@@ -4,6 +4,7 @@ import { saveGameResult } from "@/services/gameResultSaveService";
 import { markGuestGameCompleted } from "@/lib/guestTrialUtils";
 import { recordGuestGamePlay } from "@/lib/signupAttribution";
 import { trackGameCompleted } from "@/services/attributionService";
+import { recordWrongAnswers } from "@/lib/wrongAnswerNotebook";
 
 /**
  * 로그인 회원 게임 결과 저장 훅
@@ -18,6 +19,12 @@ export function useGameResultSave() {
 
   const doSave = useCallback(
     async (gameData) => {
+      // 오답노트: 로그인·비회원 모두 기기에 틀린 문항을 누적한다(결과 화면·누적 오답노트에서 사용).
+      try {
+        recordWrongAnswers(gameData?.answerRecords, { gameType: gameData?.gameType });
+      } catch {
+        /* 저장 실패는 게임 진행에 영향을 주지 않는다 */
+      }
       // 비회원: DB 저장 없이 클라이언트 체험 횟수만 차감(완료 중복 차감 방지).
       // 모든 게임 러너가 이 훅을 사용하므로 여기서 중앙 집중 처리한다.
       if (!isAuthenticated) {

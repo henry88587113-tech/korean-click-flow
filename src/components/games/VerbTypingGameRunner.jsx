@@ -24,6 +24,7 @@ import { useSpeechPlayer } from "@/hooks/useSpeechPlayer";
 import { RELAY_EXECUTION_MODE, normalizeRelayGameResult } from "@/lib/relayRunnerContract";
 import { useI18n } from "@/i18n/I18nContext";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
+import GameStageShell from "@/components/games/GameStageShell";
 
 const TIME_LIMIT = 30;
 const GAME_TYPE = "verb_typing";
@@ -519,6 +520,13 @@ export default function VerbTypingGameRunner({
     .find((v) => /[A-Za-z]/.test(v) && !HANGUL_RE.test(v)) || "";
   const timeColor = timeLeft <= 10 ? "text-red-500" : "text-slate-700";
   return (
+    <GameStageShell
+      variant="frame"
+      gameCode="verb_typing"
+      gameName={t("game.catalog.verb_typing.name")}
+      levelLabel={t(`game.${level}`)}
+      backTo="/games/verb-typing"
+    >
     <div
       className="game-viewport-shell bg-white"
       data-keyboard-open={keyboardOpen ? "true" : "false"}
@@ -610,5 +618,6 @@ export default function VerbTypingGameRunner({
         <PreviousQuestionReview open={showPrevReview} records={answerRecords} currentIndex={currentIndex} onClose={() => setShowPrevReview(false)} />
       </div>
     </div>
+    </GameStageShell>
   );
 }

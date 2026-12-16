@@ -17,6 +17,7 @@ import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
 import { useSpeechPlayer } from "@/hooks/useSpeechPlayer";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
+import GameStageShell from "@/components/games/GameStageShell";
 
 const POINTS_PER_QUESTION = POINTS_PER_CORRECT;
 // 정답 판정 후 다음 문제로 자동 이동하기까지의 대기 시간(ms)
@@ -408,7 +409,19 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
       : "border-slate-200 bg-white";
 
   return (
-    <div className="game-mobile-shell overflow-x-hidden bg-slate-50" style={{ minHeight: "var(--game-viewport-height, 100dvh)" }}>
+    <GameStageShell
+      gameCode="fill_blank"
+      gameName={t("game.catalog.fill_blank.name")}
+      levelLabel={t(`game.${level}`)}
+      current={currentIndex + 1}
+      total={totalQuestions}
+      score={score}
+      correctCount={correctCount}
+      wrongCount={wrongCount}
+      elapsedSeconds={elapsedSeconds}
+      backTo={backTo}
+      onExit={() => navigate(backTo)}
+    >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-6 md:py-10">
         <div className="game-mobile-meta flex items-center justify-between gap-2">
           <Link to={backTo} className="inline-flex shrink-0 items-center text-sm text-slate-500 hover:text-slate-700">
@@ -529,6 +542,6 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
         {!isRelay && <GameBottomActionBar quitTo={backTo} listTo="/games" />}
         <PreviousQuestionReview open={showPrevReview} records={answerRecords} currentIndex={currentIndex} onClose={() => setShowPrevReview(false)} />
       </div>
-    </div>
+    </GameStageShell>
   );
 }

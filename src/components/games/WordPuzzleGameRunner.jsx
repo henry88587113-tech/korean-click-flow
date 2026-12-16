@@ -15,6 +15,7 @@ import {
   WORD_PUZZLE_MAX_SCORE,
   WORD_PUZZLE_TOTAL_SECONDS,
 } from "@/services/wordPuzzleService";
+import GameStageShell from "@/components/games/GameStageShell";
 import WordPuzzleResultScreen from "@/components/games/WordPuzzleResultScreen";
 import {
   AlertCircle,
@@ -25,6 +26,8 @@ import {
   Timer,
   XCircle,
 } from "lucide-react";
+import { GAME_DISPLAY_LABELS } from "@/lib/wrongAnswerNotebook";
+import { getLevelLabel } from "@/lib/levelLabels";
 
 const SOLVED_FEEDBACK_MS = 900;
 const WRONG_FLASH_MS = 650; // 오답 후 재입력 가능까지의 대기 (600~800ms)
@@ -1063,6 +1066,13 @@ export default function WordPuzzleGameRunner({
     }
 
     return (
+      <GameStageShell
+        variant="frame"
+        gameCode="word_puzzle"
+        gameName={GAME_DISPLAY_LABELS.word_puzzle}
+        levelLabel={getLevelLabel(difficulty)}
+        backTo="/games/word-puzzle"
+      >
       <div
         className={
           "game-viewport-shell flex min-h-screen flex-col bg-white" +
@@ -1438,6 +1448,7 @@ export default function WordPuzzleGameRunner({
           </>
         )}
       </div>
+      </GameStageShell>
     );
   }
 

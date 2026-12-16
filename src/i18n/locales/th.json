@@ -98,7 +98,8 @@
     "languageMenu": "ภาษา",
     "newNews": "ใหม่",
     "menuOpen": "เปิดเมนู",
-    "menuClose": "ปิดเมนู"
+    "menuClose": "ปิดเมนู",
+    "wrongNotebook": "สมุดข้อผิดพลาด"
   },
   "auth": {
     "loginTitle": "เข้าสู่ระบบ",

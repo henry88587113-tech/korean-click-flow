@@ -29,9 +29,11 @@ import StudentPartnerSection from "@/components/admin/StudentPartnerSection";
 import AdminSurveySection from "@/components/admin/AdminSurveySection";
 import AdminHomeworkSection from "@/components/admin/homework/AdminHomeworkSection";
 import AiCallAdminSection from "@/components/admin/AiCallAdminSection";
+import GameUiThemeSection from "@/components/admin/GameUiThemeSection";
 
 const sectionMap = {
   "ai-calls": AiCallAdminSection,
+  "game-theme": GameUiThemeSection,
   analytics: LearningAnalyticsSection,
   activity: LearningActivityAnalyticsSection,
   growth: AdminLearningGrowthSection,
@@ -60,6 +62,7 @@ const sectionMap = {
 const titleMap = {
   overview: "전체 현황",
   "ai-calls": "📞 AI 전화 배정·실시간 현황",
+  "game-theme": "🎨 게임 UI 테마 (A/B/C)",
   members: "회원 관리",
   analytics: "학습 분석",
   activity: "학습 활동 분석",
@@ -90,6 +93,7 @@ const titleMap = {
 const VALID_ADMIN_SECTIONS = new Set([
   "overview",
   "ai-calls",
+  "game-theme",
   "members",
   "analytics",
   "activity",

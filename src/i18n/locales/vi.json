@@ -98,7 +98,8 @@
     "languageMenu": "Ngôn ngữ",
     "newNews": "Mới",
     "menuOpen": "Mở menu",
-    "menuClose": "Đóng menu"
+    "menuClose": "Đóng menu",
+    "wrongNotebook": "Sổ lỗi sai"
   },
   "auth": {
     "loginTitle": "Đăng nhập",

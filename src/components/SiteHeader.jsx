@@ -17,6 +17,7 @@ import {
   Sparkles,
   Handshake,
   UserPlus,
+  BookMarked,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -54,6 +55,7 @@ const NAV_GROUPS = [
       { to: "/listen-and-repeat", tKey: "nav.listenRepeat" },
       { to: "/korean-exams", tKey: "p5.navGroups.koreanExams" },
       { to: "/korean-level-test", tKey: "p5.navGroups.koreanLevelTest" },
+      { to: "/wrong-notebook", tKey: "nav.wrongNotebook" },
     ],
   },
   {
@@ -492,6 +494,13 @@ export default function SiteHeader() {
                     className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-200 hover:text-white hover:bg-white/10"
                   >
                     <User className="h-5 w-5" aria-hidden="true" /> {t("nav.mypage")}
+                  </Link>
+                  <Link
+                    to="/wrong-notebook"
+                    onClick={closeAll}
+                    className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-200 hover:text-white hover:bg-white/10"
+                  >
+                    <BookMarked className="h-5 w-5" aria-hidden="true" /> {t("nav.wrongNotebook")}
                   </Link>
                   <div className="mt-1 flex items-center justify-between rounded-xl bg-white/5 px-3 py-3">
                     <span className="max-w-[160px] truncate text-sm font-medium text-slate-300">

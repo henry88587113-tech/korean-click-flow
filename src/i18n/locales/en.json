@@ -100,7 +100,8 @@
     "languageMenu": "Language",
     "newNews": "New",
     "menuOpen": "Open menu",
-    "menuClose": "Close menu"
+    "menuClose": "Close menu",
+    "wrongNotebook": "Wrong answers"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -1448,8 +1449,8 @@
       "verbSubtitle": "Type the Korean verb from the English meaning. (e.g., to go → 가다)",
       "verbResultTitle": "Verb Typing results",
       "verbBadgeIntermediate": "Verb Typing (Intermediate)",
-    "verbBadgeAdvanced": "Verb Typing (Advanced)",
-    "verbBadge": "Verb Typing (Beginner)",
+      "verbBadgeAdvanced": "Verb Typing (Advanced)",
+      "verbBadge": "Verb Typing (Beginner)",
       "wrongPreparingTitle": "Preparing intermediate materials",
       "wrongPreparingDesc": "At least 10 active intermediate questions are needed.",
       "imagePreparingDesc": "Materials for this difficulty are being prepared. The game can start once questions are registered.",

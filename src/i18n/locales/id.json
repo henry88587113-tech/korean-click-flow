@@ -98,7 +98,8 @@
     "languageMenu": "Bahasa",
     "newNews": "Baru",
     "menuOpen": "Buka menu",
-    "menuClose": "Tutup menu"
+    "menuClose": "Tutup menu",
+    "wrongNotebook": "Buku catatan salah"
   },
   "auth": {
     "loginTitle": "Masuk",

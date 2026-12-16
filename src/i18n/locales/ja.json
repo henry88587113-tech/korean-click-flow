@@ -98,7 +98,8 @@
     "languageMenu": "言語選択",
     "newNews": "新着情報",
     "menuOpen": "メニューを開く",
-    "menuClose": "メニューを閉じる"
+    "menuClose": "メニューを閉じる",
+    "wrongNotebook": "復習ノート"
   },
   "auth": {
     "loginTitle": "ログイン",

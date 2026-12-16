@@ -16,6 +16,7 @@ import {
   shuffleTokens,
   topikTypeLabel,
 } from "@/lib/topikGameUtils";
+import GameStageShell from "@/components/games/GameStageShell";
 import { TOPIK_TYPES } from "@/data/koreanTopikQuestions";
 import {
   AlertCircle,
@@ -28,6 +29,8 @@ import {
   Timer,
   XCircle,
 } from "lucide-react";
+import { GAME_DISPLAY_LABELS } from "@/lib/wrongAnswerNotebook";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 function makeId() {
   try {
@@ -285,6 +288,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
 
     return (
       <div className="min-h-screen bg-slate-50 pb-16">
+        <WrongNotebookRecorder records={records} gameType="topik_exam" />
         <div className="mx-auto w-full max-w-2xl px-4 py-10">
           <div className="text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100">
@@ -502,7 +506,13 @@ export default function TopikGameRunner({ level = "topik1" }) {
     .filter((i) => !pickedTokens.includes(i));
 
   return (
-    <div className="game-mobile-shell game-viewport-shell min-h-screen bg-white">
+    <GameStageShell
+      className="game-viewport-shell"
+      variant="frame"
+      gameCode="topik_exam"
+      gameName={GAME_DISPLAY_LABELS.topik_exam}
+      levelLabel={levelMeta?.shortLabel || ""}
+    >
       <div className="game-mobile-content game-viewport-inner mx-auto flex w-full max-w-2xl flex-col px-3 pb-6">
         {/* 헤더 */}
         <div className="game-compact-header flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
@@ -724,6 +734,6 @@ export default function TopikGameRunner({ level = "topik1" }) {
           </div>
         )}
       </div>
-    </div>
+    </GameStageShell>
   );
 }

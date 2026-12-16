@@ -6,6 +6,12 @@ import '@/index.css'
 import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter'
 import { installAiHelp } from '@/lib/aiHelpWidget'
 import { AI_HELP_SITE } from '@/lib/aiHelpSite'
+import { applyGameUiTheme, fetchGameUiTheme, readCachedGameUiTheme, subscribeGameUiTheme } from '@/lib/gameUiTheme'
+
+// 학습게임 공통 UI 테마(A/B/C) — 캐시로 즉시 칠하고, Firestore 실시간 구독으로 관리자 변경을 반영한다.
+applyGameUiTheme(readCachedGameUiTheme())
+subscribeGameUiTheme()
+fetchGameUiTheme()
 
 // PWA: 서비스워커 등록(설치형 앱 + 오프라인 캐시). 실패해도 웹 사용에는 지장이 없다.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

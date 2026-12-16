@@ -10,6 +10,7 @@ import {
   Trophy,
   XCircle,
 } from "lucide-react";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 /**
  * 낱말 퍼즐(word_puzzle) 결과 화면 — 10단어 100점 기준.
@@ -52,6 +53,7 @@ export default function WordPuzzleResultScreen({
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
+      <WrongNotebookRecorder records={records} gameType="word_puzzle" />
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-8">
         {/* 점수 요약 */}
         <section className="rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-sm">

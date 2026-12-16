@@ -20,6 +20,7 @@ import {
   Timer,
   RotateCcw,
 } from "lucide-react";
+import GameStageShell from "@/components/games/GameStageShell";
 
 function formatElapsed(seconds) {
   const s = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -688,6 +689,12 @@ export default function InitialConsonantAIGameRunner() {
   const progressPct = totalQuestions > 0 ? Math.min(100, (qIndex / totalQuestions) * 100) : 0;
 
   return (
+    <GameStageShell
+      variant="frame"
+      gameCode="initial_consonant_ai"
+      gameName="초성 AI 스무고개"
+      backTo="/games"
+    >
     <div className="icai-shell bg-slate-50 px-4 py-5">
       <div className="icai-inner mx-auto w-full max-w-md">
         <div className="icai-header flex items-center justify-between gap-2">
@@ -805,5 +812,6 @@ export default function InitialConsonantAIGameRunner() {
         <p className="icai-footer mt-3 text-center text-[11px] text-slate-400">파일럿 · 공식 학습기록 미저장 · 정답 미노출</p>
       </div>
     </div>
+    </GameStageShell>
   );
 }

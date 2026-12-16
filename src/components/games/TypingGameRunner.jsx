@@ -29,6 +29,7 @@ import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
 import MeaningPronunciation from "@/components/games/MeaningPronunciation";
 import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import GameBottomActionBar from "@/components/games/GameBottomActionBar";
+import GameStageShell from "@/components/games/GameStageShell";
 import { useI18n } from "@/i18n/I18nContext";
 
 function formatTime(seconds) {
@@ -863,9 +864,14 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
   const displayedTime = formatTime(Number(timeLeft));
 
   return (
-    <div className="game-mobile-shell game-viewport-shell bg-white" style={{ minHeight: "var(--game-viewport-height, 100dvh)" }}>
-      <GameHeader theme={theme} title={title} />
-
+    <GameStageShell
+      className="game-viewport-shell"
+      variant="frame"
+      gameCode={gameType}
+      gameName={title}
+      levelLabel={t(`game.${level}`)}
+      backTo="/games/typing"
+    >
       <div className="game-mobile-content game-viewport-inner mx-auto max-w-2xl px-4 py-6 md:py-10">
         {/* Game info bar */}
         <div className="game-mobile-meta game-compact-header flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm">
@@ -1014,6 +1020,6 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
         onClose={() => setShowLimitDialog(false)}
       />
 
-    </div>
+    </GameStageShell>
   );
 }

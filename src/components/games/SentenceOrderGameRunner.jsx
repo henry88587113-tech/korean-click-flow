@@ -24,6 +24,7 @@ import { RELAY_EXECUTION_MODE, normalizeRelayGameResult } from "@/lib/relayRunne
 import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
+import GameStageShell from "@/components/games/GameStageShell";
 
 function generateId(prefix) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -370,7 +371,13 @@ export default function SentenceOrderGameRunner({ config, executionMode = "singl
       : "border-slate-200 bg-white";
 
   return (
-    <div className="game-mobile-shell overflow-x-hidden bg-slate-50" style={{ minHeight: "var(--game-viewport-height, 100dvh)" }}>
+    <GameStageShell
+      variant="frame"
+      gameCode="sentence_order"
+      gameName={t("game.catalog.sentence_order.name")}
+      levelLabel={t(`game.${level}`)}
+      backTo={backTo}
+    >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-6 md:py-10">
         {/* Header */}
         <div className="game-mobile-meta flex items-center justify-between gap-2">
@@ -520,7 +527,7 @@ export default function SentenceOrderGameRunner({ config, executionMode = "singl
         {!isRelay && <GameBottomActionBar quitTo={backTo} listTo="/games" />}
         <PreviousQuestionReview open={showPrevReview} records={answerRecords} currentIndex={currentIndex} onClose={() => setShowPrevReview(false)} />
       </div>
-    </div>
+    </GameStageShell>
   );
 }
 

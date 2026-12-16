@@ -31,6 +31,7 @@ import {
   ChevronRight,
   MessageCircleQuestion,
 } from "lucide-react";
+import GameStageShell from "@/components/games/GameStageShell";
 
 const GAME_TURNS = SENTENCE_CHAIN_TURNS_PER_SCENARIO; // 3
 
@@ -707,6 +708,12 @@ export default function SentenceChainAIGameRunner() {
   const timerCritical = timerRemaining <= 1000;
 
   return (
+    <GameStageShell
+      variant="frame"
+      gameCode="sentence_chain_ai"
+      gameName="문장 연결 AI"
+      backTo="/games"
+    >
     <div className="scai-shell bg-slate-50 px-4 py-5">
       <div className="scai-inner mx-auto w-full max-w-md">
         <div className="scai-header flex items-center justify-between gap-2">
@@ -925,5 +932,6 @@ export default function SentenceChainAIGameRunner() {
         <p className="mt-2 text-center text-[11px] text-slate-400">10문제 · 문제당 3턴 · 턴당 20초 · 만점 30점</p>
       </div>
     </div>
+    </GameStageShell>
   );
 }

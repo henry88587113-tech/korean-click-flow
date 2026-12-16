@@ -22,6 +22,7 @@ import {
   ClipboardList,
   Headphones,
   PhoneCall,
+  Palette,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +59,7 @@ const menu = [
   { key: "notifications", label: "알림 발송", icon: Send },
   { key: "promo-videos", label: "홍보영상 관리", icon: Video },
   { key: "videos", label: "말문클릭 TV", icon: Youtube },
+  { key: "game-theme", label: "🎨 게임 UI 테마", icon: Palette },
   { key: "notices", label: "공지사항 관리", icon: Megaphone },
   { key: "cert-templates", label: "수료증 템플릿 관리", icon: Award },
 ];

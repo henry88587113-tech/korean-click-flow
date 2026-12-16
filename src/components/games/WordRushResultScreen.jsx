@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nContext";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 export default function WordRushResultScreen({ result, onRetry, onExit }) {
   const { t } = useI18n();
@@ -28,6 +29,7 @@ export default function WordRushResultScreen({ result, onRetry, onExit }) {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <WrongNotebookRecorder records={records} gameType="word_rush" />
       <div className="mx-auto max-w-3xl px-4 py-8 md:py-12">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold text-slate-800">{t("p2.game.nameWordRush")} {t("p2.game.resultSuffix")}</h1>

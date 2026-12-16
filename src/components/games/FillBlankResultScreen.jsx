@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, XCircle, ListChecks, RotateCcw, Trophy } from 
 import { Button } from "@/components/ui/button";
 import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import { useI18n } from "@/i18n/I18nContext";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 function formatElapsed(seconds, t) {
   const s = Math.max(0, Number(seconds) || 0);
@@ -42,6 +43,7 @@ export default function FillBlankResultScreen({
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <WrongNotebookRecorder records={records} gameType="fill_blank" />
       <div className="mx-auto max-w-2xl px-4 py-8 md:py-12">
         <div className="rounded-2xl border-2 border-blue-100 bg-white p-6 text-center shadow-sm">
           <div className="mb-3 flex justify-start">

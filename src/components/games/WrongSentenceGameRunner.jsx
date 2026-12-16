@@ -14,6 +14,7 @@ import { normalizeWrongSentenceQuestion, shuffleWrongSentenceOptions } from "@/l
 import { RELAY_EXECUTION_MODE, normalizeRelayGameResult } from "@/lib/relayRunnerContract";
 import { useI18n } from "@/i18n/I18nContext";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
+import GameStageShell from "@/components/games/GameStageShell";
 
 const POINTS_PER_QUESTION = 10;
 
@@ -254,7 +255,18 @@ export default function WrongSentenceGameRunner({
   if (!current) return null;
 
   return (
-    <div className="game-mobile-shell min-h-screen bg-slate-50">
+    <GameStageShell
+      gameCode="wrong_sentence"
+      gameName={t("game.catalog.wrong_sentence.name")}
+      levelLabel={t(`game.${difficulty}`)}
+      current={index + 1}
+      total={totalQuestions}
+      score={score}
+      correctCount={correctCount}
+      wrongCount={wrongCount}
+      elapsedSeconds={elapsedSeconds}
+      backTo="/games"
+    >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-5">
         <div className="game-mobile-meta rounded-2xl border bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
@@ -335,6 +347,6 @@ export default function WrongSentenceGameRunner({
         {!isRelay && <GameBottomActionBar quitTo="/games" listTo="/games" />}
         <PreviousQuestionReview open={showPrevReview} records={records} currentIndex={index} onClose={() => setShowPrevReview(false)} />
       </div>
-    </div>
+    </GameStageShell>
   );
 }

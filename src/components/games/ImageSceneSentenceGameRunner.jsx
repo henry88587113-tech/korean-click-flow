@@ -12,6 +12,7 @@ import { scheduleInputFocus } from "@/lib/gameInputFocus";
 import { base44 } from "@/api/base44Client";
 import { useI18n } from "@/i18n/I18nContext";
 import { ArrowLeft, Check, X, AlertCircle, Maximize2, Lightbulb, Sparkles } from "lucide-react";
+import GameStageShell from "@/components/games/GameStageShell";
 
 const TOTAL_GAME_TIME_SECONDS = 120;
 // AUTO NEXT V1: 정답·오답 무관 feedback 800ms 후 다음 단계 자동 진행.
@@ -416,6 +417,13 @@ export default function ImageSceneSentenceGameRunner({ config }) {
   const progressPercent = totalImages > 0 ? Math.min(100, ((imageIndex) / totalImages) * 100) : 0;
 
   return (
+    <GameStageShell
+      variant="frame"
+      gameCode="image_word_typing"
+      gameName={t("game.catalog.image_word_typing.name")}
+      levelLabel={t(`game.${level}`)}
+      backTo="/games/image-word-typing"
+    >
     <div
       className="notranslate game-viewport-shell bg-slate-50"
       translate="no"
@@ -544,5 +552,6 @@ export default function ImageSceneSentenceGameRunner({ config }) {
         </div>
       ) : null}
     </div>
+    </GameStageShell>
   );
 }

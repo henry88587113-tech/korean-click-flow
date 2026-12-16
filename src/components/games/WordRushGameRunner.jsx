@@ -20,6 +20,8 @@ import {
 } from "@/services/wordRushService";
 import WordRushResultScreen from "@/components/games/WordRushResultScreen";
 import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
+import GameStageShell from "@/components/games/GameStageShell";
+import { GAME_DISPLAY_LABELS } from "@/lib/wrongAnswerNotebook";
 
 const DURATION_SECONDS = 90;
 const COUNTDOWN_FROM = 3;
@@ -458,7 +460,12 @@ export default function WordRushGameRunner({
   if (phase === "playing") {
     const remainingPct = Math.max(0, Math.min(100, (remaining / DURATION_SECONDS) * 100));
     return (
-      <div className="game-mobile-shell overflow-x-hidden bg-slate-50" style={{ minHeight: "var(--game-viewport-height, 100dvh)" }}>
+    <GameStageShell
+      className="game-viewport-shell"
+      variant="frame"
+      gameCode="word_rush"
+      gameName={GAME_DISPLAY_LABELS.word_rush}
+    >
         <div className="game-mobile-content mx-auto max-w-2xl px-4 py-6 md:py-8">
           <div className="game-mobile-meta flex items-center justify-between">
             <Link to={backTo}>
@@ -532,7 +539,7 @@ export default function WordRushGameRunner({
             등록되지 않은 단어는 국어사전과 테마를 자동 확인합니다. 확인 중에도 계속 입력할 수 있습니다. 관리자 테스트용이며 학습 이력에 저장되지 않습니다.
           </p>
         </div>
-      </div>
+    </GameStageShell>
     );
   }
 

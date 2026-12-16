@@ -98,7 +98,8 @@
     "languageMenu": "ဘာသာစကားရွေးချယ်",
     "newNews": "သတင်းအသစ်",
     "menuOpen": "မီနူးဖွင့်ပါ",
-    "menuClose": "မီနူးပိတ်ပါ"
+    "menuClose": "မီနူးပိတ်ပါ",
+    "wrongNotebook": "အမှားမှတ်စုစာအုပ်"
   },
   "auth": {
     "loginTitle": "လော့ဂ်အင်",

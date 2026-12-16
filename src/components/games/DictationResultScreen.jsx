@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Check, X, RotateCcw, ListChecks } from "lucide-react";
 import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import { useI18n } from "@/i18n/I18nContext";
+import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
 
 function formatElapsed(seconds) {
   const s = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -20,6 +21,7 @@ export default function DictationResultScreen({ records, score, correctCount, wr
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <WrongNotebookRecorder records={records} gameType="listening_dictation" />
       <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
         <div className="flex items-center justify-between gap-2">
           <Link to={backTo} className="inline-flex shrink-0 items-center text-sm text-slate-500 hover:text-slate-700"><ListChecks className="mr-1 h-4 w-4" />{t("p2.game.backToGames")}</Link>
