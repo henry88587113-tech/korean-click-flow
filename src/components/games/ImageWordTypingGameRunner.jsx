@@ -12,6 +12,7 @@ import { scheduleInputFocus } from "@/lib/gameInputFocus";
 import { useI18n } from "@/i18n/I18nContext";
 import PreviousImageReview from "@/components/games/PreviousImageReview";
 import { preloadImage, runOnIdle } from "@/lib/imagePreload";
+import { generateChoseongHint } from "@/lib/koreanHint";
 import GameStageShell from "@/components/games/GameStageShell";
 
 // Image Word Typing V2 — Beginner 규칙
@@ -82,6 +83,8 @@ export default function ImageWordTypingGameRunner({ config }) {
   const [records, setRecords] = useState([]);
   const [finalSummary, setFinalSummary] = useState(null);
   const [showPrevImage, setShowPrevImage] = useState(false);
+  const [hintOpen, setHintOpen] = useState(true);
+  const [imageLoading, setImageLoading] = useState(true);
 
   const startedAtRef = useRef(Date.now());
   const questionStartedAtRef = useRef(Date.now());
@@ -121,6 +124,15 @@ export default function ImageWordTypingGameRunner({ config }) {
   const currentQuestion = questions[imageIndex] || null;
   const currentWords = useMemo(() => normalizeList(currentQuestion?.words), [currentQuestion]);
   const currentAliases = currentQuestion?.aliases || {};
+  const wordMeanings = currentQuestion?.word_meanings || {};
+
+  // 첫 장은 화면에 들어오자마자 바로 받아 온다 — 예전에는 1.3초 뒤에야 요청해
+  // '이미지 기다리는 8초'처럼 보였다(뮤즈 검수 FAIL).
+  useEffect(() => {
+    const first = questions[0]?.image_url;
+    if (first) preloadImage(first, { priority: "high" });
+  }, [questions]);
+  useEffect(() => { setImageLoading(true); }, [imageIndex]);
   const targetCountForCurrent = getTargetCount(currentQuestion);
   const maxFindForImage = targetCountForCurrent;
   const foundCount = foundWords.length;
@@ -484,7 +496,17 @@ export default function ImageWordTypingGameRunner({ config }) {
               alt={t("p2.run.iwImageAlt")}
               className="game-image-object mx-auto w-full max-w-md rounded-xl object-contain"
               fittingType="fit"
+              loading="eager"
+              fetchPriority="high"
+              onLoad={() => setImageLoading(false)}
             />
+            {imageLoading ? (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-white/70">
+                <span className="animate-pulse rounded-full bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white">
+                  {t("p2.run.iwImageLoading")}
+                </span>
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={() => setImageZoomOpen(true)}
@@ -506,6 +528,36 @@ export default function ImageWordTypingGameRunner({ config }) {
             ))}
             {foundWords.length === 0 ? (
               <span className="text-xs text-slate-400">{t("p2.run.iwWaiting")}</span>
+            ) : null}
+          </div>
+
+          {/* 힌트 — 목표 단어 4개의 초성(과 영어 뜻이 있으면 함께)을 보여 준다.
+              사진에 보이는 다른 사물(가족·과일 등)을 적어 오답이 나는 일을 막는다. */}
+          <div className="game-hint-panel rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setHintOpen((v) => !v)}
+              data-testid="iw-hint-toggle"
+              className="flex w-full items-center justify-between text-xs font-bold text-amber-800"
+            >
+              <span>💡 {t("p2.run.iwHintTitle", { n: maxFindForImage })} {hintOpen ? t("p2.review.hintClose") : t("p2.review.hintOpen")}</span>
+              <span className="text-amber-600">{foundCount}/{maxFindForImage}</span>
+            </button>
+            {hintOpen ? (
+              <ul className="mt-2 grid grid-cols-2 gap-1.5" data-testid="iw-hint-list">
+                {currentWords.map((word) => {
+                  const done = foundWords.includes(word);
+                  return (
+                    <li
+                      key={word}
+                      className={`rounded-lg px-2 py-1 text-xs font-semibold ${done ? "bg-emerald-100 text-emerald-700 line-through" : "bg-white text-slate-700"}`}
+                    >
+                      <span className="tracking-widest">{generateChoseongHint(word)}</span>
+                      {wordMeanings[word] ? <span className="ml-1 font-normal text-slate-500">{wordMeanings[word]}</span> : null}
+                    </li>
+                  );
+                })}
+              </ul>
             ) : null}
           </div>
 

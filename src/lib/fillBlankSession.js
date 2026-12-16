@@ -61,6 +61,8 @@ export function saveFillBlankSession(level, session) {
     correctCount: Number(session?.correctCount) || 0,
     wrongCount: Number(session?.wrongCount) || 0,
     startedAtMs: Number(session?.startedAtMs) || Date.now(),
+    // 지금까지 실제로 푼 시간 — 이어할 때 자리 비운 시간을 더하지 않는다.
+    elapsedSeconds: Math.max(0, Math.round(Number(session?.elapsedSeconds) || 0)),
     at: Date.now(),
   };
   try {

@@ -16,6 +16,8 @@ import {
 import { getGameNameKey } from "@/lib/gameDisplayNames";
 import GameReviewPreview from "@/components/games/GameReviewPreview";
 import UsageGuideButton from "@/components/help/UsageGuide";
+import { useAuth } from "@/lib/AuthContext";
+import { isGuestAllowedGame } from "@/lib/membershipAccess";
 
 // 카탈로그의 내부 값(한국어 코드)은 필터 비교용으로 그대로 유지하고,
 // 화면에 출력되는 문자열만 t()로 변환한다. game key·URL·available은 변경하지 않는다.
@@ -88,22 +90,34 @@ function resolveGameStartHref(game) {
   return game?.route || `/games/start/${game?.code}`;
 }
 
-function GameCard({ game }) {
+function GameCard({ game, isGuest = false }) {
   const { t } = useI18n();
   const Icon = game.Icon;
   const rawLevelText = game.recommendedLevelText || recommendedLevelLabel(game.levels);
   const levelText = translateLevelText(rawLevelText, t);
   const nameKey = getGameNameKey(game.code);
   const name = nameKey ? t(nameKey) : game.name;
+  // 비회원은 무료 체험 대상 게임만 바로 시작할 수 있다 — 나머지는 로그인 벽이 열리므로
+  // 목록 카드에도 '회원 전용' 배지를 분명히 보여 준다(뮤즈 검수 FAIL: 전부 Available 로 표기).
+  const memberOnly = isGuest && !isGuestAllowedGame(game.code);
   return (
     <div className="flex h-full flex-col rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
       <div className="flex items-center justify-between">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
           <Icon className="h-6 w-6" />
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">
-          <CheckCircle2 className="h-3 w-3" /> {t("p2.catalog.available")}
-        </span>
+        {memberOnly ? (
+          <span
+            data-testid={`game-card-member-only-${game.code}`}
+            className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600"
+          >
+            <Lock className="h-3 w-3" /> {t("p2.catalog.memberOnly")}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-600">
+            <CheckCircle2 className="h-3 w-3" /> {t("p2.catalog.available")}
+          </span>
+        )}
       </div>
       <h3 className="mt-4 text-lg font-bold text-slate-800">
         {name}
@@ -184,6 +198,8 @@ function ComingCard({ game }) {
 
 export default function GameLearning() {
   const { t } = useI18n();
+  const { isAuthenticated } = useAuth();
+  const isGuest = !isAuthenticated;
   const [levelFilter, setLevelFilter] = useState("전체");
   const [areaFilter, setAreaFilter] = useState("전체");
 
@@ -266,11 +282,16 @@ export default function GameLearning() {
         {/* 지금 바로 학습할 수 있는 게임 */}
         <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
           <h2 className="break-keep text-xl font-bold text-slate-800 md:text-2xl">{t("p2.catalog.availableSection")}</h2>
+          {isGuest && (
+            <p className="mt-2 text-sm text-slate-500" data-testid="games-guest-notice">
+              {t("p2.catalog.guestNotice")}
+            </p>
+          )}
           <div aria-live="polite">
             {filteredAvailable.length > 0 ? (
               <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredAvailable.map((g) => (
-                  <GameCard key={g.code} game={g} />
+                  <GameCard key={g.code} game={g} isGuest={isGuest} />
                 ))}
               </div>
             ) : (

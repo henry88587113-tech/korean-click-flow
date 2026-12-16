@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Lightbulb, Volume2, VolumeX } from "lucide-react";
 import { useSpeechPlayer } from "@/hooks/useSpeechPlayer";
 import { useI18n } from "@/i18n/I18nContext";
@@ -13,6 +13,9 @@ export default function MeaningPronunciation({ meaning, pronunciation, pronuncia
   const audioText = clean(speakText);
   const hint = clean(hintText);
   const [hintOpen, setHintOpen] = useState(false);
+  // 문항이 바뀌거나 게임을 옮겨 오면 힌트를 반드시 닫는다 —
+  // 열어 둔 힌트(영어 뜻)가 다음 문항·다음 게임까지 따라가 정답을 미리 보여 주던 문제(뮤즈 검수 FAIL).
+  useEffect(() => { setHintOpen(false); }, [hint, m, p, ps]);
   const { state, supported, speaking, speak } = useSpeechPlayer();
   if (!m && !p && !ps && !audioText && !hint) return null;
 

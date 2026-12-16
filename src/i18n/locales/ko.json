@@ -800,7 +800,7 @@
       "questionCount": "총 {count}문제",
       "perQuestionTime": "문제당 {count}초",
       "retryPolicy": "문제당 1회 답변 · 오답 시 정답 공개",
-      "exactMatch": "띄어쓰기 포함 완전 일치 판정",
+      "exactMatch": "띄어쓰기·문장부호가 달라도 정답 (글자는 정확히)",
       "gameInfo": "게임 정보",
       "startBtn": "게임 시작",
       "backToLevel": "난이도 선택으로 돌아가기",
@@ -886,7 +886,9 @@
       "questionCountLabel": "문제 수",
       "tagVocab": "어휘",
       "tagGrammar": "문법",
-      "gameSuffix": "게임"
+      "gameSuffix": "게임",
+      "typingRuleNote": "띄어쓰기·문장부호가 달라도 정답이에요. 글자만 정확히 입력하세요.",
+      "keepPlaying": "계속 하기"
     },
     "result": {
       "completed": "학습 완료",
@@ -1307,7 +1309,7 @@
         "critTime30": "문제당 제한 시간 30초",
         "critRetryOnce": "오답 시 1회 다시 입력 가능",
         "critRetryNext": "오답 확인 후 다음 문제로 이동",
-        "critExact": "띄어쓰기 포함 완전 일치 판정"
+        "critExact": "띄어쓰기·문장부호 무시, 글자 일치 판정"
       },
       "fillBlank": {
         "badge": "한국어 빈칸 채우기 게임",
@@ -1398,6 +1400,8 @@
       "levelBegIntAdvPlain": "초급 · 중급 · 고급",
       "levelIntAdvLearner": "중·고급자",
       "available": "이용 가능",
+      "memberOnly": "회원 전용",
+      "guestNotice": "🔒 표시된 게임은 로그인(회원) 후 이용할 수 있어요. 나머지 게임은 로그인 없이 5판까지 체험할 수 있습니다.",
       "recommendedLevel": "추천 레벨",
       "estimatedTime": "예상 학습 시간",
       "aboutMin": "약 {n}분",
@@ -1564,7 +1568,9 @@
       "wsPronunciationLabel": "발음:",
       "wsExplanationLabel": "설명:",
       "wsInstructionFindCorrect": "맞는 문장을 고르세요",
-      "wsInstructionFindWrong": "틀린 문장을 고르세요"
+      "wsInstructionFindWrong": "틀린 문장을 고르세요",
+      "iwHintTitle": "목표 단어 {n}개 초성 힌트",
+      "iwImageLoading": "이미지 불러오는 중…"
     },
     "relay": {
       "title": "릴레이 종합 결과",

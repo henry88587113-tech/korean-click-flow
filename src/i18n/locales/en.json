@@ -800,7 +800,7 @@
       "questionCount": "{count} questions",
       "perQuestionTime": "{count}s per question",
       "retryPolicy": "One try per question · answer shown on miss",
-      "exactMatch": "Exact match including spaces",
+      "exactMatch": "Spacing and punctuation are ignored; letters must match",
       "gameInfo": "Game info",
       "startBtn": "Start",
       "backToLevel": "Back to difficulty",
@@ -886,7 +886,9 @@
       "questionCountLabel": "Number of questions",
       "tagVocab": "Vocabulary",
       "tagGrammar": "Grammar",
-      "gameSuffix": "game"
+      "gameSuffix": "game",
+      "typingRuleNote": "Spacing and punctuation are ignored. Just type the letters correctly.",
+      "keepPlaying": "Keep playing"
     },
     "result": {
       "completed": "Completed",
@@ -1307,7 +1309,7 @@
         "critTime30": "30 seconds per question",
         "critRetryOnce": "One retry on wrong answer",
         "critRetryNext": "Check wrong answer, then move to next",
-        "critExact": "Exact match including spacing"
+        "critExact": "Spacing/punctuation ignored, letters must match"
       },
       "fillBlank": {
         "badge": "Korean Fill the Blank",
@@ -1398,6 +1400,8 @@
       "levelBegIntAdvPlain": "Beginner · Intermediate · Advanced",
       "levelIntAdvLearner": "Intermediate/Advanced",
       "available": "Available",
+      "memberOnly": "Member only",
+      "guestNotice": "Games marked 🔒 require a free account. The others can be tried up to 5 times without signing in.",
       "recommendedLevel": "Recommended level",
       "estimatedTime": "Estimated time",
       "aboutMin": "About {n} min",
@@ -1564,7 +1568,9 @@
       "wsPronunciationLabel": "Pronunciation:",
       "wsExplanationLabel": "Explanation:",
       "wsInstructionFindCorrect": "Pick the correct sentence",
-      "wsInstructionFindWrong": "Pick the wrong sentence"
+      "wsInstructionFindWrong": "Pick the wrong sentence",
+      "iwHintTitle": "Hint: first letters of {n} target words",
+      "iwImageLoading": "Loading image…"
     },
     "relay": {
       "title": "Relay overall results",

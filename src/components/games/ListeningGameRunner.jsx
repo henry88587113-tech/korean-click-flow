@@ -443,10 +443,12 @@ export default function ListeningGameRunner({ config, executionMode = "single", 
             </p>
           </div>
 
+          {/* 듣기 정답 문장의 뜻은 답한 뒤에만 보여 준다 —
+              답하기 전에 영어 뜻이 보이면 소리를 듣지 않고도 정답을 고를 수 있다(뮤즈 검수 FAIL). */}
           <MeaningPronunciation
-            meaning={currentQuestion.meaning}
-            pronunciation={currentQuestion.pronunciation}
-            pronunciationSymbol={currentQuestion.pronunciation_symbol}
+            meaning={feedback ? currentQuestion.meaning : ""}
+            pronunciation={feedback ? currentQuestion.pronunciation : ""}
+            pronunciationSymbol={feedback ? currentQuestion.pronunciation_symbol : ""}
             language={language}
           />
 

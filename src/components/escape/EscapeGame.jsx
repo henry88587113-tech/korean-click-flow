@@ -799,11 +799,11 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     return rebuilt;
   }, []);
 
-  const move = useCallback((dir) => {
+  const move = useCallback((dir, force = false) => {
     if (screenRef.current !== 'play') return;
     if (finishedRef.current || quizRef.current) return;
     if (Date.now() < startRef.current) return;
-    if (Date.now() - lastStepRef.current < 70) return;
+    if (!force && Date.now() - lastStepRef.current < 70) return;
     const lvl = healLevel();
     if (!lvl) return;
     const cur = posRef.current;
@@ -864,7 +864,9 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   }, [screen, quiz, queueMove]);
 
   const startHold = (dir) => {
-    queueMove(dir);
+    // 한 번 콕 누르면 반드시 한 칸 — 간격 제한(70ms)에 걸려 첫 입력이 삼켜지지 않게 한다.
+    // (예전에는 길게 눌러야만 조금씩 움직여 '단타로는 안 움직인다'는 지적 — 뮤즈 검수 FAIL)
+    move(dir, true);
     stopHold();
     holdRef.current = setInterval(() => queueMove(dir), 110);
   };
@@ -887,8 +889,8 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
-    if (Math.abs(dx) > Math.abs(dy)) queueMove(dx > 0 ? 'e' : 'w');
-    else queueMove(dy > 0 ? 's' : 'n');
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'e' : 'w', true);
+    else move(dy > 0 ? 's' : 'n', true);
   };
 
   /* 마우스 드래그 이동 — 캔버스를 잡고 끌면 그 방향으로 걷는다 (마우스 스와이프 무반응 지적) */

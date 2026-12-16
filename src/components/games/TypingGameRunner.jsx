@@ -953,6 +953,11 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
             enterKeyHint="done"
           />
 
+          {/* 입력 규칙 안내 — 채점 규칙(띄어쓰기·문장부호 무시, 글자 일치)을 그대로 알려 준다. */}
+          <p className="mt-2 text-xs font-medium text-slate-500" data-testid="typing-rule-note">
+            {t("p2.game.typingRuleNote")}
+          </p>
+
           {/* Empty warning */}
           {emptyWarning && (
             <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-amber-600">

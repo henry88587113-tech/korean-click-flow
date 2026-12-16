@@ -76,11 +76,17 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
   const [score, setScore] = useState(() => Number(initialSession?.score) || 0);
   const [correctCount, setCorrectCount] = useState(() => Number(initialSession?.correctCount) || 0);
   const [wrongCount, setWrongCount] = useState(() => Number(initialSession?.wrongCount) || 0);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => {
+    // 이어하기 — 저장된 "실제로 푼 시간"에서 이어 간다(자리 비운 시간 제외, 30분 상한).
+    const saved = Math.round(Number(initialSession?.elapsedSeconds) || 0);
+    return Math.min(Math.max(0, saved), 30 * 60);
+  });
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
   const [showPrevReview, setShowPrevReview] = useState(false);
 
-  const startedAtRef = useRef(Number(initialSession?.startedAtMs) || Date.now());
+  const startedAtRef = useRef(
+    Date.now() - Math.min(Math.max(0, Math.round(Number(initialSession?.elapsedSeconds) || 0)), 30 * 60) * 1000
+  );
   const questionStartedAtRef = useRef(Date.now());
   const clientSessionIdRef = useRef(generateId("gs"));
   const clientLearningSessionIdRef = useRef(generateId("ls"));
@@ -142,8 +148,9 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
       correctCount,
       wrongCount,
       startedAtMs: startedAtRef.current,
+      elapsedSeconds,
     });
-  }, [isRelay, level, phase, questions, currentIndex, answerRecords, score, correctCount, wrongCount]);
+  }, [isRelay, level, phase, questions, currentIndex, answerRecords, score, correctCount, wrongCount, elapsedSeconds]);
 
   // 결과 화면에 도착했거나 다시 시작했으면 남긴 진행을 지운다(다음에는 새 판).
   useEffect(() => {

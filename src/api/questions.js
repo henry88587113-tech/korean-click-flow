@@ -183,10 +183,12 @@ export function buildTikitakaQuestions(level = 'beginner', count = 10) {
       source_batch_code: `kcf-tikitaka-${level}`,
       prompt: `가: ${d.question}\n나: ___`,
       options,
-      meaning: d.options[0],
+      // 'English meaning' 칸에는 실제 영어 뜻을 보여 준다 —
+      // 예전에는 한국어 정답 문장(options[0])을 넣어 영어 칸에 한국어가 나왔다(뮤즈 검수 FAIL).
+      meaning: String(d.en || ''),
       hint: '',
       example: `가: ${d.question}  나: ${d.options[0]}`,
-      example_translation: '',
+      example_translation: String(d.en || ''),
     };
   });
 }

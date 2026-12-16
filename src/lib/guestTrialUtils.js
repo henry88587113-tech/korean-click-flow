@@ -54,6 +54,50 @@ function writeState(state) {
   } catch {
     // 저장 실패 시 무시
   }
+  notifyGuestTrial();
+}
+
+/* ── 구독(useSyncExternalStore) ─────────────────────────────
+ * 게임을 끝내 횟수가 줄면 화면에 떠 있는 모든 안내(배지·요약 카드)가 같은 값을 쓴다.
+ * (예전에는 컴포넌트마다 따로 읽어 '3회 남음(2/5)'이 게임을 옮겨도 그대로 남았다 — 뮤즈 검수 FAIL)
+ */
+const listeners = new Set();
+let snapshotCache = null;
+
+function computeState() {
+  const state = readState();
+  const completedPlayCount = state.completedPlayCount;
+  const remainingPlayCount = Math.max(0, TRIAL_LIMIT - completedPlayCount);
+  return {
+    completedPlayCount,
+    remainingPlayCount,
+    limitReached: completedPlayCount >= TRIAL_LIMIT,
+  };
+}
+
+function notifyGuestTrial() {
+  snapshotCache = null;
+  listeners.forEach((listener) => {
+    try { listener(); } catch (e) { /* noop */ }
+  });
+}
+
+/** 저장소 값이 바뀌지 않은 같은 객체를 돌려준다(useSyncExternalStore 무한 렌더 방지). */
+export function getGuestTrialSnapshot() {
+  if (!snapshotCache) snapshotCache = computeState();
+  return snapshotCache;
+}
+
+export function subscribeGuestTrial(listener) {
+  listeners.add(listener);
+  const onStorage = (event) => {
+    if (!event || !event.key || event.key === STORAGE_KEY) notifyGuestTrial();
+  };
+  if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(listener);
+    if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
+  };
 }
 
 /**
@@ -69,6 +113,11 @@ export function getGuestTrialState() {
     remainingPlayCount,
     limitReached: completedPlayCount >= TRIAL_LIMIT,
   };
+}
+
+/** 화면에 떠 있는 모든 안내를 다시 읽게 한다(다른 탭에서 판을 끝냈을 때 등). */
+export function refreshGuestTrial() {
+  notifyGuestTrial();
 }
 
 /**
