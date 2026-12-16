@@ -2158,3 +2158,16 @@
   font-weight: 700;
   color: var(--gs-mute);
 }
+
+/* C: 어두운 상단 바 위에서도 정답/오답 숫자가 읽히도록 밝은 톤 사용 */
+.game-stage[data-game-theme="C"] .gs-pill__ok {
+  color: #7be3ae;
+}
+
+.game-stage[data-game-theme="C"] .gs-pill__bad {
+  color: #ff9a94;
+}
+
+.game-stage[data-game-theme="C"] .gs-pill__dim {
+  color: rgba(255, 255, 255, 0.72);
+}
