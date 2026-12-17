@@ -1809,6 +1809,8 @@
 
 .wan-btn {
   display: inline-flex;
+  flex: 0 0 auto;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   gap: 7px;
