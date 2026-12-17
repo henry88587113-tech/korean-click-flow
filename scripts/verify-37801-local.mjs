@@ -3,7 +3,7 @@ import fs from 'node:fs';
 
 const CHROME = '/workspace/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const BASE = process.env.BASE || 'http://127.0.0.1:8791';
-const OUT = '/workspace/work/korean-click-flow/captures-fsrs';
+const OUT = process.env.OUT_DIR || '/workspace/work/korean-click-flow/captures-fsrs';
 const BLOCK_FONTS = process.env.BLOCK_FONTS === '1';
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -29,7 +29,8 @@ async function ctxPage(viewport) {
 {
   const { ctx, page, errs, fonts } = await ctxPage({ width: 1280, height: 860 });
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.getByRole('button', { name: '한국어', exact: true }).first().click();
+  await page.waitForTimeout(2500);
+  await page.locator('header button[aria-haspopup="listbox"]').first().click();
   await page.waitForTimeout(600);
   const metrics = await page.evaluate(async () => {
     const out = {};
@@ -53,7 +54,7 @@ async function ctxPage(viewport) {
   // 모바일 390px
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(500);
-  await page.getByRole('button', { name: /한국어|Hindi|हिन्दी/ }).first().click().catch(() => {});
+  await page.locator('header button[aria-haspopup="listbox"]').first().click().catch(() => {});
   await page.waitForTimeout(400);
   await page.screenshot({ path: OUT + '/02-dropdown-mobile.png' });
   report.checks.dropdownErrors = errs.slice(0, 6);

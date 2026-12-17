@@ -31,8 +31,8 @@ export default function FaqChatbotLauncher() {
           onClick={chatbot.openPanel}
           aria-label="AI 상담봇 열기"
           data-fab="ai-chat"
-          className="fixed right-3 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30 transition hover:scale-105 hover:bg-blue-700"
-          style={{ bottom: 'calc(var(--ahw-bot-bottom, 116px) + env(safe-area-inset-bottom))' }}
+          className="fixed right-[10px] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/30 transition hover:scale-105 hover:bg-blue-700"
+          style={{ bottom: 'calc(var(--ahw-bot-bottom, 134px) + env(safe-area-inset-bottom))' }}
         >
           <MessageCircle className="h-7 w-7" />
         </button>
