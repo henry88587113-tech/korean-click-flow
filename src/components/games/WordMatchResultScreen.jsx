@@ -15,6 +15,7 @@ import WordMatchPairReview, {
   parseWordMatchUserAnswerJson,
 } from "@/components/games/WordMatchPairReview";
 import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 /**
  * 단어 매칭(word_match) 결과 화면 — pair 단위 부분점수 기준.
@@ -67,6 +68,7 @@ export default function WordMatchResultScreen({
             <div className="rounded-xl bg-slate-50 px-2 py-3">
               <p className="text-[11px] font-bold text-slate-500">정확도</p>
               <p className="mt-0.5 text-lg font-black text-slate-800">{accuracy}%</p>
+          <ResultCelebration gameKey="word_match" accuracy={accuracy} score={matchedPairs} />
             </div>
           </div>
           <p className="mt-3 text-xs font-medium text-slate-400">

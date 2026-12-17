@@ -417,6 +417,7 @@ export default function ImageWordTypingGameRunner({ config }) {
   if (phase === "result" && finalSummary) {
     return (
       <FillBlankResultScreen
+        gameKey="image_word_typing"
         records={records}
         score={finalSummary.score}
         correctCount={finalSummary.solved}

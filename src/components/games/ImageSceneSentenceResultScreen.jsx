@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Check, X, RotateCcw, Trophy, Sparkles, MessageSquareOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 function formatElapsed(seconds) {
   const s = Math.max(0, Number(seconds) || 0);
@@ -147,6 +148,7 @@ export default function ImageSceneSentenceResultScreen({
           </div>
           <h1 className="mt-4 text-2xl font-bold text-slate-800">{title}</h1>
           <p className="mt-1 text-4xl font-extrabold text-violet-700">{score}점</p>
+          <ResultCelebration gameKey="image_word_typing" accuracy={accuracy} score={score} />
           {saveState === "saving" && <p className="mt-2 text-xs text-slate-400">학습 기록 저장 중…</p>}
           {saveState === "saved" && <p className="mt-2 text-xs text-emerald-600">학습 기록이 저장되었습니다.</p>}
           {saveState === "error" && <p className="mt-2 text-xs text-red-500">학습 기록 저장에 실패했습니다.</p>}

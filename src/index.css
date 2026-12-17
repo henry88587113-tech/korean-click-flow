@@ -2,6 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── 언어 선택 드롭다운 전용 글꼴(자체 호스팅) ────────────────────────────
+ * 힌디어(데바나가리)·태국어·아랍어·미얀마어·일본어 원어 표기가
+ * 글꼴이 없는 기기(윈도우 기본 설치 상태·검수용 브라우저 등)에서
+ * 공백이나 네모(□)로 보이던 문제를 없앤다.
+ * 구글 폰트에서 "그 글자만" 받아 온 서브셋(합계 약 23KB)이라
+ * 인터넷이 막혀도·구글 폰트가 느려도 드롭다운 글자는 항상 그려진다.
+ * unicode-range 로 각 문자 체계만 골라 쓰므로 다른 글자에는 영향이 없다.
+ */
+@font-face {
+  font-family: 'KCF Script';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/noto-script/devanagari-400.woff2') format('woff2');
+  unicode-range: U+926, U+928, U+939, U+93F-940, U+94D;
+}
+@font-face {
+  font-family: 'KCF Script';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/noto-script/thai-400.woff2') format('woff2');
+  unicode-range: U+E17, U+E22, U+E44;
+}
+@font-face {
+  font-family: 'KCF Script';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/noto-script/arabic-400.woff2') format('woff2');
+  unicode-range: U+627-629, U+631, U+639, U+644, U+64A;
+}
+@font-face {
+  font-family: 'KCF Script';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/noto-script/myanmar-400.woff2') format('woff2');
+  unicode-range: U+1014, U+1019, U+102C, U+103A, U+103C;
+}
+@font-face {
+  font-family: 'KCF Script';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/noto-script/japanese-400.woff2') format('woff2');
+  unicode-range: U+65E5, U+672C, U+8A9E;
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -2210,4 +2259,214 @@
     word-break: keep-all;
     overflow-wrap: normal;
   }
+}
+
+/* ── 오답노트 망각곡선(FSRS) 복습 UI ─────────────────────────────────── */
+.wan-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--gs-info-line, #dbe7f7);
+  background: linear-gradient(180deg, #f4f9ff 0%, #eef5ff 100%);
+}
+.wan-due__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.wan-due__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 15px;
+  box-shadow: 0 1px 2px rgba(15, 35, 70, 0.08);
+}
+.wan-due__title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: #1d3f74;
+}
+.wan-due__title b {
+  font-size: 1.05rem;
+  color: #1d4ed8;
+}
+.wan-due__sub {
+  margin: 2px 0 0;
+  font-size: 0.73rem;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #4b6b93;
+  word-break: keep-all;
+}
+.wan-due__btn {
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 0.84rem;
+}
+.wan-due__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.wan-item__due {
+  margin: 6px 0 0;
+  font-size: 0.71rem;
+  font-weight: 750;
+  color: #6b7f96;
+}
+.wan-item__due--now {
+  color: #b45309;
+}
+
+.fsrs-rate {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px dashed #c9d9ef;
+  background: #f8fbff;
+}
+.fsrs-rate__title {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 850;
+  color: #24466f;
+}
+.fsrs-rate__btns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.fsrs-rate__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 11px;
+  border: 1.5px solid #dbe6f4;
+  background: #fff;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.fsrs-rate__btn b {
+  font-size: 0.82rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+.fsrs-rate__btn span {
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #7a8ba1;
+}
+.fsrs-rate__btn:hover {
+  transform: translateY(-1px);
+}
+.fsrs-rate__btn--again {
+  border-color: #f6c9c9;
+  background: #fff6f6;
+}
+.fsrs-rate__btn--again b {
+  color: #c02b2b;
+}
+.fsrs-rate__btn--hard {
+  border-color: #f3ddb4;
+  background: #fffaf0;
+}
+.fsrs-rate__btn--hard b {
+  color: #b06800;
+}
+.fsrs-rate__btn--good {
+  border-color: #bfe3cd;
+  background: #f4fdf7;
+}
+.fsrs-rate__btn--good b {
+  color: #15803d;
+}
+.fsrs-rate__btn--easy {
+  border-color: #c4d9f8;
+  background: #f4f9ff;
+}
+.fsrs-rate__btn--easy b {
+  color: #1d4ed8;
+}
+.fsrs-rate__note {
+  margin: 8px 0 0;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.45;
+  color: #74849a;
+  word-break: keep-all;
+}
+@media (max-width: 380px) {
+  .fsrs-rate__btns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── 결과 화면 축하 배지(폭죽과 함께) ─────────────────────────────── */
+.celebration-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  animation: celebration-pop 0.42s cubic-bezier(0.22, 1.4, 0.4, 1);
+}
+.celebration-chip--high {
+  background: #fff7e6;
+  border: 1px solid #f6d08a;
+  color: #92400e;
+}
+.celebration-chip--record {
+  background: linear-gradient(90deg, #fff4d6, #ffe9b8);
+  border: 1px solid #f0b429;
+  color: #7c4a03;
+}
+.celebration-chip__text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.celebration-chip__best {
+  font-size: 0.72rem;
+  font-weight: 750;
+  opacity: 0.75;
+}
+@keyframes celebration-pop {
+  from {
+    transform: scale(0.86);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebration-chip {
+    animation: none;
+  }
+}
+
+/* 오답 복습 창(모달)이 열려 있는 동안 우하단 플로팅 버튼 숨김 — 창 안내문을 가리지 않게 */
+html[data-fabs-hidden="true"] #bmn-bug-btn,
+html[data-fabs-hidden="true"] .ahw-fab,
+html[data-fabs-hidden="true"] .ahw-ring,
+html[data-fabs-hidden="true"] [data-fab="ai-chat"] {
+  display: none !important;
 }

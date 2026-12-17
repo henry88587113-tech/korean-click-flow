@@ -235,6 +235,7 @@ export default function WrongSentenceGameRunner({
       : 0;
     return (
       <FillBlankResultScreen
+        gameKey="wrong_sentence"
         records={records}
         score={score}
         correctCount={correctCount}

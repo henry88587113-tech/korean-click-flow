@@ -488,6 +488,7 @@ export default function VerbTypingGameRunner({
   if (gameState === "result") {
     return (
       <FillBlankResultScreen
+        gameKey="verb_typing"
         records={answerRecords}
         score={score}
         correctCount={correctCount}

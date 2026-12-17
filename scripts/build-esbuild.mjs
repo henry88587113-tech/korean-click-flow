@@ -51,10 +51,15 @@ execFileSync(
 );
 
 // Pretendard 폰트: dist/assets/index.css 기준 상대경로(./fonts/...)로 옮긴다.
+// 언어 드롭다운용 자체 호스팅 글꼴(src/assets/fonts/noto-script/*.woff2)도 같은 규칙으로 복사한다.
 const fontSrc = path.join(root, 'src/assets/fonts/PretendardVariable.woff2');
 if (fs.existsSync(fontSrc)) {
   fs.mkdirSync(path.join(assetsDir, 'fonts'), { recursive: true });
   fs.copyFileSync(fontSrc, path.join(assetsDir, 'fonts/PretendardVariable.woff2'));
+}
+const scriptFontSrc = path.join(root, 'src/assets/fonts/noto-script');
+if (fs.existsSync(scriptFontSrc)) {
+  copyDir(scriptFontSrc, path.join(assetsDir, 'fonts/noto-script'));
 }
 const cssPath = path.join(assetsDir, 'index.css');
 fs.writeFileSync(

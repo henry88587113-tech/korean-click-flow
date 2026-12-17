@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nContext";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 export default function WordRushResultScreen({ result, onRetry, onExit }) {
   const { t } = useI18n();
@@ -40,6 +41,7 @@ export default function WordRushResultScreen({ result, onRetry, onExit }) {
         <div className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-6 text-center">
           <p className="text-sm font-semibold text-emerald-700">{t("p2.result.finalScore")}</p>
           <p className="mt-1 text-4xl font-black text-emerald-700" dir="ltr">{officialCount}{t("common.unitWord")}</p>
+          <ResultCelebration gameKey="word_rush" accuracy={accuracy} score={officialCount} />
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">

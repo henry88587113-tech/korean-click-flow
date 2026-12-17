@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { GAME_DISPLAY_LABELS } from "@/lib/wrongAnswerNotebook";
 import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 function makeId() {
   try {
@@ -311,6 +312,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
               </span>
             </p>
             <p className="mt-2 text-sm font-medium text-slate-600">정확도 {accuracy}%</p>
+              <ResultCelebration gameKey="topik_exam" accuracy={accuracy} score={isReview ? correctCount : score} />
             {!isReview && (
               <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-600">
                 {gradeHint}

@@ -15,7 +15,8 @@ import {
 } from "@/lib/sentenceOrderUtils";
 import { resolveImageWordTarget } from "@/lib/imageWordTypingUtils";
 import WrongAnswerNotebook from "@/components/games/WrongAnswerNotebook";
-import { listWrongRecords, recordWrongAnswersOnce } from "@/lib/wrongAnswerNotebook";
+import { listWrongRecords, notebookItemId, recordWrongAnswersOnce } from "@/lib/wrongAnswerNotebook";
+import { RATING_BUTTONS, autoRatingFor, formatNextDue, previewSchedule, rateReviewItem } from "@/lib/fsrsReview";
 import { judgeSentenceTransformAnswer } from "../../../base44/shared/sentenceTransformUtils";
 
 function normalize(value) {
@@ -53,6 +54,14 @@ export default function WrongAnswerPractice({
     [records]
   );
   const [open, setOpen] = useState(!!autoOpen);
+  // 복습 창을 열어 둔 동안에는 우하단 플로팅 버튼(🐛·💬·AI)을 잠시 숨긴다.
+  //  — 창 아래쪽 '4버튼 안내문'을 플로팅 버튼이 가리던 문제를 막는다.
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return undefined;
+    const root = document.documentElement;
+    root.setAttribute("data-fabs-hidden", "true");
+    return () => root.removeAttribute("data-fabs-hidden");
+  }, [open]);
   // 결과 화면이 이 컴포넌트를 그릴 때 오답을 기기 오답노트에 한 번만 누적한다.
   useEffect(() => {
     if (!hideTrigger) recordWrongAnswersOnce(records, records?.[0]?.gameType || "");
@@ -130,6 +139,17 @@ export default function WrongAnswerPractice({
     ? (Array.isArray(wsQuestion?.options) ? wsQuestion.options : [])
     : (Array.isArray(record?.options) ? record.options : []);
 
+  // ── 망각곡선(FSRS) 복습 표시 ─────────────────────────────────
+  // 이 문항의 고유 id(오답노트와 동일)와, 4버튼을 눌렀을 때의 다음 복습 날짜 미리보기.
+  const reviewItemId = record ? record.id || notebookItemId(record) : "";
+  const reviewOutcome =
+    judged === "correct" || soJudged === "correct" || imageWordFeedback?.type === "complete"
+      ? "correct"
+      : judged === "wrong" || soJudged === "wrong"
+        ? "wrong"
+        : null;
+  const reviewPreview = reviewItemId && reviewOutcome ? previewSchedule(reviewItemId) : null;
+
   const judgeImageWord = (e) => {
     e?.preventDefault?.();
     const typed = imageWordInput.trim();
@@ -177,7 +197,22 @@ export default function WrongAnswerPractice({
     setImageWordFeedback(null);
     if (typeof onClose === "function") onClose();
   };
-  const next = () => {
+  const next = (explicitRating) => {
+    // ── 망각곡선(FSRS) 복습 결과 반영 ─────────────────────────────
+    // 4버튼을 눌렀으면 그 평가를, 그냥 '다음 문제'로 넘겼으면 정답/오답으로 자동 평가한다.
+    try {
+      const id = record ? record.id || notebookItemId(record) : "";
+      const outcome = judged === "correct" || soJudged === "correct" || imageWordFeedback?.type === "complete"
+        ? "correct"
+        : judged === "wrong" || soJudged === "wrong"
+          ? "wrong"
+          : null;
+      // onClick={next} 로 들어오는 MouseEvent 는 평가가 아니다 → 숫자일 때만 4버튼 평가로 본다.
+      const rating = typeof explicitRating === "number" ? explicitRating : null;
+      if (id && outcome) rateReviewItem(id, rating || autoRatingFor(outcome));
+    } catch {
+      /* 복습 일정 저장이 실패해도 복습 화면은 그대로 진행한다 */
+    }
     cancel();
     setInput("");
     setSelected("");
@@ -243,7 +278,7 @@ export default function WrongAnswerPractice({
     {open && <div className="wrong-review-overlay fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true">
       <div className="wrong-review-shell w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl">
         <div className="wrong-review-header flex items-center justify-between"><div><p className="text-xs font-bold text-blue-600">{t("p2.review.reviewProgress", { x: Math.min(index + 1, wrong.length), y: wrong.length })}</p><h2 className="text-xl font-black text-slate-800">{ttl}</h2></div><button type="button" onClick={resetAll} className="rounded-full p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>
-        {judged === "finished" ? <div className="py-10 text-center"><CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500"/><p className="mt-4 text-2xl font-black text-slate-800">{t("p2.review.reviewComplete")}</p><p className="mt-2 text-slate-600">{t("p2.review.reviewResult", { n: wrong.length, m: correct })}</p><Button onClick={resetAll} className="mt-6 rounded-xl px-8">{t("common.close")}</Button></div> : <>
+        {judged === "finished" ? <div className="py-10 text-center"><CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500"/><p className="mt-4 text-2xl font-black text-slate-800">{t("p2.review.reviewComplete")}</p><p className="mt-2 text-slate-600">{t("p2.review.reviewResult", { n: wrong.length, m: correct })}</p><p className="mx-auto mt-3 max-w-sm text-xs font-semibold leading-relaxed text-slate-500">복습한 문제는 망각곡선(FSRS)에 맞춰 오답노트에 <b>다음 복습 날짜</b>로 다시 나타나요.</p><Button onClick={resetAll} className="mt-6 rounded-xl px-8">{t("common.close")}</Button></div> : <>
           {record.image_url ? <img src={record.image_url} alt={t("p2.review.reviewQuestionAlt")} className="mt-4 max-h-64 w-full rounded-2xl object-contain"/> : null}
           <div className="wrong-review-problem mt-4 rounded-2xl bg-slate-50 p-4"><p className="text-xs font-bold text-slate-500">{t("p2.review.questionLabel")}</p><p className="mt-1 break-keep text-lg font-bold text-slate-800" dir="auto">{isImageChoice ? "이미지를 보고 가장 잘 어울리는 문장을 선택하세요." : (isListening ? "음성을 듣고 알맞은 답을 선택하세요." : (isDictation ? "음성을 듣고 받아쓰세요." : (record.prompt || t("p2.review.enterAnswerAgain"))))}</p></div>
           {isImageChoice ? (
@@ -271,7 +306,7 @@ export default function WrongAnswerPractice({
                 <div className={`mt-4 rounded-2xl p-4 ${judged === "correct" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>
                   <p className="font-black">{judged === "correct" ? t("p2.game.correctFeedback") : t("p2.game.wrongFeedback")}</p>
                   <p className="mt-1 text-sm" dir="auto">{t("p2.result.correctAnswer")}: {record.correctAnswer}</p>
-                  <Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
+                  <Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
                 </div>
               )}
             </>
@@ -306,7 +341,7 @@ export default function WrongAnswerPractice({
                   return (
                     <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-amber-800">
                       <p className="text-sm font-bold">이 문제는 다시 풀기 판정 정보가 부족해 재학습할 수 없습니다.</p>
-                      <Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
+                      <Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
                     </div>
                   );
                 }
@@ -331,7 +366,7 @@ export default function WrongAnswerPractice({
                       <div className={`mt-4 rounded-2xl p-4 ${imageWordFeedback.type === "correct" ? "bg-emerald-50 text-emerald-800" : imageWordFeedback.type === "duplicate" ? "bg-amber-50 text-amber-800" : imageWordFeedback.type === "complete" ? "bg-emerald-50 text-emerald-800" : imageWordFeedback.type === "invalid" ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-800"}`}>
                         <p className="font-black">{imageWordFeedback.text}</p>
                         {complete ? (
-                          <Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
+                          <Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
                         ) : null}
                       </div>
                     ) : null}
@@ -379,7 +414,7 @@ export default function WrongAnswerPractice({
                 <div className={`mt-4 rounded-2xl p-4 ${soJudged === "correct" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>
                   <p className="font-black">{soJudged === "correct" ? t("p2.game.correctFeedback") : t("p2.review.checkAgain")}</p>
                   <p className="mt-1 text-sm" dir="auto">{t("p2.result.correctAnswer")}: {record.correctAnswer}</p>
-                  <Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
+                  <Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
                 </div>
               )}
             </>
@@ -405,7 +440,7 @@ export default function WrongAnswerPractice({
                 <div className={`mt-4 rounded-2xl p-4 ${judged === "correct" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>
                   <p className="font-black">{judged === "correct" ? t("p2.game.correctFeedback") : t("p2.game.wrongFeedback")}</p>
                   <p className="mt-1 text-sm" dir="auto">{t("p2.result.correctAnswer")}: {record.correctAnswer}</p>
-                  <Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
+                  <Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
                 </div>
               )}
             </>
@@ -415,7 +450,7 @@ export default function WrongAnswerPractice({
                 <Button type="button" variant="outline" disabled={loading || speaking} onClick={() => speak(record.dictationPrompt || record.prompt, language)} className="rounded-xl"><Volume2 className="mr-2 h-4 w-4" />{speaking || loading ? t("p2.review.playing") : t("p2.review.listenQuestion")}</Button>
               </div>
               <form onSubmit={judgeText} className="wrong-review-input mt-4"><input autoFocus value={input} onChange={(e)=>setInput(e.target.value)} disabled={!!judged} autoComplete="off" spellCheck={false} dir="auto" className="h-12 w-full rounded-xl border-2 border-slate-200 px-4 text-base outline-none focus:border-blue-400" placeholder={t("p2.review.enterAnswer")}/><Button type="submit" disabled={!input.trim() || !!judged} className="mt-3 h-11 w-full rounded-xl">{t("common.ok")}</Button></form>
-              {judged && <div className={`mt-4 rounded-2xl p-4 ${judged === "correct" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}><p className="font-black">{judged === "correct" ? t("p2.game.correctFeedback") : t("p2.review.checkAgain")}</p><p className="mt-1 text-sm" dir="auto">{t("p2.result.correctAnswer")}: {record.correctAnswer}</p><Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button></div>}
+              {judged && <div className={`mt-4 rounded-2xl p-4 ${judged === "correct" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}><p className="font-black">{judged === "correct" ? t("p2.game.correctFeedback") : t("p2.review.checkAgain")}</p><p className="mt-1 text-sm" dir="auto">{t("p2.result.correctAnswer")}: {record.correctAnswer}</p><Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button></div>}
             </>
           ) : isMultipleChoice ? (
             <>
@@ -450,7 +485,7 @@ export default function WrongAnswerPractice({
                   {wsQuestion?.translation ? <p className="mt-1 text-sm" dir="auto"><b>{t("p2.result.meaningLabel")}:</b> {wsQuestion.translation}</p> : null}
                   {wsQuestion?.pronunciation ? <p className="mt-1 text-sm" dir="auto"><b>{t("p2.review.pronunciationLabel")}:</b> {wsQuestion.pronunciation}</p> : null}
                   {record.explanation ? <p className="mt-1 text-sm"><b>{t("p2.review.explanationLabel")}:</b> {record.explanation}</p> : null}
-                  <Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
+                  <Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button>
                 </div>
               )}
             </>
@@ -464,9 +499,33 @@ export default function WrongAnswerPractice({
               {hintLevel >= 2 && (record.pronunciation || record.pronunciationSymbol) ? <p className="mt-2 rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-800" dir="auto">{t("p2.review.pronunciationLabel")}: {record.pronunciation || record.pronunciationSymbol}</p> : null}
               {hintLevel >= 3 ? <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{firstHint(record.correctAnswer, t)}</p> : null}
               <form onSubmit={judgeText} className="wrong-review-input mt-4"><input autoFocus value={input} onChange={(e)=>setInput(e.target.value)} disabled={!!judged} autoComplete="off" spellCheck={false} dir="auto" className="h-12 w-full rounded-xl border-2 border-slate-200 px-4 text-base outline-none focus:border-blue-400" placeholder={t("p2.review.enterAnswer")}/><Button type="submit" disabled={!input.trim() || !!judged} className="mt-3 h-11 w-full rounded-xl">{t("common.ok")}</Button></form>
-              {judged && <div className={`mt-4 rounded-2xl p-4 ${judged === "correct" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}><p className="font-black">{judged === "correct" ? t("p2.game.correctFeedback") : t("p2.review.checkAgain")}</p><p className="mt-1 text-sm" dir="auto">{t("p2.result.correctAnswer")}: {record.correctAnswer}</p><Button type="button" onClick={next} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button></div>}
+              {judged && <div className={`mt-4 rounded-2xl p-4 ${judged === "correct" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}><p className="font-black">{judged === "correct" ? t("p2.game.correctFeedback") : t("p2.review.checkAgain")}</p><p className="mt-1 text-sm" dir="auto">{t("p2.result.correctAnswer")}: {record.correctAnswer}</p><Button type="button" onClick={() => next()} className="mt-3 rounded-xl">{index >= wrong.length - 1 ? t("p2.review.viewReviewResult") : t("p2.game.nextQuestion")}</Button></div>}
             </>
           )}
+
+          {reviewOutcome ? (
+            <div className="fsrs-rate" data-testid="fsrs-rating-bar">
+              <p className="fsrs-rate__title">이 문제, 얼마나 기억났나요?</p>
+              <div className="fsrs-rate__btns">
+                {RATING_BUTTONS.map((b) => (
+                  <button
+                    key={b.key}
+                    type="button"
+                    className={`fsrs-rate__btn fsrs-rate__btn--${b.key}`}
+                    onClick={() => next(b.rating)}
+                    data-testid={`fsrs-rate-${b.key}`}
+                  >
+                    <b>{b.label}</b>
+                    <span>{reviewPreview ? formatNextDue(reviewPreview[b.key], new Date()) : b.hint}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="fsrs-rate__note">
+                누르면 다음 복습 날짜가 정해져요. 그냥 [{index >= wrong.length - 1 ? "결과 보기" : "다음 문제"}]를 누르면
+                정답은 ‘좋음’, 오답은 ‘다시’로 저장돼요.
+              </p>
+            </div>
+          ) : null}
         </>}
       </div>
     </div>}

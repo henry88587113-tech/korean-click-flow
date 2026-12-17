@@ -4,6 +4,7 @@ import { Check, X, RotateCcw, ListChecks } from "lucide-react";
 import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import { useI18n } from "@/i18n/I18nContext";
 import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 function formatElapsed(seconds) {
   const s = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -32,6 +33,7 @@ export default function DictationResultScreen({ records, score, correctCount, wr
         <div className="mt-4 rounded-2xl border-2 border-blue-100 bg-white p-6 text-center shadow-sm">
           <p className="text-sm font-medium text-slate-500">{t("p2.game.nameDictation")} {t("p2.game.resultSuffix")}</p>
           <p className="mt-1 text-5xl font-extrabold text-blue-700" dir="ltr">{score}<span className="text-2xl text-slate-400">/100{t("p2.game.scoreUnit")}</span></p>
+          <ResultCelebration gameKey="listening_dictation" accuracy={accuracy} score={score} />
           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <SummaryItem label={t("game.correct")} value={`${correctCount}${t("p2.common.unitCount")}`} valueClass="text-emerald-600" />
             <SummaryItem label={t("game.wrong")} value={`${wrongCount}${t("p2.common.unitCount")}`} valueClass="text-red-600" />

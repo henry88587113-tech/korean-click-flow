@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 /**
  * 낱말 퍼즐(word_puzzle) 결과 화면 — 10단어 100점 기준.
@@ -76,6 +77,7 @@ export default function WordPuzzleResultScreen({
             <div className="rounded-xl bg-slate-50 px-2 py-3">
               <p className="text-[11px] font-bold text-slate-500">정확도</p>
               <p className="mt-0.5 text-lg font-black text-slate-800">{accuracy}%</p>
+          <ResultCelebration gameKey="word_puzzle" accuracy={accuracy} score={score} />
             </div>
           </div>
           <p className="mt-3 text-xs font-medium text-slate-400">

@@ -403,6 +403,7 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
   if (phase === "result") {
     return (
       <FillBlankResultScreen
+        gameKey="fill_blank"
         records={answerRecords}
         score={score}
         correctCount={correctCount}

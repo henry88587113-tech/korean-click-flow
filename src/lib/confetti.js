@@ -1,0 +1,112 @@
+/**
+ * confetti.js — 축하 폭죽 팡파레 (canvas-confetti 래퍼)
+ *
+ * 쓰는 곳
+ *  · 게임 결과: 정답률 90% 이상 고득점, 기기 신기록
+ *  · 방탈출: 탈출 성공
+ *
+ * 원칙
+ *  1) `prefers-reduced-motion: reduce` 인 사용자에게는 절대 터뜨리지 않는다
+ *     (어지럼증·멀미를 유발하지 않도록). 화면 축하 문구는 그대로 보인다.
+ *  2) 폭죽은 "있으면 좋은 것"이므로, 캔버스를 못 만들거나 브라우저가 막아도
+ *     게임·결과 화면이 절대 깨지지 않게 모든 호출을 try/catch 로 감싼다.
+ *  3) 탭이 화면에 없을 때(document.hidden)는 그리지 않는다 — 복귀 시 터지는
+ *     어색한 장면과 불필요한 연산을 막는다.
+ */
+import confetti from "canvas-confetti";
+
+// 우하단 플로팅 버튼(≈2147482900)보다는 아래, 일반 모달(120)보다는 위.
+const Z_INDEX = 2147482600;
+
+/** 사용자가 '동작 줄이기'를 켰는지. */
+export function prefersReducedMotion() {
+  try {
+    return Boolean(
+      typeof window !== "undefined" &&
+        window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** 지금 폭죽을 터뜨려도 되는 환경인지. */
+export function canCelebrate() {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (prefersReducedMotion()) return false;
+  if (document.hidden) return false;
+  return true;
+}
+
+/** 옵션 하나를 안전하게 발사한다. 성공하면 true. */
+function fire(options) {
+  if (!canCelebrate()) return false;
+  try {
+    confetti({
+      zIndex: Z_INDEX,
+      disableForReducedMotion: true,
+      ...options,
+    });
+    return true;
+  } catch {
+    /* 캔버스를 못 만들거나 라이브러리가 막혀도 화면은 그대로 둔다 */
+    return false;
+  }
+}
+
+/** 여러 발을 조금씩 시간차로 터뜨린다(타이머는 모두 try 안에서). */
+function sequence(steps) {
+  if (!canCelebrate()) return false;
+  let fired = false;
+  steps.forEach(([delay, options]) => {
+    if (!delay) {
+      fired = fire(options) || fired;
+      return;
+    }
+    try {
+      window.setTimeout(() => fire(options), delay);
+      fired = true;
+    } catch {
+      /* 타이머를 못 걸어도 첫 발은 이미 나갔다 */
+    }
+  });
+  return fired;
+}
+
+/** 정답률 90% 이상 — 양옆에서 짧게 터지는 기본 축하. */
+export function celebrateHighScore() {
+  return sequence([
+    [0, { particleCount: 70, spread: 62, startVelocity: 42, origin: { x: 0.5, y: 0.68 }, ticks: 170 }],
+    [130, { particleCount: 45, angle: 60, spread: 55, origin: { x: 0, y: 0.72 }, ticks: 160 }],
+    [230, { particleCount: 45, angle: 120, spread: 55, origin: { x: 1, y: 0.72 }, ticks: 160 }],
+  ]);
+}
+
+/** 기기 신기록 — 더 길고 화려하게(색종이 + 별 모양 없이 기본 도형). */
+export function celebrateRecord() {
+  return sequence([
+    [0, { particleCount: 120, spread: 90, startVelocity: 48, origin: { x: 0.5, y: 0.66 }, ticks: 220 }],
+    [150, { particleCount: 70, angle: 60, spread: 70, origin: { x: 0, y: 0.7 }, ticks: 200 }],
+    [260, { particleCount: 70, angle: 120, spread: 70, origin: { x: 1, y: 0.7 }, ticks: 200 }],
+    [520, { particleCount: 90, spread: 110, startVelocity: 36, origin: { x: 0.5, y: 0.42 }, ticks: 240 }],
+  ]);
+}
+
+/** 방탈출 탈출 성공 — 문이 열리며 위로 솟는 폭죽. */
+export function celebrateEscape() {
+  return sequence([
+    [0, { particleCount: 90, spread: 75, startVelocity: 44, origin: { x: 0.5, y: 0.78 }, ticks: 200 }],
+    [180, { particleCount: 55, angle: 60, spread: 60, origin: { x: 0.02, y: 0.82 }, ticks: 180 }],
+    [300, { particleCount: 55, angle: 120, spread: 60, origin: { x: 0.98, y: 0.82 }, ticks: 180 }],
+  ]);
+}
+
+/** 테스트·검수용: 폭죽 캔버스가 실제로 붙었는지 확인한다. */
+export function countConfettiCanvases() {
+  try {
+    return typeof document !== "undefined" ? document.querySelectorAll("canvas").length : 0;
+  } catch {
+    return 0;
+  }
+}

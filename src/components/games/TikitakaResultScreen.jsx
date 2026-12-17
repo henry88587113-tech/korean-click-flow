@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import { useI18n } from "@/i18n/I18nContext";
 import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 function formatElapsed(seconds, t) {
   const s = Math.max(0, Number(seconds) || 0);
@@ -28,6 +29,7 @@ export default function TikitakaResultScreen({ records, score, correctCount, wro
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100"><Trophy className="h-7 w-7 text-blue-600" /></div>
           <h1 className="mt-4 text-2xl font-bold text-slate-800">{t("p2.game.nameTikitaka")} {t("p2.game.resultSuffix")}</h1>
           <p className="mt-1 text-4xl font-extrabold text-blue-700" dir="ltr">{score}{t("p2.game.scoreUnit")}</p>
+          <ResultCelebration gameKey="tikitaka" accuracy={accuracy} score={score} />
           {saveState === "saving" && <p className="mt-2 text-xs text-slate-400">{t("p2.result.savingHistory")}</p>}
           {saveState === "saved" && <p className="mt-2 text-xs text-emerald-600">{t("p2.result.savedHistory")}</p>}
           {saveState === "error" && <p className="mt-2 text-xs text-red-500">{t("p2.result.saveFailHistory")}</p>}

@@ -6,6 +6,8 @@
  * 개인정보를 서버로 보내지 않는다.
  */
 
+import { clearReviewStore, removeReviewCard, syncReviewCards } from "@/lib/fsrsReview";
+
 export const WRONG_NOTEBOOK_KEY = "kcf.wrong_notebook.v1";
 const MAX_ITEMS = 300;
 
@@ -68,10 +70,16 @@ export function listWrongRecords(records) {
   return (Array.isArray(records) ? records : []).filter((r) => r && !r.isCorrect);
 }
 
+/** 오답 문항의 고유 id — 오답노트 저장과 복습 카드(FSRS)가 같은 id 를 쓴다. */
+export function notebookItemId(record, gameType = "") {
+  const type = gameType || record?.gameType || "";
+  return `${type || "game"}:${normalizeText(record?.prompt)}:${normalizeText(record?.correctAnswer)}`;
+}
+
 function toNotebookItem(record, context = {}) {
   const gameType = context.gameType || record.gameType || "";
   return {
-    id: `${gameType || "game"}:${normalizeText(record.prompt)}:${normalizeText(record.correctAnswer)}`,
+    id: notebookItemId(record, gameType),
     gameType,
     gameName: context.gameName || gameLabelFor(gameType),
     prompt: record.prompt || "",
@@ -113,6 +121,12 @@ export function recordWrongAnswers(records, context = {}) {
   } catch {
     /* 저장 실패(용량/프라이빗 모드) — 조용히 무시 */
   }
+  // 망각곡선 복습 카드 준비 — 새 오답은 오늘부터 복습 대상이 된다.
+  try {
+    syncReviewCards(merged);
+  } catch {
+    /* 복습 카드 계산이 실패해도 오답노트는 그대로 쓴다 */
+  }
   return merged;
 }
 
@@ -120,6 +134,11 @@ export function removeWrongNotebookItem(id) {
   const next = loadWrongNotebook().filter((row) => row.id !== id);
   try {
     localStorage.setItem(WRONG_NOTEBOOK_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+  try {
+    removeReviewCard(id);
   } catch {
     /* ignore */
   }
@@ -132,12 +151,18 @@ export function clearWrongNotebook() {
   } catch {
     /* ignore */
   }
+  try {
+    clearReviewStore();
+  } catch {
+    /* ignore */
+  }
   return [];
 }
 
 /** WrongAnswerPractice 가 그대로 다시 풀 수 있는 record 형태로 되돌린다. */
 export function toPracticeRecords(items) {
   return (Array.isArray(items) ? items : []).map((item, index) => ({
+    id: item.id || notebookItemId(item),
     questionIndex: index,
     prompt: item.prompt,
     userAnswer: item.userAnswer,

@@ -22,6 +22,7 @@ import {
   clearSoloEscape, loadSoloEscape, saveSoloEscape,
 } from '@/lib/escapeRooms';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
+import EscapeCelebration from '@/components/escape/EscapeCelebration';
 import { useTypingFocusGate } from '@/lib/typingFocus';
 import { base44 } from '@/api/base44Client';
 
@@ -1290,6 +1291,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     return (
       <div className="mx-auto w-full max-w-xl">
         <div data-testid="escape-result" className="overflow-hidden rounded-3xl border border-white/10 bg-[#0b1226] text-white shadow-2xl">
+          <EscapeCelebration isBest={isBest} />
           <div className="bg-gradient-to-r from-emerald-500/20 to-indigo-500/20 px-5 py-6 text-center">
             <p className="text-[12px] font-bold tracking-widest text-emerald-300">ESCAPED · 탈출 성공</p>
             <p className="mt-2 font-mono text-[44px] font-black leading-none">{formatEscapeClock(ms)}</p>

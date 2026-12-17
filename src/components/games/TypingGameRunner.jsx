@@ -32,6 +32,7 @@ import GameBottomActionBar from "@/components/games/GameBottomActionBar";
 import GameStageShell from "@/components/games/GameStageShell";
 import { useI18n } from "@/i18n/I18nContext";
 import { loadGameSession, saveGameSession, clearGameSession } from "@/lib/gameSession";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 function formatTime(seconds) {
   const m = Math.floor(seconds / 60).toString().padStart(2, "0");
@@ -746,6 +747,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
             <div className="rounded-2xl border-2 border-blue-100 bg-blue-50 p-4 text-center shadow-sm">
               <p className="text-xs font-medium text-blue-600">{t("p2.result.accuracy")}</p>
               <p className="mt-1 text-2xl font-bold text-blue-700">{accuracy}%</p>
+              <ResultCelebration gameKey="typing" accuracy={accuracy} score={score} />
             </div>
             <div className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-4 text-center shadow-sm">
               <p className="text-xs font-medium text-amber-600">{t("p2.result.finalScore")}</p>

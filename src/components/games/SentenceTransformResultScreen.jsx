@@ -8,6 +8,7 @@ import {
   SENTENCE_TRANSFORM_ROUND_TYPES,
 } from "../../../base44/shared/sentenceTransformUtils";
 import { WrongNotebookRecorder } from "@/components/games/WrongAnswerNotebook";
+import ResultCelebration from "@/components/games/ResultCelebration";
 
 function StatBox({ label, value, accent = "text-slate-800" }) {
   return (
@@ -57,6 +58,7 @@ export default function SentenceTransformResultScreen({
           <span className="ml-1 text-lg font-bold text-violet-400">/ 100</span>
         </p>
         <p className="mt-2 text-sm font-medium text-slate-600">정확도 {accuracy}%</p>
+          <ResultCelebration gameKey="sentence_transform" accuracy={accuracy} score={score} />
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-3">

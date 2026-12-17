@@ -25,6 +25,13 @@
     <meta name="robots" content="notranslate" />
     <meta http-equiv="Content-Language" content="ko" />
     <title>말문클릭 — 원어민처럼 자연스러운 한국어 회화 학습</title>
+    <!-- 우하단 플로팅 버튼(🐛 버그 신고 · 💬 AI 안내 · 🤖 AI 상담봇) 위치를 첫 페인트부터 확정한다.
+         이전에는 세 버튼의 위치를 JS가 하나씩 계산해 넣어, 로딩 찰나에 서로 겹쳐 보이거나
+         한 프레임 튀어 오르는 경우가 있었다([#37726]). 문서 CSS에 각 버튼의 차례를 미리 박아
+         JS 실행 순서와 무관하게 항상 같은 자리에 그려지게 한다(값은 aiHelpWidget.js 와 동일). -->
+    <style>
+      :root { --ahw-bottom: 58px; --ahw-bot-bottom: 116px; }
+    </style>
     <meta name="description" content="말문클릭은 다양한 게임과 상황별 학습으로 원어민처럼 자연스러운 한국어 회화 실력을 키워주는 재미있는 언어 학습 플랫폼입니다." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="말문클릭 — 원어민처럼 자연스러운 한국어 회화 학습" />

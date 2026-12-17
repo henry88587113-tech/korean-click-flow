@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookMarked, Check, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowRight, BookMarked, Check, CalendarClock, RotateCcw, Trash2, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import {
@@ -13,6 +13,7 @@ import {
   removeWrongNotebookItem,
   toPracticeRecords,
 } from "@/lib/wrongAnswerNotebook";
+import { formatNextDue, getReviewCard, listDueItems, syncReviewCards } from "@/lib/fsrsReview";
 
 /**
  * WrongAnswerNotebook — 모든 학습게임 공통 오답노트 화면.
@@ -220,9 +221,17 @@ export function WrongNotebookPanel({ className = "" }) {
   const [items, setItems] = useState([]);
   const [gameFilter, setGameFilter] = useState("all");
   const [retrying, setRetrying] = useState(false);
+  const [dueReview, setDueReview] = useState(false);
 
   useEffect(() => {
-    setItems(loadWrongNotebook());
+    const rows = loadWrongNotebook();
+    try {
+      // 새 오답에 망각곡선 복습 카드를 붙이고, 지워진 문항의 카드는 정리한다.
+      syncReviewCards(rows);
+    } catch {
+      /* 복습 카드를 못 만들어도 오답노트는 그대로 보여 준다 */
+    }
+    setItems(rows);
   }, []);
 
   const games = useMemo(() => {
@@ -240,6 +249,8 @@ export function WrongNotebookPanel({ className = "" }) {
   }, [items, gameFilter]);
 
   const practiceRecords = useMemo(() => toPracticeRecords(filtered), [filtered]);
+  const dueItems = useMemo(() => listDueItems(filtered), [filtered]);
+  const dueRecords = useMemo(() => toPracticeRecords(dueItems), [dueItems]);
 
   if (!items.length) {
     return (
@@ -282,9 +293,51 @@ export function WrongNotebookPanel({ className = "" }) {
         </button>
       </div>
 
+      <div className="wan-due" data-testid="fsrs-due-banner">
+        <div className="wan-due__lead">
+          <span className="wan-due__icon" aria-hidden="true">📅</span>
+          <div>
+            <p className="wan-due__title">
+              오늘 복습할 문제 <b>{dueItems.length}</b>개
+            </p>
+            <p className="wan-due__sub">
+              {dueItems.length > 0
+                ? "틀린 문제를 잊어버릴 때가 됐어요. 지금 1~2분이면 떠올릴 수 있어요."
+                : `지금은 복습할 문제가 없어요. 다음 복습은 ${formatNextDue(
+                    filtered.map((row) => getReviewCard(row.id)?.due).filter(Boolean).sort((a, b) => a - b)[0],
+                    new Date()
+                  ) || "내일"}예요.`}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="wan-btn wan-btn--primary wan-due__btn"
+          disabled={!dueItems.length}
+          onClick={() => setDueReview(true)}
+          data-testid="fsrs-start-review"
+        >
+          <CalendarClock className="h-4 w-4" /> {dueItems.length > 0 ? `지금 복습 시작 (${dueItems.length})` : "오늘은 다 됐어요"}
+        </button>
+      </div>
+
+      {dueReview && (
+        <WrongAnswerPractice
+          records={dueRecords}
+          title="오늘 복습할 문제"
+          autoOpen
+          hideTrigger
+          showNotebook={false}
+          onClose={() => {
+            setDueReview(false);
+            // 복습을 마치면 남은 문제 수·다음 복습 날짜를 다시 계산한다.
+            setItems(loadWrongNotebook());
+          }}
+        />
+      )}
+
       {games.length > 1 && (
-        <div className="wan-filter" role="tablist" aria-label="게임별 오답">
-          <button
+        <div className="wan-filter" role="tablist" aria-label="게임별 오답">          <button
             type="button"
             role="tab"
             aria-selected={gameFilter === "all"}
@@ -328,6 +381,17 @@ export function WrongNotebookPanel({ className = "" }) {
               <AnswerRow label="정답" value={row.correctAnswer} tone="right" />
             </div>
             <p className="wan-item__why">{row.explanation}</p>
+            {(() => {
+              const card = getReviewCard(row.id);
+              const isDueNow = !card || card.due.getTime() <= Date.now();
+              const label = isDueNow ? "오늘 복습" : formatNextDue(card.due, new Date());
+              return (
+                <p className={`wan-item__due ${isDueNow ? "wan-item__due--now" : ""}`}>
+                  📅 다음 복습: <b>{label}</b>
+                  {card && card.reps > 0 ? ` · ${card.reps}회 복습함` : ""}
+                </p>
+              );
+            })()}
           </li>
         ))}
       </ul>
