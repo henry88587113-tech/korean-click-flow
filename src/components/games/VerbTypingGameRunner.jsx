@@ -524,7 +524,7 @@ export default function VerbTypingGameRunner({
       variant="frame"
       gameCode="verb_typing"
       gameName={t("game.catalog.verb_typing.name")}
-      levelLabel={t(`game.${level}`)}
+      levelLabel={t(`game.${gameDifficulty}`)}
       backTo="/games/verb-typing"
     >
     <div
