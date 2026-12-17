@@ -1,4 +1,4 @@
-import { checkQuestionQuality } from "./questionQualityCheck";
+import { checkQuestionQuality } from "./questionQualityCheck.js";
 
 export const QUESTION_CSV_HEADERS = [
   "language_type",

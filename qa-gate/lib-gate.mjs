@@ -148,7 +148,12 @@ export function checkOptionHygiene(r, { where, options, answer, lang = 'ko', all
         const a = stripTail(list[i]);
         const b = stripTail(list[j]);
         if (a.length < 2 || b.length <= a.length) continue;
-        if (b.includes(a) && /[\s,]/u.test(b.slice(b.indexOf(a) + a.length))) {
+        if (b.includes(a) && (() => {
+          const at = b.indexOf(a);
+          const before = b.slice(0, at);
+          const after = b.slice(at + a.length);
+          return /^[\s,]/u.test(after) || /[\s,]$/u.test(before);
+        })()) {
           r.fail(`${where} 보기`, `한 보기가 다른 보기를 품어 정답이 둘처럼 보임: "${list[i]}" ⊂ "${list[j]}"`);
         }
       }

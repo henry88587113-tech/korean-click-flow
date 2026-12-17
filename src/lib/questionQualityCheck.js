@@ -68,7 +68,19 @@ export function checkQuestionQuality(item = {}) {
     for (let i = 0; i < normed.length; i += 1) {
       for (let j = 0; j < normed.length; j += 1) {
         if (i === j) continue;
-        if (normed[i].length >= 2 && normed[j].length > normed[i].length && normed[j].includes(normed[i])) {
+        // 긴 보기가 짧은 보기를 품되, 그 뒤에 단어 경계(공백·쉼표)가 있어야 '정답이 둘처럼 보이는' 경우다.
+        // (학생/학생이, 먹어요/먹어서 같은 정상 활용은 걸러지지 않는다)
+        if (
+          normed[i].length >= 2
+          && normed[j].length > normed[i].length
+          && normed[j].includes(normed[i])
+          && (() => {
+            const at = normed[j].indexOf(normed[i]);
+            const before = normed[j].slice(0, at);
+            const after = normed[j].slice(at + normed[i].length);
+            return /^[\s,]/u.test(after) || /[\s,]$/u.test(before);
+          })()
+        ) {
           errors.push(`한 보기가 다른 보기를 품고 있어 정답이 둘처럼 보입니다: "${options[i]}" ⊂ "${options[j]}"`);
         }
       }
