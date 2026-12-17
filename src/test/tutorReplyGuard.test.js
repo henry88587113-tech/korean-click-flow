@@ -29,6 +29,16 @@ describe('tutorReplyGuard', () => {
     expect(r.ko).toBe('그거 좋네요. 다음에 드셔 보세요.');
   });
 
+  it('JSON 통짜가 말풍선·음성으로 새지 않게 막는다', () => {
+    const r = guardTutorReply({
+      ko: '{"ko":"회사 근처군요!","en":"Near your company!","fixed":"","issues":[],"chips":[]}',
+      fallbackKo: '회사 근처시군요! 거기 뭐가 맛있어요?',
+    });
+    expect(r.replaced).toBe(true);
+    expect(r.reason).toBe('json');
+    expect(r.ko).toBe('회사 근처시군요! 거기 뭐가 맛있어요?');
+  });
+
   it('교정된 사용자 문장을 그대로 되풀이하면 동문서답으로 보고 바꾼다', () => {
     const r = guardTutorReply({
       ko: '저는 어제 카페에 갔어요.',

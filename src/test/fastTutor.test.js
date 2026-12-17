@@ -78,6 +78,27 @@ describe('askFastTutor', () => {
     expect(res.ko).toBe('좋아요! 오늘 뭐 했어요?');
   });
 
+  it('data 없이 reply 에 JSON 문자열이 와도 풀어서 쓴다 — JSON 통짜를 말하지 않는다', async () => {
+    mockFetch(async () => ({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        reply: '{"ko":"회사 근처군요! 저도 점심에 그쪽으로 자주 가요. 거기 뭐가 맛있어요?","en":"Near your company! I often go there for lunch. What is good there?","fixed":"","issues":[],"tip":"","chips":[{"ko":"비빔밥이 맛있어요.","en":"The bibimbap is good."}]}',
+      }),
+    }));
+    const res = await askFastTutor({ userText: '그 식당은 회사 근처에 있어요' });
+    expect(res.ok).toBe(true);
+    expect(res.ko).toBe('회사 근처군요! 저도 점심에 그쪽으로 자주 가요. 거기 뭐가 맛있어요?');
+    expect(res.ko).not.toContain('"ko"');
+    expect(res.en).toContain('Near your company');
+    expect(res.chips[0]).toEqual({ ko: '비빔밥이 맛있어요.', en: 'The bibimbap is good.' });
+  });
+
+  it('JSON 만 있고 ko 가 없으면 실패로 돌려 화면이 다음 경로로 간다', async () => {
+    mockFetch(async () => ({ ok: true, json: async () => ({ ok: true, reply: '{"en":"only english"}' }) }));
+    expect(await askFastTutor({ userText: '안녕하세요' })).toEqual({ ok: false, reason: 'unparsed' });
+  });
+
   it('실패는 조용히 알린다 — 화면은 Gemini 경로로 넘어간다', async () => {
     mockFetch(async () => ({ ok: false, status: 429 }));
     expect(await askFastTutor({ userText: '안녕하세요' })).toEqual({ ok: false, reason: 'http_429' });

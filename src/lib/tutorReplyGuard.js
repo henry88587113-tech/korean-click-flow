@@ -27,6 +27,8 @@ const POLITE_TAIL = /(요|니다|까요|죠|세요|시다|시오|네요|군요|�
 // 반말 꼬리(동사·형용사 어미)만 문제로 본다. 명사로 끝나는 짧은 감탄("정말 맛있는 불고기!")은 건드리지 않는다.
 const RUDE_TAIL = /(다|어|아|지|자|냐|니|야|래|게|네|군|까|는데|거든|쟖아|더라|던데|음|함|만|걸|든지|거나|라고|다고|냐고|마)$/;
 const HANGUL = /[가-힣]/;
+/** JSON 이 말풍선·음성으로 새어 나가는 경우 (2026-12-17 라이브 검증) */
+const JSON_LEAK = /["{]\s*"(ko|en|fixed|issues|chips|tip|corrected)"\s*:/;
 
 function sentences(text) {
   return String(text || '')
@@ -121,6 +123,10 @@ export function isEchoReply(reply, learnerText = '', corrected = '') {
 export function guardTutorReply({ ko = '', fallbackKo = '', fallbackEn = '', learnerText = '', corrected = '' } = {}) {
   const reply = String(ko || '').trim();
   if (!reply) return { ko: fallbackKo, en: fallbackEn, replaced: true, reason: 'empty' };
+  // 모델이 JSON 통짜를 그대로 돌려준 경우 — 그대로 읽으면 기계 소리가 된다
+  if (JSON_LEAK.test(reply)) {
+    return { ko: fallbackKo, en: fallbackEn, replaced: true, reason: 'json' };
+  }
   if (isEchoReply(reply, learnerText, corrected)) {
     return { ko: fallbackKo, en: fallbackEn, replaced: true, reason: 'echo' };
   }

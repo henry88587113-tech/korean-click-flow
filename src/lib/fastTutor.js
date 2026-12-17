@@ -53,6 +53,39 @@ function str(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/**
+ * 모델이 JSON 을 코드블록·문자열로 감싸 보내는 경우를 풀어 준다.
+ * (2026-12-17 라이브 검증: body.data 가 비고 body.reply 에 JSON 문자열이 들어오면
+ *  `{"ko":"…","en":"…"}` 통짜가 그대로 말해지고 말풍선에 붙었다)
+ */
+function parseJsonObject(value) {
+  if (!value) return null;
+  if (typeof value === 'object') return value;
+  let text = String(value).trim();
+  if (!text) return null;
+  if (text.startsWith('```')) text = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  try {
+    const direct = JSON.parse(text);
+    if (direct && typeof direct === 'object') return direct;
+  } catch (e) { /* 아래에서 잘라 본다 */ }
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try {
+    const sliced = JSON.parse(text.slice(start, end + 1));
+    return sliced && typeof sliced === 'object' ? sliced : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** ko 자리에 JSON 문자열이 들어왔는지 (모델이 스키마를 문자열로 감싸 보낸 경우) */
+function isJsonish(value) {
+  const text = String(value || '').trim();
+  if (!text.startsWith('{') && !text.startsWith('[')) return false;
+  return /"\s*(ko|en|fixed|issues|chips|tip|corrected)"\s*:/.test(text);
+}
+
 function toChatMessages(history, userText) {
   const turns = (Array.isArray(history) ? history : [])
     .filter((t) => t && typeof t.ko === 'string' && t.ko.trim())
@@ -63,23 +96,28 @@ function toChatMessages(history, userText) {
 }
 
 function normalize(data, rawReply) {
-  const ko = str(data?.ko) || str(rawReply);
+  // data 가 비었거나 ko 가 없거나, ko 자리에 JSON 문자열이 들어오면 직접 풀어 본다 — JSON 통짜를 말하지 않게
+  let source = data && typeof data === 'object' ? data : (parseJsonObject(data) || {});
+  if (!source || !str(source.ko)) source = { ...(source || {}), ...(parseJsonObject(rawReply) || {}) };
+  if (isJsonish(str(source.ko))) source = { ...source, ...(parseJsonObject(source.ko) || {}) };
+
+  const ko = isJsonish(str(source.ko)) ? '' : str(source.ko);
   if (!ko) return null;
-  const issues = (Array.isArray(data?.issues) ? data.issues : [])
+  const issues = (Array.isArray(source?.issues) ? source.issues : [])
     .filter((i) => i && (str(i.from) || str(i.to)))
     .slice(0, 2)
     .map((i) => ({ from: str(i.from), to: str(i.to), why: str(i.why) }));
-  const chips = (Array.isArray(data?.chips) ? data.chips : [])
+  const chips = (Array.isArray(source?.chips) ? source.chips : [])
     .map((c) => (typeof c === 'string' ? { ko: c, en: '' } : { ko: str(c?.ko) || str(c?.text), en: str(c?.en) }))
     .filter((c) => c.ko)
     .slice(0, 3);
   return {
     ok: true,
     ko,
-    en: str(data?.en),
-    corrected: str(data?.fixed),
+    en: str(source?.en) || str(data?.en),
+    corrected: str(source?.fixed) || str(source?.corrected),
     issues,
-    tip: str(data?.tip),
+    tip: str(source?.tip),
     chips,
   };
 }
