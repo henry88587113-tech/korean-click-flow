@@ -1007,9 +1007,10 @@ export default function AiTutorPage() {
           if (!callRef.current.active) return;
           if (callTipRef.current && tutorMsg.en) {
             recordTurn({ role: 'tip', ko: tutorMsg.en });
-            speakEnglishTip(tutorMsg.en, () => resumeListeningSoonRef.current?.());
+            // 다시 듣기 650ms — 폰 스피커 잔향이 완전히 사라진 뒤에 마이크를 켠다(영고·플레이온과 같은 값)
+            speakEnglishTip(tutorMsg.en, () => resumeListeningSoonRef.current?.(650));
           } else {
-            resumeListeningSoonRef.current?.();
+            resumeListeningSoonRef.current?.(650);
           }
         }, { heardAt });
       } else if (soundRef.current) {
