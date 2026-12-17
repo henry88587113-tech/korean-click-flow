@@ -133,8 +133,17 @@ export function guardTutorReply({ ko = '', fallbackKo = '', fallbackEn = '', lea
   return { ko: fallbackKo, en: fallbackEn, replaced: true, reason: 'rude' };
 }
 
-/** 지시문·설명문 칩 걸러내기 ("다음에 먹고 싶은 음식 말하기" 같은 것) */
-const INSTRUCTION_TAIL = /(말하기|이야기하기|묻기|물어보기|대답하기|연습하기|고르기|설명하기|질문하기|말해보기|연습|과제)$/;
+/** 지시문·설명문 칩 걸러내기 ("다음에 먹고 싶은 음식 말하기", "…말해 보세요" 같은 것) */
+const INSTRUCTION_TAIL = /(말하기|이야기하기|묻기|물어보기|대답하기|연습하기|고르기|설명하기|질문하기|보세요|보기|연습|과제|이야기해 보기)$/;
+
+/** 지시문인지 — 꼬리 표현으로 판단한다 */
+function isInstruction(text) {
+  const t = String(text || '').replace(END_PUNCT, '').trim();
+  if (!t) return false;
+  if (INSTRUCTION_TAIL.test(t)) return true;
+  // "…어땠는지 말해 보세요" 처럼 꼬리 앞에 '말해'가 붙은 지시문
+  return /(말해|말하세요|이야기해)\s*보세요$/.test(t);
+}
 
 export function sanitizeChips(chips = []) {
   const out = [];
@@ -143,7 +152,7 @@ export function sanitizeChips(chips = []) {
     const ko = String((raw && (raw.ko || raw.text)) || raw || '').trim().replace(/^[·•\-\s]+|[·•\-\s]+$/g, '');
     if (!ko) continue;
     const en = String((raw && raw.en) || '').trim();
-    if (INSTRUCTION_TAIL.test(ko.replace(END_PUNCT, ''))) continue; // 메타 지시문은 추천 답변이 아니다
+    if (isInstruction(ko)) continue; // 메타 지시문은 추천 답변이 아니다
     if (!HANGUL.test(ko)) continue;
     const key = normKo(ko);
     if (seen.has(key)) continue;

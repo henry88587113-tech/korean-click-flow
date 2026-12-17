@@ -55,6 +55,7 @@ describe('tutorReplyGuard', () => {
     const chips = sanitizeChips([
       { ko: '불고기 먹어봤어요?', en: '' },
       { ko: '다음에 먹고 싶은 음식 말하기' },
+      { ko: '오늘 하루 어땠는지 말해 보세요.', en: 'Share how your day was.' },
       { ko: '불고기를 먹어 봤어요.', en: 'I have tried bulgogi.' },
       { ko: '불고기를 먹어 봤어요.', en: 'duplicate' },
     ]);
