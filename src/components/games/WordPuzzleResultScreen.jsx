@@ -65,6 +65,9 @@ export default function WordPuzzleResultScreen({
           <p className="mt-1 text-4xl font-black tabular-nums text-slate-800">
             {score} <span className="text-xl font-bold text-slate-400">/ 100점</span>
           </p>
+          <div className="flex justify-center">
+            <ResultCelebration gameKey="word_puzzle" accuracy={accuracy} score={score} />
+          </div>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-slate-50 px-2 py-3">
               <p className="text-[11px] font-bold text-slate-500">정답</p>
@@ -77,7 +80,6 @@ export default function WordPuzzleResultScreen({
             <div className="rounded-xl bg-slate-50 px-2 py-3">
               <p className="text-[11px] font-bold text-slate-500">정확도</p>
               <p className="mt-0.5 text-lg font-black text-slate-800">{accuracy}%</p>
-          <ResultCelebration gameKey="word_puzzle" accuracy={accuracy} score={score} />
             </div>
           </div>
           <p className="mt-3 text-xs font-medium text-slate-400">

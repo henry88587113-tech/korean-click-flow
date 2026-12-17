@@ -747,7 +747,6 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
             <div className="rounded-2xl border-2 border-blue-100 bg-blue-50 p-4 text-center shadow-sm">
               <p className="text-xs font-medium text-blue-600">{t("p2.result.accuracy")}</p>
               <p className="mt-1 text-2xl font-bold text-blue-700">{accuracy}%</p>
-              <ResultCelebration gameKey="typing" accuracy={accuracy} score={score} />
             </div>
             <div className="rounded-2xl border-2 border-amber-100 bg-amber-50 p-4 text-center shadow-sm">
               <p className="text-xs font-medium text-amber-600">{t("p2.result.finalScore")}</p>
@@ -757,6 +756,10 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
               <p className="text-xs font-medium text-slate-500">{t("p2.result.totalTime")}</p>
               <p className="mt-1 text-2xl font-bold text-slate-800">{formatTime(totalTime)}</p>
             </div>
+          </div>
+
+          <div className="mt-4 flex justify-center">
+            <ResultCelebration gameKey="typing" accuracy={accuracy} score={score} />
           </div>
 
           {/* 저장 상태 */}
