@@ -4,6 +4,7 @@ import App from '@/App.jsx'
 import { I18nProvider } from '@/i18n/I18nContext'
 import '@/index.css'
 import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter'
+import { installAppInstallCounter } from '@/lib/appInstallCounter'
 import { installAiHelp } from '@/lib/aiHelpWidget'
 import { AI_HELP_SITE } from '@/lib/aiHelpSite'
 import { applyGameUiTheme, fetchGameUiTheme, readCachedGameUiTheme, subscribeGameUiTheme } from '@/lib/gameUiTheme'
@@ -26,6 +27,9 @@ if (typeof document !== 'undefined') {
   if (document.body) installBugButton({ site: 'malmun' })
   else document.addEventListener('DOMContentLoaded', () => installBugButton({ site: 'malmun' }))
 }
+
+// 📲 앱 설치(다운로드) 카운터 — 홈 화면 앱으로 열렸거나 방금 설치했을 때 1기기 1회 기록(관제탑 숫자)
+installAppInstallCounter({ site: 'malmun' })
 
 // 💬 AI 안내 도우미 — 내장 FAQ(즉시) + 무료 LLM(0원) 폴백 (우하단 🐛 버튼 위에 뜬다)
 if (typeof document !== 'undefined') {
