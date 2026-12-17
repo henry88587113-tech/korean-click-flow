@@ -2611,3 +2611,9 @@ html[data-fabs-hidden="true"] [data-fab="ai-chat"] {
   font-weight: 400;
   letter-spacing: 0;
 }
+
+/* 골드 그라데이션 글자(po-gold-text) 안에서 국기 이모지가 금색 덩어리로 보이지 않게 국기만 제 색으로 되돌린다 (#38135) */
+.po-gold-text .kcf-flag {
+  color: initial;
+  -webkit-text-fill-color: initial;
+}
