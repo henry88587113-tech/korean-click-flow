@@ -63,20 +63,11 @@ export function isMissionCorrect(item, response) {
 export function missionPlan(doorCount) {
   const n = Math.max(1, Math.floor(Number(doorCount) || 0));
   const normal = Math.max(0, n - 1);
-  const kinds = new Array(normal).fill(MISSION_CHOICE);
-  const specials = normal <= 0 ? [] : [MISSION_TYPING, MISSION_ORDER];
-  if (normal >= 6) specials.push(MISSION_TYPING, MISSION_ORDER);
-  specials.forEach((kind, i) => {
-    const slot = Math.min(normal - 1, Math.max(0, Math.round((normal * (i + 1)) / (specials.length + 1)) - 1));
-    let target = slot;
-    let step = 0;
-    // 이미 찬 자리면 옆으로 비켜 간다
-    while (kinds[target] !== MISSION_CHOICE && step < normal) {
-      step += 1;
-      target = (slot + step) % normal;
-    }
-    kinds[target] = kind;
-  });
+  // 2026-12-17: 문이 많아도 객관식만 쌓이지 않도록, 마지막 보스 문 앞의 일반 문을
+  // 객관식 · 타이핑 · 문장 나열 1:1:1로 고르게 번갈아 배치한다.
+  const cycle = [MISSION_CHOICE, MISSION_TYPING, MISSION_ORDER];
+  const kinds = [];
+  for (let i = 0; i < normal; i += 1) kinds.push(cycle[i % cycle.length]);
   if (n >= 1) kinds.push(MISSION_BOSS);
   return kinds;
 }
