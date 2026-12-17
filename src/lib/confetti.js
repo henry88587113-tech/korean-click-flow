@@ -39,12 +39,39 @@ export function canCelebrate() {
   return true;
 }
 
+/**
+ * 우리가 직접 만든 <canvas> 한 장에 폭죽을 그린다.
+ *  · 라이브러리 기본값(useWorker)은 일부 브라우저·임베드 환경에서 워커를 못 만들어
+ *    조용히 아무것도 그리지 않는 경우가 있었다(타이핑 게임 결과 화면에서 재현).
+ *  · 캔버스를 우리가 붙이므로 '폭죽이 실제로 그려졌는지' 화면에서 바로 확인할 수 있다.
+ */
+let canvasEl = null;
+let cannon = null;
+
+function ensureCannon() {
+  if (cannon) return cannon;
+  canvasEl = document.createElement("canvas");
+  canvasEl.id = "kcf-confetti-canvas";
+  canvasEl.setAttribute("aria-hidden", "true");
+  Object.assign(canvasEl.style, {
+    position: "fixed",
+    top: "0",
+    left: "0",
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+    zIndex: String(Z_INDEX),
+  });
+  document.body.appendChild(canvasEl);
+  cannon = confetti.create(canvasEl, { resize: true, useWorker: false });
+  return cannon;
+}
+
 /** 옵션 하나를 안전하게 발사한다. 성공하면 true. */
 function fire(options) {
   if (!canCelebrate()) return false;
   try {
-    confetti({
-      zIndex: Z_INDEX,
+    ensureCannon()({
       disableForReducedMotion: true,
       ...options,
     });
@@ -103,10 +130,10 @@ export function celebrateEscape() {
 }
 
 /** 테스트·검수용: 폭죽 캔버스가 실제로 붙었는지 확인한다. */
-export function countConfettiCanvases() {
+export function hasConfettiCanvas() {
   try {
-    return typeof document !== "undefined" ? document.querySelectorAll("canvas").length : 0;
+    return typeof document !== "undefined" && Boolean(document.getElementById("kcf-confetti-canvas"));
   } catch {
-    return 0;
+    return false;
   }
 }
