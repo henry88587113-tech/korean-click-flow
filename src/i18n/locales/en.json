@@ -632,6 +632,7 @@
       "resend": "Resend",
       "resendDone": "We sent the code again",
       "invalidOtp": "Invalid verification code",
+      "deviceAlreadyUsed": "An account was already created on this device. Only one account per phone is allowed. Please sign in with the existing account.",
       "passwordMismatch2": "Passwords do not match",
       "backToLogin": "Back to log in",
       "requestNewLink": "Request a new link",

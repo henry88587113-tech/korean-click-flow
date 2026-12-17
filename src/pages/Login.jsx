@@ -9,6 +9,7 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { useI18n } from "@/i18n/I18nContext";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { unlockDeviceLimit, relockDeviceLimit, isDeviceLimitBypassed } from "@/lib/deviceId";
 
 export default function Login() {
   const { t } = useI18n();
@@ -19,6 +20,22 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // 관리자·QA 테스트 기기 해제 (1기기 1계정 제한 예외)
+  const [showUnlock, setShowUnlock] = useState(false);
+  const [unlockCode, setUnlockCode] = useState("");
+  const [unlockMsg, setUnlockMsg] = useState("");
+  const [bypassed, setBypassed] = useState(() => isDeviceLimitBypassed());
+
+  const handleUnlock = (e) => {
+    e.preventDefault();
+    if (unlockDeviceLimit(unlockCode)) {
+      setBypassed(true);
+      setUnlockMsg("✅ 이 기기는 테스트 기기로 해제됐어요. 이제 여러 계정을 만들 수 있어요.");
+      setUnlockCode("");
+    } else {
+      setUnlockMsg("코드가 맞지 않아요.");
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -127,6 +144,50 @@ export default function Login() {
           )}
         </Button>
       </form>
+
+      {/* 관리자·테스트 기기 해제 — 선생님·QA가 한 폰에서 여러 계정을 시험할 때만 쓴다. */}
+      <div className="mt-6 border-t border-border pt-4 text-center" data-testid="device-unlock-area">
+        {bypassed ? (
+          <p className="text-xs text-green-600">
+            이 기기는 테스트 기기로 해제돼 있어요.{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => { relockDeviceLimit(); setBypassed(false); setUnlockMsg(""); }}
+            >
+              다시 잠그기
+            </button>
+          </p>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="text-xs text-muted-foreground underline"
+              onClick={() => { setShowUnlock((v) => !v); setUnlockMsg(""); }}
+            >
+              관리자·테스트 기기 해제
+            </button>
+            {showUnlock && (
+              <form onSubmit={handleUnlock} className="mt-2 flex items-center justify-center gap-2">
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  value={unlockCode}
+                  onChange={(e) => setUnlockCode(e.target.value)}
+                  placeholder="관리자 코드"
+                  className="h-9 w-32 text-center text-sm"
+                  data-testid="device-unlock-code"
+                />
+                <Button type="submit" variant="outline" className="h-9 text-xs" data-testid="device-unlock-submit">해제</Button>
+              </form>
+            )}
+            {unlockMsg && <p className="mt-2 text-xs text-destructive">{unlockMsg}</p>}
+          </>
+        )}
+        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+          같은 휴대폰에서는 1개 계정만 만들 수 있어요. (문자 인증 없이 0원으로 중복 가입만 막습니다 · 관리자 코드는 본사에서 안내합니다)
+        </p>
+      </div>
     </AuthLayout>
   );
 }

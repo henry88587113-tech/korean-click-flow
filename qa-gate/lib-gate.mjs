@@ -102,6 +102,96 @@ export function checkChoice(r, { where, prompt, options, answer, requireChoices 
   if (hits !== 1) r.fail(where, `정답이 보기에 ${hits}개: "${answer}"`);
 }
 
+/* ──────────────────────────────────────────────────────────────
+ * 보기 위생 검사 — 오타 변형·포함 관계·정답 노출
+ *  · 뮤즈 검수가 잡아낸 실제 사례
+ *    - '어려워여'(어려워 + 여) 처럼 한글 활용이 깨진 보기
+ *    - 정답 '만나요' 와 보기 '네, 만나요' 처럼 한 보기가 다른 보기를 품어
+ *      정답이 둘처럼 보이는 문항
+ *    - 보기에 정답 단어가 그대로 들어가 정답이 노출되는 문항
+ * ────────────────────────────────────────────────────────────── */
+export const KOREAN_TYPO_PATTERNS = [
+  { re: /(?:어|아)여$/u, why: '한글 활용 오타 의심(…어여 / …아여)' },
+  { re: /(?:워|해|와)여$/u, why: '한글 활용 오타 의심(…워여 / …해여)' },
+  { re: /(?:하|되|드|보|주)여$/u, why: '한글 활용 오타 의심(…하여 형태 깨짐)' },
+];
+
+const stripTail = (s) => String(s ?? '').replace(/[\s.!?~,、。]+$/gu, '').trim();
+
+/**
+ * 보기·정답 위생 검사.
+ * @param {object} r 리포터
+ * @param {object} opts { where, options, answer, lang: 'ko' | 'en' }
+ */
+export function checkOptionHygiene(r, { where, options, answer, lang = 'ko', allowTypos = false } = {}) {
+  const list = Array.isArray(options) ? options.map((o) => String(o ?? '').trim()).filter(Boolean) : [];
+  const ans = String(answer ?? '').trim();
+  if (list.length === 0) return;
+
+  // 1) 한글 활용이 깨진 보기 — 배포를 막는다(오타는 학습자 신뢰를 바로 깎는다).
+  //    맞춤법·표기 문제는 일부러 틀린 표기를 보기로 쓰므로 검사하지 않는다.
+  if (lang === 'ko' && !allowTypos) {
+    for (const opt of list) {
+      const head = opt.split(/\s+/u)[0] || opt;
+      for (const { re, why } of KOREAN_TYPO_PATTERNS) {
+        if (re.test(head)) r.fail(`${where} 보기`, `${why}: "${opt}"`);
+      }
+    }
+  }
+
+  // 2) 한 보기가 다른 보기를 품는 경우 — 정답이 둘처럼 보인다.
+  //    한국어 보기에서만 본다(영어는 'because / because of' 처럼 짧은 보기가 긴 보기에 들어가는 게 정상인 문법 문항이다).
+  if (lang === 'ko') {
+    for (let i = 0; i < list.length; i += 1) {
+      for (let j = 0; j < list.length; j += 1) {
+        if (i === j) continue;
+        const a = stripTail(list[i]);
+        const b = stripTail(list[j]);
+        if (a.length < 2 || b.length <= a.length) continue;
+        if (b.includes(a) && /[\s,]/u.test(b.slice(b.indexOf(a) + a.length))) {
+          r.fail(`${where} 보기`, `한 보기가 다른 보기를 품어 정답이 둘처럼 보임: "${list[i]}" ⊂ "${list[j]}"`);
+        }
+      }
+    }
+  }
+
+  // 3) 보기에 정답이 통째로 들어 있으면 정답 노출 — 알림만(조사·어미 단위는 정상).
+  if (ans.length >= 2 && lang === 'ko') {
+    const hits = list.filter((o) => o !== ans && o.includes(ans));
+    if (hits.length) r.warn(`${where} 보기`, `정답이 보기에 그대로 노출 의심: "${ans}" ⊂ "${hits[0]}"`);
+  }
+
+  // 4) 보기끼리 띄어쓰기만 다른 경우 — 화면에서 같은 보기로 보인다.
+  //    맞춤법·띄어쓰기 문제는 일부러 틀린 표기를 보기로 쓰므로 알림만 남긴다.
+  const seen = new Map();
+  for (const opt of list) {
+    const key = stripTail(opt).replace(/\s+/gu, '');
+    if (!key) continue;
+    if (seen.has(key)) r.warn(`${where} 보기`, `띄어쓰기만 다른 같은 보기: "${seen.get(key)}" / "${opt}"`);
+    else seen.set(key, opt);
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────
+ * 언어 혼용 검사 — 사이트 언어와 문제 언어가 섞였는지
+ *  · 영고(영어 사이트): 정답·보기에 한글이 있으면 막는다.
+ *  · 말문클릭(한국어 사이트): 정답에 한글이 없으면 막고, 보기는 알림만.
+ * ────────────────────────────────────────────────────────────── */
+export function checkLanguageMix(r, { where, label = '정답', text, site = 'ko', error = true } = {}) {
+  const s = String(text ?? '').trim();
+  if (!s) return;
+  const hasHangul = /[가-힣]/.test(s);
+  const hasLatin = /[A-Za-z]/.test(s);
+  if (site === 'en' && hasHangul) {
+    const msg = `${label}에 한글(영어 사이트 혼용): "${s.slice(0, 40)}"`;
+    if (error) r.fail(where, msg); else r.warn(where, msg);
+  }
+  if (site === 'ko' && !hasHangul && hasLatin) {
+    const msg = `${label}에 한글 없이 영어만(한국어 사이트 혼용): "${s.slice(0, 40)}"`;
+    if (error) r.fail(where, msg); else r.warn(where, msg);
+  }
+}
+
 /** id·문제 문장 중복 감시기 (opts.promptWarn=true 면 문장 중복은 알림만) */
 export function makeUniqueGuard(r, label, opts = {}) {
   const ids = new Map();

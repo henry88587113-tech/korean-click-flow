@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2 } from "lucide-react";
+import { recordDeviceSignup } from "@/lib/signupDeviceGuard";
 
 const MARKER_KEY = "malmoonclick_oauth_new_user_marker";
 const MARKER_TTL_MS = 30 * 60 * 1000; // 신규 OAuth 처리용 임시 마커 수명. TTL 경과 시 무효.
@@ -107,6 +108,8 @@ export default function SignupConsentRecorder() {
         data = null;
       }
       if (data?.terms_agreed && data?.privacy_agreed) {
+        // 구글 가입도 '1기기 1계정' 기록을 남긴다(같은 폰에서 추가 가입 차단의 근거).
+        recordDeviceSignup({ email: user?.email || "", userId: user?.id || "", channel: "google" }).catch(() => {});
         base44.functions
           .invoke("recordUserConsent", {
             consent_source: data.consent_source || "google_signup",

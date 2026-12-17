@@ -8,8 +8,10 @@
  * 하나라도 ERROR 면 exit 1 → GitHub Actions 가 푸시/배포를 막는다.
  */
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import {
   makeReporter, scanText, checkChoice, makeUniqueGuard, gateMazeCells, reportAndExit,
+  checkOptionHygiene, checkLanguageMix,
 } from './lib-gate.mjs';
 import {
   KOREAN_ESCAPE_TYPING, KOREAN_ESCAPE_ORDER,
@@ -256,6 +258,9 @@ console.log('== 8) 빈칸 채우기 — 정답·예문 사전 노출 금지');
       if (!pub.prompt.includes('___')) r.fail(where, '빈칸(___) 없는 문제 문장');
       if (pub.prompt.includes(src.key)) r.fail(where, `문제 문장에 정답 노출: "${pub.prompt}"`);
       if ('example' in pub || 'example_translation' in pub) r.fail(where, '출제 응답에 예문이 들어 있음');
+      // 정답 단어는 힌트·뜻·문장 어디에도 답하기 전에 보이면 안 된다.
+      if (String(pub.hint || '').includes(src.key)) r.fail(where, `힌트에 정답 노출: "${pub.hint}"`);
+      if (String(pub.meaning || '').includes(src.key)) r.fail(where, `뜻에 정답 노출: "${pub.meaning}"`);
       for (const field of ['prompt', 'hint', 'meaning']) {
         if (String(pub[field] || '').includes(src.sentence)) r.fail(where, `${field}에 완성 문장(정답 포함) 노출`);
       }
@@ -273,6 +278,68 @@ console.log('== 8) 빈칸 채우기 — 정답·예문 사전 노출 금지');
   const builder = from >= 0 && to > from ? qsrc.slice(from, to) : '';
   if (!builder) r.fail('빈칸 출제 빌더', 'buildFillBlankQuestions 를 찾지 못함');
   else if (/example/.test(builder)) r.fail('빈칸 출제 빌더', '출제 응답에 예문(example)을 담는 코드가 있음');
+}
+
+console.log('== 9) 보기 위생·언어 혼용 (오타 변형·품는 보기·영어 혼입)');
+{
+  let checked = 0;
+  // 방탈출 4지선다
+  for (const q of KOREAN_ESCAPE_QUESTIONS) {
+    // 맞춤법(바른 표기) 문제는 일부러 틀린 표기를 보기로 쓰므로 오타 검사에서 뺀다.
+    const spelling = /바른 표기|맞춤법|틀린 표기|틀렸/.test(`${q.q || ''} ${q.why || ''}`);
+    checkOptionHygiene(r, { where: `방탈출 ${q.id}`, options: q.options, answer: q.answer, lang: 'ko', allowTypos: spelling });
+    checkLanguageMix(r, { where: `방탈출 ${q.id}`, label: '정답', text: q.answer, site: 'ko' });
+    (q.options || []).forEach((o, i) => checkLanguageMix(r, {
+      where: `방탈출 ${q.id}`, label: `보기${i + 1}`, text: o, site: 'ko', error: false,
+    }));
+    checked += 1;
+  }
+  // TOPIK
+  for (const level of TOPIK_LEVELS) {
+    const byType = TOPIK_QUESTIONS[level.id] || {};
+    for (const type of TOPIK_TYPES) {
+      for (const q of byType[type] || []) {
+        if (type === 'order') continue;
+        checkOptionHygiene(r, { where: `TOPIK ${q.id}`, options: q.options, answer: q.answer, lang: 'ko' });
+        checked += 1;
+      }
+    }
+  }
+  // 일반 게임 뱅크(빈칸·퍼즐)
+  const banks = JSON.parse(fs.readFileSync(new URL('../src/api/content/banks.json', import.meta.url), 'utf8'));
+  for (const [level, list] of Object.entries(banks.sentences || {})) {
+    for (const row of list) {
+      checkOptionHygiene(r, {
+        where: `문장 ${level} ${row.code || ''}`, options: [row.key, ...(row.wrongs || [])], answer: row.key, lang: 'ko',
+      });
+      checkLanguageMix(r, { where: `문장 ${level} ${row.code || ''}`, label: '정답', text: row.key, site: 'ko' });
+      checked += 1;
+    }
+  }
+  console.log(`   ${checked}문항`);
+}
+
+console.log('== 10) 정의되지 않은 변수(ReferenceError) 정적 검사');
+{
+  // 2026-12-17 관제탑: 동사 타이핑 시작 시 `level is not defined` 로 게임이 뜨지 않았다.
+  // 화면을 열기 전에는 알 수 없는 종류라, 배포 전에 eslint no-undef 로 src 전체를 정적으로 본다.
+  const eslintBin = new URL('../node_modules/.bin/eslint', import.meta.url).pathname;
+  if (!fs.existsSync(eslintBin)) {
+    r.warn('no-undef', 'eslint 를 찾지 못해 정적 검사를 건너뛰었습니다(npm install 필요)');
+  } else {
+    const run = spawnSync(eslintBin, ['-c', 'qa-gate/eslint-nodef.config.mjs', 'src/**/*.{js,jsx}'], {
+      cwd: new URL('..', import.meta.url).pathname,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${new URL('../node_modules/.bin', import.meta.url).pathname}:${process.env.PATH || ''}` },
+    });
+    const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+    if (run.status === 0) {
+      console.log('   src 전체 0건 (정의되지 않은 변수 없음)');
+    } else {
+      const lines = out.split('\n').filter((l) => /error/i.test(l)).slice(0, 12);
+      r.fail('no-undef', `정의되지 않은 변수 의심 ${lines.length ? `— ${lines.join(' / ')}` : ''}`);
+    }
+  }
 }
 
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

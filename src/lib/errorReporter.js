@@ -190,6 +190,28 @@ export function reportUserBug({ site, message, contact = '' }) {
   }).catch(() => ({ ok: false, error: 'network' }));
 }
 
+/** 문항 신고 — 게임 화면의 🐛 버튼이 바로 부른다(한 번 누르면 접수). */
+export function reportQuestionIssue({ site, game = '', question = '', note = '', contact = '' }) {
+  const q = String(question || '').trim().slice(0, 300);
+  const g = String(game || '').trim().slice(0, 60);
+  const message = [g ? `[${g}] ${note || '문항 신고'}` : (note || '문항 신고'), q ? `문제: ${q}` : '문제: (화면에서 읽지 못함)']
+    .join(' · ')
+    .slice(0, 1000);
+  return writeDoc('bug_reports', {
+    site,
+    site_label: SITE_LABELS[site] || site,
+    kind: 'question',
+    game: g,
+    question,
+    route: routeOf(),
+    message,
+    contact: String(contact || '').trim().slice(0, 120),
+    ts: nowIso(),
+    ua: navigator.userAgent.slice(0, 300),
+    status: 'new',
+  }).catch(() => ({ ok: false, error: 'network' }));
+}
+
 /** 전역 오류 수집기 설치 — 앱 시작 때 1번 부른다. */
 export function installErrorCollector({ site }) {
   if (typeof window === 'undefined' || window.__bmnErrorCollector) return;

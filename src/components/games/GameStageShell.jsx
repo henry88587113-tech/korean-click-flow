@@ -2,6 +2,7 @@ import React from "react";
 import { ArrowLeft, Clock, Flame, Heart, Star, Target, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import QuestionQuickReport from "@/components/games/QuestionQuickReport";
 import {
   DEFAULT_GAME_UI_THEME,
   getGameUiThemeMeta,
@@ -172,6 +173,7 @@ export default function GameStageShell({
               </span>
             )}
             {showExit && exitButton}
+            {variant === "full" && <QuestionQuickReport gameCode={gameCode} gameName={gameName} />}
           </div>
         </header>
       )}

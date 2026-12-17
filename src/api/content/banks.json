@@ -516,7 +516,7 @@
     "meaning": "This question was easier than I thought.",
     "key": "쉬웠어요",
     "wrongs": [
-     "쉬웠어여",
+     "쉬었어요",
      "쉬웠서요",
      "쉬웟어요"
     ]
@@ -727,7 +727,7 @@
     "meaning": "He regained trust by admitting his mistake and apologizing immediately.",
     "key": "되찾았다",
     "wrongs": [
-     "되찾아여",
+     "되찾아서",
      "되찾았서요",
      "되찾었어요"
     ]
@@ -760,7 +760,7 @@
     "meaning": "Putting together the opinions of several experts, the conclusion becomes clear.",
     "key": "종합해",
     "wrongs": [
-     "종합해여",
+     "종합되면",
      "종합하해",
      "종합함"
     ]
@@ -802,11 +802,11 @@
     "code": "kcf_advanced_s19",
     "sentence": "기술의 발전은 우리 생활 방식을 크게 바꾸었습니다.",
     "meaning": "The development of technology has greatly changed our way of life.",
-    "key": "발전은",
+    "key": "바꾸었습니다",
     "wrongs": [
-     "바꾸어여",
-     "바꾸었서요",
-     "바꾸아요"
+     "바뀌었습니다",
+     "바꿔졌습니다",
+     "바꾸이었습니다"
     ]
    },
    {
@@ -848,7 +848,7 @@
     "meaning": "That problem can be solved only when several departments cooperate.",
     "key": "협력해야",
     "wrongs": [
-     "협력해여",
+     "협력하서",
      "협력햇야",
      "협력하야"
     ]

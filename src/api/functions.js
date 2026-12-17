@@ -1063,17 +1063,21 @@ async function saveGameResult(payload = {}) {
 function aggregateRanking(sessions) {
   const byUser = new Map();
   for (const s of sessions) {
-    const uid = s.owner_user_id;
+    const uid = effectiveOwnerId(s);
     if (!uid) continue;
-    const acc = byUser.get(uid) || { user_id: uid, points: 0, games: 0, best: 0, lastAt: '' };
-    acc.points += num(s.raw_score || s.score);
+    const acc = byUser.get(uid) || { user_id: uid, points: 0, games: 0, best: 0, lastAt: '', accSum: 0 };
+    const score = num(s.raw_score || s.score);
+    acc.points += score;
     acc.games += 1;
-    acc.best = Math.max(acc.best, num(s.raw_score || s.score));
+    acc.accSum += num(s.accuracy_percent);
+    acc.best = Math.max(acc.best, score);
     const at = s.ended_at || s.created_date || '';
     if (String(at) > String(acc.lastAt)) acc.lastAt = at;
     byUser.set(uid, acc);
   }
-  return [...byUser.values()].sort((a, b) => b.points - a.points);
+  return [...byUser.values()]
+    .map((r) => ({ ...r, accuracy: Math.round(r.accSum / Math.max(1, r.games)) }))
+    .sort((a, b) => b.points - a.points);
 }
 
 async function getGameRanking() {
@@ -1095,41 +1099,77 @@ async function getGameRanking() {
 
 async function getPublicRanking(payload = {}) {
   const user = currentUser();
-  const sessions = await fetchEntityRows('GameSession');
+  const allSessions = await fetchEntityRows('GameSession');
   const tab = payload.tab || 'overall';
   const country = String(payload.country || '');
-  const rows = aggregateRanking(sessions).slice(0, 100);
 
-  const entries = await Promise.all(
-    rows.map(async (r) => {
-      const profile = await profileOf(r.user_id);
-      const lastAt = r.lastAt || '';
-      return {
-        rank: 0,
-        user_id: r.user_id,
-        nickname: profile?.display_name || profile?.nickname || (await displayNameOf(r.user_id)),
-        profile_image_url: profile?.profile_image_url || '',
-        country_code: profile?.country_code || '',
-        country: profile?.country_code || '',
-        level: profile?.level || '',
-        score: r.points,
-        points: r.points,
-        games: r.games,
-        play_count: r.games,
-        best_score: r.best,
-        achieved_at: lastAt,
-        updated_at: lastAt,
-      };
-    })
-  );
+  // 완료된 판만 + 같은 판 중복 제거 (이어하기·재전송으로 점수가 두 번 쌓이지 않게)
+  const sessions = completedRankingSessions(allSessions);
+
+  // 탭별 모집단 — 종합은 누적 전체, 단판은 한 판(단판) 기록만, 릴레이는 릴레이 기록만.
+  const scoped = sessionsForRankingTab(sessions, tab);
+  const rows = aggregateRankingForTab(scoped, tab).slice(0, 100);
+
+  // 프로필은 한 번만 읽어 map 으로 쓴다(사용자 수만큼 반복 조회하던 것을 1회로).
+  const profileRows = await fetchEntityRows('UserProfile');
+  const nameRows = await fetchEntityRows('User').catch(() => []);
+  const profileById = new Map();
+  for (const p of profileRows || []) {
+    const key = p?.user_id || p?.owner_user_id || p?.id;
+    if (key && !profileById.has(key)) profileById.set(key, p);
+  }
+  const nameById = new Map();
+  for (const u of nameRows || []) {
+    if (u?.id) nameById.set(u.id, u.full_name || u.email || '');
+  }
+
+  const entries = rows.map((r) => {
+    const profile = profileById.get(r.user_id) || null;
+    const nickname = profile?.display_name || profile?.nickname || nameById.get(r.user_id) || '학습자';
+    const countryCode = profile?.country_code || '';
+    const level = profile?.level || '';
+    const lastAt = r.lastAt || '';
+    // UI(RankingsPage)가 읽는 camelCase 필드와, 다른 화면이 읽는 snake_case 필드를 함께 내려준다.
+    // (예전에는 snake_case 만 내려서 표의 '플레이 0회'·'갱신일 -'·'국가 -'가 비어 보였다)
+    return {
+      rank: 0,
+      user_id: r.user_id,
+      userId: r.user_id,
+      nickname,
+      profile_image_url: profile?.profile_image_url || '',
+      profileImageUrl: profile?.profile_image_url || '',
+      country_code: countryCode,
+      countryCode,
+      country: countryCode,
+      level,
+      score: r.points,
+      points: r.points,
+      games: r.games,
+      gameCount: r.games,
+      play_count: r.games,
+      playCount: r.games,
+      accuracyPercent: r.accuracy || 0,
+      best_score: r.best,
+      achieved_at: lastAt,
+      achievedAt: lastAt,
+      updated_at: lastAt,
+      isCurrentUser: !!user && r.user_id === user.uid,
+    };
+  });
+
+  entries.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (b.accuracyPercent !== a.accuracyPercent) return b.accuracyPercent - a.accuracyPercent;
+    return String(a.achievedAt || '').localeCompare(String(b.achievedAt || ''));
+  });
+  entries.forEach((e, i) => { e.rank = i + 1; });
 
   let list = entries;
   if (tab === 'country') {
     list = country ? entries.filter((e) => e.country_code === country) : entries;
-  } else if (tab === 'single') {
-    list = entries;
   }
-  list = list.map((e, i) => ({ ...e, rank: i + 1 }));
+  // 국가 필터 뒤 순위는 그 국가 안에서 다시 매긴다.
+  if (tab === 'country' && country) list = list.map((e, i) => ({ ...e, rank: i + 1 }));
 
   const countryCount = new Map();
   entries.forEach((e) => {
@@ -1138,16 +1178,18 @@ async function getPublicRanking(payload = {}) {
   });
 
   const mine = user ? list.find((e) => e.user_id === user.uid) : null;
-  const myProfile = user ? await profileOf(user.uid) : null;
+  const myProfile = user ? (profileById.get(user.uid) || null) : null;
   const totalPlayers = list.length;
   const myRank = mine
     ? {
         rank: mine.rank,
         score: mine.score,
+        accuracyPercent: mine.accuracyPercent,
         totalPlayers,
         topPercent: totalPlayers ? Math.max(1, Math.round((mine.rank / totalPlayers) * 100)) : null,
         nextScoreDiff: mine.rank > 1 ? list[mine.rank - 2].score - mine.score + 1 : null,
         playCount: mine.play_count,
+        gameCount: mine.gameCount,
         achievedAt: mine.achieved_at,
       }
     : null;
@@ -1162,8 +1204,62 @@ async function getPublicRanking(payload = {}) {
     myVisibility: myProfile?.ranking_visibility === 'private' ? 'private' : 'public',
     totalPlayers,
     total_players: totalPlayers,
+    emptyReason: list.length === 0 ? 'no_records' : null,
     awaitingCountry: tab === 'country' && !country,
   };
+}
+
+/** 랭킹에 넣을 판 — 완료된 기록만, 같은 학습 세션은 1건만 */
+function completedRankingSessions(sessions) {
+  const seen = new Set();
+  const out = [];
+  for (const s of sessions || []) {
+    if (!s) continue;
+    if (s.completion_status && s.completion_status !== 'completed') continue;
+    const key = s.client_learning_session_id || s.id;
+    if (key) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    out.push(s);
+  }
+  return out;
+}
+
+/** 탭별 모집단 — 종합·한국어·국가별은 누적 전체, 단판·릴레이는 세션 모드로 나눈다 */
+function sessionsForRankingTab(sessions, tab) {
+  if (tab === 'single') return sessions.filter((s) => s.session_mode !== 'relay');
+  if (tab === 'relay') return sessions.filter((s) => s.session_mode === 'relay');
+  return sessions;
+}
+
+/**
+ * 탭별 집계
+ *  · 종합·한국어·국가별·릴레이: 플레이한 모든 판 점수 합(누적)
+ *  · 단판: 개인 최고점(한 판 최고 점수) — 누적 '종합'과 다른 기준·다른 목록이 된다
+ */
+function aggregateRankingForTab(sessions, tab) {
+  if (tab !== 'single') return aggregateRanking(sessions);
+  const byUser = new Map();
+  for (const s of sessions) {
+    const uid = effectiveOwnerId(s);
+    if (!uid) continue;
+    const score = num(s.raw_score || s.score);
+    const acc = num(s.accuracy_percent);
+    const at = s.ended_at || s.created_date || '';
+    const prev = byUser.get(uid);
+    if (!prev) {
+      byUser.set(uid, { user_id: uid, points: score, best: score, games: 1, accSum: acc, lastAt: at });
+      continue;
+    }
+    prev.games += 1;
+    prev.accSum += acc;
+    prev.best = Math.max(prev.best, score);
+    if (String(at) > String(prev.lastAt)) prev.lastAt = at;
+  }
+  return [...byUser.values()]
+    .map((r) => ({ ...r, points: r.best, accuracy: Math.round(r.accSum / Math.max(1, r.games)) }))
+    .sort((a, b) => b.points - a.points);
 }
 
 async function getLearningJourney() {

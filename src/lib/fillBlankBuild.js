@@ -19,11 +19,25 @@ export function maskFillBlankSentence(sentence, key) {
 }
 
 /**
+ * 힌트·뜻에 정답 단어가 들어 있으면 가린다.
+ *  · 뜻(meaning)은 보통 영어/번역이지만, 교사가 올린 문항 중에는 뜻 칸에 한국어 예문을 넣은 경우가 있어
+ *    "힌트 보기"를 누르면 정답이 그대로 보이는 일이 있었다.
+ */
+export function maskAnswerInHint(text, key) {
+  const source = String(text ?? '');
+  const answer = String(key ?? '').trim();
+  if (!source || !answer) return source;
+  if (!source.includes(answer)) return source;
+  return source.split(answer).join('___');
+}
+
+/**
  * 학생에게 보여 줄 문제(출제 응답) — 정답·예문 제외.
  * @param {{code:string, sentence:string, meaning:string, key:string, wrongs:string[]}} src
  * @param {string[]} options 섞은 선택지 4개
  */
 export function toPublicFillBlankQuestion(src, options) {
+  const meaning = maskAnswerInHint(src?.meaning, src?.key);
   return {
     question_code: String(src?.code ?? ''),
     revision: 1,
@@ -31,8 +45,8 @@ export function toPublicFillBlankQuestion(src, options) {
     source_batch_code: String(src?.batch ?? ''),
     prompt: maskFillBlankSentence(src?.sentence, src?.key),
     options: Array.isArray(options) ? options : [],
-    hint: String(src?.meaning ?? ''),
-    meaning: String(src?.meaning ?? ''),
+    hint: meaning,
+    meaning,
   };
 }
 

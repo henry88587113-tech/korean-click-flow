@@ -1,3 +1,5 @@
+import { checkQuestionQuality } from "./questionQualityCheck";
+
 export const QUESTION_CSV_HEADERS = [
   "language_type",
   "level",
@@ -493,6 +495,33 @@ export function validateQuestionCsv(parsed, metadata) {
           seen.set(duplicateKey, rowNumber);
         }
       }
+    }
+
+    // ── 저장 전 2중 검수(공통) ─────────────────────────────────────
+    // 교사가 올린 문항을 저장하기 전에 언어 혼용·한글 활용 오타·보기 품기를 한 번 더 본다.
+    // (배포 전 차단기 qa-gate 와 같은 규칙 — 새 문항이 들어와도 같은 기준으로 걸러진다)
+    {
+      const optionCols = ["option1", "option2", "option3", "option4"]
+        .map((k) => normalizeCsvValue(rawRow[k]))
+        .filter(Boolean);
+      const wrongCols = ["wrong1", "wrong2", "wrong3"]
+        .map((k) => normalizeCsvValue(rawRow[k]))
+        .filter(Boolean);
+      const choiceOptions = optionCols.length ? optionCols : (wrongCols.length ? [answer, ...wrongCols] : []);
+      const quality = checkQuestionQuality({
+        question,
+        answer,
+        options: choiceOptions,
+        language,
+        gameType: metadata.gameType,
+      });
+      // 보기 4지선다·빈칸 게임에서만 보기 검사를 errors 로 올린다(타이핑·받아쓰기는 정답만 본다).
+      const onlyAnswerChecks = ["typing", "listening_dictation", "word_rush"].includes(metadata.gameType);
+      const answersOnly = quality.errors.filter((m) => /정답|언어|영어|한글/.test(m));
+      (onlyAnswerChecks ? answersOnly : quality.errors).forEach((message) => {
+        errors.push({ row: rowNumber, message: `[자동검수] ${message}` });
+      });
+      quality.warnings.slice(0, 3).forEach((message) => warnings.push(`${rowNumber}행: [자동검수] ${message}`));
     }
 
     validRows.push({

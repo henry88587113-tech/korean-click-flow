@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { checkDeviceSignupAllowed, recordDeviceSignup } from "@/lib/signupDeviceGuard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,11 +46,21 @@ export default function Register() {
     }
     setLoading(true);
     try {
+      // 문자(SMS) 비용 0원 '1기기 1계정' — 같은 폰에서 추가 가입을 막는다(관리자·테스트 기기 예외).
+      const deviceCheck = await checkDeviceSignupAllowed({ email });
+      if (!deviceCheck.allowed) {
+        setError(deviceCheck.message || t("p2.auth.deviceAlreadyUsed"));
+        setLoading(false);
+        return;
+      }
       const registered = await base44.auth.register({ email, password });
       // 가입 양식 제출 성공 전환 이벤트 (기존 가입 로직은 변경 없음)
       trackSignupSubmit("/register");
       // Firebase 가입은 이메일 인증 코드 없이 세션이 바로 생긴다(requires_otp === false).
       if (registered && registered.requires_otp === false) {
+        try {
+          await recordDeviceSignup({ email, userId: registered?.user?.id || "", channel: "email" });
+        } catch {}
         try {
           await base44.functions.invoke("recordUserConsent", { consent_source: "email_signup" });
         } catch {}
@@ -100,12 +111,19 @@ export default function Register() {
       setError(CONSENT_NOTICE);
       return;
     }
-    // Google 가입 완료(OAuth 복귀) 후 기록되도록 임시 저장. 기존 회원 로그인(/login)에는 영향 없음.
-    sessionStorage.setItem(
-      "malmoonclick_pending_consent",
-      JSON.stringify({ terms_agreed: true, privacy_agreed: true, consent_source: "google_signup" })
-    );
-    base44.auth.loginWithProvider("google", returnTo);
+    // 구글 가입도 같은 원칙(1기기 1계정) — 이미 이 기기로 가입한 계정이 있으면 시작하지 않는다.
+    checkDeviceSignupAllowed({}).then((deviceCheck) => {
+      if (!deviceCheck.allowed) {
+        setError(deviceCheck.message || t("p2.auth.deviceAlreadyUsed"));
+        return;
+      }
+      // Google 가입 완료(OAuth 복귀) 후 기록되도록 임시 저장. 기존 회원 로그인(/login)에는 영향 없음.
+      sessionStorage.setItem(
+        "malmoonclick_pending_consent",
+        JSON.stringify({ terms_agreed: true, privacy_agreed: true, consent_source: "google_signup" })
+      );
+      base44.auth.loginWithProvider("google", returnTo);
+    });
   };
 
   if (showOtp) {

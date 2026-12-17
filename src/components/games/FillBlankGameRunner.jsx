@@ -475,7 +475,7 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
             <h2 className="text-base font-bold text-slate-800">{t("p2.run.fillBlankInstruction")}</h2>
           </div>
 
-          <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl">
+          <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl" data-question-prompt>
             {currentQuestion.prompt}
           </p>
           <MeaningPronunciation
