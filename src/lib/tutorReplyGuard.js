@@ -74,14 +74,43 @@ export function softenToPolite(text) {
     .trim();
 }
 
-/** 답변이 학습자 문장(또는 교정문)을 그대로 되풀이하는지 */
+/** 두 문자열의 유사도(0~1) — 짧은 문장이라 레벤슈타인으로 충분하다 */
+function similarity(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const m = a.length;
+  const n = b.length;
+  if (!m || !n) return 0;
+  let prev = new Array(n + 1);
+  let cur = new Array(n + 1);
+  for (let j = 0; j <= n; j += 1) prev[j] = j;
+  for (let i = 1; i <= m; i += 1) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    const swap = prev;
+    prev = cur;
+    cur = swap;
+  }
+  return 1 - prev[n] / Math.max(m, n);
+}
+
+/**
+ * 답변이 학습자 문장(또는 교정문)을 그대로 되풀이하는지.
+ * 모델이 교정문을 한두 글자만 바꿔(친구랑 → 친구와) 말풍선에 그대로 넣는 경우까지 잡는다.
+ */
 export function isEchoReply(reply, learnerText = '', corrected = '') {
   const r = normKo(reply);
   if (!r) return true;
-  return [learnerText, corrected]
-    .map(normKo)
-    .filter((c) => c.length >= 6)
-    .some((c) => c === r);
+  const cands = [corrected, learnerText].map(normKo).filter((c) => c.length >= 6);
+  return cands.some((c) => {
+    if (c === r) return true;
+    // 길이가 비슷하고 글자가 거의 같으면 = 교정문을 그대로 읽은 것
+    if (Math.abs(c.length - r.length) > Math.max(4, c.length * 0.3)) return false;
+    return similarity(c, r) >= 0.85;
+  });
 }
 
 /**

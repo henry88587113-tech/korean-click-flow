@@ -40,6 +40,9 @@ describe('tutorReplyGuard', () => {
     expect(r.ko).toBe('카페에 가셨군요! 거기서 뭐 드셨어요?');
     expect(isEchoReply('저는 어제 카페에 갔어요!', '', '저는 어제 카페에 갔어요')).toBe(true);
     expect(isEchoReply('카페에 가셨군요!', '', '저는 어제 카페에 갔어요')).toBe(false);
+    // 한두 글자만 바뀐 교정문(친구랑 → 친구와)도 되풀이로 본다
+    expect(isEchoReply('저는 어제 친구와 불고기를 먹었어요.', '저는 yesterday 친구랑 불고기를 먹었어요', '저는 어제 친구랑 불고기를 먹었어요.')).toBe(true);
+    expect(isEchoReply('불고기를 먹었어요? 맛있었겠네요!', '저는 yesterday 친구랑 불고기를 먹었어요', '저는 어제 친구랑 불고기를 먹었어요.')).toBe(false);
   });
 
   it('문장 끝이 명사인 짧은 감탄은 반말로 보지 않는다', () => {
