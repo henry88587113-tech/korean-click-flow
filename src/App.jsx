@@ -90,6 +90,10 @@ const SurveyPage = lazy(() => import('@/pages/SurveyPage'));
 const Survey = lazy(() => import('@/pages/Survey'));
 const AiTutorPage = lazy(() => import('@/pages/AiTutorPage'));
 const EscapePage = lazy(() => import('@/pages/EscapePage'));
+// ⚔️ 실시간 대결방 · 16:9 멀티 핸드폰 중계화면 (#37941)
+const BattleLobby = lazy(() => import('@/pages/battle/BattleLobby'));
+const BattleStage = lazy(() => import('@/pages/battle/BattleStage'));
+const BattleJoin = lazy(() => import('@/pages/battle/BattleJoin'));
 import SurveyErrorBoundary from '@/components/survey/SurveyErrorBoundary';
 const TextbookLibraryPage = lazy(() => import('@/pages/TextbookLibraryPage'));
 const TextbookReaderPage = lazy(() => import('@/pages/TextbookReaderPage'));
@@ -222,6 +226,10 @@ const AuthenticatedApp = () => {
       <Route path="/games" element={<GameLearning />} />
       <Route path="/ai-tutor" element={<AiTutorPage />} />
       <Route path="/escape" element={<EscapePage />} />
+      {/* ⚔️ 실시간 대결방 — 방 만들기·관리 / 중계화면·학생 화면은 네비게이션 없이 전체 화면(줌 화면 공유·폰 입장) */}
+      <Route path="/battle" element={<BattleLobby />} />
+      <Route path="/battle/s/:code" element={<BattleStage />} />
+      <Route path="/battle/j/:code" element={<BattleJoin />} />
       <Route path="/practice" element={<PracticeBuilder />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/my-learning" element={<StudentDashboard />} />

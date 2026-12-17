@@ -13,6 +13,7 @@ const HIDDEN_PREFIXES = [
   "/games/image-word-typing/", "/games/wrong-sentence/", "/games/word-rush",
   "/games/verb-typing", "/games/start/", "/level-test/run",
   "/escape",
+  "/battle/s/", "/battle/j/",
   "/preview/",
 ];
 

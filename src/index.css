@@ -10,6 +10,17 @@
  * 인터넷이 막혀도·구글 폰트가 느려도 드롭다운 글자는 항상 그려진다.
  * unicode-range 로 각 문자 체계만 골라 쓰므로 다른 글자에는 영향이 없다.
  */
+/* 국적 국기 전용 웹폰트 (#38135) — 윈도우 크롬에서 🇰🇷 가 'KR' 두 글자로 보이지 않게 한다.
+   국기 글자(U+1F1E6-1F1FF 등)에만 쓰여 다른 글자는 건드리지 않는다. (78KB, Twemoji CC-BY 4.0) */
+@font-face {
+  font-family: 'Twemoji Country Flags';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/TwemojiCountryFlags.woff2') format('woff2');
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
+}
+
 @font-face {
   font-family: 'KCF Script';
   font-style: normal;
@@ -2471,4 +2482,132 @@ html[data-fabs-hidden="true"] .ahw-fab,
 html[data-fabs-hidden="true"] .ahw-ring,
 html[data-fabs-hidden="true"] [data-fab="ai-chat"] {
   display: none !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   말문클릭 챔피언십 골드 16:9 중계 (2026-12-18 · 영고 이식판에서 검증한 구도 그대로)
+   · 딥 네이비 무대 + 골드 프레임/배지 + 골드 라이브 티커.
+   · 실시간 대결방 중계(#/battle/s/:code)가 이 톤을 쓴다.
+   ══════════════════════════════════════════════════════════════════ */
+.po-navy {
+  background:
+    radial-gradient(1200px 620px at 50% -12%, rgba(28, 45, 92, 0.6), transparent 62%),
+    radial-gradient(900px 600px at 6% 110%, rgba(150, 30, 55, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 94% 110%, rgba(20, 78, 150, 0.18), transparent 62%),
+    linear-gradient(180deg, #070c1d 0%, #04080f 64%, #03060d 100%);
+}
+
+.po-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.po-gold {
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background:
+    linear-gradient(158deg, rgba(13, 20, 42, 0.94), rgba(5, 9, 21, 0.97)) padding-box,
+    linear-gradient(150deg, rgba(246, 222, 148, 0.85), rgba(146, 108, 30, 0.26) 40%, rgba(246, 222, 148, 0.13) 66%, rgba(146, 108, 30, 0.58)) border-box;
+  box-shadow: 0 26px 64px -40px rgba(0, 0, 0, 1), inset 0 1px 0 rgba(255, 241, 196, 0.1);
+}
+
+.po-gold-soft {
+  border: 1px solid rgba(240, 214, 138, 0.22);
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(255, 244, 208, 0.06), rgba(8, 13, 28, 0.62) 46%, rgba(6, 10, 22, 0.72));
+}
+
+.po-gold-text {
+  background: linear-gradient(100deg, #fde68a, #fbbf24 46%, #f59e0b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.po-stage-glow {
+  background:
+    radial-gradient(ellipse 62% 70% at 50% 128%, rgba(246, 222, 148, 0.18), transparent 70%),
+    radial-gradient(ellipse 40% 46% at 50% 116%, rgba(34, 211, 238, 0.1), transparent 72%);
+}
+
+.po-arena-floor {
+  background-image:
+    linear-gradient(rgba(246, 222, 148, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(246, 222, 148, 0.1) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(340px) rotateX(66deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent 82%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent 82%);
+}
+
+.po-ticker-mask {
+  mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent);
+}
+
+.po-ticker-track {
+  display: flex;
+  width: max-content;
+  animation-name: po-ticker;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes po-ticker {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.po-podium-gold {
+  background: linear-gradient(180deg, #f7e7a6, #d8b45a 46%, #a37c25 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 251, 224, 0.9), 0 0 60px -18px rgba(246, 222, 148, 0.9);
+}
+
+.po-podium-silver {
+  background: linear-gradient(180deg, #e8eefc, #b9c6dd 48%, #7b8aa3 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.po-podium-bronze {
+  background: linear-gradient(180deg, #f0c9a3, #c98a52 48%, #8a5528 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.7);
+}
+
+/* 미니 핸드폰 프레임 — 중계화면 왼쪽 아래 상위 4명 실시간 폰 */
+.po-phone {
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background:
+    linear-gradient(172deg, rgba(17, 26, 48, 0.97), rgba(6, 10, 22, 0.98)) padding-box,
+    linear-gradient(158deg, rgba(246, 222, 148, 0.72), rgba(146, 108, 30, 0.2) 46%, rgba(246, 222, 148, 0.14) 70%, rgba(146, 108, 30, 0.5)) border-box;
+  box-shadow: 0 20px 42px -30px #000, inset 0 1px 0 rgba(255, 241, 196, 0.12);
+}
+
+/* 클릭해서 고른 선수의 폰 — 골드 글로우로 강조 */
+.po-phone--active {
+  box-shadow: 0 0 0 1px rgba(246, 222, 148, 0.55), 0 0 46px -16px rgba(246, 222, 148, 0.85), inset 0 1px 0 rgba(255, 241, 196, 0.2);
+}
+
+/* 중계화면(#/battle/s/:code)에서는 화면 공유를 가리지 않도록 떠 있는 도우미·신고·상담 버튼을 숨긴다 */
+.po-broadcast-live #ahw-root,
+.po-broadcast-live #bmn-bug-btn,
+.po-broadcast-live .bmn-bug-btn,
+.po-broadcast-live [data-fab="ai-chat"] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .po-ticker-track { animation: none; }
+}
+
+/* 국적 국기 이모지 전용 글꼴 (#38135) — 일부 기기에서 국기 글자가 두 글자(KR)로 보이지 않게 컬러 국기 글꼴을 먼저 쓴다 */
+.kcf-flag {
+  font-family: 'Twemoji Country Flags', 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
 }

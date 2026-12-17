@@ -265,6 +265,34 @@ export default function GameLearning() {
           </Link>
         </section>
 
+        {/* ⚔️ 실시간 대결·중계 — 방 만들기·16:9 멀티 핸드폰 중계화면 (#37941) */}
+        <section className="mx-auto max-w-6xl px-4 pt-4">
+          <Link
+            to="/battle"
+            data-testid="games-battle-entry"
+            aria-label={t("battle.hub.aria")}
+            className="group flex flex-col gap-4 rounded-2xl border-2 border-amber-300/60 bg-[linear-gradient(110deg,#070c1d,#1b2a52)] p-5 text-white shadow-[0_18px_40px_-26px_rgba(7,12,29,0.9)] transition hover:border-amber-200 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between md:p-6"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-200/50 bg-amber-300/15 text-2xl">
+                ⚔️
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-black text-white">{t("battle.hub.title")}</span>
+                  <span className="rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-2.5 py-0.5 text-[11px] font-black text-[#231803]">
+                    NEW
+                  </span>
+                </div>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-amber-50/80">{t("battle.hub.desc")}</p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 px-5 py-2.5 text-sm font-black text-[#231803] transition group-hover:from-amber-200 group-hover:to-amber-400">
+              {t("battle.hub.cta")} <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+        </section>
+
         {/* 필터 */}
         <section className="sticky top-16 z-30 border-y border-slate-100 bg-white/95 backdrop-blur">
           <div className="mx-auto max-w-6xl space-y-3 px-4 py-4">

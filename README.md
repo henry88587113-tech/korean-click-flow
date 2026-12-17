@@ -99,6 +99,16 @@
   **`firebase/firestore.rules` 의 `guestCols()` 에 `escape_rooms` 를 추가해 배포했다**(2026-12-13, 콘솔 게시 완료).
 - 초대 링크 `#/escape?room=CODE` 로 들어오면 자동 입장한다.
 
+### `/battle` · `/battle/s/:code` · `/battle/j/:code` — 실시간 대결방 · 16:9 멀티 핸드폰 중계화면
+- 2026-12-18 성헌님 요청([#37941]) — 영고 이식판(speak-young-go)에서 검증한 수업 대결방을 말문클릭에 그대로 옮겼다.
+- `#/battle` (`src/pages/battle/BattleLobby.jsx`): 난이도 **초급·중급·고급·TOPIK** × 문제 수 **5·10·15·20** → **[방 만들기]** → 6자리 코드·학생 입장 링크·QR·16:9 중계화면 링크. 방장은 [대결 시작] [게임 끝내기] [방 닫기]를 누르고 참가자·점수를 실시간으로 본다. 상단 메뉴(학습)와 게임 목록(`#/games`) 카드로도 들어온다.
+- `#/battle/s/:code` (`BattleStage.jsx`): 딥네이비+골드 16:9 무대(1280×720 / 1920×1080 세로 스크롤 0). 왼쪽 위 큰 문제+보기 4칸+정답·해설(지문 포함), 왼쪽 아래 상위 4명 미니 핸드폰 4대, 오른쪽 순위표(클릭 시 그 선수 강조), 종료 시 CHAMPION 시상대 + canvas-confetti 폭죽 + WebAudio 팡파레. 중계화면에서는 `.po-broadcast-live` 로 AI 도우미·신고·상담 버튼을 숨긴다.
+- `#/battle/j/:code` (`BattleJoin.jsx`): 로그인 없이 이름 + **국적 국기**를 고르고 입장 → 대기실 → 실시간 풀이. 답을 고르면 `q_index`·`last_choice`·`last_correct` 를 한 번의 쓰기로 남겨 미니 폰이 그 학생의 보기를 그대로 비춘다.
+- 문제 `src/lib/battleQuestions.js`: 방탈출 은행(초급 190·중급 165·고급 111)과 TOPIK I·II 4지선다 59문항에서 같은 난이도만 뽑는다. 보기 4개·정답 1개, 공백/대소문자 중복 보기 정리, `qa-gate` 를 통과한 문항만 쓴다.
+- 저장소 `src/lib/battleRoom.js`: 방 하나 = Firestore `escape_rooms/battle_{코드}` 문서 1건(방탈출과 같은 공개 규칙 — `guestCols()` 에 이미 포함, 문서 ID 접두사로 충돌 없음). 참가자는 pid 키 map 에 자기 칸만 merge 쓰기, 1.2초 폴링, 3시간 지난 방은 새 방을 만들 때 정리.
+- **국적 국기** `src/lib/battleFlags.js` + `src/components/battle/FlagName.jsx` ([#38135], 말문클릭만): 입장 화면에서 국기를 고르면 `players[pid].flag` 에 저장되고, 로비 목록·중계화면 순위표·미니 핸드폰·상단 LIVE 티커·CHAMPION 시상대가 이름 앞에 국기를 보여 준다. 기본값은 사이트 언어(ko→🇰🇷 en→🇺🇸 ja→🇯🇵 vi→🇻🇳 id→🇮🇩 es→🇪🇸 th→🇹🇭 hi→🇮🇳 my→🇲🇲 ar→🇸🇦). 국기 글자는 자체 호스팅 `TwemojiCountryFlags.woff2`(78KB, 국기 글자 전용 unicode-range)로 그려 윈도우 크롬에서도 국기로 보인다.
+- 문구 `src/i18n/battle-translations.js` — 10개 언어. `public/sw.js` 캐시 `malmunclick-v1.1.16`.
+
 ### 메인·메뉴 연결
 - `Home` 상단(히어로 바로 아래)에 `HomeAiEscapeSection` 전면 배치, 상단 메뉴에 **AI 학습(NEW)** 그룹 추가.
 - i18n: `src/i18n/p6-ai-escape-translations.js` (10개 언어) → `p6.*` 키로 병합.

@@ -57,6 +57,11 @@ if (fs.existsSync(fontSrc)) {
   fs.mkdirSync(path.join(assetsDir, 'fonts'), { recursive: true });
   fs.copyFileSync(fontSrc, path.join(assetsDir, 'fonts/PretendardVariable.woff2'));
 }
+// 국적 국기 전용 웹폰트(#38135) — index.css 의 url(./assets/fonts/...) 이 ./fonts/ 로 바뀌므로 함께 복사한다.
+const flagFontSrc = path.join(root, 'src/assets/fonts/TwemojiCountryFlags.woff2');
+if (fs.existsSync(flagFontSrc)) {
+  fs.copyFileSync(flagFontSrc, path.join(assetsDir, 'fonts/TwemojiCountryFlags.woff2'));
+}
 const scriptFontSrc = path.join(root, 'src/assets/fonts/noto-script');
 if (fs.existsSync(scriptFontSrc)) {
   copyDir(scriptFontSrc, path.join(assetsDir, 'fonts/noto-script'));
