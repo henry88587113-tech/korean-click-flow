@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
 import FaqChatbotPanel from "@/components/chatbot/FaqChatbotPanel";
@@ -12,6 +12,7 @@ const HIDDEN_PREFIXES = [
   "/games/tikitaka/", "/games/listening/", "/games/listening-dictation/",
   "/games/image-word-typing/", "/games/wrong-sentence/", "/games/word-rush",
   "/games/verb-typing", "/games/start/", "/level-test/run",
+  "/escape",
   "/preview/",
 ];
 
@@ -21,6 +22,17 @@ export default function FaqChatbotLauncher() {
   const [bugOpen, setBugOpen] = useState(false);
 
   const hidden = HIDDEN_PREFIXES.some((p) => loc.pathname.startsWith(p));
+
+  // 게임·방탈출 화면에서는 주입형 위젯(💬 AI 안내 도우미)과 🐛 버그 신고 버튼도 함께 숨긴다.
+  //  — 플로팅 버튼이 보기·다음 문제·결과 CTA를 가리는 문제를 막는다.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const root = document.documentElement;
+    if (hidden) root.setAttribute("data-fabs-hidden", "true");
+    else root.removeAttribute("data-fabs-hidden");
+    return () => root.removeAttribute("data-fabs-hidden");
+  }, [hidden]);
+
   if (hidden) return null;
 
   return (
