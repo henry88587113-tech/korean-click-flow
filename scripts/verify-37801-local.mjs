@@ -176,7 +176,8 @@ async function ctxPage(viewport) {
   const { ctx, page, errs } = await ctxPage({ width: 430, height: 900 });
   await page.addInitScript(() => {
     // 이 기기에 이미 기록이 있는 상태로 만들고 최고점을 낮게 심는다 → 이번 판은 '기기 신기록'
-    localStorage.setItem('kcf.device_best.v1', JSON.stringify({ fill_blank: { bestScore: 0, bestAccuracy: 0, plays: 2 } }));
+    // 어떤 점수든 '기기 신기록'이 되도록 최고점을 -1 로 심어 축하 경로를 확정적으로 검증한다.
+    localStorage.setItem('kcf.device_best.v1', JSON.stringify({ fill_blank: { bestScore: -1, bestAccuracy: 0, plays: 2 } }));
   });
   await page.goto(BASE + '/#/games/fill-blank/beginner', { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForTimeout(1200);
