@@ -286,7 +286,7 @@ export default function ScheduledCallCard({
           className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-2.5 text-[12px] font-black text-amber-950 shadow-sm transition hover:brightness-105 active:scale-[0.99]"
           data-testid="sched-test"
         >
-          <Zap className="h-4 w-4" /> ⚡ 10초 뒤 테스트 전화 받기
+          <Zap className="h-4 w-4" aria-hidden="true" /> 10초 뒤 테스트 전화 받기
         </button>
       </div>
 

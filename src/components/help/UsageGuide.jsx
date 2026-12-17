@@ -13,6 +13,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import { guideById, guideKakaoText } from "@/lib/usageGuides";
 
 const PALETTES = {
@@ -229,9 +230,14 @@ export function UsageGuideDialog({ guide, vars = {}, theme = "light", onClose })
               fontSize: 16,
               lineHeight: 1,
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 0,
             }}
           >
-            ✕
+            {/* 글자(✕) 대신 아이콘 — 기기 글꼴에 없어 안 보이는 경우를 없앤다 */}
+            <X size={17} strokeWidth={2.6} aria-hidden="true" />
           </button>
         </div>
 

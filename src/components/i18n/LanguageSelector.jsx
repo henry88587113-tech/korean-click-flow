@@ -18,7 +18,7 @@ const SCRIPT_FONT = {
   my: '"Noto Sans Myanmar","Myanmar Text","Padauk","Myanmar3","Pyidaungsu",sans-serif',
   hi: '"Noto Sans Devanagari","Nirmala UI","Mangal","Kohinoor Devanagari",sans-serif',
   th: '"Noto Sans Thai","Leelawadee UI","Tahoma","Thonburi",sans-serif',
-  ar: '"Noto Naskh Arabic","Noto Sans Arabic","Geeza Pro","Segoe UI","Tahoma",sans-serif',
+  ar: '"Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro","Segoe UI","Tahoma",sans-serif',
   ja: '"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo",sans-serif',
   vi: '"Segoe UI",system-ui,sans-serif',
 };

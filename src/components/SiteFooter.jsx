@@ -16,8 +16,8 @@ export default function SiteFooter() {
     { label: t("home.gameIntroTitle"), to: "/#guide" },
   ];
 
+  // 같은 문구가 두 칸에 겹쳐 나오지 않게: 게임 학습 안내는 위 '게임 학습' 칸에만 둔다.
   const SUPPORT_READY = [
-    { label: t("home.gameIntroTitle"), to: "/#guide" },
     { label: t("support.inquiry"), to: "/support" },
   ];
   const SUPPORT_SOON = [t("home.faqTitle")];
@@ -88,7 +88,7 @@ export default function SiteFooter() {
 
           {/* 정책 */}
           <div>
-            <p className="text-sm font-bold text-slate-700">{t("auth.termsAgree")}</p>
+            <p className="text-sm font-bold text-slate-700">{t("footer.policyTitle")}</p>
             <ul className="mt-4 space-y-2.5">
               <li>
                 <Link
@@ -120,15 +120,6 @@ export default function SiteFooter() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center">
           <p className="text-xs text-slate-400">{t("home.copyright", { year: new Date().getFullYear() })}</p>
-          <p className="text-xs text-slate-400">
-            {t("support.title")}:{" "}
-            <Link
-              to="/support"
-              className="rounded text-slate-400 hover:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
-            >
-              {t("support.inquiry")}
-            </Link>
-          </p>
         </div>
 
         {/* 사업자 정보 */}

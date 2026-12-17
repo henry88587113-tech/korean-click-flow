@@ -115,7 +115,7 @@ function InquiryForm() {
           <Input placeholder={t("p2.support.contactEmail")} value={f.contact_email} onChange={(e) => setF({ ...f, contact_email: e.target.value })} />
           <Input placeholder={t("p2.support.inquiryPlaceholder")} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
           <Textarea rows={7} placeholder={t("p2.support.contentPlaceholder")} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />
-          <Button disabled={saving} className="w-full h-11">{saving ? t("p2.common.saving") : t("support.statusPending")}</Button>
+          <Button disabled={saving} className="w-full h-11">{saving ? t("p2.common.saving") : t("p2.support.submitBtn")}</Button>
         </form>
       </CardContent>
     </Card>
@@ -162,7 +162,7 @@ function IssueForm() {
             </select>
           </div>
           <Textarea rows={7} placeholder={t("p2.support.descRequired")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-          <Button disabled={saving} className="w-full h-11">{saving ? t("p2.common.saving") : t("p2.support.bugReport")}</Button>
+          <Button disabled={saving} className="w-full h-11">{saving ? t("p2.common.saving") : t("p2.support.submitBtn")}</Button>
         </form>
       </CardContent>
     </Card>

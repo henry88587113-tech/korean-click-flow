@@ -19,6 +19,7 @@ import {
 } from '@/lib/koreanTutorEngine';
 import { askGeminiTutor, consumeTrial, getGeminiStatus, loadTrialState, reasonMessage, resetTrialState } from '@/lib/geminiTutor';
 import { askFastTutor } from '@/lib/fastTutor';
+import { guardTutorReply, sanitizeChips } from '@/lib/tutorReplyGuard';
 import { useI18n } from '@/i18n/I18nContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isAdminEmail } from '@/lib/firebase';
@@ -55,7 +56,7 @@ import { cn } from '@/lib/utils';
  *   · 통화 대본 리플레이 + 관리자 화면 실시간 현황·사용량(가맹점 원장 화면과 같은 데이터)
  */
 
-const TEMP_LABEL = { intro: '첫 만남', cafe: '주문', direction: '이동', topik: '시험', daily: '일상', free: '자유' };
+const TEMP_LABEL = { intro: '자기소개', cafe: '주문', direction: '이동', topik: '시험', daily: '일상', free: '자유' };
 
 const CALL_TIP_KEY = 'malmun_tutor_call_tip_v1';
 const SOUND_KEY = 'malmun_tutor_sound_v1';
@@ -951,12 +952,21 @@ export default function AiTutorPage() {
 
       if (remote?.ok) {
         const correctedKo = remote.corrected && remote.corrected !== analysis.corrected ? remote.corrected : '';
+        // 후처리 가드 — 교정문 되풀이(동문서답)와 반말 이탈을 화면에 붙기 전에 막는다
+        const guarded = guardTutorReply({
+          ko: remote.ko,
+          fallbackKo: local.ko,
+          fallbackEn: local.en,
+          learnerText: text,
+          corrected: analysis.corrected || remote.corrected || '',
+        });
+        const remoteChips = sanitizeChips(remote.chips);
         tutorMsg = {
           id: nextId(),
           role: 'tutor',
-          ko: remote.ko,
-          en: remote.en || local.en,
-          chips: remote.chips?.length ? remote.chips : local.chips,
+          ko: guarded.ko,
+          en: guarded.replaced ? local.en : (remote.en || local.en),
+          chips: remoteChips.length ? remoteChips : sanitizeChips(local.chips),
           praise: hasIssues || analysis.isEnglish ? local.praise : null,
           tip: remote.tip || null,
           fix: correctedKo && remote.issues?.length ? { corrected: correctedKo, issues: remote.issues } : null,
@@ -977,7 +987,7 @@ export default function AiTutorPage() {
           role: 'tutor',
           ko: local.ko,
           en: local.en,
-          chips: local.chips || [],
+          chips: sanitizeChips(local.chips),
           praise: hasIssues || analysis.isEnglish ? local.praise : null,
           tip: hasIssues ? null : local.tip,
           fix: null,
@@ -1181,7 +1191,7 @@ export default function AiTutorPage() {
                   data-testid="tikitaka-badge"
                   className="inline-flex items-center gap-1 rounded-full bg-emerald-400/90 px-3 py-1 text-xs font-black text-emerald-950"
                 >
-                  ✨ 실시간 AI 티키타카
+                  실시간 AI 티키타카
                 </span>
               )}
             </div>
@@ -1302,7 +1312,7 @@ export default function AiTutorPage() {
                             : 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200',
                         )}
                       >
-                        {engineBadge === 'gemini' ? '✨ 실시간 AI 티키타카' : '내장 엔진'}
+                        {engineBadge === 'gemini' ? '실시간 AI 티키타카' : '내장 엔진'}
                       </span>
                     </div>
                     <button
@@ -1441,7 +1451,7 @@ export default function AiTutorPage() {
                     data-testid="tutor-call-start"
                   >
                     {locked ? <Lock className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
-                    {locked ? t('p7.aiTutor.trial.lockedCall') : '📞 지금 전화로 대화하기'}
+                    {locked ? t('p7.aiTutor.trial.lockedCall') : '지금 전화로 대화하기'}
                   </button>
                   <p className="mt-1.5 text-center text-[10.5px] leading-relaxed text-slate-500">
                     {locked ? t('p7.aiTutor.trial.limitBody') : '핸즈프리로 대화해요. 선생님이 말을 마치면 자동으로 듣습니다.'}
@@ -1778,7 +1788,7 @@ function MessageBubble({ message, speaking, onSpeak, onChip, correctionOpen }) {
             </button>
             {message.source === 'gemini' && (
               <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white" data-testid="tutor-msg-engine">
-                <Sparkles className="h-2.5 w-2.5" /> ✨ 실시간 AI 티키타카
+                <Sparkles className="h-2.5 w-2.5" /> 실시간 AI 티키타카
               </span>
             )}
             {message.source === 'local' && (
@@ -1822,7 +1832,9 @@ function MessageBubble({ message, speaking, onSpeak, onChip, correctionOpen }) {
               title={chip.en}
             >
               {chip.ko}
-              <span className="ml-1 hidden text-[10px] font-normal text-blue-500 sm:inline">· {chip.en}</span>
+              {chip.en ? (
+                <span className="ml-1 hidden text-[10px] font-normal text-blue-500 sm:inline">· {chip.en}</span>
+              ) : null}
               <Play className="ml-1 inline h-2.5 w-2.5 opacity-40 group-hover:opacity-90" />
             </button>
           ))}

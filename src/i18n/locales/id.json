@@ -1014,6 +1014,7 @@
       "imageZoomAria": "Lihat {alt} {n} diperbesar"
     },
     "support": {
+      "bugReport": "Laporkan masalah",
       "inquiryTitle": "Subjek",
       "inquiryContent": "Pesan",
       "attach": "Lampiran",
@@ -2361,5 +2362,8 @@
     "mypageText": "Ajak temanmu ke MalmunClick — cukup kirim tautannya 🙂",
     "copied": "Tautan disalin. Tempel di chat atau pesan untuk membagikannya.",
     "failed": "Tautan tidak bisa disalin. Salin URL di bilah alamat saja."
+  },
+  "footer": {
+    "policyTitle": "Ketentuan & kebijakan"
   }
 }

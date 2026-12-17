@@ -1014,6 +1014,7 @@
       "imageZoomAria": "Ver {alt} {n} ampliada"
     },
     "support": {
+      "bugReport": "Reportar un problema",
       "inquiryTitle": "Asunto",
       "inquiryContent": "Mensaje",
       "attach": "Adjunto",
@@ -2361,5 +2362,8 @@
     "mypageText": "Invita a un amigo a MalmunClick — solo envía el enlace 🙂",
     "copied": "Enlace copiado. Pégalo en un chat o mensaje para compartir.",
     "failed": "No se pudo copiar el enlace. Copia la URL de la barra de direcciones."
+  },
+  "footer": {
+    "policyTitle": "Términos y políticas"
   }
 }

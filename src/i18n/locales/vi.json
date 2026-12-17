@@ -1014,6 +1014,7 @@
       "imageZoomAria": "Xem {alt} {n} phóng to"
     },
     "support": {
+      "bugReport": "Báo lỗi câu hỏi",
       "inquiryTitle": "Tiêu đề",
       "inquiryContent": "Nội dung",
       "attach": "Tệp đính kèm",
@@ -2361,5 +2362,8 @@
     "mypageText": "Mời bạn bè cùng học MalmunClick — chỉ cần gửi liên kết 🙂",
     "copied": "Đã sao chép liên kết. Dán vào tin nhắn để chia sẻ.",
     "failed": "Không sao chép được liên kết. Hãy sao chép địa chỉ trên thanh địa chỉ."
+  },
+  "footer": {
+    "policyTitle": "Điều khoản & chính sách"
   }
 }

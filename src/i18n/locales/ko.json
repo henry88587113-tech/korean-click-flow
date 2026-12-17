@@ -1043,6 +1043,7 @@
       "imageZoomAria": "{alt} {n} 확대 보기"
     },
     "support": {
+      "bugReport": "문제 신고",
       "inquiryTitle": "문의 제목",
       "inquiryContent": "문의 내용",
       "attach": "첨부파일",
@@ -2401,5 +2402,8 @@
     "mypageText": "친구에게 말문클릭을 알려 주세요 — 링크만 보내면 함께 배울 수 있어요 🙂",
     "copied": "링크가 복사되었습니다. 카카오톡·문자에 붙여넣어 공유하세요.",
     "failed": "링크를 복사하지 못했습니다. 주소창의 주소를 복사해 공유해 주세요."
+  },
+  "footer": {
+    "policyTitle": "약관·정책"
   }
 }

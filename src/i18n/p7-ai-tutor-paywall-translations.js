@@ -6,14 +6,14 @@ export const P7_TRANSLATIONS = {
   ko: {
     aiTutor: {
       trial: {
-        badgeLeft: '남은 무료 AI 체험 {remaining}/{limit}',
-        badgeDone: '무료 AI 체험 완료 · 유료 플랜 필요',
-        limitTitle: '무료 AI 테스트 {limit}회를 모두 사용했습니다',
+        badgeLeft: '남은 무료 체험 {remaining}/{limit}',
+        badgeDone: '무료 체험 완료 · 유료 플랜 필요',
+        limitTitle: '무료 체험 {limit}회를 모두 사용했습니다',
         limitBody: '계속 실시간 AI 아바타와 대화하시려면 유료 플랜 이용이 필요합니다.',
         limitHint: '유료 플랜을 이용하시면 실시간 AI 대화를 횟수 제한 없이 계속할 수 있어요.',
         planCta: '유료 플랜 안내',
         contactCta: '문의하기',
-        lockedPlaceholder: '무료 AI 테스트를 모두 사용해 입력이 잠겼어요',
+        lockedPlaceholder: '무료 체험을 모두 사용해 입력이 잠겼어요',
         lockedCall: '통화 잠김 · 유료 플랜 필요',
         notNow: '닫기',
       },

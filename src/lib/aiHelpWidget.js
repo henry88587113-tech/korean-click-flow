@@ -509,7 +509,8 @@ const CSS = `
 .ahw-title b{font-size:13.5px;font-weight:900;letter-spacing:-.01em}
 .ahw-title small{font-size:11px;font-weight:700;opacity:.9;background:rgba(255,255,255,.18);padding:2px 7px;border-radius:999px;white-space:nowrap}
 .ahw-tools{display:flex;align-items:center;gap:6px}
-.ahw-tools button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:5px 8px;
+.ahw-tools button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:6px 9px;min-width:30px;min-height:28px;
+  display:inline-flex;align-items:center;justify-content:center;
   font:800 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer}
 .ahw-tools button:hover{background:rgba(255,255,255,.3)}
 .ahw-body{flex:1;overflow-y:auto;padding:12px;background:#f8fafc;display:flex;flex-direction:column;gap:10px;
@@ -542,7 +543,7 @@ const CSS = `
   font-family:inherit;outline:none;background:#f8fafc;color:#0f172a}
 .ahw-form input:focus{border-color:#6366f1;background:#fff}
 .ahw-form button{border:0;border-radius:11px;background:#0f172a;color:#fff;font:800 14px/1 system-ui,sans-serif;
-  padding:0 14px;cursor:pointer}
+  padding:0 14px;min-width:46px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .ahw-form button[disabled]{opacity:.5;cursor:default}
 .ahw-note{font-size:10px;color:#94a3b8;text-align:center;line-height:1.3}
 @media (max-width:520px){
@@ -624,7 +625,7 @@ export function installAiHelp(siteConfig, options = {}) {
       <div class="ahw-title"><b data-ahw="title"></b><small data-ahw="site"></small></div>
       <div class="ahw-tools">
         <button type="button" data-ahw="lang" title="한국어 / English">EN</button>
-        <button type="button" data-ahw="close" aria-label="닫기">✕</button>
+        <button type="button" data-ahw="close" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
     </header>
     <div class="ahw-body" data-ahw="body" aria-live="polite"></div>
@@ -632,7 +633,7 @@ export function installAiHelp(siteConfig, options = {}) {
       <div class="ahw-chips" data-ahw="chips"></div>
       <form class="ahw-form" data-ahw="form">
         <input data-ahw="input" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" />
-        <button type="submit" data-ahw="send">➤</button>
+        <button type="submit" data-ahw="send" aria-label="보내기" title="보내기"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.4-8.4a.6.6 0 0 0 0-1.1L3.4 2.6a.6.6 0 0 0-.85.66l1.6 6.4c.05.2.2.35.4.39l8.2 1.7c.3.06.3.48 0 .54l-8.2 1.7a.5.5 0 0 0-.4.39l-1.6 6.4a.6.6 0 0 0 .85.66z"/></svg></button>
       </form>
       <div class="ahw-note" data-ahw="note"></div>
     </div>`;
@@ -663,7 +664,6 @@ export function installAiHelp(siteConfig, options = {}) {
     titleEl.textContent = t().title;
     siteEl.textContent = site.name[lang] || site.name.ko;
     input.placeholder = t().placeholder;
-    sendBtn.textContent = '➤';
     sendBtn.setAttribute('aria-label', t().send);
     noteEl.textContent = t().note;
     langBtn.textContent = lang === 'ko' ? 'EN' : '한국어';
@@ -675,7 +675,11 @@ export function installAiHelp(siteConfig, options = {}) {
     const bars = measureBottomBars(document, window);
     const bugClearance = 58; // 🐛 버그 신고 버튼(40px, bottom 10px) 위로 띄운다
     const bottom = bars > 0 ? Math.max(bugClearance, bars + 12) : bugClearance;
-    root.style.setProperty('--ahw-bottom', `${bottom}px`);
+    // html 에 설정해 React 로 그리는 다른 버튼(파란 AI 봇)도 같은 값을 읽게 한다
+    const host = document.documentElement || root;
+    host.style.setProperty('--ahw-bottom', `${bottom}px`);
+    // 파란 AI 봇 버튼은 이 버튼(48px) 위에 10px 간격으로 한 줄 더 쌓는다 — 세 버튼이 절대 겹치지 않는다
+    host.style.setProperty('--ahw-bot-bottom', `${bottom + 58}px`);
   }
 
   function scrollToEnd() {
