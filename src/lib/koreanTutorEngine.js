@@ -503,6 +503,134 @@ export function praiseFor(issues) {
 
 /* ─────────────────────────── 3. 선생님 응답 생성 ─────────────────────────── */
 
+/**
+ * 3-b. 한국인 주도형 티키타카 (#37532)
+ *  · 내장 엔진의 문장은 정해져 있지만, 그대로 읽으면 "좋아요! …" 처럼 교과서처럼 들린다.
+ *  · 학습자가 꺼낸 주제(음식·공부·여행·날씨…)에 맞춰 ① 짧은 리액션 ② 선생님 자신의 한마디
+ *    ③ 바로 대답할 수 있는 다음 질문을 붙여, 사람이 대화를 끌고 가는 느낌을 만든다.
+ *  · 존댓말(-요체)만 쓴다. TOPIK(합니다체)·역할극(카페 직원·길 안내)은 말투가 달라 그대로 둔다.
+ */
+const LEAD_SCENARIOS = new Set(['intro', 'daily', 'free']);
+
+/** 교과서처럼 딱딱한 첫 마디 — 우리 리액션으로 바꾼다 */
+const GENERIC_LEAD = /^(좋아요|그렇군요|재미있어요|흥미롭네요|좋은 생각이에요|그거 좋네요|네|아|와|정말요|멋져요)[!,.…~\s]*/;
+
+const TOPIC_LEADS = [
+  {
+    id: 'food',
+    test: /(불고기|김치|떡볶이|비빔밥|라면|치킨|고기|음식|맛있|매콤|배고|먹었|먹어|시켜)/,
+    reactions: [['와, 그거 좋죠!', 'Oh, that is great!'], ['아, 진짜요?', 'Oh, really?'], ['맛있겠네요!', 'That sounds delicious!']],
+    shares: [['저도 그거 좋아해서 자주 먹어요.', 'I like it too, so I eat it often.'], ['저도 지난주에 먹었는데 아직 생각나요.', 'I had it last week and still think about it.']],
+    questions: [['그거 얼마였어요?', 'How much was it?'], ['어디에서 드셨어요?', 'Where did you eat it?']],
+  },
+  {
+    id: 'drink',
+    test: /(커피|라떼|아메리카노|차|음료|카페|마셔|마실)/,
+    reactions: [['아, 좋은 선택이에요!', 'Oh, good choice!'], ['와, 저도 그거 좋아해요!', 'Wow, I like that too!']],
+    shares: [['저는 아침마다 한 잔 마셔요.', 'I have a cup every morning.'], ['저도 그 카페에 자주 가요.', 'I often go to that cafe too.']],
+    questions: [['따뜻한 걸로 드셨어요?', 'Did you have it hot?'], ['거기 커피 맛이 어땠어요?', 'How was the coffee there?']],
+  },
+  {
+    id: 'study',
+    test: /(한국어|공부|숙제|시험|문법|단어|배워|배우|어려|학원|수업)/,
+    reactions: [['와, 대단해요!', 'Wow, that is great!'], ['아, 그 마음 알아요.', 'Oh, I know that feeling.'], ['정말요? 멋지네요!', 'Really? That is cool!']],
+    shares: [['저도 처음엔 매일 10분씩 했어요.', 'I also did ten minutes a day at first.'], ['저는 그 부분이 제일 어려웠어요.', 'That part was the hardest for me too.']],
+    questions: [['하루에 얼마나 공부하세요?', 'How long do you study a day?'], ['어떤 게 제일 어려워요?', 'Which part is hardest for you?']],
+  },
+  {
+    id: 'work',
+    test: /(회사|일해|일하고|직장|알바|출근|퇴근)/,
+    reactions: [['아, 바쁘셨겠네요.', 'Oh, you must have been busy.'], ['와, 정말요?', 'Wow, really?']],
+    shares: [['저도 예전에 회사에 다녔어요.', 'I worked at a company before too.'], ['저도 퇴근하면 제일 먼저 밥부터 먹어요.', 'After work I eat first thing too.']],
+    questions: [['일이 많이 바쁘세요?', 'Are you very busy at work?'], ['몇 시에 퇴근하세요?', 'What time do you get off work?']],
+  },
+  {
+    id: 'hobby',
+    test: /(취미|운동|축구|야구|게임|음악|노래|드라마|영화|독서|책|사진|그림|여행|등산)/,
+    reactions: [['와, 멋진 취미네요!', 'Wow, what a nice hobby!'], ['아, 저도 좋아해요!', 'Oh, I like that too!'], ['그거 재미있죠!', 'That is fun!']],
+    shares: [['저도 주말에 그거 해요.', 'I do that on weekends too.'], ['저는 요즘에 그거에 빠져 있어요.', 'I am into that these days.']],
+    questions: [['얼마나 자주 하세요?', 'How often do you do it?'], ['혼자 하세요, 같이 하세요?', 'Do you do it alone or with others?']],
+  },
+  {
+    id: 'place',
+    test: /(서울|부산|제주|여행|공원|바다|산|카페|집|근처|거기)/,
+    reactions: [['아, 거기 좋죠!', 'Oh, that place is nice!'], ['와, 부럽네요!', 'Wow, I envy you!']],
+    shares: [['저도 거기 자주 가요.', 'I go there often too.'], ['저는 지난달에 거기 갔었어요.', 'I went there last month.']],
+    questions: [['거기 어땠어요?', 'How was it?'], ['거기까지 어떻게 가셨어요?', 'How did you get there?']],
+  },
+  {
+    id: 'weather',
+    test: /(날씨|비|눈|더워|더우|추워|추우|흐려|맑아|바람)/,
+    reactions: [['와, 진짜요?', 'Oh, really?'], ['아, 그렇군요!', 'Oh, I see!'], ['에이, 아쉽네요!', 'Oh, what a shame!']],
+    shares: [['저는 이런 날엔 산책을 해요.', 'On days like this I take a walk.'], ['저도 오늘 우산을 챙겼어요.', 'I brought an umbrella today too.']],
+    questions: [['오늘 그쪽은 어때요?', 'How is it there today?'], ['내일은 어때요?', 'What about tomorrow?']],
+  },
+  {
+    id: 'plan',
+    test: /(주말|내일|오늘|계획|할 거|하려고|친구|가족|만나|약속|쉴)/,
+    reactions: [['아, 좋겠네요!', 'Oh, that sounds nice!'], ['와, 재미있겠네요!', 'Wow, that sounds fun!'], ['에이, 아쉽네요!', 'Oh, what a shame!']],
+    shares: [['저도 이번 주말에 친구를 만나요.', 'I am meeting a friend this weekend too.'], ['저는 주말엔 집에서 쉬어요.', 'On weekends I rest at home.']],
+    questions: [['몇 시에 만나요?', 'What time are you meeting?'], ['누구랑 같이 가요?', 'Who are you going with?']],
+  },
+  {
+    id: 'feeling',
+    test: /(피곤|힘들|졸려|기분|좋아요|나빠|슬퍼|기뻐|행복|아파)/,
+    reactions: [['에이, 아쉽네요!', 'Oh, that is a shame!'], ['아, 힘드셨겠어요.', 'Oh, that must have been hard.'], ['와, 저도 기분이 좋아요!', 'Wow, I feel good too!']],
+    shares: [['저도 어제는 좀 피곤했어요.', 'I was a bit tired yesterday too.'], ['저는 그런 날엔 따뜻한 차를 마셔요.', 'On days like that I drink warm tea.']],
+    questions: [['오늘은 좀 괜찮아요?', 'Are you feeling better today?'], ['어제는 뭐 하셨어요?', 'What did you do yesterday?']],
+  },
+];
+
+function detectLeadTopic(text) {
+  const value = String(text || '');
+  if (!value) return null;
+  return TOPIC_LEADS.find((t) => t.test.test(value)) || null;
+}
+
+/**
+ * 내장 엔진 응답에 '한국인 주도형' 한 마디를 붙인다.
+ * @param {{reply:{ko:string,en:string}, userText:string, turnIndex:number, scenarioId:string}} args
+ */
+export function leadTutorReply({ reply, userText = '', turnIndex = 0, scenarioId = 'intro' } = {}) {
+  const base = reply || {};
+  const ko = String(base.ko || '').trim();
+  const en = String(base.en || '').trim();
+  if (!ko) return base;
+  if (!LEAD_SCENARIOS.has(scenarioId)) return base;
+  if (turnIndex < 2) return base; // 첫 대답(이름·나라)은 그대로 — 인사가 먼저다
+
+  const topic = detectLeadTopic(userText);
+  if (!topic) return base;
+
+  const generic = GENERIC_LEAD.exec(ko);
+  const body = generic ? ko.slice(generic[0].length).trim() : ko;
+  const [reactionKo, reactionEn] = topic.reactions[turnIndex % topic.reactions.length];
+  const [shareKo, shareEn] = topic.shares[turnIndex % topic.shares.length];
+  const needsQuestion = !/[?？]/.test(`${body}`);
+  const [questionKo, questionEn] = topic.questions[turnIndex % topic.questions.length];
+
+  const piecesKo = generic ? [reactionKo, shareKo, body] : [body];
+  if (needsQuestion) piecesKo.push(questionKo);
+  let composedKo = piecesKo.filter(Boolean).join(' ');
+  // 전화에서 길면 듣기 힘들다 — 110자를 넘으면 선생님 한마디부터 덜어 낸다
+  if (composedKo.length > 110 && generic) {
+    composedKo = [reactionKo, body, needsQuestion ? questionKo : ''].filter(Boolean).join(' ');
+  }
+  if (composedKo.length > 130 && generic) {
+    composedKo = [body, needsQuestion ? questionKo : ''].filter(Boolean).join(' ');
+  }
+
+  const piecesEn = generic ? [reactionEn, shareEn, en] : [en];
+  if (needsQuestion) piecesEn.push(questionEn);
+  const composedEn = piecesEn.filter(Boolean).join(' ');
+
+  return {
+    ...base,
+    ko: composedKo,
+    en: composedEn || en,
+  };
+}
+
 const NAME_STOP = new Set(['학생', '사람', '한국', '중국', '일본', '미국', '프랑스', '태국', '베트남', '영국', '독일', '회사원', '선생님', '의사', '요리사', '대학생']);
 
 function detectName(text) {
@@ -930,10 +1058,18 @@ export function buildTutorTurn({ scenarioId = 'intro', turnIndex = 0, userText =
     chips: scenario.chips,
   };
 
+  // 한국인 주도형 티키타카 — 리액션 + 선생님 한마디 + 바로 대답할 수 있는 질문 (#37532)
+  const led = leadTutorReply({
+    reply,
+    userText: analysis?.corrected || userText,
+    turnIndex,
+    scenarioId: scenario.id,
+  });
+
   const tip = analysis?.tips?.[0] || null;
   return {
-    ko: reply.ko,
-    en: reply.en,
+    ko: led.ko,
+    en: led.en,
     chips: reply.chips,
     praise: praiseFor(analysis?.issues || []),
     tip,

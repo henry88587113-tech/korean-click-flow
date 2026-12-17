@@ -147,6 +147,32 @@ describe('speakVoiceApi — 실패 시 onError(폴백 신호)', () => {
   });
 });
 
+describe('숫자 읽기 교정 (#37532) — 화면은 4,500원, 소리는 사천오백 원', () => {
+  it('성우 요청 글자에는 아라비아 숫자 대신 한글 발음이 실린다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    vi.stubGlobal('fetch', fetchMock);
+    speakVoiceApi({ text: '불고기가 4,500원이에요. 맛있죠?', lang: 'ko-KR', voice: VOICES.koMale });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled(), { timeout: 3000 });
+    const asked = decodeURIComponent(fetchMock.mock.calls[0][0]).replace(/\+/g, ' ');
+    expect(asked).toContain('사천오백 원');
+    expect(asked).not.toContain('4,500');
+  });
+
+  it('여러 문장이면 문장마다 숫자를 읽는 말로 바꿔 요청한다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    vi.stubGlobal('fetch', fetchMock);
+    speakVoiceApi({
+      text: '김밥은 1,500원이고 라떼는 3,000원이에요. 둘 다 주문하시겠어요?',
+      lang: 'ko-KR',
+      voice: VOICES.koMale,
+    });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled(), { timeout: 3000 });
+    const asked = fetchMock.mock.calls.map((c) => decodeURIComponent(c[0]).replace(/\+/g, ' ')).join(' ');
+    expect(asked).toContain('천오백 원');
+    if (asked.includes('3,000')) throw new Error('숫자가 그대로 성우에게 전달됐습니다');
+  });
+});
+
 describe('speakTutor — 성우 실패 시 브라우저 음성으로 자동 폴백', () => {
   it('내장 음성 폴백이 rAF 정지(백그라운드)로 멈춰도 예상 시간 뒤 onEnd 로 풀린다', async () => {
     // 백그라운드 탭에서는 requestAnimationFrame 이 돌지 않아 가상 발화 타임라인이 멈춘다.

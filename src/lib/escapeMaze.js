@@ -3,7 +3,7 @@
  *
  * · 시드(seed) 하나로 누구나 똑같은 미로가 나온다. (같은 방 참가자 = 같은 미로 = 공정한 레이스)
  * · 재귀 백트래커로 미로를 만들고, 갈림길(순환로)을 일부 뚫어 지름길/우회로를 만든다.
- * · 출발 → 탈출구 최단 경로 위에 잠긴 문(🔒)을 일정 간격으로 세운다.
+ * · 출발 → 탈출구 최단 경로 위에 잠긴 문(🔒)을 세운다. 문은 미로 전체에 고르게 분산한다(좌표 거리 기반).
  *   문에 닿으면 한국어 퀴즈가 열리고, 맞히면 문이 열린다. (틀리면 5초 잠금)
  *
  * 좌표계: cells[y * cols + x], 각 칸은 동서남북 벽 여부(n/e/s/w)를 가진다.
@@ -57,6 +57,108 @@ const DIRS = {
   s: { dx: 0, dy: 1, opp: 'n' },
   w: { dx: -1, dy: 0, opp: 'e' },
 };
+
+/**
+ * 잠긴 문을 미로 전체에 고르게 퍼뜨린다 (#37547).
+ *
+ * 왜 좌표 거리인가
+ *  · 경로(path)는 미로를 돌아가며 지나가므로 '경로 순서'로 균등하게 뽑으면,
+ *    길이 구불구불한 한쪽 골목에 문이 여러 개 몰린다(성헌님이 사진으로 지적한 증상).
+ *  · 그래서 **2D 좌표의 맨해튼 거리**로 가장 멀리 떨어진 칸부터 고른다(Farthest-Point Sampling).
+ *  · 두 문 사이는 최소 4칸(불가능하면 3 → 2 → 1칸)을 벌리고, 입문(3문)·초급(5문)·중급(7문)·TOPIK(9문)
+ *    모두 위·가운데·오른쪽·아래에 골고루 퍼진다.
+ *  · 후보는 모두 출발→탈출 최단 경로 위의 칸이라 100% 도달 가능하다.
+ *
+ * @param {{x:number,y:number}[]} cells 최단 경로의 안쪽 칸들(경로 순서)
+ * @param {number} want 문 개수
+ * @returns {{x:number,y:number,order:number}[]} 고른 칸(경로 순서 포함)
+ */
+export function pickSpreadCells(cells, want) {
+  const pool = (Array.isArray(cells) ? cells : []).map((c, order) => ({ x: c.x, y: c.y, order }));
+  const count = Math.max(0, Math.min(Number(want) || 0, pool.length));
+  if (count <= 0) return [];
+  if (count === 1) return [pool[Math.floor(pool.length / 2)]];
+
+  const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+  /** 최소 간격 minGap 을 지키며 가장 멀리 떨어진 칸을 하나씩 고른다 */
+  const sample = (minGap) => {
+    const picked = [];
+    // 1) 가장 멀리 떨어진 두 칸(지름)에서 시작 — 입구 쪽/출구 쪽 끝에서부터 퍼진다
+    let bestA = 0;
+    let bestB = 0;
+    let bestD = -1;
+    for (let i = 0; i < pool.length; i += 1) {
+      for (let j = i + 1; j < pool.length; j += 1) {
+        const d = dist(pool[i], pool[j]);
+        if (d > bestD) { bestD = d; bestA = i; bestB = j; }
+      }
+    }
+    picked.push(bestA, bestB);
+    if (count <= 2) return picked.slice(0, count).map((i) => pool[i]);
+
+    // 2) 나머지는 '이미 고른 문들에서 가장 먼 칸'을 고른다 (간격 조건 유지)
+    while (picked.length < count) {
+      let bestIdx = -1;
+      let bestScore = -1;
+      for (let i = 0; i < pool.length; i += 1) {
+        if (picked.includes(i)) continue;
+        let nearest = Infinity;
+        for (const j of picked) nearest = Math.min(nearest, dist(pool[i], pool[j]));
+        if (nearest < minGap) continue;
+        if (nearest > bestScore) { bestScore = nearest; bestIdx = i; }
+      }
+      if (bestIdx < 0) break;
+      picked.push(bestIdx);
+    }
+    return picked.map((i) => pool[i]);
+  };
+
+  // 간격 4칸부터 시도하고, 자리가 모자라면 조금씩 좁힌다(그래도 개수는 반드시 채운다)
+  for (const gap of [4, 3, 2, 1]) {
+    const picked = sample(gap);
+    if (picked.length >= count) return picked.slice(0, count);
+  }
+
+  // 마지막 안전장치 — 경로 순서로 균등하게 (개수 부족으로 배포 검사가 실패하지 않게)
+  const fallback = [];
+  for (let k = 1; k <= count; k += 1) {
+    const at = Math.min(pool.length - 1, Math.round((k * pool.length) / (count + 1)));
+    if (!fallback.includes(pool[at])) fallback.push(pool[at]);
+  }
+  for (let i = 0; i < pool.length && fallback.length < count; i += 1) {
+    if (!fallback.includes(pool[i])) fallback.push(pool[i]);
+  }
+  return fallback.slice(0, count);
+}
+
+/**
+ * 문 분포 검수용 — 가장 가까운 두 문 사이 거리와 4분면 커버리지.
+ * (검수·테스트에서 '한 골목에 몰렸는지'를 눈이 아니라 숫자로 확인한다)
+ */
+export function doorSpreadStats(level) {
+  const doors = level?.doors || [];
+  const cols = level?.cols || 1;
+  const rows = level?.rows || 1;
+  let minGap = Infinity;
+  for (let i = 0; i < doors.length; i += 1) {
+    for (let j = i + 1; j < doors.length; j += 1) {
+      minGap = Math.min(minGap, Math.abs(doors[i].x - doors[j].x) + Math.abs(doors[i].y - doors[j].y));
+    }
+  }
+  const quadrants = new Set();
+  for (const d of doors) {
+    const left = d.x < cols / 2;
+    const top = d.y < rows / 2;
+    quadrants.add(`${top ? 'T' : 'B'}${left ? 'L' : 'R'}`);
+  }
+  return {
+    count: doors.length,
+    minGap: Number.isFinite(minGap) ? minGap : 0,
+    quadrants: [...quadrants].sort(),
+    quadrantCount: quadrants.size,
+  };
+}
 
 /**
  * 미로 한 판을 만든다.
@@ -127,47 +229,19 @@ export function buildEscapeLevel(courseId, seed) {
     return shortestPath(cells, cols, rows, start, exit) || [start];
   };
 
-  const isMandatory = (cell) =>
-    shortestPath(cells, cols, rows, start, exit, (x, y) => x === cell.x && y === cell.y) === null;
-
-  // 3) 지름길을 뚫을수록 문 세울 길목이 줄어든다 → 문 수를 채울 때까지 지름길을 줄여 다시 판다.
-  let path = carve(meta.braid);
-  let mandatory = path.slice(1, -1).filter(isMandatory);
-  for (const braidP of [meta.braid * 0.5, meta.braid * 0.2, 0]) {
-    if (mandatory.length >= meta.doors) break;
-    path = carve(braidP);
-    mandatory = path.slice(1, -1).filter(isMandatory);
-  }
-
-  // 4) 잠긴 문 위치 — 필수 관문에 고르게 배치 (부족하면 경로 전체를 후보로)
-  const pool = mandatory.length >= meta.doors ? mandatory : path.slice(1, -1);
+  // 3) 잠긴 문 후보 — 출발 → 탈출구 최단 경로의 안쪽 칸 **전부**.
+  //    (예전에는 '필수 관문(mandatory)'만 후보로 썼는데, 지름길(braid) 때문에 우회로가 생기면
+  //     필수 관문이 왼쪽 한 골목에만 몰려 문 5개가 한데 뭉치는 문제가 있었다 — 2026-12-17 성헌님 제보 #37547)
+  const path = carve(meta.braid);
+  const pool = path.slice(1, -1);
   const want = Math.min(meta.doors, pool.length);
-  const picked = new Set();
-  if (want > 0) {
-    // 경로를 want+1 등분한 지점부터 고르고, 빈 자리는 가장 멀리 떨어진 칸으로 메운다.
-    for (let k = 1; k <= want; k += 1) {
-      const idx = Math.min(pool.length - 1, Math.max(0, Math.round((k * (pool.length + 1)) / (want + 1)) - 1));
-      picked.add(idx);
-    }
-    while (picked.size < want) {
-      let best = -1;
-      let bestGap = -1;
-      for (let i = 0; i < pool.length; i += 1) {
-        if (picked.has(i)) continue;
-        let gap = Infinity;
-        for (const j of picked) gap = Math.min(gap, Math.abs(i - j));
-        if (gap > bestGap) {
-          bestGap = gap;
-          best = i;
-        }
-      }
-      if (best < 0) break;
-      picked.add(best);
-    }
-  }
-  const doors = [...picked]
-    .sort((a, b) => a - b)
-    .map((idx, n) => ({ id: `d${n + 1}`, x: pool[idx].x, y: pool[idx].y }));
+
+  // 4) 잠긴 문 위치 — 2D 좌표 거리 기반 균등 분산 (Farthest-Point Sampling)
+  const picked = pickSpreadCells(pool, want);
+  const doors = picked
+    .slice()
+    .sort((a, b) => a.order - b.order) // 경로 순서대로 d1, d2 … (플레이 동선과 일치)
+    .map((cell, n) => ({ id: `d${n + 1}`, x: cell.x, y: cell.y }));
 
   const result = {
     course: meta.id,

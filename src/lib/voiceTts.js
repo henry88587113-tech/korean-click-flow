@@ -16,6 +16,7 @@
  */
 
 import { attachLipSync, hasLipSyncAnalyser, readLipSyncLevel, resetLipSync, resumeLipSyncAudio, syntheticLipSyncLevel } from './lipSync.js';
+import { toSpokenKorean } from './koreanSpeechNumber.js';
 
 export const VOICE_API_BASE = 'https://younggo-voice-api.vercel.app/api/tts';
 
@@ -475,7 +476,13 @@ function playBlob(blob, state, onEnergy) {
 export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEnergy, onChunk, onEnd, onError }) {
   const value = String(text || '').trim();
   const chunks = splitForSpeech(value);
-  const durationMs = estimateVoiceMs(value);
+  /**
+   * 숫자 읽기 교정 (#37532) — `4,500원` 을 성우가 "네 천오백 원" 으로 읽던 문제.
+   * 화면·자막에는 원문(chunks)을 그대로 쓰고, **성우에게 보내는 글자만** `사천오백 원` 으로 바꾼다.
+   * 문장을 나눈 뒤에 바꾸므로 자막 조각과 소리 조각이 어긋나지 않는다.
+   */
+  const spokenChunks = chunks.map((chunk) => toSpokenKorean(chunk));
+  const durationMs = estimateVoiceMs(spokenChunks.join(' ') || value);
 
   if (!chunks.length) {
     onEnd?.();
@@ -499,18 +506,19 @@ export function speakVoiceApi({ text, lang = 'ko-KR', voice, rate = '-4%', onEne
 
   // 뒤에 올 문장은 미리 병렬로 받아 둔다 — 첫소리가 나는 동안 다음 소리가 준비된다
   for (let k = 1; k < chunks.length && k <= PREFETCH_MAX; k += 1) {
-    prefetch(chunks[k], lang, voice, rate);
+    prefetch(spokenChunks[k], lang, voice, rate);
   }
 
   (async () => {
     for (let i = 0; i < chunks.length; i += 1) {
       if (cancelled()) return;
       const chunk = chunks[i];
+      const spokenChunk = spokenChunks[i];
       let blob;
       try {
         blob = i === 0
-          ? await fetchFirstClip(chunk, lang, voice, rate, FIRST_TIMEOUT_MS)
-          : await fetchClip(chunk, lang, voice, rate, NEXT_TIMEOUT_MS);
+          ? await fetchFirstClip(spokenChunk, lang, voice, rate, FIRST_TIMEOUT_MS)
+          : await fetchClip(spokenChunk, lang, voice, rate, NEXT_TIMEOUT_MS);
       } catch (err) {
         if (cancelled()) return;
         onError?.(err, { index: i, chunk, remaining: chunks.slice(i).join(' ') });

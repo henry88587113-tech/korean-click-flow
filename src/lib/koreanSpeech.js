@@ -19,6 +19,7 @@
 import {
   speakVoiceApi, stopVoiceAudio, unlockAudioPlayback, estimateVoiceMs, VOICES, warmVoiceApi,
 } from './voiceTts';
+import { toSpokenKorean } from './koreanSpeechNumber';
 
 /** 아바타 '민준' — 한국어 남자 성우(인준). 사진 아바타도 남자 선생님이라 목소리를 맞춘다 */
 export const TUTOR_VOICE_KO = VOICES.koMale;
@@ -112,7 +113,10 @@ export function estimateSpeechMs(text) {
  */
 function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95, male = false }) {
   const value = String(text || '').trim();
-  const durationMs = estimateSpeechMs(value);
+  // 숫자 읽기 교정 (#37532) — 브라우저 내장 음성도 `4,500원` 을 "네 천오백 원" 으로 읽어서
+  // 읽는 글자만 `사천오백 원` 으로 바꾼다(화면·자막은 원문 그대로).
+  const spokenValue = toSpokenKorean(value);
+  const durationMs = estimateSpeechMs(spokenValue);
   let finished = false;
   let raf = 0;
   let utterance = null;
@@ -158,7 +162,7 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95, male
   if (ttsSupported()) {
     try {
       window.speechSynthesis.cancel();
-      utterance = new window.SpeechSynthesisUtterance(value);
+      utterance = new window.SpeechSynthesisUtterance(spokenValue);
       utterance.lang = lang;
       utterance.rate = rate;
       // 남자 선생님 — 기기에 남자 음성이 없을 때도 목소리가 낮게 들리도록 음높이를 내린다
