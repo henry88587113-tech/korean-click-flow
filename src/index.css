@@ -2189,9 +2189,10 @@
 }
 
 @media (max-width: 520px) {
-  .game-stage [class*="grid-cols-2"]:not([class*="grid-cols-1"]) > button,
-  .game-viewport-shell [class*="grid-cols-2"]:not([class*="grid-cols-1"]) > button,
-  .gut-stage [class*="grid-cols-2"]:not([class*="grid-cols-1"]) > button,
+  /* 하단 동작 버튼(다음 문제·그만하기)은 원래 크기를 유지하고, 보기만 줄인다 */
+  .game-stage [class*="grid-cols-2"]:not([class*="grid-cols-1"]):not(.game-bottom-action-bar) > button,
+  .game-viewport-shell [class*="grid-cols-2"]:not([class*="grid-cols-1"]):not(.game-bottom-action-bar) > button,
+  .gut-stage [class*="grid-cols-2"]:not([class*="grid-cols-1"]):not(.game-bottom-action-bar) > button,
   .game-stage .gs-opt-grid > button {
     overflow-wrap: normal;
     font-size: clamp(11px, 3.1vw, 15px);
