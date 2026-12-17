@@ -1,16 +1,18 @@
 // 말문클릭 공식 지원 언어 목록 — 이 파일에서만 관리한다.
 // 각 화면/컴포넌트에서 언어 배열을 중복 작성하지 마세요.
+// englishName: 로마자 이름. 기기·브라우저에 해당 문자 글꼴이 없어도
+// 목록 항목이 비어 보이지 않도록 고유 이름 옆에 함께 표시한다.
 export const SUPPORTED_LANGUAGES = [
-  { code: "ko", nativeName: "한국어", locale: "ko-KR", direction: "ltr", fallbackLanguage: "en", enabled: true },
-  { code: "en", nativeName: "English", locale: "en-US", direction: "ltr", fallbackLanguage: "ko", enabled: true },
-  { code: "my", nativeName: "မြန်မာ", locale: "my-MM", direction: "ltr", fallbackLanguage: "en", enabled: true },
-  { code: "hi", nativeName: "हिन्दी", locale: "hi-IN", direction: "ltr", fallbackLanguage: "en", enabled: true },
-  { code: "vi", nativeName: "Tiếng Việt", locale: "vi-VN", direction: "ltr", fallbackLanguage: "en", enabled: true },
-  { code: "id", nativeName: "Bahasa Indonesia", locale: "id-ID", direction: "ltr", fallbackLanguage: "en", enabled: true },
-  { code: "th", nativeName: "ไทย", locale: "th-TH", direction: "ltr", fallbackLanguage: "en", enabled: true },
-  { code: "es", nativeName: "Español", locale: "es-ES", direction: "ltr", fallbackLanguage: "en", enabled: true },
-  { code: "ar", nativeName: "العربية", locale: "ar-SA", direction: "rtl", fallbackLanguage: "en", enabled: true },
-  { code: "ja", nativeName: "日本語", locale: "ja-JP", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "ko", nativeName: "한국어", englishName: "Korean", locale: "ko-KR", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "en", nativeName: "English", englishName: "English", locale: "en-US", direction: "ltr", fallbackLanguage: "ko", enabled: true },
+  { code: "my", nativeName: "မြန်မာ", englishName: "Burmese", locale: "my-MM", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "hi", nativeName: "हिन्दी", englishName: "Hindi", locale: "hi-IN", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "vi", nativeName: "Tiếng Việt", englishName: "Vietnamese", locale: "vi-VN", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "id", nativeName: "Bahasa Indonesia", englishName: "Indonesian", locale: "id-ID", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "th", nativeName: "ไทย", englishName: "Thai", locale: "th-TH", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "es", nativeName: "Español", englishName: "Spanish", locale: "es-ES", direction: "ltr", fallbackLanguage: "en", enabled: true },
+  { code: "ar", nativeName: "العربية", englishName: "Arabic", locale: "ar-SA", direction: "rtl", fallbackLanguage: "en", enabled: true },
+  { code: "ja", nativeName: "日本語", englishName: "Japanese", locale: "ja-JP", direction: "ltr", fallbackLanguage: "en", enabled: true },
 ];
 
 export const DEFAULT_LANGUAGE = "ko";
