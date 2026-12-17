@@ -1015,6 +1015,10 @@
     },
     "support": {
       "bugReport": "Báo lỗi câu hỏi",
+      "rTrans": "Bản dịch sai",
+      "rTypo": "Lỗi chính tả",
+      "rDup": "Câu hỏi bị lặp",
+      "rAudio": "Âm thanh / phát âm",
       "inquiryTitle": "Tiêu đề",
       "inquiryContent": "Nội dung",
       "attach": "Tệp đính kèm",

@@ -154,10 +154,10 @@ function IssueForm() {
             </select>
             <select className="h-10 rounded-md border px-3" value={f.reason_type} onChange={(e) => setF({ ...f, reason_type: e.target.value })}>
               <option value="wrong_answer">{t("game.correct")} {t("common.error")}</option>
-              <option value="translation">{t("p2.support.bugDesc")}</option>
-              <option value="audio">{t("p2.support.bugScreen")}</option>
-              <option value="typo">{t("p2.support.bugDesc")}</option>
-              <option value="duplicate">{t("p2.support.bugDesc")}</option>
+              <option value="translation">{t("p2.support.rTrans")}</option>
+              <option value="audio">{t("p2.support.rAudio")}</option>
+              <option value="typo">{t("p2.support.rTypo")}</option>
+              <option value="duplicate">{t("p2.support.rDup")}</option>
               <option value="other">{t("p2.notice.catOther")}</option>
             </select>
           </div>

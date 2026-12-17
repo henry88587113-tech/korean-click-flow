@@ -1015,6 +1015,10 @@
     },
     "support": {
       "bugReport": "Laporkan masalah",
+      "rTrans": "Terjemahan salah",
+      "rTypo": "Salah ketik / ejaan",
+      "rDup": "Soal berulang",
+      "rAudio": "Audio / pelafalan",
       "inquiryTitle": "Subjek",
       "inquiryContent": "Pesan",
       "attach": "Lampiran",

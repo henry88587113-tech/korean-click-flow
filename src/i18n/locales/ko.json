@@ -1044,6 +1044,10 @@
     },
     "support": {
       "bugReport": "문제 신고",
+      "rTrans": "번역이 이상해요",
+      "rTypo": "오타·맞춤법",
+      "rDup": "같은 문제가 반복돼요",
+      "rAudio": "음성·발음",
       "inquiryTitle": "문의 제목",
       "inquiryContent": "문의 내용",
       "attach": "첨부파일",

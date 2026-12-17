@@ -1015,6 +1015,10 @@
     },
     "support": {
       "bugReport": "الإبلاغ عن مشكلة",
+      "rTrans": "الترجمة غير صحيحة",
+      "rTypo": "خطأ إملائي",
+      "rDup": "السؤال مكرر",
+      "rAudio": "الصوت/النطق",
       "inquiryTitle": "الموضوع",
       "inquiryContent": "الرسالة",
       "attach": "مرفق",

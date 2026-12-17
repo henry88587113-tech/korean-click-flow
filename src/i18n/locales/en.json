@@ -1044,6 +1044,10 @@
     },
     "support": {
       "bugReport": "Report an issue",
+      "rTrans": "Translation is wrong",
+      "rTypo": "Typo or spelling",
+      "rDup": "Repeated question",
+      "rAudio": "Audio or pronunciation",
       "inquiryTitle": "Subject",
       "inquiryContent": "Message",
       "attach": "Attachment",

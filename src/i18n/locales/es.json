@@ -1015,6 +1015,10 @@
     },
     "support": {
       "bugReport": "Reportar un problema",
+      "rTrans": "La traducción es incorrecta",
+      "rTypo": "Falta de ortografía",
+      "rDup": "Pregunta repetida",
+      "rAudio": "Audio / pronunciación",
       "inquiryTitle": "Asunto",
       "inquiryContent": "Mensaje",
       "attach": "Adjunto",

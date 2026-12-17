@@ -1015,6 +1015,10 @@
     },
     "support": {
       "bugReport": "問題の報告",
+      "rTrans": "翻訳がおかしい",
+      "rTypo": "誤字・表記",
+      "rDup": "同じ問題が繰り返される",
+      "rAudio": "音声・発音",
       "inquiryTitle": "お問い合わせタイトル",
       "inquiryContent": "お問い合わせ内容",
       "attach": "添付ファイル",
