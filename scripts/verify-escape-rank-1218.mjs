@@ -75,7 +75,7 @@ try {
   const page = await ctx.newPage();
   const errors = [];
   attachErrors(page, errors);
-  await page.goto(`${BASE}/#/rankings`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(`${BASE}/?v=${Date.now()}#/rankings`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForSelector('[role="tablist"]', { timeout: 40000 });
   await page.waitForTimeout(1200);
   const tabs = (await page.locator('[role="tab"]').allInnerTexts()).map((s) => s.trim());
@@ -157,7 +157,7 @@ try {
   const mpage = await mctx.newPage();
   const merrors = [];
   attachErrors(mpage, merrors);
-  await mpage.goto(`${BASE}/#/rankings`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await mpage.goto(`${BASE}/?v=${Date.now()}#/rankings`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await mpage.waitForSelector('[role="tablist"]', { timeout: 40000 });
   await mpage.locator('[data-testid="ranking-tab-escape"]').scrollIntoViewIfNeeded();
   await mpage.locator('[data-testid="ranking-tab-escape"]').click();
@@ -190,7 +190,7 @@ try {
   const eerrors = [];
   attachErrors(epage, eerrors);
   await epage.addInitScript(() => { try { localStorage.setItem('malmoonclick_lang_v1', 'en'); } catch (e) {} });
-  await epage.goto(`${BASE}/#/rankings`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await epage.goto(`${BASE}/?v=${Date.now()}#/rankings`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await epage.waitForSelector('[role="tablist"]', { timeout: 40000 });
   await epage.locator('[data-testid="ranking-tab-escape"]').click();
   await epage.getByText(/Only completed escape runs are counted/).first().waitFor({ timeout: 20000 });
