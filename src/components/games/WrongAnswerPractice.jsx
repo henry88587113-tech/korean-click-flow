@@ -127,7 +127,9 @@ export default function WrongAnswerPractice({
   const isImageWordRetry = gameType === "image_word_typing" && !isImageChoice;
   // sentence_transform 격리 분기 — 본 게임 전용 deterministic normalization만 사용한다.
   const isSentenceTransform = gameType === "sentence_transform";
-  const isMultipleChoice = isWrongSentence || isFillBlank || isTikitaka;
+  // 🔑 방탈출 오답 — 4지선다(객관식) 문제만 보기 선택으로 다시 풀고, 타이핑·나열 문제는 기본 입력으로 푼다.
+  const isEscapeChoice = gameType === "escape" && Array.isArray(record?.options) && record.options.length > 1;
+  const isMultipleChoice = isWrongSentence || isFillBlank || isTikitaka || isEscapeChoice;
   const language = record?.languageType === "english" ? "en-US" : "ko-KR";
   // audioText: 관리용 label("객관식 1/10" 등)을 TTS로 읽는 것을 방지.
   // image choice는 option별 듣기 버튼에서 실제 option text를 읽으므로 단일 audioText 사용 안 함.

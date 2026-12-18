@@ -152,6 +152,78 @@ for (const course of ESCAPE_COURSES) {
   }
 }
 
+console.log('== 4-b) 방탈출 공부/대회 오답 분리 — 대회 재도전은 다른 새 문제 · 오답은 오답노트로');
+{
+  // 2026-12-18 주은 양 피드백 · 성헌님 확정(#40086)
+  const qz = await import('../src/lib/escapeQuiz.js');
+  let checked = 0;
+  for (const course of ESCAPE_COURSES) {
+    const deck = qz.buildEscapeDeck(course.id, 123456 + course.id.length);
+    const used = new Set();
+    for (let i = 0; i < 20; i += 1) {
+      const q = qz.drawEscapeQuestion(deck, used);
+      const again = qz.drawEscapeQuestion(deck, used);
+      if (!q || !again) { r.fail(`대회 새 문제 ${course.id}`, '문제를 뽑지 못함'); break; }
+      if (again.id === q.id) r.fail(`대회 새 문제 ${course.id}`, `방금 틀린 문제가 다시 나옴(${q.id})`);
+      if (!Array.isArray(again.options) || again.options.length < 2 || !again.options.includes(again.answer)) {
+        r.fail(`대회 새 문제 ${course.id}`, `보기 구성 이상(${again.id})`);
+      }
+      checked += 1;
+    }
+    for (const type of ['typing', 'order']) {
+      const usedT = new Set();
+      const a = qz.drawMissionQuestion(course.id, type, usedT);
+      const b = qz.drawMissionQuestion(course.id, type, usedT);
+      if (!a || !b) { r.fail(`대회 새 문제 ${course.id} ${type}`, '문제를 뽑지 못함'); continue; }
+      if (a.id === b.id) r.fail(`대회 새 문제 ${course.id} ${type}`, `방금 쓴 문제가 다시 나옴(${a.id})`);
+      for (const m of [a, b]) {
+        if (!m.answer || !isMissionCorrect(m, m.answer)) r.fail(`대회 새 문제 ${course.id} ${type}`, `정답 채점 실패(${m.id})`);
+        if (!m.why) r.fail(`대회 새 문제 ${course.id} ${type}`, `해설 없음(${m.id})`);
+      }
+      checked += 1;
+    }
+  }
+  console.log(`   ${checked}회 검사 — 같은 문제 재출제 0건`);
+
+  // 방탈출에서 틀린 문제는 오답노트(+망각곡선 FSRS)에 내 답·정답·해설·보기까지 저장된다.
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); },
+  };
+  const nb = await import('../src/lib/wrongAnswerNotebook.js');
+  nb.clearWrongNotebook();
+  nb.recordWrongAnswers([{
+    prompt: '게이트 방탈출 문제', userAnswer: '오답 보기', correctAnswer: '정답 보기',
+    isCorrect: false, explanation: '방탈출 해설', options: ['정답 보기', '오답 보기', '보기3', '보기4'], gameType: 'escape',
+  }], { gameType: 'escape' });
+  const rows = nb.loadWrongNotebook();
+  if (rows.length !== 1) r.fail('방탈출 오답노트', `오답 1개가 저장돼야 하는데 ${rows.length}개`);
+  else {
+    if (rows[0].gameType !== 'escape') r.fail('방탈출 오답노트', `gameType 이 escape 가 아님: ${rows[0].gameType}`);
+    if (rows[0].correctAnswer !== '정답 보기' || rows[0].userAnswer !== '오답 보기' || !rows[0].explanation) {
+      r.fail('방탈출 오답노트', '내 답·정답·해설이 저장되지 않음');
+    }
+    if (!Array.isArray(rows[0].options) || rows[0].options.length !== 4) r.fail('방탈출 오답노트', '보기(options)가 저장되지 않음');
+    if (nb.gameLabelFor('escape') !== '방탈출') r.fail('방탈출 오답노트', `게임 이름 라벨 ${nb.gameLabelFor('escape')}`);
+  }
+  // 같은 문제를 또 틀리면 하나로 합쳐진다
+  nb.recordWrongAnswers([{
+    prompt: '게이트 방탈출 문제', userAnswer: '오답 보기2', correctAnswer: '정답 보기',
+    isCorrect: false, explanation: '방탈출 해설', options: ['정답 보기', '오답 보기', '보기3', '보기4'], gameType: 'escape',
+  }], { gameType: 'escape' });
+  const rows2 = nb.loadWrongNotebook();
+  if (rows2.length !== 1) r.fail('방탈출 오답노트', `같은 문제 합산 실패: ${rows2.length}개`);
+  const fsrs = await import('../src/lib/fsrsReview.js');
+  const fsrsStore = fsrs.syncReviewCards(rows2);
+  const dueList = fsrs.listDueItems(rows2);
+  if (!fsrsStore || !Object.keys(fsrsStore.cards || {}).length) r.fail('방탈출 오답노트', 'FSRS 복습 카드가 만들어지지 않음');
+  if (!Array.isArray(dueList) || dueList.length < 1) r.fail('방탈출 오답노트', '틀린 방탈출 문제가 오늘 복습 대상에 없음');
+  nb.clearWrongNotebook();
+  delete globalThis.localStorage;
+}
+
 if (!process.env.SKIP_MAZE) {
   console.log(`== 5) 미로 도달성 (코스 ${ESCAPE_COURSES.length} × 시드 ${SEEDS})`);
   const maze = gateMazeCells(r, {

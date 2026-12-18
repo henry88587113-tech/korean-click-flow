@@ -6,7 +6,7 @@
  * 개인정보를 서버로 보내지 않는다.
  */
 
-import { clearReviewStore, removeReviewCard, syncReviewCards } from "@/lib/fsrsReview";
+import { clearReviewStore, removeReviewCard, syncReviewCards } from "./fsrsReview.js";
 
 export const WRONG_NOTEBOOK_KEY = "kcf.wrong_notebook.v1";
 const MAX_ITEMS = 300;
@@ -29,6 +29,9 @@ export const GAME_DISPLAY_LABELS = {
   topik_exam: "TOPIK 실전",
   sentence_chain_ai: "문장 연결 AI",
   initial_consonant_ai: "초성 AI",
+  // 🔑 방탈출 — 혼자 공부·대결방에서 틀린 모든 문제가 오답노트로 자동 저장된다(2026-12-18 #40086)
+  escape: "방탈출",
+  escape_room: "방탈출",
 };
 
 export function gameLabelFor(code) {
@@ -120,6 +123,12 @@ export function recordWrongAnswers(records, context = {}) {
     localStorage.setItem(WRONG_NOTEBOOK_KEY, JSON.stringify(merged));
   } catch {
     /* 저장 실패(용량/프라이빗 모드) — 조용히 무시 */
+  }
+  // 마이페이지 오답노트 카드가 같은 탭에서 바로 숫자를 다시 읽도록 알린다.
+  try {
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("kcf-wrong-notebook-changed"));
+  } catch {
+    /* 알림 실패는 무시 */
   }
   // 망각곡선 복습 카드 준비 — 새 오답은 오늘부터 복습 대상이 된다.
   try {

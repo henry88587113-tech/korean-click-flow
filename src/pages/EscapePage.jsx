@@ -57,7 +57,8 @@ export default function EscapePage() {
             <p className="mt-3 max-w-2xl break-keep text-sm leading-relaxed text-indigo-100/85 md:text-base">
               아바타가 미로를 걸어 잠긴 문에 닿으면 어휘·문법·조사·맞춤법·생활 한국어·TOPIK 문제가 열립니다.
               ⌨️ 한국어 타이핑 · 🧩 문장 순서 나열 · 4지선다가 골고루 섞이고, 마지막 문은 👑 보스 미션(연속 3~5문제)이에요.
-              맞히면 문이 열리고, 틀리면 1.5초 뒤 다시 도전. 같은 문제가 반복되지 않게 매 판 새로 뽑아요.
+              <b className="text-white"> 혼자 공부</b>할 때는 틀린 문제의 정답·해설을 <b className="text-white">[확인]</b>을 누를 때까지 천천히 보고, 끝나면 <b className="text-white">오답지</b>와 마이페이지 오답노트로 다시 복습해요.
+              <b className="text-white"> 대결방(대회)</b>에서는 정답을 알려 주지 않고 1.5초 뒤 새 문제로 바뀝니다.
             </p>
             <div className="mt-4 flex flex-wrap gap-1.5">
               {categories.map(([name, count]) => (
@@ -99,9 +100,9 @@ export default function EscapePage() {
           <div className="mx-auto mt-6 max-w-4xl rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-white sm:p-5">
             <p className="text-sm font-extrabold text-indigo-100">처음이세요? 이렇게 하면 돼요</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <Step icon={DoorOpen} title="1. 코스를 고르고 혼자 테스트" body="입문 코스는 밝은 미로에 문 3개예요. 방향키(폰은 십자 버튼·스와이프)로 아바타를 움직이세요." />
-              <Step icon={KeyRound} title="2. 잠긴 문에서 문제 풀기" body="문에 닿으면 한국어 문제가 열립니다. 타이핑으로 직접 쓰고, 단어 칩으로 문장을 만들고, 4지선다도 풀어요. 마지막 문은 3~5문제 연속 보스 미션!" />
-              <Step icon={Trophy} title="3. 탈출구까지 달리기" body="틀리면 1.5초 잠금, 감점 25점. 그래도 멈추지 않고 다시 도전하면 돼요. 친구와 2:2·3:3 팀전은 배틀링고 방탈출 대회에서 열립니다." />
+              <Step icon={DoorOpen} title="1. 코스를 고르고 혼자 공부(연습) 시작" body="입문 코스는 밝은 미로에 문 3개예요. 방향키(폰은 십자 버튼·스와이프)로 아바타를 움직이세요." />
+              <Step icon={KeyRound} title="2. 잠긴 문에서 문제 풀기" body="문에 닿으면 한국어 문제가 열립니다. 타이핑으로 직접 쓰고, 단어 칩으로 문장을 만들고, 4지선다도 풀어요. 마지막 문은 3~5문제 연속 보스 미션! 틀리면 정답·해설을 [확인]을 누를 때까지 볼 수 있어요." />
+              <Step icon={Trophy} title="3. 탈출하고 오답지로 복습" body="탈출하면 이번 판의 맞힌 문제·틀린 문제를 오답지로 다시 보고, 틀린 문제는 오답노트에 자동 저장돼 마이페이지에서도 다시 공부할 수 있어요. 친구와 2:2·3:3 팀전은 배틀링고 방탈출 대회에서 열립니다." />
             </div>
             <div className="mt-4 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center">
               <p className="text-[11.5px] text-white/50">문제를 풀다 막히면 AI 선생님과 대화로 같은 표현을 연습해 보세요.</p>
