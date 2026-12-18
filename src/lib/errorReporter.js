@@ -232,6 +232,59 @@ export function installErrorCollector({ site }) {
   window.bmnReportError = (message) => reportRuntimeError({ site, message, stack: '', source: 'manual' });
 }
 
+/* ── 🔁 청크 로드 실패(새 배포 직후 열린 옛 탭) 자동 복구 ─────────────
+   새로 배포되면 assets 의 해시 파일 이름이 바뀐다. 그 전에 열어 둔 탭이 옛 청크를 받으려다
+   "Failed to fetch dynamically imported module: .../chunk-XXXX.js" 로 실패하는데,
+   이때 한 번만 새로고침하면 새 index.html·청크를 받아 그대로 복구된다.
+   무한 새로고침을 막기 위해 sessionStorage 에 시도 시각을 남기고 60초 안에는 다시 시도하지 않는다. */
+const CHUNK_RELOAD_KEY = 'bmn_chunk_reload_v1';
+const CHUNK_RELOAD_GAP_MS = 60 * 1000;
+
+export function isChunkLoadError(error) {
+  const msg = String(error?.message || error || '');
+  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading (?:CSS )?chunk [\w-]+ failed|Failed to load module script/i.test(msg);
+}
+
+/** 청크 로드 실패 시 1회만 새로고침 — 최근에 이미 시도했으면 false (무한 새로고침 방지) */
+export function reloadOnceForChunkError() {
+  try {
+    const now = Date.now();
+    const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+    if (last && now - last < CHUNK_RELOAD_GAP_MS) return false;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
+  } catch (e) {
+    // sessionStorage 를 쓸 수 없으면 무한 새로고침 위험이 있어 자동 새로고침하지 않는다.
+    return false;
+  }
+  try { location.reload(); } catch (e) { /* noop */ }
+  return true;
+}
+
+/** 청크 로드 실패 자동 복구 설치 — main.jsx 에서 한 번 호출한다. */
+export function installChunkLoadRecovery() {
+  if (typeof window === 'undefined') return;
+  // 이전에 자동 새로고침을 했다면 화면이 정상으로 뜬 지금 플래그를 지운다(다음 배포 때 다시 복구되도록).
+  try {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
+      setTimeout(() => { try { sessionStorage.removeItem(CHUNK_RELOAD_KEY); } catch (e) { /* noop */ } }, 5000);
+    }
+  } catch (e) { /* noop */ }
+  // Vite 가 dynamic import 프리로드 실패 때 쏘는 이벤트
+  window.addEventListener('vite:preloadError', (event) => {
+    try { event.preventDefault(); } catch (e) { /* noop */ }
+    reloadOnceForChunkError();
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    if (isChunkLoadError(event?.reason)) {
+      try { event.preventDefault(); } catch (e) { /* noop */ }
+      reloadOnceForChunkError();
+    }
+  });
+  window.addEventListener('error', (event) => {
+    if (isChunkLoadError(event?.error || event?.message)) reloadOnceForChunkError();
+  }, true);
+}
+
 /* ── React 크래시 경계 ─────────────────────────────────────── */
 export class BugErrorBoundary extends React.Component {
   constructor(props) {
@@ -251,6 +304,8 @@ export class BugErrorBoundary extends React.Component {
       stack: `${error?.stack || ''}\n${info?.componentStack || ''}`,
       source: 'boundary',
     });
+    // lazy 페이지 청크 로드 실패면 한 번 자동 새로고침해 새 배포본을 받는다.
+    if (isChunkLoadError(error)) reloadOnceForChunkError();
   }
 
   render() {

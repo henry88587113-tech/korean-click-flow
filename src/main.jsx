@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import { I18nProvider } from '@/i18n/I18nContext'
 import '@/index.css'
-import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter'
+import { BugErrorBoundary, installBugButton, installChunkLoadRecovery, installErrorCollector } from '@/lib/errorReporter'
 import { installAppInstallCounter } from '@/lib/appInstallCounter'
 import { installAiHelp } from '@/lib/aiHelpWidget'
 import { AI_HELP_SITE } from '@/lib/aiHelpSite'
@@ -23,6 +23,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // 실시간 오류 자동 수집 + 🐛 버그 신고 버튼 (관제탑 bmn-monitor 연동)
 installErrorCollector({ site: 'malmun' })
+// 새 배포 직후 열린 옛 탭의 청크 로드 실패(“Failed to fetch dynamically imported module”) → 1회 자동 새로고침 복구
+installChunkLoadRecovery()
 if (typeof document !== 'undefined') {
   if (document.body) installBugButton({ site: 'malmun' })
   else document.addEventListener('DOMContentLoaded', () => installBugButton({ site: 'malmun' }))
