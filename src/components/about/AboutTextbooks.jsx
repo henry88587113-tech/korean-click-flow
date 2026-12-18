@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { fetchTextbookCatalog } from "@/services/textbookService";
 import { getLevelLabel } from "@/lib/levelLabels";
+import { textbookSubtitleForLang } from "@/lib/textbookSubtitleKo";
 import { Image } from "@/components/ui/image";
 
 // About 전용 실제 교재 preview.
@@ -12,7 +13,7 @@ import { Image } from "@/components/ui/image";
 const MAX_ABOUT_TEXTBOOKS = 6;
 
 export default function AboutTextbooks() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [state, setState] = useState({ status: "loading", items: [] });
 
   useEffect(() => {
@@ -98,9 +99,9 @@ export default function AboutTextbooks() {
                     <h3 className="line-clamp-2 text-sm font-bold leading-snug text-slate-800 group-hover:text-blue-700">
                       {tb.title}
                     </h3>
-                    {tb.subtitle && (
+                    {textbookSubtitleForLang(tb, lang) && (
                       <p className="mt-1 line-clamp-1 break-keep text-xs text-slate-500">
-                        {tb.subtitle}
+                        {textbookSubtitleForLang(tb, lang)}
                       </p>
                     )}
                     <p className="mt-2 text-xs font-bold text-blue-600">

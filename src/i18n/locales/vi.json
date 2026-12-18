@@ -795,7 +795,7 @@
         "ariaLabel": "Ví dụ màn hình trò chơi MalmoonClick",
         "title": "MalmoonClick · Điền vào chỗ trống",
         "instruction": "Chọn từ phù hợp với chỗ trống",
-        "scoreUnit": "điểm",
+        "scoreUnit": " điểm",
         "correct": "Đúng",
         "wrong": "Sai",
         "learnedExpressions": "Biểu đạt đã học"
@@ -864,7 +864,7 @@
       "timeLimitLabel": "Giới hạn",
       "wordRushTimeLimit": "1 phút 30 giây",
       "wordRushInfo": "Word Rush là game tốc độ 90 giây. Bắt đầu sau đếm ngược 3 giây.",
-      "scoreUnit": "đ",
+      "scoreUnit": " điểm",
       "guestNotSaved": "Kết quả dùng thử không được lưu.",
       "nameTyping": "Gõ chữ",
       "nameVerbTyping": "Gõ động từ",

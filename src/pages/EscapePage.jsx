@@ -86,11 +86,11 @@ export default function EscapePage() {
                   {c.fog ? <Lock className="h-3.5 w-3.5 text-amber-300" /> : <Sparkles className="h-3.5 w-3.5 text-emerald-300" />}
                   {c.label} 코스
                 </p>
-                <p className="mt-1 text-[10.5px] leading-relaxed text-white/45">{c.tagline}</p>
-                <p className="mt-1 text-[10px] font-semibold text-white/35">
+                <p className="mt-1 break-keep break-words text-[10.5px] leading-relaxed text-white/45">{c.tagline}</p>
+                <p className="mt-1 break-keep break-words text-[10px] font-semibold text-white/35">
                   문제 제한 — 4지선다 {missionSeconds(MISSION_CHOICE, c.quizSeconds)}초 · 타이핑 {missionSeconds(MISSION_TYPING, c.quizSeconds)}초 · 나열 {missionSeconds(MISSION_ORDER, c.quizSeconds)}초 ({c.levels.join('·')})
                 </p>
-                <p className="mt-1.5 text-[10px] font-bold text-emerald-300/80">이 코스로 선택 →</p>
+                <p className="mt-1.5 break-keep break-words text-[10px] font-bold text-emerald-300/80">이 코스로 선택 →</p>
               </button>
             ))}
           </div>

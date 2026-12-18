@@ -82,7 +82,7 @@ export default function SupportCenterPage() {
 }
 
 function InquiryForm() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const loc = useLocation();
   const [f, setF] = useState({ category: "other", subject: "", message: "", contact_email: "" });
   const [saving, setSaving] = useState(false);
@@ -108,7 +108,7 @@ function InquiryForm() {
               <option value="payment">{t("payment.planTitle")}</option>
               <option value="game">{t("nav.games")}</option>
               <option value="learning">{t("mypage.myLearning")}</option>
-              <option value="certificate">{t("studentCard.title")}·{t("certificate.title")}</option>
+              <option value="certificate">{t("studentCard.title")}{lang === "ko" ? "·" : " / "}{t("certificate.title")}</option>
               <option value="other">{t("p2.notice.catOther")}</option>
             </select>
           </label>

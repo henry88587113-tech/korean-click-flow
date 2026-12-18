@@ -6,6 +6,7 @@ import { Image } from "@/components/ui/image";
 import { fetchTextbookCatalog } from "@/services/textbookService";
 import { getLevelLabel } from "@/lib/levelLabels";
 import { useI18n } from "@/i18n/I18nContext";
+import { textbookSubtitleForLang } from "@/lib/textbookSubtitleKo";
 
 // 메인 디지털 교재 Preview.
 // READ ONLY: 기존 getTextbookCatalog Backend 1회 호출만 사용(신규 Backend 없음).
@@ -13,7 +14,7 @@ import { useI18n } from "@/i18n/I18nContext";
 const MAX_MAIN_TEXTBOOKS = 5;
 
 export default function HomeTextbookPreview() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [state, setState] = useState({ status: "loading", items: [] });
 
   useEffect(() => {
@@ -99,9 +100,9 @@ export default function HomeTextbookPreview() {
                     <h3 className="line-clamp-2 text-sm font-bold leading-snug text-slate-800 group-hover:text-blue-700">
                       {tb.title}
                     </h3>
-                    {tb.subtitle && (
+                    {textbookSubtitleForLang(tb, lang) && (
                       <p className="mt-1 line-clamp-1 break-keep text-xs text-slate-500">
-                        {tb.subtitle}
+                        {textbookSubtitleForLang(tb, lang)}
                       </p>
                     )}
                     <p className="mt-2 text-xs font-bold text-blue-600">

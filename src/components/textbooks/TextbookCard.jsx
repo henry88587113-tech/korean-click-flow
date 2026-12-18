@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n/I18nContext";
 import { Image } from "@/components/ui/image";
 import TextbookAccessBadge from "./TextbookAccessBadge";
 import TextbookBookmarkButton from "@/components/textbooks/TextbookBookmarkButton";
+import { textbookSubtitleForLang } from "@/lib/textbookSubtitleKo";
 
 // 교재 제목은 관리자가 등록한 원문 그대로 표시하며 자동 번역하지 않는다.
 // UI 문구(배지·버튼·라벨)만 t()로 번역한다.
@@ -34,11 +35,12 @@ export function TextbookLevelLabel({ level, levelLabel }) {
 }
 
 export default function TextbookCard({ textbook, initialBookmarked = null }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const href = `/textbooks/${textbook.slug}/read`;
   const dateSource = textbook.published_at || textbook.created_date || "";
   const dateText = dateSource ? dateSource.slice(0, 10).split("-").join(".") : "";
   const viewCount = Number(textbook.view_count || 0);
+  const subtitle = textbookSubtitleForLang(textbook, lang);
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition hover:shadow-md">
@@ -71,8 +73,8 @@ export default function TextbookCard({ textbook, initialBookmarked = null }) {
 
       <div className="flex flex-1 flex-col gap-2 p-4 text-start">
         <h3 className="break-keep text-base font-bold text-slate-800">{textbook.title}</h3>
-        {textbook.subtitle && (
-          <p className="break-keep text-xs leading-relaxed text-slate-500">{textbook.subtitle}</p>
+        {subtitle && (
+          <p className="break-keep text-xs leading-relaxed text-slate-500">{subtitle}</p>
         )}
 
         <div className="flex flex-wrap gap-1.5">

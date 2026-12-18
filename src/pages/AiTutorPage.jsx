@@ -1205,7 +1205,7 @@ export default function AiTutorPage() {
             <div className="mt-5 flex flex-wrap items-center gap-2 text-[11.5px] text-blue-100/85">
               <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Mic className="h-3.5 w-3.5" /> {sttReady ? '음성 인식 사용 가능' : '음성 인식 미지원 브라우저'}</span>
               <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Volume2 className="h-3.5 w-3.5" /> {ttsReady ? '한국어 음성 읽기 사용 가능' : '음성 읽기 미지원 브라우저'}</span>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Bot className="h-3.5 w-3.5" /> {aiStatus.connected ? `실시간 AI 대화 · ${t('p7.aiTutor.trial.badgeLeft', { remaining: trial.remaining, limit: trial.limit })}` : TUTOR_ENGINE_STATUS.short}</span>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1"><Bot className="h-3.5 w-3.5" /> {aiStatus.connected ? `실시간 AI 대화 · ${paidAccess ? '무제한' : t('p7.aiTutor.trial.badgeLeft', { remaining: trial.remaining, limit: trial.limit })}` : TUTOR_ENGINE_STATUS.short}</span>
             </div>
           </div>
         </section>

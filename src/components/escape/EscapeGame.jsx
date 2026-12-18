@@ -202,15 +202,49 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
   const deck = useMemo(() => buildEscapeDeck(course, levelRef.current?.seed || 1), [course]);
   useEffect(() => { deckRef.current = deck; }, [deck]);
   // 페이지 아래 '코스 안내' 카드를 눌러도 같은 코스가 선택되도록 — 설정 화면으로 올려 준다.
+  // 게임 진행 중에 다른 코스 카드를 누르면 확인을 받은 뒤 그 코스의 새 미로로 바로 시작한다
+  // (예전에는 배경만 바뀌고 진행 중인 미로는 그대로라 코스가 바뀌지 않았다).
   useEffect(() => {
     if (!courseRequest || !courseRequest.course) return;
-    setCourse(courseRequest.course);
-    if (screenRef.current !== 'setup') return;
-    const id = requestAnimationFrame(() => {
+    const next = courseRequest.course;
+    const cur = screenRef.current;
+    const scrollToSetup = () => requestAnimationFrame(() => {
       const el = document.getElementById('escape-setup');
       if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    return () => cancelAnimationFrame(id);
+    if (cur === 'setup') {
+      setCourse(next);
+      const id = requestAnimationFrame(() => {
+        const el = document.getElementById('escape-setup');
+        if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return () => cancelAnimationFrame(id);
+    }
+    if (cur === 'play') {
+      if (roomRef.current?.code) {
+        flashNotice('방에서는 방 코드로 만든 코스가 유지돼요. 코스를 바꾸려면 나가기를 눌러 주세요.', 4000);
+        return;
+      }
+      const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
+        ? window.confirm(`‘${next}’ 코스로 바꾸면 지금 진행 중인 미로가 새로 시작돼요. 바꿀까요?`)
+        : true;
+      if (!ok) return;
+      setCourse(next);
+      const seed = Math.floor(Math.random() * 1e9);
+      deckRef.current = buildEscapeDeck(next, seed);
+      beginPlay(buildEscapeLevel(next, seed), Date.now());
+      return;
+    }
+    if (cur === 'result') {
+      setCourse(next);
+      exitToSetup();
+      scrollToSetup();
+      return;
+    }
+    if (cur === 'lobby') {
+      flashNotice('대기실에서는 코스를 바꿀 수 없어요. 나가기 후 다시 골라 주세요.', 4000);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseRequest?.nonce]);
   useEffect(() => { screenRef.current = screen; }, [screen]);
   useEffect(() => { roomRef.current = room; }, [room]);
@@ -1406,10 +1440,10 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-white">
               <Trophy className="h-4.5 w-4.5" />
             </span>
-            <span className="min-w-0">
-              <span className="block text-[12.5px] font-extrabold text-slate-800">🏆 친구들과 대결 · 2:2 / 3:3 팀전은 배틀링고에서!</span>
-              <span className="block text-[10.5px] text-slate-500">방 만들기·초대 코드·중계 화면·순위표가 있는 배틀링고 방탈출 대회로 이동합니다.</span>
-              <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-black text-amber-700 group-hover:underline">
+            <span className="min-w-0 break-keep break-words">
+              <span className="block break-keep break-words text-[12.5px] font-extrabold text-slate-800">🏆 친구들과 대결 · 2:2 / 3:3 팀전은 배틀링고에서!</span>
+              <span className="block break-keep break-words text-[10.5px] text-slate-500">방 만들기·초대 코드·중계 화면·순위표가 있는 배틀링고 방탈출 대회로 이동합니다.</span>
+              <span className="mt-0.5 inline-flex break-keep break-words items-center gap-1 text-[11px] font-black text-amber-700 group-hover:underline">
                 <Users className="h-3 w-3" /> 배틀링고에서 대결하기 →
               </span>
             </span>
@@ -1434,8 +1468,8 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
                   {c.fog ? <Lock className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
                   {c.label}
                 </span>
-                <span className="mt-0.5 block text-[10px] font-semibold text-slate-500">{c.tagline}</span>
-                <span className="mt-0.5 block text-[10px] leading-snug text-slate-400">{c.desc}</span>
+                <span className={'mt-0.5 block break-keep break-words text-[10px] font-semibold text-slate-500'}>{c.tagline}</span>
+                <span className={'mt-0.5 block break-keep break-words text-[10px] leading-snug text-slate-400'}>{c.desc}</span>
               </button>
             );
           })}

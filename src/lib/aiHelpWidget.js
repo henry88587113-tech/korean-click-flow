@@ -678,9 +678,9 @@ export function installAiHelp(siteConfig, options = {}) {
     // html 에 설정해 React 로 그리는 다른 버튼(파란 AI 봇)도 같은 값을 읽게 한다
     const host = document.documentElement || root;
     host.style.setProperty('--ahw-bottom', `${bottom}px`);
-    // 파란 AI 봇 버튼(56px)은 이 버튼(48px) 위에 20px 간격으로 한 줄 더 쌓는다.
-    //  (이 버튼의 펄스 링이 14px 퍼져도 위 버튼을 건드리지 않는 간격 — 모바일에서 '겹쳐 보임' 방지)
-    host.style.setProperty('--ahw-bot-bottom', `${bottom + 76}px`);
+    // 파란 AI 봇 버튼(56px)은 이 버튼(48px) 위에 44px 간격으로 한 줄 더 쌓는다.
+    //  (이 버튼의 펄스 링이 퍼져도 위 버튼과 겹쳐 보이지 않는 간격 — 모바일에서 '겹쳐 보임' 방지)
+    host.style.setProperty('--ahw-bot-bottom', `${bottom + 92}px`);
   }
 
   function scrollToEnd() {
