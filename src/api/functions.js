@@ -1296,7 +1296,9 @@ async function getEscapeRanking(user, { course = 'all' } = {}) {
 
   const entries = rows.map((r, i) => {
     const profile = profileById.get(r.user_id) || null;
-    const nickname = profile?.display_name || profile?.nickname || nameById.get(r.user_id) || '학습자';
+    // 프로필이 없는 외부(배틀링고 방 등) 기록은 로그의 player_name 으로 표시한다.
+    const nickname =
+      profile?.display_name || profile?.nickname || nameById.get(r.user_id) || r.playerName || '학습자';
     const countryCode = profile?.country_code || '';
     return {
       rank: i + 1,
@@ -2885,6 +2887,7 @@ async function recordEscapePlay(payload = {}) {
   const user = requireUser();
   await createEntityApi('EscapePlayLog').create({
     owner_user_id: user.uid,
+    player_name: String(payload.player_name || ''),
     course: String(payload.course || ''),
     mode: String(payload.mode || 'solo'),
     escaped: payload.escaped !== false,

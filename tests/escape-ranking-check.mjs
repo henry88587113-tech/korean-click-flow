@@ -82,6 +82,20 @@ ok('모르는 코스 값은 전체(all)로 취급', () => {
   assert.equal(escapeRankingEntries(logs, { course: 'bogus' }).length, 3);
 });
 
+ok('외부(배틀링고) 기록 — player_name 을 집계 결과에 함께 넘긴다', () => {
+  const external = [
+    { owner_user_id: 'bl1', player_name: 'Minaah', course: '', escaped: true, score: 410, duration_ms: 732140, played_at: '2026-12-18T14:00:00Z' },
+    { owner_user_id: 'bl2', player_name: 'Brenda', course: '', escaped: true, score: 410, duration_ms: 1340829, played_at: '2026-12-18T14:10:00Z' },
+    { owner_user_id: 'bl3', player_name: 'Maria Super', course: '', escaped: false, score: 0, duration_ms: 0, played_at: '2026-12-18T14:20:00Z' },
+  ];
+  const rows = escapeRankingEntries(external);
+  assert.deepEqual(rows.map((r) => r.user_id), ['bl1', 'bl2']);
+  assert.equal(rows[0].playerName, 'Minaah');
+  assert.equal(rows[1].playerName, 'Brenda');
+  // 완주자 2명만 코스별 전체 카운트에 들어간다
+  assert.equal(escapeCourseCounts(external).all, 2);
+});
+
 ok('코스별 기록 수 — 칩 카운트', () => {
   assert.deepEqual(escapeCourseCounts(logs), { all: 6, 입문: 3, 초급: 1, 중급: 1, TOPIK: 1 });
 });
@@ -109,6 +123,10 @@ ok('getPublicRanking — completedRankingSessions 가 방탈출 세션 제외', 
   const recBody = src.slice(rec, rec + 600);
   assert.match(recBody, /createEntityApi\('EscapePlayLog'\)\.create/);
   assert.ok(!/GameSession/.test(recBody));
+  // 닉네임은 프로필 → 로그의 player_name → '학습자' 순으로 떨어진다(배틀링고 기록 표시용)
+  const esc = src.indexOf('async function getEscapeRanking');
+  const escBody = src.slice(esc, esc + 4000);
+  assert.match(escBody, /r\.playerName \|\| '학습자'/);
 });
 
 console.log('i18n — 10개 언어 p2.ranking 방탈랭킹 키');

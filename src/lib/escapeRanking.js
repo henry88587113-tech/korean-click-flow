@@ -46,8 +46,11 @@ export function escapeRankingEntries(logs, { course = 'all', ownerOf } = {}) {
     const ms = num(log.duration_ms);
     const score = num(log.score);
     const at = log.played_at || log.created_date || '';
+    // 프로필 계정이 없는 외부(배틀링고 대결방 등) 기록은 로그에 남은 표시 이름을 쓴다.
+    const playerName = String(log.player_name || log.playerName || log.nickname || '').trim();
     const acc = byUser.get(uid) || {
       user_id: uid,
+      playerName: '',
       fastestMs: 0,
       fastestCourse: '',
       fastestAt: '',
@@ -57,11 +60,13 @@ export function escapeRankingEntries(logs, { course = 'all', ownerOf } = {}) {
     };
     acc.escapeCount += 1;
     acc.bestScore = Math.max(acc.bestScore, score);
-    if (ms > 0 && (!acc.fastestMs || ms < acc.fastestMs)) {
+    const isNewFastest = ms > 0 && (!acc.fastestMs || ms < acc.fastestMs);
+    if (isNewFastest) {
       acc.fastestMs = ms;
       acc.fastestCourse = logCourse;
       acc.fastestAt = at;
     }
+    if (playerName && (!acc.playerName || isNewFastest)) acc.playerName = playerName;
     if (String(at) > String(acc.lastAt)) acc.lastAt = at;
     byUser.set(uid, acc);
   }
