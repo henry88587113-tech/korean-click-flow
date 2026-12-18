@@ -1,0 +1,1 @@
+import{e as r}from"./chunk-7N33IFQP.js";r();var n={"beginner-korean-10-everyday-opposites-practice":"\uC77C\uC0C1 \uBC18\uB300\uB9D0 29\uC8FC\uC81C \xB7 290\uBB38\uC7A5 \uB9D0\uD558\uAE30 \uD6C8\uB828"};function s(e,i){if(!e)return"";let t=e.slug||e.id||"";return i==="ko"&&n[t]?n[t]:e.subtitle||""}export{s as a};
