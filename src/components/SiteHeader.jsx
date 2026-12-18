@@ -202,13 +202,13 @@ export default function SiteHeader() {
           aria-expanded={isOpen}
           onClick={() => setOpenMenu(isOpen ? null : group.key)}
           className={
-            "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:gap-1.5 xl:px-3 xl:py-1.5 xl:text-sm " +
+            "relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:gap-1 xl:px-2 xl:py-1.5 xl:text-[13px] " +
             (active
               ? "bg-blue-500 text-white shadow-[0_0_14px_rgba(59,130,246,0.45)]"
               : "text-slate-300 hover:text-white hover:bg-white/10")
           }
         >
-          <Icon className="hidden h-4 w-4 xl:block" aria-hidden="true" />
+          <Icon className="hidden h-4 w-4 2xl:block" aria-hidden="true" />
           <span>{t(group.tKey)}</span>
           <ChevronDown
             className={"h-3 w-3 shrink-0 transition-transform xl:h-3.5 xl:w-3.5 " + (isOpen ? "rotate-180" : "")}
@@ -293,14 +293,14 @@ export default function SiteHeader() {
         {/* 가운데: 그룹 드롭다운 메뉴 (PC) */}
         <nav
           ref={desktopNavRef}
-          className="hidden lg:flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 p-0.5 xl:gap-1 xl:p-1"
+          className="hidden lg:flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 p-0.5 xl:gap-0.5 xl:p-0.5"
           aria-label={t("p5.navGroups.about")}
         >
           {NAV_GROUPS.map(renderDesktopGroup)}
         </nav>
 
         {/* 오른쪽: 인증 영역 + 언어 선택기 */}
-        <div className="flex shrink-0 items-center gap-1 xl:gap-2">
+        <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
           <Link
             to="/apply"
             onClick={closeAll}
@@ -310,7 +310,7 @@ export default function SiteHeader() {
             상담 신청
           </Link>
           <div className="block">
-            <InstallAppButton variant="header" className="px-2.5 lg:px-2 xl:px-3.5" />
+            <InstallAppButton variant="header" className="px-2.5 lg:px-2 xl:px-2.5" />
           </div>
           <div className="hidden sm:block">
             <LanguageSelector variant="desktop" />
@@ -374,7 +374,7 @@ export default function SiteHeader() {
                 onClick={closeAll}
                 title={t("nav.login")}
                 aria-label={t("nav.login")}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1.5 text-[13px] font-medium text-slate-200 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-3.5 xl:text-sm"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1.5 text-[13px] font-medium text-slate-200 transition-colors hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-2.5"
               >
                 <LogIn className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden xl:inline">{t("nav.login")}</span>
@@ -384,7 +384,7 @@ export default function SiteHeader() {
                 onClick={closeAll}
                 title={t("nav.register")}
                 aria-label={t("nav.register")}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-blue-500 px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-[0_0_14px_rgba(59,130,246,0.45)] transition-colors hover:bg-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-4 xl:text-sm"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-blue-500 px-2.5 py-1.5 text-[13px] font-semibold text-white shadow-[0_0_14px_rgba(59,130,246,0.45)] transition-colors hover:bg-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:px-3"
               >
                 <UserPlus className="h-4 w-4 xl:hidden" aria-hidden="true" />
                 <span className="hidden xl:inline">{t("nav.register")}</span>

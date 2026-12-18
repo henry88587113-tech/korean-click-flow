@@ -327,6 +327,16 @@ const TABLE = {
   'battle.stage.waitingStudentsTicker': ["학생 입장을 기다리는 중", "Waiting for students", "生徒の入場を待っています", "Esperando alumnado", "Đang chờ học sinh", "Menunggu siswa", "กำลังรอนักเรียนเข้า", "छात्रों का इंतज़ार", "ကျောင်းသားများ ဝင်ရောက်ရန် စောင့်နေသည်", "بانتظار الطلاب"],
   'battle.stage.playingTicker': ["문제 {now} / {total} 진행 중", "Question {now} of {total}", "問題 {now} / {total} 進行中", "Pregunta {now} de {total}", "Câu {now}/{total} đang diễn ra", "Soal {now} dari {total}", "ข้อ {now}/{total} กำลัง 진행", "सवाल {now}/{total} जारी", "မေးခွန်း {now}/{total} လည်ပတ်နေသည်", "السؤال {now} من {total}"],
   'battle.stage.finalTicker': ["경기 종료 · 최종 순위 발표", "Game over · final standings", "試合終了・最終順位発表", "Fin · clasificación final", "Kết thúc · công bố thứ hạng", "Selesai · klasemen akhir", "จบการแข่งขัน · ประกาศอันดับสุดท้าย", "खेल समाप्त · अंतिम रैंकिंग", "ဂိမ်းပြီးဆုံး · နောက်ဆုံးအဆင့် ကြေညာ", "انتهت اللعبة · الترتيب النهائي"],
+  // 상단 소제목 · 난이도 카드 4개(초급/중급/고급/TOPIK) — 10개 언어
+  'battle.lobby.eyebrow': ["말문클릭 챔피언십", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP", "MALMOON CLICK CHAMPIONSHIP"],
+  'battle.diff.beginner.label': ["초급", "Beginner", "初級", "Principiante", "Sơ cấp", "Pemula", "เริ่มต้น", "शुरुआत", "အခြေခံ", "مبتدئ"],
+  'battle.diff.beginner.desc': ["기초 어휘·문법·조사", "Basic words, grammar & particles", "基礎語彙・文法・助詞", "Vocabulario, gramática y partículas básicos", "Từ vựng, ngữ pháp, trợ từ cơ bản", "Kosakata, tata bahasa & partikel dasar", "คำศัพท์ ไวยากรณ์ และคำช่วยพื้นฐาน", "बुनियादी शब्दावली, व्याकरण व कारक", "အခြေခံ ဝေါဟာရ၊ သဒ္ဒါ၊ ပစ္စည်း", "مفردات وقواعد وأدوات أساسية"],
+  'battle.diff.intermediate.label': ["중급", "Intermediate", "中級", "Intermedio", "Trung cấp", "Menengah", "ปานกลาง", "मध्यम", "အလယ်အလတ်", "متوسط"],
+  'battle.diff.intermediate.desc': ["중급 어휘·문법·생활", "Intermediate words, grammar & daily life", "中級語彙・文法・生活", "Vocabulario, gramática y vida diaria intermedios", "Từ vựng, ngữ pháp, đời sống trung cấp", "Kosakata, tata bahasa & kehidupan sehari-hari menengah", "คำศัพท์ ไวยากรณ์ และชีวิตประจำวันระดับกลาง", "मध्यम शब्दावली, व्याकरण व दैनिक जीवन", "အလယ်အလတ် ဝေါဟာရ၊ သဒ္ဒါ၊ နေ့စဉ်ဘဝ", "مفردات وقواعد وحياة يومية بمستوى متوسط"],
+  'battle.diff.advanced.label': ["고급", "Advanced", "上級", "Avanzado", "Cao cấp", "Lanjutan", "ขั้นสูง", "उन्नत", "အဆင့်မြင့်", "متقدم"],
+  'battle.diff.advanced.desc': ["고급 어휘·맞춤법·표현", "Advanced words, spelling & expressions", "上級語彙・綴り・表現", "Vocabulario, ortografía y expresiones avanzados", "Từ vựng, chính tả, diễn đạt cao cấp", "Kosakata, ejaan & ungkapan lanjutan", "คำศัพท์ การสะกด และสำนวนขั้นสูง", "उन्नत शब्दावली, वर्तनी व अभिव्यक्तियाँ", "အဆင့်မြင့် ဝေါဟာရ၊ စာလုံးပေါင်း၊ အသုံးအနှုန်း", "مفردات وإملاء وتعابير متقدمة"],
+  'battle.diff.topik.label': ["TOPIK", "TOPIK", "TOPIK", "TOPIK", "TOPIK", "TOPIK", "TOPIK", "TOPIK", "TOPIK", "TOPIK"],
+  'battle.diff.topik.desc': ["TOPIK I·II 실전 유형", "TOPIK I·II exam types", "TOPIK I・II 実戦形式", "Tipos de examen TOPIK I·II", "Dạng đề TOPIK I·II", "Tipe ujian TOPIK I·II", "ข้อสอบจริง TOPIK I·II", "TOPIK I·II परीक्षा प्रारूप", "TOPIK I·II စာမေးပွဲပုံစံ", "أنواع اختبار TOPIK I·II"],
 };
 
 function setDeep(root, dottedKey, value) {

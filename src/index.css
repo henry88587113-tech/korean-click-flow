@@ -2479,7 +2479,6 @@
 /* 오답 복습 창(모달)이 열려 있는 동안 우하단 플로팅 버튼 숨김 — 창 안내문을 가리지 않게 */
 html[data-fabs-hidden="true"] #bmn-bug-btn,
 html[data-fabs-hidden="true"] .ahw-fab,
-html[data-fabs-hidden="true"] .ahw-ring,
 html[data-fabs-hidden="true"] [data-fab="ai-chat"] {
   display: none !important;
 }
@@ -2616,4 +2615,12 @@ html[data-fabs-hidden="true"] [data-fab="ai-chat"] {
 .po-gold-text .kcf-flag {
   color: initial;
   -webkit-text-fill-color: initial;
+}
+
+/* 방 코드 입력칸 등 자간(tracking)·대문자(uppercase)가 적용된 입력칸에서도
+   placeholder가 보이는 동안에는 글자 간격·대문자 변환을 적용하지 않는다.
+   (예: "방 코드 (예: QGEJBB)"가 자간 때문에 "방  코  드"처럼 벌어지거나 잘려 보이던 문제) */
+input:placeholder-shown {
+  letter-spacing: normal;
+  text-transform: none;
 }

@@ -179,12 +179,12 @@ export default function BattleJoin() {
     <div className="po-navy min-h-screen px-4 py-6 text-white">
       <div className="mx-auto max-w-md">
         <header className="mb-4 text-center">
-          <p className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-[0.28em] po-gold-text">
-            <Swords className="h-3 w-3" /> MALMOON CLICK CHAMPIONSHIP
+          <p className="inline-flex items-center gap-1.5 break-keep text-[10.5px] font-black uppercase tracking-[0.28em] po-gold-text">
+            <Swords className="h-3 w-3" /> {t('battle.lobby.eyebrow')}
           </p>
           <h1 className="mt-1 text-lg font-black" data-no-i18n>{room.unit_title}</h1>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            {t('battle.lobby.code')} {room.code} · {t('battle.lobby.count')} {total} · {room.level_label}
+          <p className="mt-0.5 break-keep text-[11px] text-slate-400">
+            {t('battle.lobby.code')} {room.code} · {t('battle.lobby.count')} {total} · {room.level ? t(`battle.diff.${room.level}.label`) : room.level_label}
           </p>
         </header>
 

@@ -18,6 +18,7 @@ import { P6_TRANSLATIONS } from "../p6-ai-escape-translations";
 import { P7_TRANSLATIONS } from "../p7-ai-tutor-paywall-translations";
 import { P8_TRANSLATIONS } from "../p8-topik-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
+import { UI_TRANSLATIONS } from "../ui-translations";
 
 // Premium 결제 시스템 신규 키를 각 언어 사전에 deep-merge.
 // 기존 JSON 파일은 수정하지 않고 런타임 병합만 수행한다.
@@ -53,9 +54,11 @@ for (const lang of Object.keys(rawLocales)) {
   const p8 = P8_TRANSLATIONS[lang] || {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
+  // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
+  const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = deepMerge(
-    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
-    p6), p7), p8), battle
+    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
+    p6), p7), p8), battle), ui
   );
 }
 

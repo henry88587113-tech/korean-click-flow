@@ -166,8 +166,8 @@ function RoomPanel({ code, onClosed, t }) {
     <div className="po-gold p-5 sm:p-6" data-testid="battle-room-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="inline-flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-[0.28em] po-gold-text">
-            <Swords className="h-3.5 w-3.5" /> MALMOON CLICK CHAMPIONSHIP
+          <p className="inline-flex items-center gap-1.5 break-keep text-[10.5px] font-black uppercase tracking-[0.28em] po-gold-text">
+            <Swords className="h-3.5 w-3.5" /> {t('battle.lobby.eyebrow')}
           </p>
           <h2 className="mt-1 text-[20px] font-black text-white">{t('battle.lobby.roomTitle')}</h2>
         </div>
@@ -192,8 +192,8 @@ function RoomPanel({ code, onClosed, t }) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-bold text-amber-50" data-no-i18n>{room.unit_title}</p>
-          <p className="mt-0.5 text-[11.5px] text-slate-400">
-            {room.level_label || battleDifficulty(room.level).label} · {t('battle.lobby.count')} {room.question_count} · {t('battle.lobby.hostName')} {room.host_name}
+          <p className="mt-0.5 break-keep break-words text-[11.5px] text-slate-400">
+            {room.level ? t(`battle.diff.${room.level}.label`) : (room.level_label || battleDifficulty(room.level).label)} · {t('battle.lobby.count')} {room.question_count} · {t('battle.lobby.hostName')} {room.host_name}
           </p>
         </div>
         {qr ? (
@@ -369,11 +369,11 @@ export default function BattleLobby() {
           </Link>
 
           <header className="mt-3">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.32em] po-gold-text">
-              <Swords className="h-3.5 w-3.5" /> MALMOON CLICK CHAMPIONSHIP
+            <p className="inline-flex items-center gap-1.5 break-keep text-[11px] font-black uppercase tracking-[0.32em] po-gold-text">
+              <Swords className="h-3.5 w-3.5" /> {t('battle.lobby.eyebrow')}
             </p>
-            <h1 className="mt-1.5 text-[26px] font-black leading-tight text-white sm:text-[32px]">{t('battle.lobby.title')}</h1>
-            <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-slate-400">{t('battle.lobby.sub')}</p>
+            <h1 className="mt-1.5 break-keep text-[26px] font-black leading-tight text-white sm:text-[32px]">{t('battle.lobby.title')}</h1>
+            <p className="mt-2 max-w-3xl break-keep break-words text-[13px] leading-relaxed text-slate-400">{t('battle.lobby.sub')}</p>
           </header>
 
           {/* 방 만들기 */}
@@ -397,8 +397,8 @@ export default function BattleLobby() {
                             : 'border-white/12 bg-black/35 hover:border-amber-200/40'
                         }`}
                       >
-                        <span className="block text-[13.5px] font-black text-white">{d.emoji} {d.label}</span>
-                        <span className="mt-0.5 block truncate text-[10.5px] text-slate-400">{d.desc}</span>
+                        <span className="block break-keep break-words text-[13.5px] font-black text-white">{d.emoji} {t(`battle.diff.${d.id}.label`)}</span>
+                        <span className="mt-0.5 block break-keep break-words text-[10.5px] leading-snug text-slate-400">{t(`battle.diff.${d.id}.desc`)}</span>
                       </button>
                     );
                   })}
@@ -452,7 +452,7 @@ export default function BattleLobby() {
               </div>
             </div>
 
-            <p className="mt-3 text-[11px] leading-snug text-slate-500">{t('battle.lobby.bankNote')}</p>
+            <p className="mt-3 break-keep break-words text-[11px] leading-snug text-slate-500">{t('battle.lobby.bankNote')}</p>
             {error ? (
               <p className="mt-2 rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-[12px] font-semibold text-rose-200" data-testid="battle-create-error">
                 {error}
@@ -470,7 +470,7 @@ export default function BattleLobby() {
           {/* 코드로 들어가기 */}
           <section className="po-gold mt-5 p-5 sm:p-6" data-testid="battle-open-card">
             <h2 className="text-[15px] font-black text-white">{t('battle.lobby.openTitle')}</h2>
-            <p className="mt-1 text-[12px] leading-relaxed text-slate-400">{t('battle.lobby.openDesc')}</p>
+            <p className="mt-1 break-keep break-words text-[12px] leading-relaxed text-slate-400">{t('battle.lobby.openDesc')}</p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <input
                 value={openCode}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Smartphone } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nContext';
 
 /**
  * 앱 다운로드(PWA 설치) 버튼.
@@ -32,8 +33,12 @@ export function useInstallUX() {
   return { standalone, open: () => window.InstallUX?.start() };
 }
 
-export default function InstallAppButton({ variant = 'header', label = '앱 다운로드', className = '' }) {
+export default function InstallAppButton({ variant = 'header', label, className = '' }) {
+  const { t } = useI18n();
   const { standalone, open } = useInstallUX();
+  const idleLabel = label || t('ui.appInstall.label');
+  const runningLabel = t('ui.appInstall.running');
+  const ariaLabel = standalone ? runningLabel : (label ? label : t('ui.appInstall.aria'));
 
   const styles =
     variant === 'hero'
@@ -47,11 +52,11 @@ export default function InstallAppButton({ variant = 'header', label = '앱 다�
       type="button"
       onClick={open}
       className={`${styles} ${className}`}
-      aria-label={standalone ? '앱으로 실행 중' : '앱 다운로드 (홈 화면에 추가)'}
+      aria-label={ariaLabel}
       data-testid="install-app-button"
     >
       {standalone ? <Smartphone className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-      <span className={variant === 'header' ? 'hidden sm:inline' : ''}>{standalone ? '앱으로 실행 중' : label}</span>
+      <span className={variant === 'header' ? 'hidden sm:inline' : ''}>{standalone ? runningLabel : idleLabel}</span>
     </button>
   );
 }

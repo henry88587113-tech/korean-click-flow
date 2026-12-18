@@ -492,10 +492,6 @@ const CSS = `
 .ahw-fab .ahw-fab-ico{font-size:18px;line-height:1}
 .ahw-fab .ahw-fab-txt{letter-spacing:-.01em}
 .ahw-fab.is-open{background:#0f172a;box-shadow:0 8px 20px rgba(15,23,42,.34)}
-.ahw-ring{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 58px) + env(safe-area-inset-bottom));z-index:2147482899;
-  width:48px;height:48px;border-radius:999px;pointer-events:none;box-shadow:0 0 0 0 rgba(79,70,229,.45);animation:ahw-pulse 2.6s ease-out infinite}
-@keyframes ahw-pulse{0%{box-shadow:0 0 0 0 rgba(79,70,229,.42)}70%{box-shadow:0 0 0 14px rgba(79,70,229,0)}100%{box-shadow:0 0 0 0 rgba(79,70,229,0)}}
-@media (prefers-reduced-motion: reduce){.ahw-ring{animation:none;display:none}.ahw-fab{transition:none}}
 .ahw-panel{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 58px) + 56px + env(safe-area-inset-bottom));z-index:2147483100;
   width:372px;max-width:calc(100vw - 20px);height:min(540px,calc(100vh - var(--ahw-bottom, 58px) - 120px));
   display:flex;flex-direction:column;background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;
@@ -551,7 +547,8 @@ const CSS = `
   .ahw-fab .ahw-fab-txt{display:none}
   .ahw-fab{padding:0;width:48px;justify-content:center}
 }
-@media print{.ahw-fab,.ahw-panel,.ahw-ring{display:none !important}}
+@media (prefers-reduced-motion: reduce){.ahw-fab{transition:none}}
+@media print{.ahw-fab,.ahw-panel{display:none !important}}
 `;
 
 function injectCss(doc) {
@@ -610,10 +607,6 @@ export function installAiHelp(siteConfig, options = {}) {
   fab.setAttribute('aria-controls', 'ahw-panel');
   fab.innerHTML = '<span class="ahw-fab-ico" aria-hidden="true">💬</span><span class="ahw-fab-txt">AI</span>';
 
-  const ring = document.createElement('div');
-  ring.className = 'ahw-ring';
-  ring.setAttribute('aria-hidden', 'true');
-
   const panel = document.createElement('section');
   panel.id = 'ahw-panel';
   panel.className = 'ahw-panel';
@@ -638,7 +631,6 @@ export function installAiHelp(siteConfig, options = {}) {
       <div class="ahw-note" data-ahw="note"></div>
     </div>`;
 
-  root.appendChild(ring);
   root.appendChild(fab);
   root.appendChild(panel);
 
