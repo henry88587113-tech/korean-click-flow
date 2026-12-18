@@ -10,6 +10,12 @@ import { auth, db } from '@/lib/firebase';
 import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { createEntityApi, fetchEntityRows, invalidate } from './db';
 import { effectiveOwnerId } from '@/lib/ownerId';
+import {
+  ESCAPE_RANKING_COURSES,
+  isEscapeGameSession,
+  escapeRankingEntries,
+  escapeCourseCounts,
+} from '@/lib/escapeRanking';
 import { buildGameSessionPayload, buildLearningSessionPayload, determineRankingEligible, isWordMatchGameType } from '@/lib/gameResultPayloadUtils';
 import {
   computeUserGrowth,
@@ -1099,8 +1105,10 @@ async function getGameRanking() {
 
 async function getPublicRanking(payload = {}) {
   const user = currentUser();
-  const allSessions = await fetchEntityRows('GameSession');
   const tab = payload.tab || 'overall';
+  // 🔑 방탈랭킹 — 방탈출 전용 기록(escape_play_logs)만 집계한다. GameSession 누적 랭킹과 완전히 분리.
+  if (tab === 'escape') return getEscapeRanking(user, { course: payload.course });
+  const allSessions = await fetchEntityRows('GameSession');
   const country = String(payload.country || '');
 
   // 완료된 판만 + 같은 판 중복 제거 (이어하기·재전송으로 점수가 두 번 쌓이지 않게)
@@ -1216,6 +1224,8 @@ function completedRankingSessions(sessions) {
   for (const s of sessions || []) {
     if (!s) continue;
     if (s.completion_status && s.completion_status !== 'completed') continue;
+    // 🔑 방탈출 기록은 방탈랭킹 탭에서만 집계한다 — 일반 랭킹(종합/단판/릴레이/한국어/국가별)에 섞지 않는다.
+    if (isEscapeGameSession(s)) continue;
     const key = s.client_learning_session_id || s.id;
     if (key) {
       if (seen.has(key)) continue;
@@ -1260,6 +1270,102 @@ function aggregateRankingForTab(sessions, tab) {
   return [...byUser.values()]
     .map((r) => ({ ...r, points: r.best, accuracy: Math.round(r.accSum / Math.max(1, r.games)) }))
     .sort((a, b) => b.points - a.points);
+}
+
+/* ─────────────── 🔑 방탈랭킹 (방탈출 전용 랭킹 · GameSession 과 분리) ─────────────── */
+// 집계 규칙(최단 탈출 시간·점수·탈출 횟수, 방탈출 세션 제외)은 @/lib/escapeRanking 순수 모듈에 있다.
+
+async function getEscapeRanking(user, { course = 'all' } = {}) {
+  const requested = String(course || 'all');
+  const courseFilter = ESCAPE_RANKING_COURSES.includes(requested) ? requested : 'all';
+  // 방탈출 전용 기록(escape_play_logs)만 읽는다 — GameSession 은 건드리지 않는다.
+  const logs = await fetchEntityRows('EscapePlayLog').catch(() => []);
+  const rows = escapeRankingEntries(logs, { course: courseFilter, ownerOf: effectiveOwnerId }).slice(0, 100);
+
+  const profileRows = await fetchEntityRows('UserProfile').catch(() => []);
+  const nameRows = await fetchEntityRows('User').catch(() => []);
+  const profileById = new Map();
+  for (const p of profileRows || []) {
+    const key = p?.user_id || p?.owner_user_id || p?.id;
+    if (key && !profileById.has(key)) profileById.set(key, p);
+  }
+  const nameById = new Map();
+  for (const u of nameRows || []) {
+    if (u?.id) nameById.set(u.id, u.full_name || u.email || '');
+  }
+
+  const entries = rows.map((r, i) => {
+    const profile = profileById.get(r.user_id) || null;
+    const nickname = profile?.display_name || profile?.nickname || nameById.get(r.user_id) || '학습자';
+    const countryCode = profile?.country_code || '';
+    return {
+      rank: i + 1,
+      user_id: r.user_id,
+      userId: r.user_id,
+      nickname,
+      profile_image_url: profile?.profile_image_url || '',
+      profileImageUrl: profile?.profile_image_url || '',
+      country_code: countryCode,
+      countryCode,
+      level: profile?.level || '',
+      fastestMs: r.fastestMs || 0,
+      fastest_ms: r.fastestMs || 0,
+      fastestCourse: r.fastestCourse || '',
+      fastest_course: r.fastestCourse || '',
+      bestScore: r.bestScore || 0,
+      best_score: r.bestScore || 0,
+      score: r.bestScore || 0,
+      escapeCount: r.escapeCount || 0,
+      escape_count: r.escapeCount || 0,
+      playCount: r.escapeCount || 0,
+      play_count: r.escapeCount || 0,
+      achieved_at: r.lastAt || '',
+      achievedAt: r.lastAt || '',
+      updated_at: r.lastAt || '',
+      isCurrentUser: !!user && r.user_id === user.uid,
+    };
+  });
+
+  const list = entries;
+  const mine = user ? list.find((e) => e.user_id === user.uid) : null;
+  const myProfile = user ? (profileById.get(user.uid) || null) : null;
+  const totalPlayers = list.length;
+  const nextEntry = mine && mine.rank > 1 ? list[mine.rank - 2] : null;
+  const myRank = mine
+    ? {
+        rank: mine.rank,
+        fastestMs: mine.fastestMs,
+        fastestCourse: mine.fastestCourse,
+        bestScore: mine.bestScore,
+        escapeCount: mine.escapeCount,
+        score: mine.bestScore,
+        totalPlayers,
+        topPercent: totalPlayers ? Math.max(1, Math.round((mine.rank / totalPlayers) * 100)) : null,
+        nextDiffMs: nextEntry && nextEntry.fastestMs && mine.fastestMs
+          ? Math.max(0, mine.fastestMs - nextEntry.fastestMs)
+          : null,
+        playCount: mine.escapeCount,
+        achievedAt: mine.achievedAt,
+      }
+    : null;
+
+  // 코스별 완주 기록 수 — 필터 칩 옆에 보여 줄 참고값
+  const courseCounts = escapeCourseCounts(logs);
+
+  return {
+    ok: true,
+    tab: 'escape',
+    course: courseFilter,
+    rankingList: list,
+    countries: [],
+    courseCounts,
+    myRank,
+    myVisibility: myProfile?.ranking_visibility === 'private' ? 'private' : 'public',
+    totalPlayers,
+    total_players: totalPlayers,
+    emptyReason: list.length === 0 ? 'no_records' : null,
+    awaitingCountry: false,
+  };
 }
 
 async function getLearningJourney() {
