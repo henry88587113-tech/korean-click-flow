@@ -28,7 +28,7 @@ import { base44 } from '@/api/base44Client';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
-const WRONG_LOCK_MS = 5000; // 오답 시 문 잠금(5초 페널티)
+const WRONG_LOCK_MS = 1500; // 오답 시 문 잠금 1.5초 — 오답 피드백 창이 닫히는 시간과 같게 맞춰 바로 다시 도전할 수 있다
 const BEST_KEY = 'malmun_escape_best_v1';
 const NAME_KEY = 'malmun_escape_name_v1';
 // 이름은 한글·영문·숫자·공백만 받는다 — 이동키(d)·하이픈 같은 잔여 입력이나 브라우저 자동완성이
@@ -103,7 +103,7 @@ function saveName(name) {
  * EscapeGame — 한국어 미로 방탈출 (혼자 · 1:1 · 다인원 방)
  *
  * · 내 아바타로 미로를 걸어 잠긴 문에 닿으면 한국어 4지선다 문제가 열린다.
- *   정답 = 열쇠 획득 + 문 열림 + 100점 / 오답 = 5초 문 잠금 + 25점 감점.
+ *   정답 = 열쇠 획득 + 문 열림 + 100점 / 오답 = 1.5초 문 잠금 + 25점 감점.
  * · 문제는 문제 은행(466문항)에서 코스 난이도에 맞게 Fisher-Yates 셔플로 뽑고, 한 판에 같은 문제가 두 번 나오지 않는다.
  * · 방장은 인원수와 코스를 정해 방 코드를 만들고, 대기실에서 모이면 '시작' → 모두 3·2·1 뒤 각자 미로에서 출발.
  * · HUD는 캔버스 바깥에 두어 모바일에서도 아바타를 가리지 않는다.
@@ -661,7 +661,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
    */
   const openQuiz = useCallback((door) => {
     const courseId = levelRef.current?.course || course;
-    const baseSeconds = levelRef.current?.meta?.quizSeconds || 35;
+    const baseSeconds = levelRef.current?.meta?.quizSeconds || 60;
     const kind = missionKindForDoor(courseId, door.id);
     /** 문제은행에서 못 당겨도 문이 '그냥 안 열리는' 일은 없게 — 이 코스 묶음에서 하나 뽑는다 */
     const fallbackOne = () => {
@@ -732,7 +732,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
         const nextStep = curStep + 1;
         const nextQ = st.mission[nextStep];
         if (nextQ) {
-          const baseSeconds = levelRef.current?.meta?.quizSeconds || 35;
+          const baseSeconds = levelRef.current?.meta?.quizSeconds || 60;
           const seconds = missionSeconds(nextQ.type, baseSeconds);
           // 정답 순간에 다음 문제를 바로 끼워 넣으면 이전 문제의 '정답 표시·해설'(result/choice)이
           // 다음 문제 위에 그대로 겹쳐 답을 미리 알 수 있다(뮤즈 검수) →
@@ -774,15 +774,21 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     } else {
       wrongRef.current += 1;
       setWrong(wrongRef.current);
-      cooldownRef.current[st.doorId] = Date.now() + WRONG_LOCK_MS;
+      const lockUntil = Date.now() + WRONG_LOCK_MS;
+      cooldownRef.current[st.doorId] = lockUntil;
       setCooldowns({ ...cooldownRef.current });
       setWrongFlash(Date.now());
       buzz();
       pushSnapshot(true);
       setTimeout(() => {
+        // 오답 피드백 창이 닫히는 순간 문 잠금도 같이 풀린다 — 창이 닫히자마자 바로 다시 도전할 수 있다.
+        if (cooldownRef.current[st.doorId] === lockUntil) {
+          cooldownRef.current[st.doorId] = 0;
+          setCooldowns({ ...cooldownRef.current });
+        }
         quizRef.current = null;
         setQuiz(null);
-      }, 2400);
+      }, WRONG_LOCK_MS);
     }
   }, [endRun, pushSnapshot]);
 
@@ -815,7 +821,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
       const until = cooldownRef.current[door.id] || 0;
       if (until > Date.now()) {
         const left = until - Date.now();
-        flashNotice(`🔒 문이 잠겼어요 · ${Math.ceil(left / 1000)}초 뒤 다시`, left + 400);
+        flashNotice('🔒 문이 잠겼어요 · 잠시 후 다시 도전하세요', left + 400);
         return;
       }
       lastStepRef.current = Date.now();
@@ -1536,7 +1542,7 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
           <p className="text-[11px] font-bold text-slate-600">{meta.label} 코스 규칙</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
             미로 {meta.cols}×{meta.rows} · 잠긴 문 {meta.doors}개 ·
-            정답 +100점 / 오답 −25점(문 5초 잠금) · {meta.levels.join('·')} 문제 출제
+            정답 +100점 / 오답 −25점(문 1.5초 잠금) · {meta.levels.join('·')} 문제 출제
           </p>
           {/* 제한시간은 문제 종류마다 다르다 — 안내 숫자와 실제 타이머가 어긋나지 않게 실제 값을 그대로 적는다 */}
           <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
@@ -1784,7 +1790,7 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
                   ? (isBoss
                     ? (streak >= need ? '보스 미션 성공! 문이 열립니다.' : `정답! 다음 문제로 → ${bossProgress(questionNo, need)}`)
                     : '정답! 문이 열립니다.')
-                  : (isBoss ? '보스 미션 실패 — 진행도가 0으로 돌아갑니다.' : '아쉬워요. 5초 뒤 다시 도전할 수 있어요.')}
+                  : (isBoss ? '보스 미션 실패 — 진행도가 0으로 돌아갑니다.' : '아쉬워요. 1.5초 뒤 다시 도전할 수 있어요.')}
               </p>
               {quiz.result === 'wrong' ? (
                 <p className="mt-0.5 break-keep text-[11.5px] font-bold text-slate-800" data-testid="escape-quiz-answer">정답: {q.answer}</p>

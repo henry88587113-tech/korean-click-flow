@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { shortestPath } from '@/lib/escapeMaze';
 
 /**
  * EscapeMazeCanvas — 한국어 미로 방탈출의 미로 화면 (Canvas 2D)
@@ -16,6 +17,7 @@ export default function EscapeMazeCanvas({
   const viewRef = useRef({ x: pos.x, y: pos.y });
   const visitedRef = useRef(new Set());
   const stateRef = useRef({ pos, openedDoors, cooldownUntil, frozen, wrongFlash });
+  const guideRef = useRef([]);
 
   // 다른 참가자 위치는 몇 초 늦게 들어온다 — 캔버스 효과를 다시 걸지 않도록 ref 로만 건넨다.
   const peersRef = useRef([]);
@@ -43,6 +45,26 @@ export default function EscapeMazeCanvas({
     visitedRef.current = new Set();
     viewRef.current = { x: pos.x, y: pos.y };
   }, [levelSeed, levelCourse]);
+
+  // 탈출구까지 가는 다음 칸들(빛나는 점 + 작은 화살표) — 벽에 막혀 헤매지 않게 길을 보여 준다.
+  // 잠긴 문은 문제를 풀면 열리므로 길로 본다(문에 닿으면 문제가 열린다).
+  // 단, 문 칸·탈출구 칸에는 마커를 그리지 않는다 — 자물쇠·열린 문·남은 시간 배지·탈출구 그림과 겹치지 않게.
+  // 화살 방향은 마커 사이가 아니라 실제 경로의 이전 칸(path[j - 1])을 기준으로 구한다.
+  useEffect(() => {
+    if (!level) { guideRef.current = []; return; }
+    const path = shortestPath(level.cells, level.cols, level.rows, pos, level.exit) || [];
+    const skip = new Set();
+    for (const d of level.doors || []) skip.add(`${d.x},${d.y}`);
+    skip.add(`${level.exit.x},${level.exit.y}`);
+    const out = [];
+    for (let j = 1; j < path.length && out.length < 6; j += 1) {
+      const c = path[j];
+      if (skip.has(`${c.x},${c.y}`)) continue;
+      const p = path[j - 1];
+      out.push({ x: c.x, y: c.y, ang: Math.atan2(c.y - p.y, c.x - p.x) });
+    }
+    guideRef.current = out;
+  }, [levelSeed, levelCourse, pos]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -178,7 +200,7 @@ export default function EscapeMazeCanvas({
           ctx.lineTo(cell * 0.18, -cell * 0.12);
           ctx.stroke();
         }
-        // 오답 재도전 대기(5초 잠금): 숫자만 떠 있던 모습 대신 'N초' 배지로 표시한다.
+        // 오답 재도전 대기(1.5초 잠금): 숫자만 떠 있던 모습 대신 'N초' 배지로 표시한다.
         // cooldownUntil 은 Date.now() 기준인데 draw 의 now 는 performance.now() 라서
         // 그 차이를 그대로 쓰면 1797205953 같은 거대한 숫자가 찍혔다(디버그 숫자 노출).
         const cd = st.cooldownUntil?.[d.id] || 0;
@@ -257,6 +279,49 @@ export default function EscapeMazeCanvas({
         }
       }
       ctx.stroke();
+
+      // 탈출구까지 가는 길 안내 — 다음 몇 칸에 부드럽게 빛나는 점(•)과 작은 화살촉(▶)을 그린다.
+      // (예전에는 ∨ 꺾쇠를 세로로 쌓아 초록 체크표시(✔️)처럼 보였다 — 모양을 바꾸고 문 칸에는 그리지 않는다)
+      const guide = guideRef.current;
+      if (guide.length) {
+        ctx.save();
+        for (let i = 0; i < guide.length; i += 1) {
+          const g = guide[i];
+          const gx = px(g.x) + cell / 2;
+          const gy = py(g.y) + cell / 2;
+          const alpha = Math.max(0.3, 0.95 - i * 0.13) * (0.82 + 0.18 * Math.sin(now / 320 + i * 0.7));
+
+          // 부드럽게 퍼지는 초록빛 점
+          const halo = ctx.createRadialGradient(gx, gy, 0, gx, gy, cell * 0.3);
+          halo.addColorStop(0, `rgba(167,243,208,${0.9 * alpha})`);
+          halo.addColorStop(0.4, `rgba(52,211,153,${0.5 * alpha})`);
+          halo.addColorStop(1, 'rgba(52,211,153,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(gx, gy, cell * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(209,250,229,${0.95 * alpha})`;
+          ctx.beginPath();
+          ctx.arc(gx, gy, cell * 0.075, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 진행 방향을 분명히 가리키는 작은 화살촉
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(g.ang);
+          ctx.fillStyle = `rgba(110,231,183,${alpha})`;
+          ctx.shadowColor = 'rgba(52,211,153,0.75)';
+          ctx.shadowBlur = cell * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(cell * 0.32, 0);
+          ctx.lineTo(cell * 0.1, -cell * 0.12);
+          ctx.lineTo(cell * 0.1, cell * 0.12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
 
       // 다른 참가자 — 각자 다른 색 마커 + 닉네임 말풍선 (내 위치·열린 문과는 별개 값)
       for (const peer of peersRef.current) {

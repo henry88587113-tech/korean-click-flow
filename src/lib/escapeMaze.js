@@ -4,7 +4,7 @@
  * · 시드(seed) 하나로 누구나 똑같은 미로가 나온다. (같은 방 참가자 = 같은 미로 = 공정한 레이스)
  * · 재귀 백트래커로 미로를 만들고, 갈림길(순환로)을 일부 뚫어 지름길/우회로를 만든다.
  * · 출발 → 탈출구 최단 경로 위에 잠긴 문(🔒)을 세운다. 문은 미로 전체에 고르게 분산한다(좌표 거리 기반).
- *   문에 닿으면 한국어 퀴즈가 열리고, 맞히면 문이 열린다. (틀리면 5초 잠금)
+ *   문에 닿으면 한국어 퀴즈가 열리고, 맞히면 문이 열린다. (틀리면 1.5초 잠금 — 피드백 창이 닫히자마자 바로 재도전)
  *
  * 좌표계: cells[y * cols + x], 각 칸은 동서남북 벽 여부(n/e/s/w)를 가진다.
  */
@@ -30,19 +30,19 @@ export function mulberry32(seed) {
  */
 export const ESCAPE_COURSES = [
   {
-    id: '입문', label: '입문', cols: 9, rows: 9, doors: 3, fog: false, braid: 0.3, quizSeconds: 30,
+    id: '입문', label: '입문', cols: 9, rows: 9, doors: 3, fog: false, braid: 0.3, quizSeconds: 50,
     levels: ['초급'], tagline: '밝은 미로 · 잠긴 문 3개', desc: '초급 어휘·기초 문법으로 문을 열어요',
   },
   {
-    id: '초급', label: '초급', cols: 11, rows: 11, doors: 5, fog: false, braid: 0.5, quizSeconds: 35,
+    id: '초급', label: '초급', cols: 11, rows: 11, doors: 5, fog: false, braid: 0.5, quizSeconds: 60,
     levels: ['초급', '중급'], tagline: '갈림길 미로 · 잠긴 문 5개', desc: '초급·중급 문제로 문 5개를 열어요',
   },
   {
-    id: '중급', label: '중급', cols: 13, rows: 13, doors: 7, fog: true, braid: 0.55, quizSeconds: 40,
+    id: '중급', label: '중급', cols: 13, rows: 13, doors: 7, fog: true, braid: 0.55, quizSeconds: 70,
     levels: ['중급', '고급'], tagline: '손전등 시야 · 잠긴 문 7개', desc: '내 주변만 보이는 손전등 미로 · 중급·고급 문제',
   },
   {
-    id: 'TOPIK', label: 'TOPIK', cols: 15, rows: 15, doors: 9, fog: true, braid: 0.6, quizSeconds: 45,
+    id: 'TOPIK', label: 'TOPIK', cols: 15, rows: 15, doors: 9, fog: true, braid: 0.6, quizSeconds: 80,
     levels: ['중급', '고급'], tagline: '손전등 · 잠긴 문 9개 · TOPIK 문제', desc: 'TOPIK 유형으로 문 9개를 뚫는 최고 난도',
   },
 ];
@@ -73,7 +73,7 @@ const DIRS = {
  * @param {number} want 문 개수
  * @returns {{x:number,y:number,order:number}[]} 고른 칸(경로 순서 포함)
  */
-export function pickSpreadCells(cells, want) {
+export function pickSpreadCells(cells, want, { minGap = 1, useFallback = true } = {}) {
   const pool = (Array.isArray(cells) ? cells : []).map((c, order) => ({ x: c.x, y: c.y, order }));
   const count = Math.max(0, Math.min(Number(want) || 0, pool.length));
   if (count <= 0) return [];
@@ -116,9 +116,11 @@ export function pickSpreadCells(cells, want) {
 
   // 간격 4칸부터 시도하고, 자리가 모자라면 조금씩 좁힌다(그래도 개수는 반드시 채운다)
   for (const gap of [4, 3, 2, 1]) {
+    if (gap < minGap) break;
     const picked = sample(gap);
     if (picked.length >= count) return picked.slice(0, count);
   }
+  if (!useFallback) return [];
 
   // 마지막 안전장치 — 경로 순서로 균등하게 (개수 부족으로 배포 검사가 실패하지 않게)
   const fallback = [];
@@ -233,11 +235,28 @@ export function buildEscapeLevel(courseId, seed) {
   //    (예전에는 '필수 관문(mandatory)'만 후보로 썼는데, 지름길(braid) 때문에 우회로가 생기면
   //     필수 관문이 왼쪽 한 골목에만 몰려 문 5개가 한데 뭉치는 문제가 있었다 — 2026-12-17 성헌님 제보 #37547)
   const path = carve(meta.braid);
-  const pool = path.slice(1, -1);
-  const want = Math.min(meta.doors, pool.length);
-
-  // 4) 잠긴 문 위치 — 2D 좌표 거리 기반 균등 분산 (Farthest-Point Sampling)
-  const picked = pickSpreadCells(pool, want);
+  // 안전장치: 잠긴 문은 출발점 (0,0)에서 경로상 3칸 이상 떨어진 칸에만 세운다.
+  //   (예전에는 d1 이 (0,1)·(1,0) 처럼 출발 바로 옆 칸에 놓여 시작하자마자 1칸 만에 문에 막히는 판이 있었다)
+  //   후보가 모자라면 2칸 이상까지 허용하고, 그래도 모자라면 경로 안쪽 전체를 쓴다.
+  const pathIndex = new Map();
+  path.forEach((c, i) => pathIndex.set(`${c.x},${c.y}`, i));
+  const stepsFromStart = (c) => pathIndex.get(`${c.x},${c.y}`) ?? 0;
+  const inner = path.slice(1, -1);
+  // 후보군은 가까운 순서로 넓혀 간다 — 3칸 이상 → 2칸 이상 → 경로 안쪽 전체.
+  // 각 후보군에서 문 사이 간격 3칸(가능하면 4칸)을 먼저 지켜 보고, 안 되면 더 넓은 후보군으로 시도한다.
+  const candidatePools = [
+    inner.filter((c) => stepsFromStart(c) >= 3),
+    inner.filter((c) => stepsFromStart(c) >= 2),
+    inner,
+  ];
+  const want = Math.min(meta.doors, inner.length);
+  let picked = [];
+  for (const cand of candidatePools) {
+    if (cand.length < want) continue;
+    picked = pickSpreadCells(cand, want, { minGap: 3, useFallback: false });
+    if (picked.length >= want) break;
+  }
+  if (picked.length < want) picked = pickSpreadCells(inner, want);
   const doors = picked
     .slice()
     .sort((a, b) => a.order - b.order) // 경로 순서대로 d1, d2 … (플레이 동선과 일치)
