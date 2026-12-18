@@ -111,6 +111,8 @@ export default function StudentProfileCard({ autoOpen = false, onProfileSaved })
         description: failMessages[result?.error] || "잠시 후 다시 시도해 주세요.",
       });
     }
+    // ProfileEditModal 이 저장 성공 여부를 보고 임시저장 데이터를 지울 수 있게 결과를 돌려준다.
+    return result;
   };
 
   if (profileLoading) {

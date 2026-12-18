@@ -80,7 +80,8 @@
     "saved": "Đã lưu",
     "saveFail": "Không lưu được",
     "deleted": "Đã xóa",
-    "deleteFail": "Không xóa được"
+    "deleteFail": "Không xóa được",
+    "optional": "Tùy chọn"
   },
   "nav": {
     "textbooks": "Giáo trình",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "Tối đa 30 ký tự.",
       "officialNameRequired": "Nhập tên chính thức (Anh). Dùng cho thẻ/chứng chỉ.",
       "countryRequired": "Nhập quốc gia. VD: KR",
-      "photoSizeLimit": "Ảnh tối đa 5MB.",
+      "photoSizeLimit": "Ảnh đại diện tối đa 20MB.",
       "photoUploadFail": "Tải thất bại. Thử lại.",
       "uploading": "Đang tải…",
-      "photoHint": "JPG/PNG, ≤5MB",
+      "photoHint": "JPG/PNG · tối đa 20MB · tự động nén nhẹ",
       "noPhoto": "Không",
       "screenLanguage": "Ngôn ngữ",
       "rankingVisibility": "Hiển thị xếp hạng",
@@ -998,7 +999,14 @@
       "createBtn": "Tạo",
       "previewAlt": "Xem trước",
       "requiredMark": "*",
-      "nativeLanguageRequired": "Vui lòng nhập tiếng mẹ đẻ."
+      "nativeLanguageRequired": "Vui lòng nhập tiếng mẹ đẻ.",
+      "photoRemove": "Xóa ảnh",
+      "photoFormatFail": "Chỉ cho phép tệp ảnh. Vui lòng chọn ảnh JPG hoặc PNG.",
+      "photoCompressFail": "Không thể xử lý ảnh. Vui lòng chọn ảnh khác.",
+      "draftSave": "Lưu nháp",
+      "draftSaved": "Đã lưu bản nháp. Mở lại để viết tiếp.",
+      "draftRestored": "Đã tải bản nháp đã lưu.",
+      "draftAutoSaved": "Đã tự động lưu nháp"
     },
     "notice": {
       "important": "Quan trọng",

@@ -80,7 +80,8 @@
     "saved": "सहेजा गया",
     "saveFail": "सहेजा नहीं जा सका",
     "deleted": "हटाया गया",
-    "deleteFail": "हटाया नहीं जा सका"
+    "deleteFail": "हटाया नहीं जा सका",
+    "optional": "वैकल्पिक"
   },
   "nav": {
     "textbooks": "पाठ्यपुस्तक",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "अधिकतम 30 अक्षर।",
       "officialNameRequired": "आधिकारिक नाम दर्ज करें। कार्ड/प्रमाणपत्र में।",
       "countryRequired": "देश दर्ज करें। जैसे KR",
-      "photoSizeLimit": "फोटो 5MB तक।",
+      "photoSizeLimit": "फोटो 20MB तक ही होनी चाहिए।",
       "photoUploadFail": "अपलोड विफल। पुनः प्रयास।",
       "uploading": "अपलोड हो रहा…",
-      "photoHint": "JPG/PNG, 5MB तक",
+      "photoHint": "JPG/PNG · 20MB तक · अपने आप हल्का किया जाता है",
       "noPhoto": "कोई नहीं",
       "screenLanguage": "प्रदर्शन भाषा",
       "rankingVisibility": "रैंकिंग दृश्यता",
@@ -998,7 +999,14 @@
       "createBtn": "बनाएँ",
       "previewAlt": "प्रोफ़ाइल पूर्वावलोकन",
       "requiredMark": "*",
-      "nativeLanguageRequired": "अपनी मातृ भाषा दर्ज करें।"
+      "nativeLanguageRequired": "अपनी मातृ भाषा दर्ज करें।",
+      "photoRemove": "फ़ोटो हटाएँ",
+      "photoFormatFail": "केवल इमेज फ़ाइलें ही अपलोड की जा सकती हैं। JPG या PNG फ़ोटो चुनें।",
+      "photoCompressFail": "फ़ोटो प्रोसेस नहीं हो सकी। दूसरी फ़ोटो चुनें।",
+      "draftSave": "ड्राफ़्ट सहेजें",
+      "draftSaved": "ड्राफ़्ट सहेजा गया। दोबारा खोलने पर वहीं से जारी रहेगा।",
+      "draftRestored": "सहेजा गया ड्राफ़्ट लोड हुआ।",
+      "draftAutoSaved": "ड्राफ़्ट अपने आप सहेजा गया"
     },
     "notice": {
       "important": "महत्वपूर्ण",

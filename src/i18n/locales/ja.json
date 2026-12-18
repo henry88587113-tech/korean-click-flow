@@ -80,7 +80,8 @@
     "saved": "保存しました",
     "saveFail": "保存できませんでした",
     "deleted": "削除しました",
-    "deleteFail": "削除できませんでした"
+    "deleteFail": "削除できませんでした",
+    "optional": "任意"
   },
   "nav": {
     "textbooks": "教科書",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "ニックネームは最大30文字まで入力できます。",
       "officialNameRequired": "公式名（英語）を入力してください。学生証・修了証に使用されます。",
       "countryRequired": "国を入力してください。例: KR",
-      "photoSizeLimit": "プロフィール写真は5MB以下のファイルのみアップロードできます。",
+      "photoSizeLimit": "プロフィール写真は20MB以下のファイルのみアップロードできます。",
       "photoUploadFail": "プロフィール写真のアップロードに失敗しました。もう一度お試しください。",
       "uploading": "アップロード中…",
-      "photoHint": "JPG/PNG、5MB以下",
+      "photoHint": "JPG/PNG · 20MB以下 · 自動で軽く圧縮されます",
       "noPhoto": "なし",
       "screenLanguage": "表示言語",
       "rankingVisibility": "ランキング公開設定",
@@ -998,7 +999,14 @@
       "createBtn": "作成",
       "previewAlt": "プロフィールのプレビュー",
       "requiredMark": "*",
-      "nativeLanguageRequired": "母国語を入力してください。"
+      "nativeLanguageRequired": "母国語を入力してください。",
+      "photoRemove": "写真を削除",
+      "photoFormatFail": "画像ファイルのみアップロードできます。JPG・PNGの写真を選んでください。",
+      "photoCompressFail": "写真を処理できませんでした。別の写真を選んでください。",
+      "draftSave": "下書き保存",
+      "draftSaved": "下書きを保存しました。次に開くと続きから書けます。",
+      "draftRestored": "保存した下書きを読み込みました。",
+      "draftAutoSaved": "下書きを自動保存しました"
     },
     "notice": {
       "important": "重要",

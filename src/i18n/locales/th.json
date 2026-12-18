@@ -80,7 +80,8 @@
     "saved": "บันทึกแล้ว",
     "saveFail": "บันทึกไม่ได้",
     "deleted": "ลบแล้ว",
-    "deleteFail": "ลบไม่ได้"
+    "deleteFail": "ลบไม่ได้",
+    "optional": "ไม่บังคับ"
   },
   "nav": {
     "textbooks": "ตำราเรียน",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "ไม่เกิน 30 ตัว",
       "officialNameRequired": "กรุณากรอกชื่ออย่างเป็นทางการ ใช้บนบัตร/ใบประกาศ",
       "countryRequired": "กรุณากรอกประเทศ เช่น KR",
-      "photoSizeLimit": "รูปต้องไม่เกิน 5MB",
+      "photoSizeLimit": "รูปต้องมีขนาดไม่เกิน 20MB",
       "photoUploadFail": "อัปโหลดล้มเหลว ลองอีกครั้ง",
       "uploading": "กำลังอัปโหลด…",
-      "photoHint": "JPG/PNG, ≤5MB",
+      "photoHint": "JPG/PNG · ไม่เกิน 20MB · บีบอัดอัตโนมัติ",
       "noPhoto": "ไม่มี",
       "screenLanguage": "ภาษาที่แสดง",
       "rankingVisibility": "การมองเห็นอันดับ",
@@ -998,7 +999,14 @@
       "createBtn": "สร้าง",
       "previewAlt": "ตัวอย่างโปรไฟล์",
       "requiredMark": "*",
-      "nativeLanguageRequired": "กรุณากรอกภาษาแม่"
+      "nativeLanguageRequired": "กรุณากรอกภาษาแม่",
+      "photoRemove": "ลบรูป",
+      "photoFormatFail": "อัปโหลดได้เฉพาะไฟล์รูปภาพ กรุณาเลือกรูป JPG หรือ PNG",
+      "photoCompressFail": "ไม่สามารถประมวลผลรูปได้ กรุณาเลือกรูปอื่น",
+      "draftSave": "บันทึกร่าง",
+      "draftSaved": "บันทึกร่างแล้ว เปิดอีกครั้งเพื่อเขียนต่อ",
+      "draftRestored": "โหลดร่างที่บันทึกไว้แล้ว",
+      "draftAutoSaved": "บันทึกร่างอัตโนมัติแล้ว"
     },
     "notice": {
       "important": "สำคัญ",

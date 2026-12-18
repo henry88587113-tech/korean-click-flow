@@ -80,7 +80,8 @@
     "saved": "저장되었습니다",
     "saveFail": "저장하지 못했습니다",
     "deleted": "삭제되었습니다",
-    "deleteFail": "삭제하지 못했습니다"
+    "deleteFail": "삭제하지 못했습니다",
+    "optional": "선택"
   },
   "nav": {
     "textbooks": "교재",
@@ -1000,10 +1001,10 @@
       "nicknameTooLong": "닉네임은 최대 30자까지 입력할 수 있습니다.",
       "officialNameRequired": "공식 이름(영문)을 입력해 주세요. 학생증·수료증에 사용됩니다.",
       "countryRequired": "국가를 선택해 주세요.",
-      "photoSizeLimit": "프로필 사진은 5MB 이하만 업로드할 수 있습니다.",
+      "photoSizeLimit": "프로필 사진은 20MB 이하만 업로드할 수 있습니다.",
       "photoUploadFail": "프로필 사진 업로드에 실패했습니다. 다시 시도해 주세요.",
       "uploading": "업로드 중…",
-      "photoHint": "JPG/PNG, 5MB 이하",
+      "photoHint": "JPG/PNG · 20MB 이하 · 자동으로 가볍게 압축됩니다",
       "noPhoto": "없음",
       "screenLanguage": "화면 언어",
       "rankingVisibility": "랭킹 공개 여부",
@@ -1027,7 +1028,14 @@
       "previewAlt": "프로필 미리보기",
       "requiredMark": "*",
       "nativeLanguageRequired": "모국어를 입력해 주세요.",
-      "photoRequired": "프로필 사진을 등록해 주세요."
+      "photoRequired": "프로필 사진을 등록해 주세요.",
+      "photoRemove": "사진 삭제",
+      "photoFormatFail": "이미지 파일만 올릴 수 있습니다. JPG·PNG 사진을 선택해 주세요.",
+      "photoCompressFail": "사진을 변환하지 못했습니다. 다른 사진을 선택해 주세요.",
+      "draftSave": "임시저장",
+      "draftSaved": "임시저장했습니다. 나중에 다시 열면 이어서 작성됩니다.",
+      "draftRestored": "임시저장된 내용을 불러왔습니다.",
+      "draftAutoSaved": "자동 임시저장됨"
     },
     "notice": {
       "important": "중요",

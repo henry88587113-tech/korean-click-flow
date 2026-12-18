@@ -80,7 +80,8 @@
     "saved": "تم الحفظ",
     "saveFail": "تعذّر الحفظ",
     "deleted": "تم الحذف",
-    "deleteFail": "تعذّر الحذف"
+    "deleteFail": "تعذّر الحذف",
+    "optional": "اختياري"
   },
   "nav": {
     "textbooks": "الكتب",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "الحد الأقصى 30 حرفًا.",
       "officialNameRequired": "أدخل اسمك الرسمي (إنجليزي). يُستخدم في البطاقة/الشهادة.",
       "countryRequired": "أدخل بلدك. مثال: KR",
-      "photoSizeLimit": "يجب ألا تزيد الصورة عن 5MB.",
+      "photoSizeLimit": "يجب ألا يزيد حجم الصورة عن 20MB.",
       "photoUploadFail": "فشل الرفع. أعد المحاولة.",
       "uploading": "جارٍ الرفع…",
-      "photoHint": "JPG/PNG، ≤5MB",
+      "photoHint": "JPG/PNG · حتى 20MB · يُضغط تلقائيًا",
       "noPhoto": "لا شيء",
       "screenLanguage": "لغة العرض",
       "rankingVisibility": "ظهور الترتيب",
@@ -998,7 +999,14 @@
       "createBtn": "إنشاء",
       "previewAlt": "معاينة الملف",
       "requiredMark": "*",
-      "nativeLanguageRequired": "يرجى إدخال لغتك الأم."
+      "nativeLanguageRequired": "يرجى إدخال لغتك الأم.",
+      "photoRemove": "إزالة الصورة",
+      "photoFormatFail": "يُسمح بملفات الصور فقط. اختر صورة JPG أو PNG.",
+      "photoCompressFail": "تعذّر معالجة الصورة. اختر صورة أخرى.",
+      "draftSave": "حفظ كمسودة",
+      "draftSaved": "تم حفظ المسودة. أعد الفتح للمتابعة.",
+      "draftRestored": "تم تحميل المسودة المحفوظة.",
+      "draftAutoSaved": "تم حفظ المسودة تلقائيًا"
     },
     "notice": {
       "important": "مهم",

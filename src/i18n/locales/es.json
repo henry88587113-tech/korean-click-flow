@@ -80,7 +80,8 @@
     "saved": "Guardado",
     "saveFail": "No se pudo guardar",
     "deleted": "Eliminado",
-    "deleteFail": "No se pudo eliminar"
+    "deleteFail": "No se pudo eliminar",
+    "optional": "Opcional"
   },
   "nav": {
     "textbooks": "Libros",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "Máximo 30 caracteres.",
       "officialNameRequired": "Escribe tu nombre oficial (inglés). Va en carnet/certificado.",
       "countryRequired": "Escribe tu país. Ej: KR",
-      "photoSizeLimit": "La foto debe ser 5MB o menos.",
+      "photoSizeLimit": "La foto debe ser de 20MB o menos.",
       "photoUploadFail": "Falló la subida. Reintenta.",
       "uploading": "Subiendo…",
-      "photoHint": "JPG/PNG, hasta 5MB",
+      "photoHint": "JPG/PNG · hasta 20MB · se comprime automáticamente",
       "noPhoto": "Ninguno",
       "screenLanguage": "Idioma",
       "rankingVisibility": "Visibilidad del ranking",
@@ -998,7 +999,14 @@
       "createBtn": "Crear",
       "previewAlt": "Vista previa",
       "requiredMark": "*",
-      "nativeLanguageRequired": "Introduce tu idioma nativo."
+      "nativeLanguageRequired": "Introduce tu idioma nativo.",
+      "photoRemove": "Quitar foto",
+      "photoFormatFail": "Solo se permiten archivos de imagen. Elige una foto JPG o PNG.",
+      "photoCompressFail": "No se pudo procesar la foto. Elige otra.",
+      "draftSave": "Guardar borrador",
+      "draftSaved": "Borrador guardado. Vuelve a abrirlo para continuar.",
+      "draftRestored": "Se cargó tu borrador guardado.",
+      "draftAutoSaved": "Borrador guardado automáticamente"
     },
     "notice": {
       "important": "Importante",

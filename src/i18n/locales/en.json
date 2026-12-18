@@ -80,7 +80,8 @@
     "saved": "Saved",
     "saveFail": "Could not save",
     "deleted": "Deleted",
-    "deleteFail": "Could not delete"
+    "deleteFail": "Could not delete",
+    "optional": "Optional"
   },
   "nav": {
     "textbooks": "Textbooks",
@@ -1000,10 +1001,10 @@
       "nicknameTooLong": "Nickname can be up to 30 characters.",
       "officialNameRequired": "Please enter your official name (English). Used on student card/certificate.",
       "countryRequired": "Please select your country.",
-      "photoSizeLimit": "Profile photo must be 5MB or less.",
+      "photoSizeLimit": "Profile photo must be 20MB or less.",
       "photoUploadFail": "Photo upload failed. Please retry.",
       "uploading": "Uploading…",
-      "photoHint": "JPG/PNG, up to 5MB",
+      "photoHint": "JPG/PNG · up to 20MB · compressed automatically",
       "noPhoto": "None",
       "screenLanguage": "Display language",
       "rankingVisibility": "Ranking visibility",
@@ -1027,7 +1028,14 @@
       "previewAlt": "Profile preview",
       "requiredMark": "*",
       "nativeLanguageRequired": "Please enter your native language.",
-      "photoRequired": "Please upload a profile photo."
+      "photoRequired": "Please upload a profile photo.",
+      "photoRemove": "Remove photo",
+      "photoFormatFail": "Only image files are allowed. Please choose a JPG or PNG photo.",
+      "photoCompressFail": "Couldn't process the photo. Please choose another one.",
+      "draftSave": "Save draft",
+      "draftSaved": "Draft saved. Reopen to continue where you left off.",
+      "draftRestored": "Loaded your saved draft.",
+      "draftAutoSaved": "Draft auto-saved"
     },
     "notice": {
       "important": "Important",

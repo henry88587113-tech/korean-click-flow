@@ -80,7 +80,8 @@
     "saved": "Tersimpan",
     "saveFail": "Gagal menyimpan",
     "deleted": "Dihapus",
-    "deleteFail": "Gagal menghapus"
+    "deleteFail": "Gagal menghapus",
+    "optional": "Opsional"
   },
   "nav": {
     "textbooks": "Buku",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "Maks 30 karakter.",
       "officialNameRequired": "Masukkan nama resmi (Inggris). Untuk kartu/sertifikat.",
       "countryRequired": "Masukkan negara. Contoh: KR",
-      "photoSizeLimit": "Foto maks 5MB.",
+      "photoSizeLimit": "Foto profil maks 20MB.",
       "photoUploadFail": "Gagal unggah. Coba lagi.",
       "uploading": "Mengunggah…",
-      "photoHint": "JPG/PNG, ≤5MB",
+      "photoHint": "JPG/PNG · maks 20MB · otomatis dikompres",
       "noPhoto": "Tidak ada",
       "screenLanguage": "Bahasa",
       "rankingVisibility": "Visibilitas peringkat",
@@ -998,7 +999,14 @@
       "createBtn": "Buat",
       "previewAlt": "Pratinjau",
       "requiredMark": "*",
-      "nativeLanguageRequired": "Masukkan bahasa ibumu."
+      "nativeLanguageRequired": "Masukkan bahasa ibumu.",
+      "photoRemove": "Hapus foto",
+      "photoFormatFail": "Hanya file gambar yang diizinkan. Pilih foto JPG atau PNG.",
+      "photoCompressFail": "Foto tidak dapat diproses. Pilih foto lain.",
+      "draftSave": "Simpan draf",
+      "draftSaved": "Draf tersimpan. Buka lagi untuk melanjutkan.",
+      "draftRestored": "Draf tersimpan telah dimuat.",
+      "draftAutoSaved": "Draf tersimpan otomatis"
     },
     "notice": {
       "important": "Penting",

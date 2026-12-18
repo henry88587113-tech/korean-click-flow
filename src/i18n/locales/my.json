@@ -80,7 +80,8 @@
     "saved": "သိမ်းဆည်းပြီးပါပြီ",
     "saveFail": "သိမ်းဆည်း၍မရပါ",
     "deleted": "ဖျက်ပြီးပါပြီ",
-    "deleteFail": "ဖျက်၍မရပါ"
+    "deleteFail": "ဖျက်၍မရပါ",
+    "optional": "ရွေးချယ်နိုင်သည်"
   },
   "nav": {
     "textbooks": "စာအုပ်",
@@ -979,10 +980,10 @@
       "nicknameTooLong": "အမည်ပြောင်အကြောင်း ၃၀ အထိ။",
       "officialNameRequired": "တရားဝင်အမည်ထည့်ပါ။ ကတ်/လက်မှတ်တွင်သုံး။",
       "countryRequired": "နိုင်ငံထည့်ပါ။ ဥပမာ KR",
-      "photoSizeLimit": "ဓာတ်ပုံ ၅MB အောက်သာ။",
+      "photoSizeLimit": "ဓာတ်ပုံသည် ၂၀MB အောက်သာ ဖြစ်ရမည်။",
       "photoUploadFail": "တင်မအောင်မြင်။ ပြန်ကြိုးစား။",
       "uploading": "တင်နေ…",
-      "photoHint": "JPG/PNG, ၅MBအောက်",
+      "photoHint": "JPG/PNG · ၂၀MB အောက် · အလိုအလျောက် ချုံ့ပေးသည်",
       "noPhoto": "မရှိ",
       "screenLanguage": "ပြက်နူးဘာသာ",
       "rankingVisibility": "အဆင့်ပြမှု",
@@ -998,7 +999,14 @@
       "createBtn": "ဖန်တီး",
       "previewAlt": "ပရောဖိုင်းကြိုကြည့်",
       "requiredMark": "*",
-      "nativeLanguageRequired": "မိခင်ဘာသာစကားကို ထည့်ပါ။"
+      "nativeLanguageRequired": "မိခင်ဘာသာစကားကို ထည့်ပါ။",
+      "photoRemove": "ဓာတ်ပုံ ဖယ်ရှားရန်",
+      "photoFormatFail": "ပုံဖိုင် သာ ခွင့်ပြုသည်။ JPG သို့မဟုတ် PNG ဓာတ်ပုံ ရွေးပါ။",
+      "photoCompressFail": "ဓာတ်ပုံကို မလုပ်ဆောင်နိုင်ပါ။ အခြားဓာတ်ပုံ ရွေးပါ။",
+      "draftSave": "မူကြမ်း သိမ်းရန်",
+      "draftSaved": "မူကြမ်းကို သိမ်းပြီးပါပြီ။ ပြန်ဖွင့်လျှင် ဆက်ရေးနိုင်သည်။",
+      "draftRestored": "သိမ်းထားသော မူကြမ်းကို ဖွင့်ပြီးပါပြီ။",
+      "draftAutoSaved": "မူကြမ်း အလိုအလျောက် သိမ်းပြီး"
     },
     "notice": {
       "important": "အရေးကြီး",
