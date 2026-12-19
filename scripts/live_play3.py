@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 BASE = 'https://henry88587113-tech.github.io/korean-click-flow/'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QA = os.path.join(ROOT, 'qa')
-EMAIL, PASSWORD = 'learner.qa@malmunclick.com', 'Malmun2026!qa'
+EMAIL, PASSWORD = os.environ.get('MALMUNCLICK_QA_EMAIL', ''), os.environ.get('MALMUNCLICK_QA_PASSWORD', '')
 
 
 async def main():

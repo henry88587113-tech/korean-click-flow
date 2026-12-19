@@ -1,5 +1,5 @@
 const PROJECT='korean-click-flow', API='AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ';
-const EMAIL='learner.qa@malmunclick.com', PW='Malmun2026!qa';
+const EMAIL=process.env.MALMUNCLICK_QA_EMAIL||'', PW=process.env.MALMUNCLICK_QA_PASSWORD||'';
 const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:EMAIL,password:PW,returnSecureToken:true})});
 const b = await r.json(); if(!b.idToken) throw new Error(JSON.stringify(b));
 const uid=b.localId;

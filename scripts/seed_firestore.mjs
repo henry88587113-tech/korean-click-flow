@@ -9,8 +9,8 @@
  */
 const PROJECT = 'korean-click-flow';
 const API_KEY = 'AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ';
-const ADMIN_EMAIL = 'admin@malmunclick.com';
-const ADMIN_PASSWORD = 'MalmunClick2026!';
+const ADMIN_EMAIL = process.env.MALMUNCLICK_ADMIN_EMAIL || '';
+const ADMIN_PASSWORD = process.env.MALMUNCLICK_ADMIN_PASSWORD || '';
 
 const DB = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 

@@ -11,8 +11,8 @@ os.makedirs(QA, exist_ok=True)
 banks = json.load(open(os.path.join(ROOT, 'src/api/content/banks.json'), encoding='utf-8'))
 SENTENCES = {s['sentence']: s['key'] for lv in banks['sentences'].values() for s in lv}
 
-EMAIL = 'learner.qa@malmunclick.com'
-PASSWORD = 'Malmun2026!qa'
+EMAIL = os.environ.get('MALMUNCLICK_QA_EMAIL', '')
+PASSWORD = os.environ.get('MALMUNCLICK_QA_PASSWORD', '')
 PHOTO = os.path.join(QA, 'profile-photo.png')
 
 

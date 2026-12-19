@@ -29,8 +29,8 @@ import listen_repeat_extract as extract  # noqa: E402
 
 PROJECT = 'korean-click-flow'
 API_KEY = 'AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ'
-ADMIN_EMAIL = 'admin@malmunclick.com'
-ADMIN_PASSWORD = 'MalmunClick2026!'
+ADMIN_EMAIL = os.environ.get('MALMUNCLICK_ADMIN_EMAIL', '')
+ADMIN_PASSWORD = os.environ.get('MALMUNCLICK_ADMIN_PASSWORD', '')
 DB = f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents'
 UA = {'User-Agent': 'Mozilla/5.0'}
 SRC = '/workspace/tool-results/old-listen-books.json'

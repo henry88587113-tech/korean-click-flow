@@ -21,9 +21,9 @@
 기존 `battlelingo`, `playon-academy`, `k-chef-world-live`, `malmoonclick-battle` 프로젝트는 건드리지 않았습니다.
 
 ### 관리자 계정 (CRUD·시드용)
-- 이메일 `admin@malmunclick.com` / 비밀번호 `MalmunClick2026!`
+- 이메일 `<관리자 이메일>` / 비밀번호 `<관리자 비밀번호>` (환경변수 `MALMUNCLICK_ADMIN_EMAIL`·`MALMUNCLICK_ADMIN_PASSWORD` 또는 Firebase 콘솔에서 확인)
 - 관리자 권한은 ① 이메일 목록(`src/lib/firebase.js` 의 `ADMIN_EMAILS`, `firebase/firestore.rules` 의 `admin()`)으로 판정합니다.
-  성헌님 본인 계정 `henry88587113@gmail.com` 도 관리자로 들어가 있습니다.
+  성헌님 본인 계정 `<관리자 이메일>` 도 관리자로 들어가 있습니다.
 - 비밀번호는 Firebase 콘솔 → Authentication → Users 에서 바로 바꿀 수 있습니다.
 
 ### 보안 규칙
@@ -273,7 +273,7 @@ git push -f https://github.com/henry88587113-tech/korean-click-flow.git gh-pages
 | --- | --- |
 | 로컬 스모크(390×844) 24개 라우트 | 전부 렌더, **콘솔 에러 0** (`qa/report.json`, `qa/*.png`) |
 | 라이브 홈·게임·교재·모의고사·TV·공지·랭킹 | 정상 (한국어 UI, Firestore 콘텐츠 표시) |
-| 회원가입(이메일) → 로그인 | 성공 (`learner.qa@malmunclick.com`) |
+| 회원가입(이메일) → 로그인 | 성공 (`<테스트 계정 이메일>`) |
 | 프로필 생성(닉네임·영문명·사진·국가) | 저장 후 게임 접근 통과 |
 | 빈칸 채우기 10문항 완주 | 100점, "학습 이력이 저장되었습니다" → Firestore `game_sessions` 저장 |
 | 랭킹 | `QA학습자 100점 · 1위/1명` 표시 |
@@ -285,4 +285,4 @@ git push -f https://github.com/henry88587113-tech/korean-click-flow.git gh-pages
 | 말문클릭 TV | 영상 5건 목록·상세(YouTube 임베드)·관련 영상 |
 | 공지 | 5건 목록·상세, 조회수 표시 |
 | 듣고 따라 말하기 | 교재 2종·20스텝 (공식 교재는 로그인 후) |
-| 관리자 | `admin@malmunclick.com` 로그인 → 관리자 대시보드·교재/시험/공지/영상 관리 화면 로드 |
+| 관리자 | `<관리자 이메일>` 로그인 → 관리자 대시보드·교재/시험/공지/영상 관리 화면 로드 |
