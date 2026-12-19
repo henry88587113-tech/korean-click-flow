@@ -1,0 +1,136 @@
+// 말문클릭 3D 한국어 타운(신규 3D 체험관) — 메인 화면 소개 섹션 전용 i18n 키.
+// 기존 locale JSON 은 수정하지 않고 locales/index.js 에서 p9.* 네임스페이스로 deep-merge 한다.
+// p9.home.* : 메인 화면 3D 한국어 타운 배너 섹션
+
+export const P9_TRANSLATIONS = {
+  ko: {
+    home: {
+      badge: "새로 나왔어요 · 3D 체험관",
+      title: "말문클릭 3D 한국어 타운",
+      desc: "실사 한국 카페를 무대로 3D 아바타와 10가지 행동 미션을 말로 해결하고, 스탬프를 모아 EXIT 문을 열어 탈출하세요.",
+      chip1: "☕ 실사 한국 카페 3D",
+      chip2: "🗣️ 말로 하는 10가지 행동 미션",
+      chip3: "🎟️ 스탬프를 모아 EXIT 문 열기",
+      ctaCafe: "☕ 3D 카페 탈출 바로가기 →",
+      ctaHub: "PLAY ON 3D 전체 허브 →",
+      alt: "말문클릭 3D 한국어 타운 — 실사 카페 3D 화면",
+    },
+  },
+  en: {
+    home: {
+      badge: "NEW · 3D experience",
+      title: "Malmunclick 3D Korean Town",
+      desc: "Step into a real Korean cafe in 3D! Complete 10 action missions by speaking with your avatar, collect stamps and open the EXIT door to escape.",
+      chip1: "☕ Real Korean cafe in 3D",
+      chip2: "🗣️ 10 action missions by voice",
+      chip3: "🎟️ Collect stamps, open the EXIT door",
+      ctaCafe: "☕ Enter the 3D cafe escape →",
+      ctaHub: "PLAY ON 3D full hub →",
+      alt: "Malmunclick 3D Korean Town — real cafe in 3D",
+    },
+  },
+  my: {
+    home: {
+      badge: "အသစ် · 3D အတွေ့အကြုံ",
+      title: "Malmunclick 3D Korean Town",
+      desc: "ကိုရီးယားကော်ဖီဆိုင်တကယ်ကို 3D ဖြင့် ဝင်ရောက်ပါ။ Avatar နှင့် စကားပြောပြီး လှုပ်ရှားမှု မစ်ရှင် 10 ခုကို ပြီးမြောက်အောင် လုပ်ကာ တံဆိပ်များ စုပြီး EXIT တံခါးကို ဖွင့်ကာ လွတ်မြောက်ပါ။",
+      chip1: "☕ ကိုရီးယားကော်ဖီဆိုင် 3D",
+      chip2: "🗣️ အသံဖြင့် လှုပ်ရှားမှုမစ်ရှင် 10 ခု",
+      chip3: "🎟️ တံဆိပ်စုပြီး EXIT တံခါးဖွင့်ပါ",
+      ctaCafe: "☕ 3D ကော်ဖီဆိုင် လွတ်မြောက်မှုသို့ →",
+      ctaHub: "PLAY ON 3D hub တစ်ခုလုံး →",
+      alt: "Malmunclick 3D Korean Town — 3D ကော်ဖီဆိုင်",
+    },
+  },
+  hi: {
+    home: {
+      badge: "नया · 3D अनुभव",
+      title: "Malmunclick 3D Korean Town",
+      desc: "असली कोरियाई कैफ़े में 3D में कदम रखें! अपने अवतार से बोलकर 10 एक्शन मिशन पूरे करें, स्टैम्प इकट्ठा करें और EXIT दरवाज़ा खोलकर बाहर निकलें।",
+      chip1: "☕ 3D में असली कोरियाई कैफ़े",
+      chip2: "🗣️ आवाज़ से 10 एक्शन मिशन",
+      chip3: "🎟️ स्टैम्प जमा करें, EXIT दरवाज़ा खोलें",
+      ctaCafe: "☕ 3D कैफ़े एस्केप शुरू करें →",
+      ctaHub: "PLAY ON 3D पूरा हब →",
+      alt: "Malmunclick 3D Korean Town — 3D कैफ़े",
+    },
+  },
+  vi: {
+    home: {
+      badge: "MỚI · Trải nghiệm 3D",
+      title: "Malmunclick 3D Korean Town",
+      desc: "Bước vào quán cà phê Hàn Quốc thật trong 3D! Hoàn thành 10 nhiệm vụ hành động bằng cách nói với avatar, thu thập dấu và mở cửa EXIT để thoát.",
+      chip1: "☕ Quán cà phê Hàn Quốc thật 3D",
+      chip2: "🗣️ 10 nhiệm vụ hành động bằng giọng nói",
+      chip3: "🎟️ Thu dấu, mở cửa EXIT",
+      ctaCafe: "☕ Vào cuộc thoát hiểm cà phê 3D →",
+      ctaHub: "Toàn bộ hub PLAY ON 3D →",
+      alt: "Malmunclick 3D Korean Town — quán cà phê 3D",
+    },
+  },
+  id: {
+    home: {
+      badge: "BARU · Pengalaman 3D",
+      title: "Malmunclick 3D Korean Town",
+      desc: "Masuk ke kafe Korea sungguhan dalam 3D! Selesaikan 10 misi gerakan dengan berbicara ke avatar, kumpulkan stempel, lalu buka pintu EXIT untuk kabur.",
+      chip1: "☕ Kafe Korea sungguhan dalam 3D",
+      chip2: "🗣️ 10 misi gerakan lewat suara",
+      chip3: "🎟️ Kumpulkan stempel, buka pintu EXIT",
+      ctaCafe: "☕ Masuk ke escape kafe 3D →",
+      ctaHub: "Hub lengkap PLAY ON 3D →",
+      alt: "Malmunclick 3D Korean Town — kafe 3D",
+    },
+  },
+  th: {
+    home: {
+      badge: "ใหม่ · ประสบการณ์ 3D",
+      title: "Malmunclick 3D Korean Town",
+      desc: "ก้าวเข้าสู่ร้านกาแฟเกาหลีจริงในรูปแบบ 3D! ทำภารกิจ 10 อย่างด้วยการพูดกับอวาตาร์ สะสมแสตมป์และเปิดประตู EXIT เพื่อหนีออกไป",
+      chip1: "☕ ร้านกาแฟเกาหลีจริงใน 3D",
+      chip2: "🗣️ 10 ภารกิจสั่งด้วยเสียง",
+      chip3: "🎟️ สะสมแสตมป์ เปิดประตู EXIT",
+      ctaCafe: "☕ เริ่มหนีจากคาเฟ่ 3D →",
+      ctaHub: "ฮับ PLAY ON 3D ทั้งหมด →",
+      alt: "Malmunclick 3D Korean Town — คาเฟ่ 3D",
+    },
+  },
+  es: {
+    home: {
+      badge: "NUEVO · Experiencia 3D",
+      title: "Malmunclick 3D Korean Town",
+      desc: "¡Entra en una cafetería coreana real en 3D! Completa 10 misiones de acción hablando con tu avatar, reúne sellos y abre la puerta EXIT para escapar.",
+      chip1: "☕ Cafetería coreana real en 3D",
+      chip2: "🗣️ 10 misiones de acción por voz",
+      chip3: "🎟️ Reúne sellos y abre la puerta EXIT",
+      ctaCafe: "☕ Entrar al escape de la cafetería 3D →",
+      ctaHub: "Hub completo PLAY ON 3D →",
+      alt: "Malmunclick 3D Korean Town — cafetería 3D",
+    },
+  },
+  ar: {
+    home: {
+      badge: "جديد · تجربة ثلاثية الأبعاد",
+      title: "Malmunclick 3D Korean Town",
+      desc: "ادخل مقهى كوريًا حقيقيًا بتقنية ثلاثية الأبعاد! أكمل 10 مهام حركية بالتحدث مع أفاتارك، واجمع الأختام وافتح باب EXIT للهروب.",
+      chip1: "☕ مقهى كوري حقيقي ثلاثي الأبعاد",
+      chip2: "🗣️ 10 مهام حركية بالصوت",
+      chip3: "🎟️ اجمع الأختام وافتح باب EXIT",
+      ctaCafe: "☕ ابدأ الهروب من المقهى ثلاثي الأبعاد →",
+      ctaHub: "مركز PLAY ON 3D الكامل →",
+      alt: "Malmunclick 3D Korean Town — مقهى ثلاثي الأبعاد",
+    },
+  },
+  ja: {
+    home: {
+      badge: "新着 · 3D体験",
+      title: "マルムンクリック 3D韓国語タウン",
+      desc: "実際の韓国カフェを舞台に、3Dアバターと10個の行動ミッションを話してクリア。スタンプを集めてEXITの扉を開け、脱出しましょう。",
+      chip1: "☕ 実際の韓国カフェを3Dで",
+      chip2: "🗣️ 音声で挑戦する10の行動ミッション",
+      chip3: "🎟️ スタンプを集めてEXITの扉を開く",
+      ctaCafe: "☕ 3Dカフェ脱出へ →",
+      ctaHub: "PLAY ON 3D 全体ハブ →",
+      alt: "マルムンクリック 3D韓国語タウン — 実際のカフェ3D画面",
+    },
+  },
+};
