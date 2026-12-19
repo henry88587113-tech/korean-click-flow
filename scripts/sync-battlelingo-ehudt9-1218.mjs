@@ -9,17 +9,26 @@
  *  · 이메일은 저장하지 않는다(escape_play_logs 는 공개 읽기 컬렉션).
  *  · 0문 진행(Eva Mronge, 헨리)은 제외.
  *
- * 실행: node scripts/sync-battlelingo-ehudt9-1218.mjs
+ * 실행: KCF_API_KEY=… KCF_EMAIL=… KCF_PASSWORD=… BL_API_KEY=… node scripts/sync-battlelingo-ehudt9-1218.mjs
+ * 비밀값은 공개 레포에 두지 않고 실행 시 환경변수로만 받는다.
  */
 const KCF_PROJECT = 'korean-click-flow';
-const KCF_API_KEY = 'AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ';
-const KCF_EMAIL = 'admin@malmunclick.com';
-const KCF_PASSWORD = 'MalmunClick2026!';
+const KCF_API_KEY = process.env.KCF_API_KEY || '';
+const KCF_EMAIL = process.env.KCF_EMAIL || '';
+const KCF_PASSWORD = process.env.KCF_PASSWORD || '';
 const KCF_DB = `https://firestore.googleapis.com/v1/projects/${KCF_PROJECT}/databases/(default)/documents`;
 
 const BL_PROJECT = 'battlelingo-app-gh';
-const BL_KEY = 'AIzaSyC8pjfIjxip0xc-PY9Dl-HSU4YHv-raXGM';
+const BL_KEY = process.env.BL_API_KEY || '';
 const BL_DB = `https://firestore.googleapis.com/v1/projects/${BL_PROJECT}/databases/(default)/documents`;
+
+const REQUIRED_ENV = { KCF_API_KEY, KCF_EMAIL, KCF_PASSWORD, BL_API_KEY };
+const missingEnv = Object.keys(REQUIRED_ENV).filter((k) => !REQUIRED_ENV[k]);
+if (missingEnv.length) {
+  console.error(`환경변수가 필요합니다: ${missingEnv.join(', ')}`);
+  process.exit(1);
+}
+
 const ROOM_CODE = 'EHUDT9';
 const ROOM_PREFIX = `arenaV5/escape/rooms/${ROOM_CODE}`;
 
