@@ -134,9 +134,11 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
             site: "malmun",
             game,
             at: s.ended_at || s.created_date,
-            minutes: s.active_duration_seconds
-              ? Math.max(1, Math.round(Number(s.active_duration_seconds) / 60))
-              : 1,
+            // 옛 기록의 이상값(3시간 초과)은 1분으로 보정해 그래프가 망가지지 않게 한다.
+            minutes: (() => {
+              const sec = Number(s.active_duration_seconds) || 0;
+              return sec > 0 && sec <= 10800 ? Math.max(1, Math.round(sec / 60)) : 1;
+            })(),
             score: Math.round(Number(s.ranking_points) || 0),
             total,
             accuracy: total > 0 ? Math.round((correct / total) * 100) : 0,
