@@ -98,7 +98,7 @@ export default function HomeHowToPlaySection() {
             <img
               src={poster}
               alt={t("p10.howto.modalTitle")}
-              className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:scale-[1.02] group-hover:opacity-100"
+              className="absolute inset-0 h-full w-full object-contain opacity-95 transition group-hover:opacity-100"
               loading="lazy"
               draggable="false"
             />
