@@ -5,6 +5,7 @@ import { I18nProvider } from '@/i18n/I18nContext'
 import '@/index.css'
 import { BugErrorBoundary, installBugButton, installChunkLoadRecovery, installErrorCollector } from '@/lib/errorReporter'
 import { installAppInstallCounter } from '@/lib/appInstallCounter'
+import { installSiteVisitCounter } from '@/lib/siteVisitCounter'
 import { installAiHelp } from '@/lib/aiHelpWidget'
 import { AI_HELP_SITE } from '@/lib/aiHelpSite'
 import { applyGameUiTheme, fetchGameUiTheme, readCachedGameUiTheme, subscribeGameUiTheme } from '@/lib/gameUiTheme'
@@ -32,6 +33,9 @@ if (typeof document !== 'undefined') {
 
 // 📲 앱 설치(다운로드) 카운터 — 홈 화면 앱으로 열렸거나 방금 설치했을 때 1기기 1회 기록(관제탑 숫자)
 installAppInstallCounter({ site: 'malmun' })
+
+// 📊 방문자 카운터 — 1기기 1일 1회 (관제탑 「5대 사이트 방문자 · 가입자 현황」)
+installSiteVisitCounter({ site: 'malmun' })
 
 // 💬 AI 안내 도우미 — 내장 FAQ(즉시) + 무료 LLM(0원) 폴백 (우하단 🐛 버튼 위에 뜬다)
 if (typeof document !== 'undefined') {
