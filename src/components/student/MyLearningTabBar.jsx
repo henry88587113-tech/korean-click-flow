@@ -4,6 +4,8 @@ import { useI18n } from "@/i18n/I18nContext";
 // label은 i18n 키. 외부에서 label을 직접 사용하는 경우를 위해 한국어 label도 유지.
 export const MY_LEARNING_TABS = [
   { key: "overview", label: "학습 요약", tKey: "mypage.summary" },
+  // 📊 4개 사이트(배틀링고·영고·말문클릭·PLAY ON 3D) 공용 통합 학습 관리
+  { key: "unified", label: "📊 통합 학습 관리" },
   { key: "games", label: "게임별 통계", tKey: "mypage.stats" },
   { key: "listen", label: "🎧 듣고 따라 말하기" },
   { key: "history", label: "학습 이력", tKey: "mypage.recent" },

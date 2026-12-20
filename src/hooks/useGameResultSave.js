@@ -5,6 +5,7 @@ import { markGuestGameCompleted } from "@/lib/guestTrialUtils";
 import { recordGuestGamePlay } from "@/lib/signupAttribution";
 import { trackGameCompleted } from "@/services/attributionService";
 import { recordWrongAnswers } from "@/lib/wrongAnswerNotebook";
+import { recordUnifiedSession } from "@/lib/unifiedHistory";
 
 /**
  * 로그인 회원 게임 결과 저장 훅
@@ -13,7 +14,7 @@ import { recordWrongAnswers } from "@/lib/wrongAnswerNotebook";
  * - 비회원은 저장하지 않음
  */
 export function useGameResultSave() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | error
   const savingRef = useRef(false);
 
@@ -58,6 +59,33 @@ export function useGameResultSave() {
       try {
         const result = await saveGameResult(gameData);
         setSaveState(result.ok ? "saved" : "error");
+        // 📊 통합 학습 관리 — 4개 사이트 공용 기록(best-effort · 저장 흐름을 막지 않는다)
+        try {
+          const records = Array.isArray(gameData?.answerRecords) ? gameData.answerRecords : [];
+          const total = Number(gameData?.totalQuestions) || records.length || (Number(gameData?.correctCount) || 0) + (Number(gameData?.wrongCount) || 0);
+          const correct = records.length ? records.filter((r) => r?.isCorrect).length : Number(gameData?.correctCount) || 0;
+          let minutes = 1;
+          if (gameData?.startedAt && gameData?.endedAt) {
+            const diff = (new Date(gameData.endedAt).getTime() - new Date(gameData.startedAt).getTime()) / 60000;
+            if (Number.isFinite(diff) && diff > 0) minutes = Math.max(1, Math.round(diff));
+          }
+          recordUnifiedSession({
+            site: "malmun",
+            game: gameData?.gameType,
+            minutes,
+            score: Number(gameData?.score) || 0,
+            total,
+            accuracy: total > 0 ? Math.round((correct / total) * 100) : 0,
+            wrongItems: records
+              .filter((r) => r && !r.isCorrect)
+              .map((r) => ({
+                item: r.prompt || r.question || r.correctAnswer || "",
+                answer: r.correctAnswer || r.expected || "",
+                given: r.userAnswer || r.myAnswer || "",
+              })),
+            email: user?.email || "",
+          }).catch(() => {});
+        } catch (e) { /* 무시 */ }
         // 가입 전환 Attribution: 회원 게임 완료 이벤트
         if (result.ok) trackGameCompleted(gameData?.gameType);
       } catch (e) {
@@ -66,7 +94,7 @@ export function useGameResultSave() {
         savingRef.current = false;
       }
     },
-    [isAuthenticated]
+    [isAuthenticated, user?.email]
   );
 
   const resetSave = useCallback(() => {

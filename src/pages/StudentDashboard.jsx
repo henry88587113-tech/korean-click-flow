@@ -48,6 +48,7 @@ import StudentPartnerRecruitmentCard from "@/components/student/StudentPartnerRe
 import AccountDeletionSection from "@/components/student/AccountDeletionSection";
 import SiteShareButton from "@/components/SiteShareButton";
 import MyWrongNotebookCard from "@/components/student/MyWrongNotebookCard";
+import UnifiedHistoryTab from "@/components/student/UnifiedHistoryTab";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -114,6 +115,34 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
   const summary = useMemo(
     () => computeStudentSummary(sessions, "Asia/Seoul"),
     [sessions]
+  );
+
+  // 기존 말문클릭 학습 세션을 통합 기록으로 한 번 가져오기 — 중복 id 는 건너뜀.
+  const unifiedSeed = useMemo(
+    () =>
+      (allSessions || [])
+        .filter((s) => !s.completion_status || s.completion_status === "completed")
+        .map((s) => {
+          const total = Number(s.total_questions) || 0;
+          const correct = Number(s.correct_count) || 0;
+          const game =
+            Array.isArray(s.game_types) && s.game_types.length
+              ? s.game_types[0]
+              : s.game_type || "game";
+          return {
+            id: `malmun:${s.id}`,
+            site: "malmun",
+            game,
+            at: s.ended_at || s.created_date,
+            minutes: s.active_duration_seconds
+              ? Math.max(1, Math.round(Number(s.active_duration_seconds) / 60))
+              : 1,
+            score: Math.round(Number(s.ranking_points) || 0),
+            total,
+            accuracy: total > 0 ? Math.round((correct / total) * 100) : 0,
+          };
+        }),
+    [allSessions]
   );
 
   const activeTab = useMemo(
@@ -208,6 +237,14 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
               )}
               <AccountDeletionSection />
             </>
+          )}
+
+          {activeTab === "unified" && (
+            <UnifiedHistoryTab
+              email={user?.email || ""}
+              seed={unifiedSeed}
+              seedKey={`${unifiedSeed.length}:${allSessions[0]?.id || ""}`}
+            />
           )}
 
           {activeTab === "games" && (
