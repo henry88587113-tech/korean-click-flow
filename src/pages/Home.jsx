@@ -3,6 +3,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import LandingHero from "@/components/home/LandingHero";
 import Home3dTownSection from "@/components/home/Home3dTownSection";
+import HomeHowToPlaySection from "@/components/home/HomeHowToPlaySection";
 import HomeAiEscapeSection from "@/components/home/HomeAiEscapeSection";
 import HomeLearningFlow from "@/components/home/HomeLearningFlow";
 import HomeTextbookPreview from "@/components/home/HomeTextbookPreview";
@@ -24,6 +25,7 @@ export default function Home() {
       <main>
         <LandingHero />
         <Home3dTownSection />
+        <HomeHowToPlaySection />
         <HomeAiEscapeSection />
         <HomeLearningFlow />
         <HomeTextbookPreview />

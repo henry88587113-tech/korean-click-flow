@@ -18,6 +18,7 @@ import { P6_TRANSLATIONS } from "../p6-ai-escape-translations";
 import { P7_TRANSLATIONS } from "../p7-ai-tutor-paywall-translations";
 import { P8_TRANSLATIONS } from "../p8-topik-translations";
 import { P9_TRANSLATIONS } from "../p9-3d-town-translations";
+import { P10_TRANSLATIONS } from "../p10-howto-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -55,13 +56,16 @@ for (const lang of Object.keys(rawLocales)) {
   const p8 = P8_TRANSLATIONS[lang] || {};
   // ☕ 말문클릭 3D 한국어 타운(신규 3D 체험관) — { p9: { home } } 형태로 병합한다.
   const p9 = P9_TRANSLATIONS[lang] ? { p9: P9_TRANSLATIONS[lang] } : {};
+  // 🎬 사용 가이드 영상 + PLAY ON 3D 월드 바로가기 — { p10: { howto } } 형태로 병합한다.
+  const p10 = P10_TRANSLATIONS[lang] ? { p10: P10_TRANSLATIONS[lang] } : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
   const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = deepMerge(
-    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
-    p6), p7), p8), p9), battle), ui
+    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(
+      rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
+    p6), p7), p8), p9), p10), battle), ui
   );
 }
 

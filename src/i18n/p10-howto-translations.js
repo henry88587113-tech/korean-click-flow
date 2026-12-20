@@ -1,0 +1,136 @@
+// 말문클릭 사용 가이드 영상(EN) + PLAY ON 3D 월드 바로가기 — 메인 화면 섹션 전용 i18n 키 (10개 언어).
+// 기존 locale JSON 은 수정하지 않고 locales/index.js 에서 p10.* 네임스페이스로 deep-merge 한다.
+// p10.howto.* : 메인 화면 'How to Play (Video Guide)' 섹션
+
+export const P10_TRANSLATIONS = {
+  ko: {
+    howto: {
+      badge: "🎬 사용법 영상",
+      title: "말문클릭, 이렇게 사용해요",
+      desc: "초등학생도 한 번 보고 따라 할 수 있는 1분 사용 가이드 — 언어 고르기, Beginner 고르기, 미로 게임, 오답노트, AI 선생님까지 5단계!",
+      playBtn: "▶ 사용 가이드 영상 보기 (1분)",
+      modalTitle: "말문클릭 사용 가이드 (영어 버전)",
+      close: "닫기",
+      worldCta: "🌐 PLAY ON 3D 월드 바로가기 →",
+      worldSub: "3D 한국어 타운·카페 탈출 등 3D 세계를 체험해 보세요.",
+      note: "영상 1분 7초 · 영어 내레이션 · 1080p",
+    },
+  },
+  en: {
+    howto: {
+      badge: "🎬 How to Play",
+      title: "See how MalmunClick works",
+      desc: "A 1-minute video guide for students — 5 easy steps: pick your language, choose Beginner, play a maze game, check your Review Note, and talk with the AI Teacher.",
+      playBtn: "▶ Watch the Video Guide (1 min)",
+      modalTitle: "MalmunClick — How to Play (English)",
+      close: "Close",
+      worldCta: "🌐 Go to PLAY ON 3D World →",
+      worldSub: "Explore the 3D Korean Town, the cafe escape and more 3D worlds.",
+      note: "1 min 7 sec · English narration · 1080p",
+    },
+  },
+  my: {
+    howto: {
+      badge: "🎬 အသုံးပြုနည်း",
+      title: "MalmunClick ဘယ်လိုသုံးရမလဲ ကြည့်ပါ",
+      desc: "ကျောင်းသားများအတွက် ၁ မိနစ် ဗီဒီယို လမ်းညွှန် — ဘာသာစကား ရွေးပါ၊ Beginner ရွေးပါ၊ ဝင်္ကပါဂိမ်း ကစားပါ၊ Review Note ကြည့်ပါ၊ AI ဆရာနှင့် စကားပြောပါ။",
+      playBtn: "▶ လမ်းညွှန် ဗီဒီယို ကြည့်ရန် (၁ မိနစ်)",
+      modalTitle: "MalmunClick — အသုံးပြုနည်း (အင်္ဂလိပ်)",
+      close: "ပိတ်ရန်",
+      worldCta: "🌐 PLAY ON 3D World သို့ သွားရန် →",
+      worldSub: "3D ကိုရီးယားတောင်နှင့် ကော်ဖီဆိုင် လွတ်မြောက်မှုကို စူးစမ်းပါ။",
+      note: "၁ မိနစ် ၇ စက္ကန့် · အင်္ဂလိပ်အသံ · 1080p",
+    },
+  },
+  hi: {
+    howto: {
+      badge: "🎬 कैसे खेलें",
+      title: "देखिए MalmunClick कैसे काम करता है",
+      desc: "छात्रों के लिए 1 मिनट का वीडियो गाइड — 5 आसान चरण: भाषा चुनें, Beginner चुनें, मेज़ गेम खेलें, Review Note देखें और AI Teacher से बात करें।",
+      playBtn: "▶ वीडियो गाइड देखें (1 मिनट)",
+      modalTitle: "MalmunClick — कैसे खेलें (अंग्रेज़ी)",
+      close: "बंद करें",
+      worldCta: "🌐 PLAY ON 3D World पर जाएँ →",
+      worldSub: "3D कोरियाई टाउन, कैफ़े एस्केप और अन्य 3D दुनिया देखें।",
+      note: "1 मिनट 7 सेकंड · अंग्रेज़ी नैरेशन · 1080p",
+    },
+  },
+  vi: {
+    howto: {
+      badge: "🎬 Cách chơi",
+      title: "Xem cách MalmunClick hoạt động",
+      desc: "Video hướng dẫn 1 phút cho học sinh — 5 bước dễ dàng: chọn ngôn ngữ, chọn Beginner, chơi game mê cung, xem Review Note và trò chuyện với AI Teacher.",
+      playBtn: "▶ Xem video hướng dẫn (1 phút)",
+      modalTitle: "MalmunClick — Cách chơi (tiếng Anh)",
+      close: "Đóng",
+      worldCta: "🌐 Đến PLAY ON 3D World →",
+      worldSub: "Khám phá Thị trấn Hàn Quốc 3D, thoát hiểm quán cà phê và nhiều thế giới 3D khác.",
+      note: "1 phút 7 giây · thuyết minh tiếng Anh · 1080p",
+    },
+  },
+  id: {
+    howto: {
+      badge: "🎬 Cara bermain",
+      title: "Lihat cara kerja MalmunClick",
+      desc: "Panduan video 1 menit untuk siswa — 5 langkah mudah: pilih bahasa, pilih Beginner, main labirin, cek Review Note, dan bicara dengan AI Teacher.",
+      playBtn: "▶ Tonton Video Panduan (1 menit)",
+      modalTitle: "MalmunClick — Cara Bermain (bahasa Inggris)",
+      close: "Tutup",
+      worldCta: "🌐 Buka PLAY ON 3D World →",
+      worldSub: "Jelajahi 3D Korean Town, kabur dari kafe, dan dunia 3D lainnya.",
+      note: "1 menit 7 detik · narasi bahasa Inggris · 1080p",
+    },
+  },
+  th: {
+    howto: {
+      badge: "🎬 วิธีเล่น",
+      title: "ดูว่า MalmunClick ใช้ยังไง",
+      desc: "วิดีโอแนะนำ 1 นาทีสำหรับนักเรียน — 5 ขั้นตอนง่าย ๆ: เลือกภาษา เลือก Beginner เล่นเกมเขาวงกต ดู Review Note และคุยกับ AI Teacher",
+      playBtn: "▶ ดูวิดีโอแนะนำ (1 นาที)",
+      modalTitle: "MalmunClick — วิธีเล่น (ภาษาอังกฤษ)",
+      close: "ปิด",
+      worldCta: "🌐 ไปที่ PLAY ON 3D World →",
+      worldSub: "สำรวจเมืองเกาหลี 3D หนีออกจากคาเฟ่ และโลก 3D อื่น ๆ",
+      note: "1 นาที 7 วินาที · เสียงภาษาอังกฤษ · 1080p",
+    },
+  },
+  es: {
+    howto: {
+      badge: "🎬 Cómo jugar",
+      title: "Mira cómo funciona MalmunClick",
+      desc: "Guía en video de 1 minuto para estudiantes — 5 pasos fáciles: elige tu idioma, elige Beginner, juega un laberinto, revisa tu Review Note y habla con el AI Teacher.",
+      playBtn: "▶ Ver el video guía (1 min)",
+      modalTitle: "MalmunClick — Cómo jugar (inglés)",
+      close: "Cerrar",
+      worldCta: "🌐 Ir a PLAY ON 3D World →",
+      worldSub: "Explora el 3D Korean Town, la escape del café y más mundos 3D.",
+      note: "1 min 7 s · narración en inglés · 1080p",
+    },
+  },
+  ar: {
+    howto: {
+      badge: "🎬 طريقة اللعب",
+      title: "شاهد كيف يعمل MalmunClick",
+      desc: "دليل فيديو مدته دقيقة واحدة للطلاب — 5 خطوات سهلة: اختر لغتك، اختر Beginner، العب لعبة المتاهة، راجع Review Note، وتحدث مع AI Teacher.",
+      playBtn: "▶ شاهد فيديو الدليل (دقيقة واحدة)",
+      modalTitle: "MalmunClick — طريقة اللعب (بالإنجليزية)",
+      close: "إغلاق",
+      worldCta: "🌐 اذهب إلى PLAY ON 3D World ←",
+      worldSub: "استكشف 3D Korean Town والهروب من المقهى وعوالم ثلاثية الأبعاد أخرى.",
+      note: "دقيقة و7 ثوانٍ · سرد بالإنجليزية · 1080p",
+    },
+  },
+  ja: {
+    howto: {
+      badge: "🎬 遊び方",
+      title: "MalmunClick の使い方を見てみよう",
+      desc: "小学生でもすぐ理解できる1分動画ガイド — 言語をえらぶ、Beginnerをえらぶ、迷路ゲームで遊ぶ、Review Note を見る、AI先生と話す、の5ステップ。",
+      playBtn: "▶ ガイド動画を見る (1分)",
+      modalTitle: "MalmunClick — 遊び方 (英語)",
+      close: "閉じる",
+      worldCta: "🌐 PLAY ON 3D World へ →",
+      worldSub: "3D 韓国タウンやカフェ脱出など、3D ワールドを体験しよう。",
+      note: "1分7秒 · 英語ナレーション · 1080p",
+    },
+  },
+};
