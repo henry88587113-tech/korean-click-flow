@@ -13,6 +13,26 @@ import {
   scoreProgressionLine,
 } from "@/lib/recruit2027";
 
+const STATUS_LABEL_KEY = {
+  received: "statusReceived",
+  video_checked: "statusVideoChecked",
+  level_tested: "statusLevelTested",
+  assigned: "statusAssigned",
+  on_hold: "statusOnHold",
+  rejected: "statusRejected",
+};
+
+const REJECT_REASON_LABEL_KEY = {
+  homework_missing: "rejectReasonHomework",
+  absences_2026: "rejectReasonAbsences",
+};
+
+const PARTICIPATION_LABEL_KEY = {
+  active: "participationActive",
+  inactive: "participationInactive",
+  new_student: "participationNew",
+};
+
 function VideoLinkButton({ url, testId, label }) {
   const info = describeVideoLink(url);
   if (!info.watchUrl) return null;
@@ -95,7 +115,7 @@ export default function ClassroomMilestoneCard() {
 
   if (!isAuthenticated || !uid) return null;
 
-  const { loading, appId, introVideoUrl, growth, stamps, enrolledMs } = state;
+  const { loading, app, appId, introVideoUrl, growth, stamps, enrolledMs } = state;
   const buckets = bucketScoresByMilestone(stamps, enrolledMs);
   const progression = scoreProgressionLine(stamps);
 
@@ -157,6 +177,57 @@ export default function ClassroomMilestoneCard() {
           </span>
         ) : null}
       </div>
+
+      {/* 나의 2027 모집 지원 현황 — 반려 상태·사유도 부드럽고 명확하게 */}
+      {app ? (
+        <div
+          data-testid="milestone-app-status"
+          data-status={app.status || "received"}
+          className="mt-4 rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-3"
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-black text-slate-700">{t("p12.recruit.appStatusLabel")}</span>
+            <span
+              data-testid="milestone-app-status-badge"
+              className={
+                app.status === "rejected"
+                  ? "rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-black text-rose-700 ring-1 ring-rose-300"
+                  : "rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-black text-blue-700 ring-1 ring-blue-200"
+              }
+            >
+              {t(`p12.recruit.${STATUS_LABEL_KEY[app.status || "received"] || "statusReceived"}`)}
+            </span>
+            {app.app_code ? (
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">{app.app_code}</span>
+            ) : null}
+            {app.participation_2026 ? (
+              <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-800 ring-1 ring-orange-200">
+                {t(`p12.recruit.${PARTICIPATION_LABEL_KEY[app.participation_2026] || "participationActive"}`)}
+              </span>
+            ) : null}
+          </div>
+          {app.status === "rejected" ? (
+            <div
+              data-testid="milestone-rejected-notice"
+              className="mt-2.5 rounded-xl border-2 border-rose-200 bg-rose-50 px-3 py-2.5"
+            >
+              <p className="text-xs font-black text-rose-800">⚠️ {t("p12.recruit.rejectedTitle")}</p>
+              <p className="mt-1 break-keep text-[11.5px] font-semibold leading-relaxed text-rose-700">
+                {t("p12.recruit.rejectedDesc")}
+              </p>
+              <p
+                data-testid="milestone-rejected-reason"
+                className="mt-2 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-black text-rose-800 ring-1 ring-rose-200"
+              >
+                {t("p12.recruit.rejectReasonLabel")}:{" "}
+                {app.reject_reason === "custom" || !REJECT_REASON_LABEL_KEY[app.reject_reason]
+                  ? app.reject_reason_text || t("p12.recruit.rejectReasonCustom")
+                  : t(`p12.recruit.${REJECT_REASON_LABEL_KEY[app.reject_reason]}`)}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <ol className="mt-4 grid gap-3 md:grid-cols-4">
         {RECRUIT_MILESTONES.map((m) => {

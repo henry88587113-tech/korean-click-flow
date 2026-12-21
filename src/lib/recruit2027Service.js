@@ -28,6 +28,7 @@ import {
   buildApplicationCode,
   cleanEmail,
   normalizeGrowth,
+  normalizeParticipation2026,
   normalizeVideoUrl,
 } from "./recruit2027";
 import { classroomSid } from "./classroom";
@@ -85,6 +86,7 @@ export async function submitRecruitApplication({ uid, email, form = {}, language
     timezone: String(form.timezone || "").trim(),
     korean_level: String(form.korean_level || "").trim(),
     goal: String(form.goal || "").trim(),
+    participation_2026: normalizeParticipation2026(form.participation_2026),
     intro_video_url: normalizeVideoUrl(form.intro_video_url),
     start_confirm: !!form.start_confirm,
     push_ack: !!form.push_ack,

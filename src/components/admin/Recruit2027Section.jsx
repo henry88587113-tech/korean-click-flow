@@ -2,13 +2,18 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   RECRUIT_CLASS_FILTERS,
   RECRUIT_CLASS_OPTIONS,
+  RECRUIT_REJECT_REASONS,
+  RECRUIT_STATUS_REJECTED,
   RECRUIT_STATUSES,
   buildRecruitGuideText,
+  buildRecruitRejectNotice,
   classLabel,
   computeRecruitCountdown,
   describeVideoLink,
   filterRecruitApplications,
   normalizeGrowth,
+  participationLabel,
+  rejectReasonLabel,
   statusLabel,
   summarizeRecruitApplications,
 } from "@/lib/recruit2027";
@@ -82,6 +87,7 @@ export default function Recruit2027Section() {
   const [notice, setNotice] = useState({ id: "", text: "" });
   const [scores, setScores] = useState({});
   const [growthForms, setGrowthForms] = useState({});
+  const [rejectCustom, setRejectCustom] = useState({});
   const [previewId, setPreviewId] = useState("");
   const [now, setNow] = useState(() => Date.now());
 
@@ -98,12 +104,15 @@ export default function Recruit2027Section() {
       setRows(list);
       const sc = {};
       const gf = {};
+      const rc = {};
       list.forEach((r) => {
         sc[r.id] = r.level_test_score != null && r.level_test_score !== "" ? String(r.level_test_score) : "";
         gf[r.id] = growthToForm(r.growth);
+        rc[r.id] = String(r.reject_reason_text || "");
       });
       setScores(sc);
       setGrowthForms(gf);
+      setRejectCustom(rc);
     } catch (e) {
       setError("지원서를 불러오지 못했습니다. 관리자 권한·네트워크를 확인해 주세요.");
     } finally {
@@ -174,6 +183,33 @@ export default function Recruit2027Section() {
   const copyGuide = async (row) => {
     const ok = await copyText(buildRecruitGuideText(row));
     flash(row.id, ok ? "✓ 안내 문구 복사됨!" : "⚠️ 복사 실패 — 다시 눌러 주세요");
+  };
+
+  const changeStatus = async (row, nextStatus) => {
+    const patch = { status: nextStatus };
+    if (nextStatus === RECRUIT_STATUS_REJECTED && !row.reject_reason) {
+      patch.reject_reason = "";
+    }
+    const ok = await patchRow(row.id, patch);
+    if (ok && nextStatus === RECRUIT_STATUS_REJECTED) flash(row.id, "반려 사유를 선택해 주세요");
+  };
+
+  const changeRejectReason = async (row, code) => {
+    const patch = { reject_reason: code };
+    if (code !== "custom") patch.reject_reason_text = "";
+    const ok = await patchRow(row.id, patch);
+    if (ok && code !== "custom") flash(row.id, "✓ 반려 사유 저장됨");
+  };
+
+  const saveRejectCustom = async (row) => {
+    const text = String(rejectCustom[row.id] ?? row.reject_reason_text ?? "").trim();
+    const ok = await patchRow(row.id, { reject_reason: "custom", reject_reason_text: text });
+    if (ok) flash(row.id, "✓ 반려 사유 저장됨");
+  };
+
+  const copyRejectNotice = async (row) => {
+    const ok = await copyText(buildRecruitRejectNotice(row, row.reject_reason || "", rejectCustom[row.id] ?? row.reject_reason_text ?? ""));
+    flash(row.id, ok ? "✓ 반려 안내 문구 복사됨!" : "⚠️ 복사 실패 — 다시 눌러 주세요");
   };
 
   const deleteQa = async (row) => {
@@ -295,7 +331,32 @@ export default function Recruit2027Section() {
                       <h3 className="text-base font-black text-slate-900">{row.name || "(이름 없음)"}</h3>
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-black text-amber-800">{row.app_code || row.id}</span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">{classLabel(row.class_id)}</span>
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10.5px] font-black text-blue-700">{statusLabel(row.status || "received")}</span>
+                      <span
+                        data-testid={`recruit-status-badge-${row.id}`}
+                        data-status={row.status || "received"}
+                        className={
+                          (row.status || "received") === RECRUIT_STATUS_REJECTED
+                            ? "rounded-full bg-rose-100 px-2 py-0.5 text-[10.5px] font-black text-rose-700 ring-1 ring-rose-300"
+                            : "rounded-full bg-blue-50 px-2 py-0.5 text-[10.5px] font-black text-blue-700"
+                        }
+                      >
+                        {statusLabel(row.status || "received")}
+                      </span>
+                      <span
+                        data-testid={`recruit-participation-badge-${row.id}`}
+                        data-participation={row.participation_2026 || ""}
+                        className={
+                          row.participation_2026 === "active"
+                            ? "rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-black text-emerald-800 ring-1 ring-emerald-200"
+                            : row.participation_2026 === "inactive"
+                              ? "rounded-full bg-orange-100 px-2 py-0.5 text-[10.5px] font-black text-orange-800 ring-1 ring-orange-300"
+                              : row.participation_2026 === "new_student"
+                                ? "rounded-full bg-sky-100 px-2 py-0.5 text-[10.5px] font-black text-sky-800 ring-1 ring-sky-200"
+                                : "rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-400"
+                        }
+                      >
+                        🗓️ 2026 참여: {participationLabel(row.participation_2026)}
+                      </span>
                     </div>
                     <p className="mt-1 break-keep text-xs font-semibold text-slate-500">
                       🌍 {row.country || "—"}{row.timezone ? ` (${row.timezone})` : ""} · ✉️ {row.email || "—"}{row.contact ? ` · 💬 ${row.contact}` : ""} · 🕒 {fmtDate(row.created_date)}
@@ -413,7 +474,7 @@ export default function Recruit2027Section() {
                     <select
                       data-testid={`recruit-status-${row.id}`}
                       value={row.status || "received"}
-                      onChange={(e) => patchRow(row.id, { status: e.target.value })}
+                      onChange={(e) => changeStatus(row, e.target.value)}
                       disabled={busyId === row.id}
                       className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black outline-none focus:border-blue-400"
                     >
@@ -423,6 +484,70 @@ export default function Recruit2027Section() {
                     </select>
                   </label>
                 </div>
+
+                {/* 반려 사유 선택 · 한·영 반려 안내 문구 복사 */}
+                {(row.status || "received") === RECRUIT_STATUS_REJECTED ? (
+                  <div
+                    data-testid={`recruit-reject-panel-${row.id}`}
+                    className="mt-3 rounded-2xl border-2 border-rose-200 bg-rose-50 p-3"
+                  >
+                    <p className="text-xs font-black text-rose-800">⚠️ 반려 사유</p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <select
+                        data-testid={`recruit-reject-reason-${row.id}`}
+                        value={row.reject_reason || ""}
+                        onChange={(e) => changeRejectReason(row, e.target.value)}
+                        disabled={busyId === row.id}
+                        className="w-full rounded-xl border-2 border-rose-200 bg-white px-3 py-2 text-sm font-black outline-none focus:border-rose-400"
+                      >
+                        <option value="">반려 사유 선택</option>
+                        {RECRUIT_REJECT_REASONS.map((r) => (
+                          <option key={r.id} value={r.id}>{r.label}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        data-testid={`recruit-reject-copy-${row.id}`}
+                        onClick={() => copyRejectNotice(row)}
+                        className="rounded-xl border-2 border-rose-300 bg-white px-3 py-2 text-xs font-black text-rose-800 hover:bg-rose-100"
+                      >
+                        📋 반려 안내 문구 복사
+                      </button>
+                    </div>
+                    {row.reject_reason === "custom" ? (
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          dir="auto"
+                          data-testid={`recruit-reject-custom-${row.id}`}
+                          value={rejectCustom[row.id] ?? row.reject_reason_text ?? ""}
+                          onChange={(e) => setRejectCustom((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                          placeholder="직접 입력할 반려 사유"
+                          className="w-full flex-1 rounded-xl border-2 border-rose-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-rose-400"
+                        />
+                        <button
+                          type="button"
+                          data-testid={`recruit-reject-custom-save-${row.id}`}
+                          onClick={() => saveRejectCustom(row)}
+                          disabled={busyId === row.id}
+                          className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-black text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                          💾 사유 저장
+                        </button>
+                      </div>
+                    ) : null}
+                    {row.reject_reason && row.reject_reason !== "custom" ? (
+                      <p data-testid={`recruit-reject-reason-label-${row.id}`} className="mt-1.5 text-[11.5px] font-black text-rose-700">
+                        반려 사유: {rejectReasonLabel(row.reject_reason, row.reject_reason_text)}
+                      </p>
+                    ) : null}
+                    {row.reject_reason === "custom" && String(row.reject_reason_text || "").trim() ? (
+                      <p data-testid={`recruit-reject-reason-label-${row.id}`} className="mt-1.5 text-[11.5px] font-black text-rose-700">
+                        반려 사유: {row.reject_reason_text}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 {/* 3·6·12개월 성장 기록 관리 */}
                 <details className="mt-3 rounded-2xl border border-slate-200 bg-white p-3" data-testid={`recruit-growth-${row.id}`}>

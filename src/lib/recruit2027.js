@@ -64,12 +64,72 @@ export const RECRUIT_STATUSES = [
   { id: "level_tested", label: "레벨테스트" },
   { id: "assigned", label: "반 배정 완료" },
   { id: "on_hold", label: "보류" },
+  { id: "rejected", label: "반려" },
 ];
 
 export const RECRUIT_STATUS_IDS = RECRUIT_STATUSES.map((s) => s.id);
 
+export const RECRUIT_STATUS_REJECTED = "rejected";
+
 export function statusLabel(id) {
   return (RECRUIT_STATUSES.find((s) => s.id === id) || RECRUIT_STATUSES[0]).label;
+}
+
+/** 2026년도 수업 참여 질문 (필수 · 3개 선택지) */
+export const RECRUIT_PARTICIPATION_QUESTION_KO = "2026년도 수업에 수업 참여를 성실하게 하셨나요?";
+export const RECRUIT_PARTICIPATION_OPTIONS = [
+  { id: "active", label: "숙제와 출석을 거의 했다" },
+  { id: "inactive", label: "안 했다" },
+  { id: "new_student", label: "신입생이다" },
+];
+export const RECRUIT_PARTICIPATION_IDS = RECRUIT_PARTICIPATION_OPTIONS.map((o) => o.id);
+export const RECRUIT_PARTICIPATION_WARNING_KO = "⚠️ 출석을 안 하거나 숙제를 안 하면 신청이 반려될 수 있습니다.";
+
+export function normalizeParticipation2026(value) {
+  const v = String(value || "");
+  return RECRUIT_PARTICIPATION_IDS.includes(v) ? v : "";
+}
+
+export function participationLabel(id) {
+  const hit = RECRUIT_PARTICIPATION_OPTIONS.find((o) => o.id === id);
+  return hit ? hit.label : "미응답";
+}
+
+/** 반려 사유 선택지 (관리자) */
+export const RECRUIT_REJECT_REASONS = [
+  { id: "homework_missing", label: "숙제 미제출", en: "Homework not submitted" },
+  { id: "absences_2026", label: "2026년도 결석 누적", en: "Repeated absences in 2026" },
+  { id: "custom", label: "직접 입력", en: "" },
+];
+export const RECRUIT_REJECT_REASON_IDS = RECRUIT_REJECT_REASONS.map((r) => r.id);
+
+export function rejectReasonLabel(code, customText = "") {
+  const hit = RECRUIT_REJECT_REASONS.find((r) => r.id === code);
+  if (!hit) return String(customText || "").trim();
+  if (hit.id === "custom") return String(customText || "").trim() || hit.label;
+  return hit.label;
+}
+
+export function rejectReasonEn(code, customText = "") {
+  const hit = RECRUIT_REJECT_REASONS.find((r) => r.id === code);
+  if (!hit) return String(customText || "").trim() || "Application criteria not met";
+  if (hit.id === "custom") return String(customText || "").trim() || "Custom reason";
+  return hit.en;
+}
+
+/** 관리자 [반려 안내 문구 복사] — 한·영 2줄 */
+export function buildRecruitRejectNotice(app = {}, reasonCode = "", customText = "") {
+  const name = String(app.name || "").trim();
+  const code = app.app_code || app.id || "";
+  const koReason = rejectReasonLabel(reasonCode, customText) || "안내 기준에 해당";
+  const enReason = rejectReasonEn(reasonCode, customText);
+  const ko =
+    `안녕하세요, ${name ? `${name}님` : "지원자님"}. 코리언클릭 국제교육원 2027 모집 신청이 반려되었습니다.` +
+    `${code ? ` (접수번호: ${code})` : ""} 반려 사유: ${koReason}`;
+  const en =
+    `Hello${name ? ` ${name}` : ""}, your KoreanClick International Education Institute 2027 application has been rejected.` +
+    `${code ? ` (ID: ${code})` : ""} Reason: ${enReason}`;
+  return `${ko}\n${en}`;
 }
 
 /** 반 배정 값 — "" = 미배정 */

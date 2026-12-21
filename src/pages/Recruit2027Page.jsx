@@ -12,6 +12,7 @@ import {
   getRecruitVideoUrl,
   RECRUIT_LEVEL_KEY_MAP,
   RECRUIT_LEVEL_KEYS,
+  RECRUIT_PARTICIPATION_OPTIONS,
   computeRecruitCountdown,
   describeVideoLink,
   isValidEmail,
@@ -22,6 +23,26 @@ import { loadMyRecruitApplication, submitRecruitApplication } from "@/lib/recrui
 
 const DRAFT_KEY = "kcf.recruit2027.draft.v1";
 
+const PARTICIPATION_LABEL_KEY = {
+  active: "participationActive",
+  inactive: "participationInactive",
+  new_student: "participationNew",
+};
+
+const STATUS_LABEL_KEY = {
+  received: "statusReceived",
+  video_checked: "statusVideoChecked",
+  level_tested: "statusLevelTested",
+  assigned: "statusAssigned",
+  on_hold: "statusOnHold",
+  rejected: "statusRejected",
+};
+
+const REJECT_REASON_LABEL_KEY = {
+  homework_missing: "rejectReasonHomework",
+  absences_2026: "rejectReasonAbsences",
+};
+
 function emptyForm(email = "") {
   return {
     name: "",
@@ -31,6 +52,7 @@ function emptyForm(email = "") {
     timezone: "",
     korean_level: "",
     goal: "",
+    participation_2026: "",
     intro_video_url: "",
     start_confirm: false,
     push_ack: false,
@@ -282,7 +304,15 @@ export default function Recruit2027Page() {
     const name = form.name.trim();
     const email = form.email.trim();
     const country = form.country.trim();
-    if (!name || !email || !country || !form.intro_video_url.trim() || !form.start_confirm || !form.push_ack) {
+    if (
+      !name ||
+      !email ||
+      !country ||
+      !form.participation_2026 ||
+      !form.intro_video_url.trim() ||
+      !form.start_confirm ||
+      !form.push_ack
+    ) {
       setError("errRequired");
       return;
     }
@@ -565,7 +595,38 @@ export default function Recruit2027Page() {
                   <b data-testid="recruit-existing-code" className="rounded-lg bg-white px-3 py-1 text-lg font-black tracking-wider text-emerald-700 ring-1 ring-emerald-300">
                     {existing.app_code || existing.id}
                   </b>
+                  <span
+                    data-testid="recruit-existing-status"
+                    data-status={existing.status || "received"}
+                    className={
+                      existing.status === "rejected"
+                        ? "rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-black text-rose-700 ring-1 ring-rose-300"
+                        : "rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-blue-700 ring-1 ring-blue-200"
+                    }
+                  >
+                    {t("p12.recruit.appStatusLabel")}: {t(`p12.recruit.${STATUS_LABEL_KEY[existing.status || "received"] || "statusReceived"}`)}
+                  </span>
+                  {existing.participation_2026 ? (
+                    <span data-testid="recruit-existing-participation" className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">
+                      {t(`p12.recruit.${PARTICIPATION_LABEL_KEY[existing.participation_2026] || "participationActive"}`)}
+                    </span>
+                  ) : null}
                 </div>
+                {existing.status === "rejected" ? (
+                  <div
+                    data-testid="recruit-existing-rejected"
+                    className="mt-3 rounded-2xl border-2 border-rose-200 bg-rose-50 p-4"
+                  >
+                    <p className="text-sm font-black text-rose-800">⚠️ {t("p12.recruit.rejectedTitle")}</p>
+                    <p className="mt-1 break-keep text-xs font-semibold text-rose-700">{t("p12.recruit.rejectedDesc")}</p>
+                    <p data-testid="recruit-existing-reject-reason" className="mt-2 rounded-xl bg-white px-3 py-2 text-xs font-black text-rose-800 ring-1 ring-rose-200">
+                      {t("p12.recruit.rejectReasonLabel")}:{" "}
+                      {existing.reject_reason === "custom" || !REJECT_REASON_LABEL_KEY[existing.reject_reason]
+                        ? existing.reject_reason_text || t("p12.recruit.rejectReasonCustom")
+                        : t(`p12.recruit.${REJECT_REASON_LABEL_KEY[existing.reject_reason]}`)}
+                    </p>
+                  </div>
+                ) : null}
                 <p className="mt-3 text-sm font-semibold text-slate-600">{t("p12.recruit.alreadyNext")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-3">
                   <Link to="/korean-level-test" data-testid="recruit-existing-level" className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600">
@@ -679,6 +740,46 @@ export default function Recruit2027Page() {
                       className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
                     />
                   </label>
+
+                  {/* 2026년도 수업 참여 질문 (필수 · 3개 선택지) + 주황 경고 박스 */}
+                  <div data-testid="recruit-participation" className="md:col-span-2 rounded-2xl border-2 border-orange-200 bg-orange-50/60 p-3.5">
+                    <p id="recruit-participation-label" className="text-xs font-black text-slate-800">
+                      {t("p12.recruit.labelParticipation2026")} *
+                    </p>
+                    <div role="radiogroup" aria-labelledby="recruit-participation-label" className="mt-2 grid gap-2 sm:grid-cols-3">
+                      {RECRUIT_PARTICIPATION_OPTIONS.map((option) => {
+                        const active = form.participation_2026 === option.id;
+                        return (
+                          <label
+                            key={option.id}
+                            data-testid={`recruit-participation-${option.id}`}
+                            data-active={active ? "1" : "0"}
+                            className={
+                              active
+                                ? "flex cursor-pointer items-center gap-2 rounded-xl border-2 border-orange-500 bg-orange-100 px-3 py-2.5 text-xs font-black text-orange-900"
+                                : "flex cursor-pointer items-center gap-2 rounded-xl border-2 border-orange-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-600 hover:border-orange-300 hover:bg-orange-50"
+                            }
+                          >
+                            <input
+                              type="radio"
+                              name="participation_2026"
+                              value={option.id}
+                              checked={active}
+                              onChange={() => setField("participation_2026", option.id)}
+                              className="h-4 w-4 accent-orange-500"
+                            />
+                            <span className="break-keep">{t(`p12.recruit.${PARTICIPATION_LABEL_KEY[option.id]}`)}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <p
+                      data-testid="recruit-participation-warning"
+                      className="mt-2 rounded-xl border-2 border-orange-300 bg-orange-100 px-3 py-2 text-xs font-black text-orange-800"
+                    >
+                      {t("p12.recruit.participationWarn")}
+                    </p>
+                  </div>
 
                   <div className="md:col-span-2 rounded-2xl border-2 border-amber-200 bg-amber-50/60 p-3.5">
                     <label className="block">

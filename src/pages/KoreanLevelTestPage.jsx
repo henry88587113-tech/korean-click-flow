@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { base44 } from "@/api/base44Client";
 import { Badge } from "@/components/ui/badge";
-import { Info, Loader2, Lock, PlayCircle } from "lucide-react";
+import { CheckCircle2, Info, Loader2, Lock, PlayCircle } from "lucide-react";
+import { useI18n } from "@/i18n/I18nContext";
 import { listLevelTestExams, listMyLevelTestAttempts } from "@/services/examService";
 import { LEVEL_TEST_CODE_OPTIONS, levelTestLabel } from "@/components/exams/examLabels";
 import LevelTestRecommendationCard from "@/components/level-test/LevelTestRecommendationCard";
@@ -54,6 +55,7 @@ async function findHangulTextbookPath() {
 
 export default function KoreanLevelTestPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [me, setMe] = useState(null);
   const [exams, setExams] = useState([]);
   const [attempts, setAttempts] = useState([]);
@@ -65,6 +67,8 @@ export default function KoreanLevelTestPage() {
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [startNotice, setStartNotice] = useState("");
   const [hangulPath, setHangulPath] = useState("");
+  const [savedJustNow, setSavedJustNow] = useState(false);
+  const guideRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -113,6 +117,7 @@ export default function KoreanLevelTestPage() {
   }
 
   const diagnosticExam = examBySlot.get(slotKey("diagnostic", ""));
+  const diagnosticReady = !!diagnosticExam && diagnosticExam.status === "published";
   const diagnosticAttempts = diagnosticExam ? attemptsByExam.get(diagnosticExam.id) || [] : [];
   const firstDiagnostic = diagnosticAttempts[0] || null;
   const latestDiagnostic = diagnosticAttempts[diagnosticAttempts.length - 1] || null;
@@ -134,12 +139,28 @@ export default function KoreanLevelTestPage() {
   // 사전 응답이 저장되어야 레벨테스트를 시작할 수 있다.
   const canStart = !!me && !!preAssessment?.answered;
 
+  // 사전 문항을 저장한 직후 공통 진단 시험지가 아직 없더라도 절대 지정/멈춤 없이
+  // 완료 안내 카드로 바로 이어지도록 스크롤한다.
+  useEffect(() => {
+    if (!savedJustNow) return;
+    if (!preAssessment?.answered || diagnosticReady) return;
+    try {
+      guideRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) {
+      /* ignore */
+    }
+  }, [savedJustNow, preAssessment, diagnosticReady]);
+
   // 저장 직후에는 팝업을 자동으로 열지 않는다.
   // 한글 인지 + 문장 읽기 가능(yes/yes) 응답만 기존처럼 공통 진단으로 바로 진행한다.
   async function handlePreSaved(next) {
     setPreAssessment(next);
     setStartNotice("");
-    if (next?.eligible && diagnosticExam) navigate(`/korean-exams/${diagnosticExam.id}`);
+    if (next?.eligible && diagnosticReady) {
+      navigate(`/korean-exams/${diagnosticExam.id}`);
+      return;
+    }
+    if (!diagnosticReady) setSavedJustNow(true);
   }
 
   // '레벨테스트 시작하기' — 한글을 전혀 모르거나 읽을 수 없다고 답한 경우에만 안내 팝업을 띄운다.
@@ -151,11 +172,12 @@ export default function KoreanLevelTestPage() {
       setNoticeOpen(true);
       return;
     }
-    if (diagnosticExam) {
+    if (diagnosticReady) {
       navigate(`/korean-exams/${diagnosticExam.id}`);
       return;
     }
-    setStartNotice("공통 진단 세트가 아직 등록되지 않았습니다. 관리자가 등록하면 응시할 수 있습니다.");
+    setSavedJustNow(true);
+    setStartNotice("공통 진단 세트가 아직 등록되지 않았습니다. 아래 안내 카드에서 2027 모집 신청이나 교실 체험으로 바로 이동할 수 있어요.");
   }
 
   function handleStudyTextbook() {
@@ -165,7 +187,7 @@ export default function KoreanLevelTestPage() {
 
   function handleContinueTest() {
     setNoticeOpen(false);
-    if (diagnosticExam) navigate(`/korean-exams/${diagnosticExam.id}`);
+    if (diagnosticReady) navigate(`/korean-exams/${diagnosticExam.id}`);
   }
 
   return (
@@ -200,6 +222,37 @@ export default function KoreanLevelTestPage() {
                 hangulTextbookPath={hangulPath || "/textbooks"}
                 onSaved={handlePreSaved}
               />
+            ) : null}
+
+            {/* 저장 직후 공통 진단 시험지가 없어도 절대 멈추지 않는 완료·안내 카드 (10개국어) */}
+            {preAssessment?.answered && !diagnosticReady ? (
+              <div
+                ref={guideRef}
+                role="status"
+                data-testid="level-test-saved-guide"
+                className="mt-4 rounded-2xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 via-white to-sky-50 p-5 shadow-sm"
+              >
+                <p className="flex items-start gap-2 break-keep text-sm font-black leading-relaxed text-emerald-900">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  <span>{t("p12.recruit.levelSavedGuide")}</span>
+                </p>
+                <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
+                  <Link
+                    to="/recruit-2027"
+                    data-testid="level-test-go-recruit"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-black text-white shadow-sm transition hover:bg-emerald-700"
+                  >
+                    {t("p12.recruit.levelGoRecruit")}
+                  </Link>
+                  <Link
+                    to="/classroom"
+                    data-testid="level-test-go-classroom"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-sky-300 bg-white px-4 py-2.5 text-sm font-black text-sky-800 transition hover:bg-sky-50"
+                  >
+                    {t("p12.recruit.levelGoClassroom")}
+                  </Link>
+                </div>
+              </div>
             ) : null}
 
             {/* 공통 진단 요약 — 최초/최근 비교 */}

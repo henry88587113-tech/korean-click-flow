@@ -12,6 +12,10 @@ import {
   RECRUIT_STATUS_IDS,
   RECRUIT_CLASS_OPTIONS,
   RECRUIT_MILESTONES,
+  RECRUIT_PARTICIPATION_OPTIONS,
+  RECRUIT_PARTICIPATION_QUESTION_KO,
+  RECRUIT_PARTICIPATION_WARNING_KO,
+  RECRUIT_REJECT_REASONS,
   computeRecruitCountdown,
   kstDayIndex,
   normalizeVideoUrl,
@@ -20,7 +24,11 @@ import {
   describeVideoLink,
   buildApplicationCode,
   normalizeGrowth,
+  normalizeParticipation2026,
+  participationLabel,
+  rejectReasonLabel,
   buildRecruitGuideText,
+  buildRecruitRejectNotice,
   monthsBetween,
   bucketScoresByMilestone,
   scoreProgressionLine,
@@ -109,6 +117,7 @@ check("describeVideoLink: YouTube(시청·공유·쇼츠) · Drive 미리보기 
     kind: "youtube",
     watchUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+    videoId: "dQw4w9WgXcQ",
   });
   assert.equal(describeVideoLink("https://youtu.be/dQw4w9WgXcQ").embedUrl, "https://www.youtube.com/embed/dQw4w9WgXcQ");
   assert.equal(describeVideoLink("https://youtube.com/shorts/dQw4w9WgXcQ").embedUrl, "https://www.youtube.com/embed/dQw4w9WgXcQ");
@@ -129,11 +138,46 @@ check("공식 영상 설정 상수는 한 줄(RECRUIT_2027_VIDEO_URL)로 교체 
 check("접수번호 KCF-2027-XXXX 형식 · 저장 상태·반 선택지", () => {
   const code = buildApplicationCode(() => 0);
   assert.match(code, /^KCF-2027-[A-Z2-9]{4}$/);
-  assert.deepEqual(RECRUIT_STATUS_IDS, ["received", "video_checked", "level_tested", "assigned", "on_hold"]);
-  assert.deepEqual(RECRUIT_STATUSES.map((s) => s.label), ["접수", "영상 확인", "레벨테스트", "반 배정 완료", "보류"]);
+  assert.deepEqual(RECRUIT_STATUS_IDS, ["received", "video_checked", "level_tested", "assigned", "on_hold", "rejected"]);
+  assert.deepEqual(RECRUIT_STATUSES.map((s) => s.label), ["접수", "영상 확인", "레벨테스트", "반 배정 완료", "보류", "반려"]);
   assert.deepEqual(RECRUIT_CLASS_OPTIONS.map((c) => c.label), ["미배정", "초급반", "중급반"]);
   assert.equal(statusLabel("assigned"), "반 배정 완료");
+  assert.equal(statusLabel("rejected"), "반려");
   assert.equal(classLabel("beginner"), "초급반");
+});
+
+check("2026년도 수업 참여 필수 질문 · 선택지 3개 · 반려 경고 문구", () => {
+  assert.equal(RECRUIT_PARTICIPATION_QUESTION_KO, "2026년도 수업에 수업 참여를 성실하게 하셨나요?");
+  assert.deepEqual(RECRUIT_PARTICIPATION_OPTIONS.map((o) => [o.id, o.label]), [
+    ["active", "숙제와 출석을 거의 했다"],
+    ["inactive", "안 했다"],
+    ["new_student", "신입생이다"],
+  ]);
+  assert.equal(RECRUIT_PARTICIPATION_WARNING_KO, "⚠️ 출석을 안 하거나 숙제를 안 하면 신청이 반려될 수 있습니다.");
+  assert.equal(normalizeParticipation2026("active"), "active");
+  assert.equal(normalizeParticipation2026("inactive"), "inactive");
+  assert.equal(normalizeParticipation2026("new_student"), "new_student");
+  assert.equal(normalizeParticipation2026("whatever"), "");
+  assert.equal(participationLabel("inactive"), "안 했다");
+});
+
+check("반려 사유 3종 · 반려 사유 라벨 · 한·영 2줄 안내 문구", () => {
+  assert.deepEqual(RECRUIT_REJECT_REASONS.map((r) => r.label), ["숙제 미제출", "2026년도 결석 누적", "직접 입력"]);
+  assert.equal(rejectReasonLabel("homework_missing"), "숙제 미제출");
+  assert.equal(rejectReasonLabel("absences_2026"), "2026년도 결석 누적");
+  assert.equal(rejectReasonLabel("custom", "  개인 사정  "), "개인 사정");
+  const notice = buildRecruitRejectNotice(
+    { name: "테스트학생", app_code: "KCF-2027-AB12" },
+    "homework_missing",
+    ""
+  );
+  const lines = notice.split("\n");
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].includes("테스트학생님") && lines[0].includes("KCF-2027-AB12") && lines[0].includes("숙제 미제출"));
+  assert.ok(/Hello/.test(lines[1]) && lines[1].includes("Homework not submitted"));
+  assert.ok(!notice.includes("undefined"));
+  const custom = buildRecruitRejectNotice({ name: "T", app_code: "X" }, "custom", "Test reason");
+  assert.ok(custom.includes("Test reason"));
 });
 
 check("normalizeGrowth: 3·6·12개월 기본 모양 · 링크 정규화 · 메모 trim", () => {
@@ -286,9 +330,9 @@ check("변화 기록 4칸: 0개월(입학 영상) → 3 → 6 → 12개월", () 
 const LANGS = ["ko", "en", "my", "hi", "vi", "id", "th", "es", "ar", "ja"];
 const varsOf = (s) => (String(s).match(/\{(\w+)\}/g) || []).sort().join(",");
 
-check("p12 10개 언어: ko 와 같은 103개 키 · 빈 값 없음 · 키 노출 없음", () => {
+check("p12 10개 언어: ko 와 같은 131개 키 · 빈 값 없음 · 키 노출 없음", () => {
   const koKeys = Object.keys(P12_TRANSLATIONS.ko.recruit).sort();
-  assert.equal(koKeys.length, 103);
+  assert.equal(koKeys.length, 131);
   assert.deepEqual(Object.keys(P12_TRANSLATIONS).sort(), [...LANGS].sort());
   LANGS.forEach((code) => {
     const keys = Object.keys(P12_TRANSLATIONS[code].recruit).sort();
@@ -318,6 +362,53 @@ check("p12 치환 자리표시자 없음 · en 2027 제목/기간/도움말 포�
   assert.ok(P12_TRANSLATIONS.ko.recruit.title.includes("2027년 코리언클릭 국제교육원 수업 진행 방식 변경 안내 & 학생 모집"));
   assert.ok(P12_TRANSLATIONS.ko.recruit.periodValue.includes("2026-12-21 ~ 2027-01-02"));
   assert.ok(P12_TRANSLATIONS.ko.recruit.videoHelper.includes("스마트폰으로 30~60초 자기소개 찍어서 링크만 붙여넣어 주세요!"));
+});
+
+check("신규 10개국어 키: 2026 참여 질문·선택지·경고 · 반려 상태/사유 · 레벨테스트 안내 카드", () => {
+  const newKeys = [
+    "labelParticipation2026",
+    "participationActive",
+    "participationInactive",
+    "participationNew",
+    "participationWarn",
+    "appStatusLabel",
+    "statusReceived",
+    "statusVideoChecked",
+    "statusLevelTested",
+    "statusAssigned",
+    "statusOnHold",
+    "statusRejected",
+    "rejectReasonLabel",
+    "rejectReasonHomework",
+    "rejectReasonAbsences",
+    "rejectReasonCustom",
+    "rejectedTitle",
+    "rejectedDesc",
+    "levelSavedGuide",
+    "levelGoRecruit",
+    "levelGoClassroom",
+  ];
+  LANGS.forEach((code) => {
+    newKeys.forEach((k) => {
+      assert.equal(typeof P12_TRANSLATIONS[code].recruit[k], "string", `${code}.${k}`);
+      assert.ok(P12_TRANSLATIONS[code].recruit[k].trim().length > 0, `${code}.${k} empty`);
+    });
+  });
+  assert.equal(P12_TRANSLATIONS.ko.recruit.labelParticipation2026, "2026년도 수업에 수업 참여를 성실하게 하셨나요?");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.participationActive, "숙제와 출석을 거의 했다");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.participationInactive, "안 했다");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.participationNew, "신입생이다");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.participationWarn, "⚠️ 출석을 안 하거나 숙제를 안 하면 신청이 반려될 수 있습니다.");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.statusRejected, "반려");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.rejectReasonHomework, "숙제 미제출");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.rejectReasonAbsences, "2026년도 결석 누적");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.rejectReasonCustom, "직접 입력");
+  assert.equal(
+    P12_TRANSLATIONS.ko.recruit.levelSavedGuide,
+    "✅ 사전 문항이 저장됐습니다! 현재 공통 진단 시험지가 준비 중이라, 바로 2027 모집 신청으로 넘어가시거나 초급/중급 교실을 체험해 보세요."
+  );
+  assert.equal(P12_TRANSLATIONS.ko.recruit.levelGoRecruit, "2027 모집 신청하러 가기 →");
+  assert.equal(P12_TRANSLATIONS.ko.recruit.levelGoClassroom, "교실 체험하기 →");
 });
 
 check("p11 신규 키도 10개 언어 키 목록·치환 자리표시자·영어 한국어 0 유지", () => {

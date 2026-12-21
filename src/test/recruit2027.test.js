@@ -10,6 +10,10 @@ import {
   RECRUIT_2027_DEADLINE_ISO,
   RECRUIT_STATUS_IDS,
   RECRUIT_MILESTONES,
+  RECRUIT_PARTICIPATION_OPTIONS,
+  RECRUIT_PARTICIPATION_QUESTION_KO,
+  RECRUIT_PARTICIPATION_WARNING_KO,
+  RECRUIT_REJECT_REASONS,
   computeRecruitCountdown,
   normalizeVideoUrl,
   isValidVideoUrl,
@@ -17,11 +21,16 @@ import {
   describeVideoLink,
   buildApplicationCode,
   normalizeGrowth,
+  normalizeParticipation2026,
+  participationLabel,
+  rejectReasonLabel,
   buildRecruitGuideText,
+  buildRecruitRejectNotice,
   bucketScoresByMilestone,
   scoreProgressionLine,
   filterRecruitApplications,
   summarizeRecruitApplications,
+  statusLabel,
 } from "@/lib/recruit2027";
 import { P12_TRANSLATIONS } from "@/i18n/p12-recruit2027-translations";
 import { P11_TRANSLATIONS } from "@/i18n/p11-classroom-translations";
@@ -91,7 +100,29 @@ describe("영상 링크 정규화 · 임베드 판별", () => {
 describe("지원서 · 성장 기록", () => {
   it("접수번호와 상태 목록", () => {
     expect(buildApplicationCode(() => 0)).toMatch(/^KCF-2027-[A-Z2-9]{4}$/);
-    expect(RECRUIT_STATUS_IDS).toEqual(["received", "video_checked", "level_tested", "assigned", "on_hold"]);
+    expect(RECRUIT_STATUS_IDS).toEqual(["received", "video_checked", "level_tested", "assigned", "on_hold", "rejected"]);
+    expect(statusLabel("rejected")).toBe("반려");
+  });
+
+  it("2026년도 수업 참여 질문·3선택지·반려 경고", () => {
+    expect(RECRUIT_PARTICIPATION_QUESTION_KO).toBe("2026년도 수업에 수업 참여를 성실하게 하셨나요?");
+    expect(RECRUIT_PARTICIPATION_OPTIONS.map((o) => o.id)).toEqual(["active", "inactive", "new_student"]);
+    expect(RECRUIT_PARTICIPATION_OPTIONS.map((o) => o.label)).toEqual(["숙제와 출석을 거의 했다", "안 했다", "신입생이다"]);
+    expect(RECRUIT_PARTICIPATION_WARNING_KO).toBe("⚠️ 출석을 안 하거나 숙제를 안 하면 신청이 반려될 수 있습니다.");
+    expect(normalizeParticipation2026("new_student")).toBe("new_student");
+    expect(normalizeParticipation2026("bad")).toBe("");
+    expect(participationLabel("active")).toBe("숙제와 출석을 거의 했다");
+  });
+
+  it("반려 사유 3종과 한·영 2줄 반려 안내 문구", () => {
+    expect(RECRUIT_REJECT_REASONS.map((r) => r.label)).toEqual(["숙제 미제출", "2026년도 결석 누적", "직접 입력"]);
+    expect(rejectReasonLabel("absences_2026")).toBe("2026년도 결석 누적");
+    expect(rejectReasonLabel("custom", "기타 사유")).toBe("기타 사유");
+    const lines = buildRecruitRejectNotice({ name: "테스트", app_code: "KCF-2027-AB12" }, "homework_missing").split("\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("숙제 미제출");
+    expect(lines[1]).toContain("Homework not submitted");
+    expect(lines.join("\n")).not.toContain("undefined");
   });
 
   it("3·6·12개월 growth 기본값과 링크 정규화", () => {
@@ -144,6 +175,7 @@ describe("i18n 10개 언어 — p12 모집 · p11 신규 키", () => {
 
   it("p12: 모든 언어가 ko 와 같은 키 목록 · 빈 값 없음", () => {
     expect(Object.keys(P12_TRANSLATIONS).sort()).toEqual(langCodes);
+    expect(koKeys.length).toBe(131);
     langCodes.forEach((code) => {
       expect(Object.keys(P12_TRANSLATIONS[code].recruit).sort(), code).toEqual(koKeys);
       koKeys.forEach((k) => {
@@ -153,6 +185,35 @@ describe("i18n 10개 언어 — p12 모집 · p11 신규 키", () => {
         expect(v, `${code}.${k}`).not.toBe(k);
       });
     });
+  });
+
+  it("p12 신규 10개국어 키: 2026 참여 질문·경고·반려·레벨테스트 안내", () => {
+    [
+      "labelParticipation2026",
+      "participationActive",
+      "participationInactive",
+      "participationNew",
+      "participationWarn",
+      "statusRejected",
+      "rejectReasonHomework",
+      "rejectReasonAbsences",
+      "rejectReasonCustom",
+      "rejectedTitle",
+      "rejectedDesc",
+      "levelSavedGuide",
+      "levelGoRecruit",
+      "levelGoClassroom",
+    ].forEach((k) => {
+      expect(P12_TRANSLATIONS.ko.recruit[k], k).toBeTruthy();
+      langCodes.forEach((code) => {
+        expect(P12_TRANSLATIONS[code].recruit[k], `${code}.${k}`).toBeTruthy();
+      });
+    });
+    expect(P12_TRANSLATIONS.ko.recruit.levelSavedGuide).toBe(
+      "✅ 사전 문항이 저장됐습니다! 현재 공통 진단 시험지가 준비 중이라, 바로 2027 모집 신청으로 넘어가시거나 초급/중급 교실을 체험해 보세요."
+    );
+    expect(P12_TRANSLATIONS.ko.recruit.levelGoRecruit).toBe("2027 모집 신청하러 가기 →");
+    expect(P12_TRANSLATIONS.ko.recruit.levelGoClassroom).toBe("교실 체험하기 →");
   });
 
   it("p12 영어(en)에는 한국어(가-힣)가 없다", () => {
