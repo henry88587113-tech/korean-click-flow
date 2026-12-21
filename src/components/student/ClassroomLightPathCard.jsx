@@ -382,7 +382,7 @@ export default function ClassroomLightPathCard() {
                 done
                   ? "border-slate-300 bg-slate-100 text-slate-500"
                   : isActive
-                    ? "kcf-light-active border-amber-400 bg-gradient-to-b from-amber-50 to-yellow-50"
+                    ? "kcf-light-active border-amber-400 bg-amber-50 bg-gradient-to-b from-amber-50 to-yellow-50"
                     : "border-slate-200 bg-slate-50 opacity-60 grayscale"
               }`}
             >
