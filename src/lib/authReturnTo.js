@@ -9,7 +9,13 @@
 // //evil.com when assigned to location.href — an open redirect. So require the
 // resolved path to be exactly one leading slash (no "//" prefix, no backslash).
 export function safeReturnTo() {
-  const raw = new URLSearchParams(window.location.search).get("returnTo");
+  let raw = new URLSearchParams(window.location.search).get("returnTo");
+  // HashRouter 에서는 쿼리가 해시 안(#/login?returnTo=...)에 있다 — 둘 다 읽는다.
+  if (!raw) {
+    const hash = window.location.hash || "";
+    const q = hash.indexOf("?");
+    if (q >= 0) raw = new URLSearchParams(hash.slice(q + 1)).get("returnTo");
+  }
   if (!raw) return "/";
   try {
     const url = new URL(raw, window.location.origin);
