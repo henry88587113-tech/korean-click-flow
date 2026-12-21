@@ -31,8 +31,10 @@ import AdminHomeworkSection from "@/components/admin/homework/AdminHomeworkSecti
 import AiCallAdminSection from "@/components/admin/AiCallAdminSection";
 import GameUiThemeSection from "@/components/admin/GameUiThemeSection";
 import UsageGuideButton from "@/components/help/UsageGuide";
+import ClassroomTrafficLightSection from "@/components/admin/ClassroomTrafficLightSection";
 
 const sectionMap = {
+  classroom: ClassroomTrafficLightSection,
   "ai-calls": AiCallAdminSection,
   "game-theme": GameUiThemeSection,
   analytics: LearningAnalyticsSection,
@@ -62,6 +64,7 @@ const sectionMap = {
 
 const titleMap = {
   overview: "전체 현황",
+  classroom: "🎓 교실·불빛길 신호등 현황",
   "ai-calls": "📞 AI 전화 배정·실시간 현황",
   "game-theme": "🎨 게임 UI 테마 (A/B/C)",
   members: "회원 관리",
@@ -93,6 +96,7 @@ const titleMap = {
 
 const VALID_ADMIN_SECTIONS = new Set([
   "overview",
+  "classroom",
   "ai-calls",
   "game-theme",
   "members",

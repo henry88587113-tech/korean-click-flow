@@ -48,6 +48,7 @@ const NAV_GROUPS = [
     tKey: "p5.navGroups.learn",
     icon: GraduationCap,
     items: [
+      { to: "/classroom", tKey: "p11.classroom.navLabel" },
       { to: "/games", tKey: "nav.games" },
       { to: "/battle", tKey: "battle.nav" },
       { to: "/topik-game", tKey: "p5.navGroups.topikGame" },
@@ -91,6 +92,7 @@ const NAV_GROUPS = [
 const GROUP_ACTIVE_PREFIXES = {
   about: ["/about"],
   learn: [
+    "/classroom",
     "/games",
     "/battle",
     "/topik-game",

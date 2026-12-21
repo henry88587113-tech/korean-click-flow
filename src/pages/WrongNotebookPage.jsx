@@ -4,6 +4,7 @@ import { ArrowLeft, BookMarked } from "lucide-react";
 import SiteHeader from "@/components/SiteHeader";
 import { WrongNotebookPanel } from "@/components/games/WrongAnswerNotebook";
 import UsageGuideButton from "@/components/help/UsageGuide";
+import ClassroomReviewBanner from "@/components/student/ClassroomReviewBanner";
 
 /**
  * #/wrong-notebook — 누적 오답노트.
@@ -30,6 +31,8 @@ export default function WrongNotebookPage() {
             </span>
           </div>
         </div>
+
+        <ClassroomReviewBanner />
 
         <div className="mb-5">
           <h1 className="text-2xl font-black tracking-tight text-slate-900 md:text-3xl">내 오답노트</h1>

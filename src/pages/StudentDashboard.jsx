@@ -49,6 +49,7 @@ import AccountDeletionSection from "@/components/student/AccountDeletionSection"
 import SiteShareButton from "@/components/SiteShareButton";
 import MyWrongNotebookCard from "@/components/student/MyWrongNotebookCard";
 import UnifiedHistoryTab from "@/components/student/UnifiedHistoryTab";
+import ClassroomLightPathCard from "@/components/student/ClassroomLightPathCard";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -179,6 +180,11 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
               className="rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-blue-400 hover:text-blue-600"
             />
           </div>
+        </div>
+
+        <div className="mt-6">
+          {/* 💡 4칸 불빛 순서 공부 길 — 로그인한 학생에게 마이페이지 맨 위에 크게 보여 준다 */}
+          <ClassroomLightPathCard />
         </div>
 
         <div className="mt-6">
