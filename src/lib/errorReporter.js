@@ -14,7 +14,8 @@
  *  · bug_reports     : 사용자가 🐛 버튼으로 직접 남긴 신고
  *
  * 안전장치
- *  · 같은 오류는 60초에 1건만 전송(스팸·폭주 방지)
+ *  · 같은 오류는 60초에 1건만 전송(스팸·폭주 방지) — sessionStorage 에도 기록해 새로고침 후에도 유지
+ *  · 청크 로드 실패·IndexedDB 오류처럼 폭주하는 오류는 10분에 1건만 전송
  *  · 한 페이지에서 자동 수집은 최대 10건까지
  *  · localhost·127.0.0.1 에서는 보내지 않는다(개발 중 소음 방지)
  *  · 12/19 대회 문서(6b1656b5a577e5fc7dee2f4e) 등 서비스 데이터는 읽지도 쓰지도 않는다.
@@ -39,6 +40,9 @@ const SITE_LABELS = {
 };
 
 const DEDUPE_MS = 60 * 1000;
+const LONG_DEDUPE_MS = 10 * 60 * 1000; // 청크·저장소 오류처럼 반복 폭주하는 오류는 10분에 1건만
+const DEDUPE_STORE_KEY = 'bmn_err_dedupe_v1';
+const DEDUPE_STORE_TTL_MS = 30 * 60 * 1000;
 const MAX_AUTO_PER_PAGE = 10;
 const TOKEN_KEY = 'bmn_error_token_v1';
 
@@ -46,6 +50,32 @@ const sent = new Map(); // messageHash -> ts
 let autoCount = 0;
 let tokenCache = null;
 let tokenExpiry = 0;
+
+/** 반복 폭주하는 오류인가 — 새로고침을 반복해도 같은 보고가 쏟아지지 않게 긴 디듀프 창을 쓴다. */
+function isBurstProne(message) {
+  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading (?:CSS )?chunk [\w-]+ failed|Failed to load module script|Unable to open database file on disk/i.test(String(message || ''));
+}
+
+/** '[React] ' 접두사만 다른 같은 오류를 같은 키로 묶는다. */
+function normalizeMessageKey(message) {
+  return String(message || '').replace(/^\[React\]\s*/, '').trim();
+}
+
+function readDedupeStore() {
+  try {
+    return JSON.parse(sessionStorage.getItem(DEDUPE_STORE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeDedupeStore(store) {
+  try {
+    sessionStorage.setItem(DEDUPE_STORE_KEY, JSON.stringify(store));
+  } catch {
+    /* noop */
+  }
+}
 
 function nowIso() {
   return new Date().toISOString();
@@ -75,11 +105,24 @@ function stackTop(stack) {
   return String(line || '').trim().slice(0, 200);
 }
 
-function throttled(key) {
+function throttled(key, message = '') {
   const t = Date.now();
+  const ttl = isBurstProne(message) ? LONG_DEDUPE_MS : DEDUPE_MS;
   const last = sent.get(key) || 0;
-  if (t - last < DEDUPE_MS) return true;
+  if (t - last < ttl) return true;
+  // 새로고침(페이지 재로드)으로 메모리 dedupe 가 초기화돼도 같은 탭 세션 안에서는 다시 보내지 않는다.
+  const store = readDedupeStore();
+  const lastSession = Number(store[key] || 0);
+  if (t - lastSession < ttl) {
+    sent.set(key, t);
+    return true;
+  }
   sent.set(key, t);
+  for (const k of Object.keys(store)) {
+    if (t - Number(store[k] || 0) > DEDUPE_STORE_TTL_MS) delete store[k];
+  }
+  store[key] = t;
+  writeDedupeStore(store);
   return false;
 }
 
@@ -169,8 +212,8 @@ export function reportRuntimeError({ site, message, stack, source = 'auto' }) {
   const msg = String(message || '').slice(0, 800);
   if (!msg) return Promise.resolve({ ok: false, skipped: 'empty' });
   if (isCrossOriginScriptError(msg, stack)) return Promise.resolve({ ok: false, skipped: 'cross-origin' });
-  const key = `${site}|${routeOf()}|${msg}`;
-  if (throttled(key)) return Promise.resolve({ ok: false, skipped: 'duplicate' });
+  const key = hash(`${site}|${routeOf()}|${normalizeMessageKey(msg)}`);
+  if (throttled(key, msg)) return Promise.resolve({ ok: false, skipped: 'duplicate' });
   if (autoCount >= MAX_AUTO_PER_PAGE) return Promise.resolve({ ok: false, skipped: 'limit' });
   autoCount += 1;
   return writeDoc('runtime_errors', {
@@ -248,56 +291,179 @@ export function installErrorCollector({ site }) {
   window.bmnReportError = (message) => reportRuntimeError({ site, message, stack: '', source: 'manual' });
 }
 
-/* ── 🔁 청크 로드 실패(새 배포 직후 열린 옛 탭) 자동 복구 ─────────────
-   새로 배포되면 assets 의 해시 파일 이름이 바뀐다. 그 전에 열어 둔 탭이 옛 청크를 받으려다
-   "Failed to fetch dynamically imported module: .../chunk-XXXX.js" 로 실패하는데,
-   이때 한 번만 새로고침하면 새 index.html·청크를 받아 그대로 복구된다.
-   무한 새로고침을 막기 위해 sessionStorage 에 시도 시각을 남기고 60초 안에는 다시 시도하지 않는다. */
-const CHUNK_RELOAD_KEY = 'bmn_chunk_reload_v1';
+/* ── 🔁 청크 로드 실패(새 배포 직후 열린 옛 탭 · 느린 통신) 자동 복구 ─────────────
+   새로 배포되면 assets 의 해시 파일 이름이 바뀌고, 느린 통신에서는 청크 요청이 일시 실패할 수 있다.
+   "Failed to fetch dynamically imported module: .../chunk-XXXX.js" 가 나면,
+   이 사이트의 오래된 서비스워커·Cache Storage 를 지우고 ?_r=<ts> 캐시 버스트로 1회만 완전히 새로 불러온다.
+   무한 새로고침을 막기 위해 sessionStorage 에 시도 횟수·시각을 남긴다(같은 세션 최대 2회 · 60초 간격).
+   정상 부팅이 12초 이상 유지되면 가드를 풀어 다음 배포 때 다시 자동 복구되게 한다. */
+const CHUNK_RELOAD_KEY = 'bmn_chunk_reload_v1'; // { ts, n }
 const CHUNK_RELOAD_GAP_MS = 60 * 1000;
+const CHUNK_RELOAD_MAX = 2;
+const HEALTHY_CLEAR_MS = 12000;
+
+// 사이트별 Cache Storage 접두사 — 같은 origin(github.io)의 다른 사이트 캐시는 절대 지우지 않는다.
+const CACHE_PREFIX_BY_SITE = {
+  malmun: 'malmunclick-',
+  younggo: 'younggo-',
+  playon: 'playon-shell-',
+  battlelingo: 'battlelingo-',
+};
+
+let recoverySite = 'malmun';
+let chunkErrorSeen = false;
 
 export function isChunkLoadError(error) {
   const msg = String(error?.message || error || '');
   return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading (?:CSS )?chunk [\w-]+ failed|Failed to load module script/i.test(msg);
 }
 
-/** 청크 로드 실패 시 1회만 새로고침 — 최근에 이미 시도했으면 false (무한 새로고침 방지) */
-export function reloadOnceForChunkError() {
+/** 현재 사이트 폴더(scope) 경로 — 예: /korean-click-flow/ */
+function siteScopePath() {
+  try {
+    return new URL('./', location.href).pathname;
+  } catch {
+    return '/';
+  }
+}
+
+/** 이 사이트의 서비스워커만 해제한다(같은 origin 의 다른 사이트 SW 는 그대로 둔다). */
+function unregisterSiteServiceWorkers() {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) {
+      return Promise.resolve();
+    }
+    const scope = siteScopePath();
+    return navigator.serviceWorker.getRegistrations().then((regs) =>
+      Promise.all(
+        regs
+          .filter((r) => {
+            try {
+              return new URL(r.scope).pathname === scope;
+            } catch {
+              return false;
+            }
+          })
+          .map((r) => r.unregister().catch(() => false))
+      )
+    );
+  } catch {
+    return Promise.resolve();
+  }
+}
+
+/** 이 사이트의 Cache Storage 만 전부 삭제한다. */
+function clearSiteCaches(site) {
+  try {
+    const prefix = CACHE_PREFIX_BY_SITE[site] || '';
+    if (!prefix || typeof caches === 'undefined' || !caches.keys) return Promise.resolve();
+    return caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k.startsWith(prefix)).map((k) => caches.delete(k).catch(() => false)))
+    );
+  } catch {
+    return Promise.resolve();
+  }
+}
+
+async function clearSiteServiceWorkerAndCaches(site) {
+  await Promise.all([unregisterSiteServiceWorkers(), clearSiteCaches(site)]);
+  try {
+    sessionStorage.removeItem('bmn_error_token_v1');
+  } catch {
+    /* noop */
+  }
+}
+
+function navigateFresh() {
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('_r', String(Date.now()));
+    location.replace(u.toString());
+  } catch {
+    try { location.reload(); } catch { /* noop */ }
+  }
+}
+
+/** 완전 새로고침: 이 사이트의 SW 해제 + Cache Storage 삭제 + ?_r=<ts> 캐시 버스트 (최대 1.5초만 기다림) */
+export async function hardReloadFresh({ site = recoverySite } = {}) {
+  await Promise.race([
+    clearSiteServiceWorkerAndCaches(site),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
+  ]);
+  navigateFresh();
+}
+
+/** [새로고침] 버튼용 — 사용자가 직접 눌렀을 때는 가드를 초기화하고 완전 새로고침한다. */
+export function manualFreshReload({ site = recoverySite } = {}) {
+  try { sessionStorage.removeItem(CHUNK_RELOAD_KEY); } catch { /* noop */ }
+  return hardReloadFresh({ site });
+}
+
+/** 청크 로드 실패 시 1회만 자동 강제 새로고침 — 최근에 이미 시도했거나 횟수를 넘으면 false (무한 새로고침 방지) */
+export function reloadOnceForChunkError(site = recoverySite) {
+  chunkErrorSeen = true;
   try {
     const now = Date.now();
-    const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
-    if (last && now - last < CHUNK_RELOAD_GAP_MS) return false;
-    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
+    let state = { ts: 0, n: 0 };
+    try {
+      state = JSON.parse(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 'null') || state;
+    } catch {
+      state = { ts: 0, n: 0 };
+    }
+    if (Number(state.n) >= CHUNK_RELOAD_MAX) return false;
+    if (Number(state.ts) && now - Number(state.ts) < CHUNK_RELOAD_GAP_MS) return false;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, JSON.stringify({ ts: now, n: Number(state.n || 0) + 1 }));
   } catch (e) {
     // sessionStorage 를 쓸 수 없으면 무한 새로고침 위험이 있어 자동 새로고침하지 않는다.
     return false;
   }
-  try { location.reload(); } catch (e) { /* noop */ }
+  hardReloadFresh({ site });
   return true;
 }
 
+/** 캐시 버스트용 임시 쿼리(?_r=)를 주소창에서 지워 깔끔하게 되돌린다. */
+function stripCacheBustParam() {
+  try {
+    const u = new URL(location.href);
+    if (!u.searchParams.has('_r')) return;
+    u.searchParams.delete('_r');
+    const clean = u.pathname + (u.search ? u.search : '') + u.hash;
+    window.history.replaceState(window.history.state, '', clean);
+  } catch {
+    /* noop */
+  }
+}
+
 /** 청크 로드 실패 자동 복구 설치 — main.jsx 에서 한 번 호출한다. */
-export function installChunkLoadRecovery() {
+export function installChunkLoadRecovery({ site = 'malmun' } = {}) {
   if (typeof window === 'undefined') return;
-  // 이전에 자동 새로고침을 했다면 화면이 정상으로 뜬 지금 플래그를 지운다(다음 배포 때 다시 복구되도록).
+  recoverySite = site;
+  stripCacheBustParam();
+  // 자동 새로고침 후 12초 동안 청크 오류 없이 정상이면 가드를 푼다(다음 배포 때 다시 복구되도록).
   try {
     if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
-      setTimeout(() => { try { sessionStorage.removeItem(CHUNK_RELOAD_KEY); } catch (e) { /* noop */ } }, 5000);
+      setTimeout(() => {
+        if (!chunkErrorSeen) {
+          try { sessionStorage.removeItem(CHUNK_RELOAD_KEY); } catch { /* noop */ }
+        }
+      }, HEALTHY_CLEAR_MS);
     }
-  } catch (e) { /* noop */ }
+  } catch {
+    /* noop */
+  }
   // Vite 가 dynamic import 프리로드 실패 때 쏘는 이벤트
   window.addEventListener('vite:preloadError', (event) => {
-    try { event.preventDefault(); } catch (e) { /* noop */ }
-    reloadOnceForChunkError();
+    try { event.preventDefault(); } catch { /* noop */ }
+    reloadOnceForChunkError(site);
   });
   window.addEventListener('unhandledrejection', (event) => {
     if (isChunkLoadError(event?.reason)) {
-      try { event.preventDefault(); } catch (e) { /* noop */ }
-      reloadOnceForChunkError();
+      try { event.preventDefault(); } catch { /* noop */ }
+      reloadOnceForChunkError(site);
     }
   });
   window.addEventListener('error', (event) => {
-    if (isChunkLoadError(event?.error || event?.message)) reloadOnceForChunkError();
+    if (isChunkLoadError(event?.error || event?.message)) reloadOnceForChunkError(site);
   }, true);
 }
 
@@ -320,36 +486,43 @@ export class BugErrorBoundary extends React.Component {
       stack: `${error?.stack || ''}\n${info?.componentStack || ''}`,
       source: 'boundary',
     });
-    // lazy 페이지 청크 로드 실패면 한 번 자동 새로고침해 새 배포본을 받는다.
-    if (isChunkLoadError(error)) reloadOnceForChunkError();
+    // lazy 페이지 청크 로드 실패면 오래된 SW 캐시를 지우고 1회 자동 새로고침해 새 배포본을 받는다.
+    if (isChunkLoadError(error)) reloadOnceForChunkError(site);
   }
 
   render() {
     if (!this.state.crashed) return this.props.children;
+    const site = this.props.site || recoverySite;
     return React.createElement(
       'div',
       {
         style: {
           minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center',
-          justifyContent: 'center', gap: 14, padding: 24, textAlign: 'center',
+          justifyContent: 'center', gap: 12, padding: 24, textAlign: 'center',
           fontFamily: 'system-ui, -apple-system, "Malgun Gothic", sans-serif',
         },
       },
       React.createElement('div', { style: { fontSize: 44 } }, '🛠️'),
-      React.createElement('div', { style: { fontSize: 18, fontWeight: 800, color: '#0f172a' } }, '화면을 그리는 중 문제가 생겼어요'),
+      React.createElement('div', { style: { fontSize: 18, fontWeight: 800, color: '#0f172a' } },
+        '화면을 그리는 중 문제가 생겼어요'),
+      React.createElement('div', { style: { fontSize: 15, fontWeight: 700, color: '#334155' } },
+        'Something went wrong while opening this page'),
       React.createElement('div', { style: { fontSize: 13, color: '#64748b', lineHeight: 1.6 } },
-        '이 내용은 자동으로 개발팀에 전달됐습니다. 새로고침하면 대부분 바로 돌아갑니다.'),
+        '이 내용은 자동으로 개발팀에 전달됐습니다. 아래 새로고침 버튼을 누르면 최신 버전으로 다시 불러옵니다.'),
+      React.createElement('div', { style: { fontSize: 13, color: '#64748b', lineHeight: 1.6 } },
+        'The details were sent to our team automatically. Tap Refresh to load the latest version.'),
       React.createElement(
         'button',
         {
           type: 'button',
-          onClick: () => location.reload(),
+          'data-testid': 'bmn-error-refresh',
+          onClick: () => { manualFreshReload({ site }); },
           style: {
-            border: 0, borderRadius: 12, padding: '12px 20px', fontWeight: 800, fontSize: 14,
-            background: '#0f172a', color: '#fff', cursor: 'pointer',
+            border: 0, borderRadius: 12, padding: '12px 22px', fontWeight: 800, fontSize: 15,
+            background: '#0f172a', color: '#fff', cursor: 'pointer', marginTop: 4,
           },
         },
-        '🔄 새로고침',
+        '🔄 새로고침 · Refresh',
       ),
     );
   }

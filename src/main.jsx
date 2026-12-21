@@ -4,6 +4,7 @@ import App from '@/App.jsx'
 import { I18nProvider } from '@/i18n/I18nContext'
 import '@/index.css'
 import { BugErrorBoundary, installBugButton, installChunkLoadRecovery, installErrorCollector } from '@/lib/errorReporter'
+import { installIndexedDbFallback } from '@/lib/firebase'
 import { installAppInstallCounter } from '@/lib/appInstallCounter'
 import { installSiteVisitCounter } from '@/lib/siteVisitCounter'
 import { installLiveActivity } from '@/lib/liveActivityTracker'
@@ -25,8 +26,10 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // 실시간 오류 자동 수집 + 🐛 버그 신고 버튼 (관제탑 bmn-monitor 연동)
 installErrorCollector({ site: 'malmun' })
-// 새 배포 직후 열린 옛 탭의 청크 로드 실패(“Failed to fetch dynamically imported module”) → 1회 자동 새로고침 복구
-installChunkLoadRecovery()
+// IndexedDB 를 열 수 없는 기기(Safari 저장소 차단·용량 부족 등) → 800ms 거부 폭주를 멈추고 session/메모리 지속성으로 폴백 + 안내 토스트
+installIndexedDbFallback()
+// 새 배포 직후·느린 통신에서 청크 로드 실패(“Failed to fetch dynamically imported module”) → 오래된 SW 캐시 삭제 + 1회 강제 새로고침 복구
+installChunkLoadRecovery({ site: 'malmun' })
 if (typeof document !== 'undefined') {
   if (document.body) installBugButton({ site: 'malmun' })
   else document.addEventListener('DOMContentLoaded', () => installBugButton({ site: 'malmun' }))
