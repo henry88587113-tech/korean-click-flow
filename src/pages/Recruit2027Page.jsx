@@ -118,6 +118,7 @@ function RecruitVideoCard({ t, lang }) {
                   aria-selected={on}
                   data-testid={`recruit-video-tab-${tab.code}`}
                   data-active={on ? "1" : "0"}
+                  lang={tab.code}
                   onClick={() => setVideoLang(tab.code)}
                   className={
                     on
@@ -410,6 +411,35 @@ export default function Recruit2027Page() {
                 {t("p12.recruit.ctaLevelTest")}
               </Link>
             </div>
+          </div>
+        </section>
+
+        {/* 🎤 프로그램 특징 하이라이트 — AI 0.75배속 따라 말하기 훈련 (₩0 무료 · 발음 정밀 채점 아님) */}
+        <section
+          id="recruit-feature-shadow"
+          data-testid="recruit-feature-shadow"
+          data-feature="shadow-speaking"
+          className="mx-auto mt-6 max-w-5xl px-4"
+        >
+          <div className="rounded-3xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-white to-orange-50 p-4 shadow-sm md:p-5">
+            <h2
+              data-testid="recruit-feature-shadow-title"
+              className="break-keep text-start text-base font-black leading-snug text-slate-900 md:text-lg"
+            >
+              {t("p12.recruit.featureShadowTitle")}
+            </h2>
+            <p
+              data-testid="recruit-feature-shadow-desc"
+              className="mt-1 break-keep text-start text-xs font-semibold leading-relaxed text-slate-600 md:text-sm"
+            >
+              {t("p12.recruit.featureShadowDesc")}
+            </p>
+            <p
+              data-testid="recruit-feature-shadow-badge"
+              className="mt-2 inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full bg-white px-2.5 py-1 text-start text-[11px] font-black text-amber-800 ring-1 ring-amber-200"
+            >
+              {t("p12.recruit.featureShadowBadge")}
+            </p>
           </div>
         </section>
 
