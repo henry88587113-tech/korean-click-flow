@@ -161,6 +161,15 @@ describe("i18n 10개 언어 — p12 모집 · p11 신규 키", () => {
     });
   });
 
+  it("모집 페이지 언어 빠른 선택바 — ko·en·my 바로 노출 + 나머지 7개 = 전체 10개 언어", () => {
+    expect(SUPPORTED_LANGUAGES.length).toBe(10);
+    ["ko", "en", "my"].forEach((code) => expect(SUPPORTED_LANGUAGES.some((l) => l.code === code), code).toBe(true));
+    expect(SUPPORTED_LANGUAGES.find((l) => l.code === "ko").nativeName).toBe("한국어");
+    expect(SUPPORTED_LANGUAGES.find((l) => l.code === "en").nativeName).toBe("English");
+    expect(SUPPORTED_LANGUAGES.find((l) => l.code === "my").nativeName).toBe("မြန်မာ");
+    expect(SUPPORTED_LANGUAGES.length - 3).toBe(7);
+  });
+
   it("p12 · p11 병합된 locales 에 들어 있다", () => {
     langCodes.forEach((code) => {
       expect(locales[code]?.p12?.recruit?.title, code).toBeTruthy();

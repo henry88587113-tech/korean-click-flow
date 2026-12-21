@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
+import RecruitLangBar from "@/components/recruit/RecruitLangBar";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/i18n/I18nContext";
 import {
@@ -346,10 +347,12 @@ export default function Recruit2027Page() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
       <SiteHeader />
-      <main data-testid="recruit-2027-page">
+      <main data-testid="recruit-2027-page" data-lang={lang}>
         {/* 히어로 */}
         <section className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 pb-10 pt-8 text-white md:pb-14 md:pt-12">
           <div className="mx-auto max-w-5xl px-4 text-center">
+            {/* 🌐 언어 빠른 선택바 — 스크롤 없이 첫 화면에서 한국어 · English · မြန်မာ + 나머지 7개 언어 */}
+            <RecruitLangBar />
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-[11px] font-black backdrop-blur">
               {t("p12.recruit.heroBadge")}
             </span>

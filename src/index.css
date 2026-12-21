@@ -151,6 +151,19 @@
   }
 }
 
+/* ── 미얀마어(မြန်မာ) 전용 웹폰트 ──────────────────────────────────────
+ * index.html 에서 Noto Sans Myanmar(400·500·700, display=swap)를 미리 받아 둔다.
+ * 미얀마 문자는 위·아래 받침이 겹쳐 쌓이는 구조라 자간(tracking)·기본 시스템 글꼴에
+ * 따라 글자가 벌어지거나 끊겨 보일 수 있다. 언어가 my 일 때 페이지 전체 글꼴을
+ * Noto Sans Myanmar 로 바꾸고 자간을 0으로 맞춰 조합이 깨지지 않게 한다.
+ * 국적 국기 이모지(.kcf-flag)는 전용 컬러 글꼴을 그대로 쓴다. */
+html[lang="my"] body,
+html[lang="my"] body *:not(.kcf-flag),
+[lang="my"]:not(.kcf-flag) {
+  font-family: "Noto Sans Myanmar", "KCF Script", "Myanmar Text", "Padauk", "Myanmar3", "Pyidaungsu", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
