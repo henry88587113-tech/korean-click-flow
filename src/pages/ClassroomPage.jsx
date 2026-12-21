@@ -58,7 +58,7 @@ export default function ClassroomPage() {
       <main className="mx-auto max-w-6xl px-4 py-8 md:py-12" data-testid="classroom-page">
         <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 p-6 text-white shadow-lg md:p-10">
           <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-[11px] font-black">
-            🎓 2027 말문클릭 교실 · 말문 월드 연동
+            {t("p11.classroom.heroBadge")}
           </span>
           <h1 className="mt-3 break-keep text-2xl font-black tracking-tight md:text-4xl">{t("p11.classroom.pageTitle")}</h1>
           <p className="mt-2 max-w-3xl break-keep text-sm font-semibold leading-relaxed text-amber-50 md:text-base">

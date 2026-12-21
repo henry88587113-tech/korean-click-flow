@@ -5,6 +5,7 @@
 export const P11_TRANSLATIONS = {
   ko: {
     classroom: {
+      heroBadge: "🎓 2027 말문클릭 교실 · 말문 월드 연동",
       navLabel: "🎓 교실·불빛길",
       cardTitle: "💡 이번 주 불빛 공부 길",
       cardSubtitle: "순서대로 4개의 불빛을 켜요. 하나를 켜면 다음 불빛이 반짝 빛나요!",
@@ -77,6 +78,7 @@ export const P11_TRANSLATIONS = {
   },
   en: {
     classroom: {
+      heroBadge: "🎓 2027 MalmunClick Classroom · Linked with Malmun World",
       navLabel: "🎓 Classroom",
       cardTitle: "💡 This Week's Light-Up Path",
       cardSubtitle: "Light the 4 lights in order. When one is on, the next one glows!",
@@ -149,6 +151,7 @@ export const P11_TRANSLATIONS = {
   },
   my: {
     classroom: {
+      heroBadge: "🎓 2027 မလ်မွန်ကလစ် စာသင်ခန်း · မလ်မွန် ဝေါလ် ချိတ်ဆက်မှု",
       navLabel: "🎓 စာသင်ခန်း",
       cardTitle: "💡 ဒီတစ်ပတ် မီးလင်းလမ်းကြောင်း",
       cardSubtitle: "မီးလုံး ၄ လုံးကို အစဉ်လိုက် ထွန်းပါ။ တစ်လုံးလင်းလျှင် နောက်တစ်လုံး လက်လက်တောက်ပလာမည်!",
@@ -221,6 +224,7 @@ export const P11_TRANSLATIONS = {
   },
   hi: {
     classroom: {
+      heroBadge: "🎓 2027 मलमुनक्लिक कक्षा · मलमुन वर्ल्ड से जुड़ी",
       navLabel: "🎓 कक्षा",
       cardTitle: "💡 इस हफ़्ते की रोशनी-राह",
       cardSubtitle: "4 रोशनियाँ क्रम से जलाएँ। एक जलते ही अगली चमकने लगती है!",
@@ -293,6 +297,7 @@ export const P11_TRANSLATIONS = {
   },
   vi: {
     classroom: {
+      heroBadge: "🎓 2027 Lớp học MalmunClick · Kết nối Malmun World",
       navLabel: "🎓 Lớp học",
       cardTitle: "💡 Con đường đèn sáng tuần này",
       cardSubtitle: "Thắp 4 ngọn đèn theo thứ tự. Đèn này sáng thì đèn tiếp theo lấp lánh!",
@@ -365,6 +370,7 @@ export const P11_TRANSLATIONS = {
   },
   id: {
     classroom: {
+      heroBadge: "🎓 2027 Kelas MalmunClick · Terhubung dengan Malmun World",
       navLabel: "🎓 Kelas",
       cardTitle: "💡 Jalur Lampu Minggu Ini",
       cardSubtitle: "Nyalakan 4 lampu secara berurutan. Satu menyala, lampu berikutnya bersinar!",
@@ -437,6 +443,7 @@ export const P11_TRANSLATIONS = {
   },
   th: {
     classroom: {
+      heroBadge: "🎓 2027 ห้องเรียน MalmunClick · เชื่อมต่อ Malmun World",
       navLabel: "🎓 ห้องเรียน",
       cardTitle: "💡 เส้นทางไฟสว่างสัปดาห์นี้",
       cardSubtitle: "เปิดไฟ 4 ดวงตามลำดับ พอเปิดดวงหนึ่ง ดวงถัดไปจะส่องแสง!",
@@ -509,6 +516,7 @@ export const P11_TRANSLATIONS = {
   },
   es: {
     classroom: {
+      heroBadge: "🎓 2027 Aula MalmunClick · Conectada con Malmun World",
       navLabel: "🎓 Aula",
       cardTitle: "💡 Camino de luces de esta semana",
       cardSubtitle: "Enciende 4 luces en orden. ¡Cuando una se enciende, la siguiente brilla!",
@@ -581,6 +589,7 @@ export const P11_TRANSLATIONS = {
   },
   ar: {
     classroom: {
+      heroBadge: "🎓 2027 صف مالمن كليك · مرتبط بمالمن وورلد",
       navLabel: "🎓 الصف",
       cardTitle: "💡 مسار الأضواء لهذا الأسبوع",
       cardSubtitle: "أضئ 4 أضواء بالترتيب. عندما يضيء ضوء يتلألأ الذي بعده!",
@@ -653,6 +662,7 @@ export const P11_TRANSLATIONS = {
   },
   ja: {
     classroom: {
+      heroBadge: "🎓 2027 マルムンクリック教室 · マルムン ワールド連携",
       navLabel: "🎓 教室・ライトの道",
       cardTitle: "💡 今週のライト学習ロード",
       cardSubtitle: "4つのライトを順番に点けます。1つ点くと次のライトが光ります！",
