@@ -215,7 +215,7 @@ export default function ClassroomTrafficLightSection() {
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full min-w-[1040px] text-left text-sm" data-testid="classroom-admin-table">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-[11.5px] font-black text-slate-500">
+            <tr className="border-b border-slate-200 bg-slate-50 text-[11.5px] font-black text-slate-500 [&>th]:whitespace-nowrap">
               <th className="px-3 py-3">학생</th>
               <th className="px-3 py-3">반</th>
               <th className="px-3 py-3">주차</th>
