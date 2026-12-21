@@ -23,6 +23,7 @@ import {
   clearSoloEscape, loadSoloEscape, saveSoloEscape,
 } from '@/lib/escapeRooms';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
+import { trackLiveActivity } from '@/lib/liveActivityTracker';
 import EscapeCelebration from '@/components/escape/EscapeCelebration';
 import { useTypingFocusGate } from '@/lib/typingFocus';
 import { recordWrongAnswers } from '@/lib/wrongAnswerNotebook';
@@ -668,6 +669,8 @@ export default function EscapeGame({ initialJoinCode = '', courseRequest = null 
     setQuiz(null);
     quizRef.current = null;
     setScreen('result');
+    // 👥 관제탑 「실제 사람 실시간 활동」 — 방탈출 탈출 성공 = 완주 1건 (화면당 세션 1번 · QA·로봇 제외)
+    try { trackLiveActivity('game_complete'); } catch (e) { /* 무시 */ }
     const code = roomRef.current?.code;
     const finalScore = Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG);
     if (code) {

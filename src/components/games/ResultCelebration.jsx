@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { celebrateHighScore, celebrateRecord, prefersReducedMotion } from "@/lib/confetti";
 import { noteResult } from "@/lib/deviceBest";
+import { trackLiveActivity } from "@/lib/liveActivityTracker";
 
 /**
  * ResultCelebration — 게임 결과 화면의 축하 담당(화면에는 작은 배지 하나만 그린다).
@@ -12,6 +13,10 @@ import { noteResult } from "@/lib/deviceBest";
  * 결과 화면마다 <ResultCelebration gameKey="fill_blank" accuracy={accuracy} score={score} /> 한 줄.
  */
 export default function ResultCelebration({ gameKey = "", accuracy = 0, score = null, className = "" }) {
+  // 👥 관제탑 「실제 사람 실시간 활동」 — 결과 화면이 뜨면 완주 1건 (화면당 세션 1번 · QA·로봇 제외)
+  useEffect(() => {
+    try { trackLiveActivity('game_complete'); } catch (e) { /* 무시 */ }
+  }, []);
   const doneRef = useRef(false);
   const [state, setState] = useState(null);
 

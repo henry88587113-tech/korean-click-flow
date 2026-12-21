@@ -6,6 +6,7 @@ import '@/index.css'
 import { BugErrorBoundary, installBugButton, installChunkLoadRecovery, installErrorCollector } from '@/lib/errorReporter'
 import { installAppInstallCounter } from '@/lib/appInstallCounter'
 import { installSiteVisitCounter } from '@/lib/siteVisitCounter'
+import { installLiveActivity } from '@/lib/liveActivityTracker'
 import { installAiHelp } from '@/lib/aiHelpWidget'
 import { AI_HELP_SITE } from '@/lib/aiHelpSite'
 import { applyGameUiTheme, fetchGameUiTheme, readCachedGameUiTheme, subscribeGameUiTheme } from '@/lib/gameUiTheme'
@@ -36,6 +37,20 @@ installAppInstallCounter({ site: 'malmun' })
 
 // 📊 방문자 카운터 — 1기기 1일 1회 (관제탑 「5대 사이트 방문자 · 가입자 현황」)
 installSiteVisitCounter({ site: 'malmun' })
+
+// 👥 비로그인 포함 실제 사람 실시간 활동 — 관제탑 「실제 사람 실시간 활동」 (QA·로봇 자동 제외 · 개인정보 0)
+installLiveActivity({
+  site: 'malmun',
+  playRoutes: [
+    /^\/games\/(?!start\/).+\/.+/,
+    /^\/topik-game\/topik\d+\/?$/,
+    /^\/escape\/?$/,
+    /^\/battle\/s\/[^/]+/,
+    /^\/level-test\/run\/?$/,
+    /^\/korean-exams\/[^/]+\/trial\/?$/,
+  ],
+  completeRoutes: [/\/result(\/|$)/i],
+})
 
 // 💬 AI 안내 도우미 — 내장 FAQ(즉시) + 무료 LLM(0원) 폴백 (우하단 🐛 버튼 위에 뜬다)
 if (typeof document !== 'undefined') {
