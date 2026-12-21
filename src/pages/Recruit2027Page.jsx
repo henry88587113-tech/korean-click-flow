@@ -6,7 +6,9 @@ import InstallAppButton from "@/components/pwa/InstallAppButton";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/i18n/I18nContext";
 import {
-  RECRUIT_2027_VIDEO_URL,
+  RECRUIT_2027_VIDEO_LANGS,
+  defaultRecruitVideoLang,
+  getRecruitVideoUrl,
   RECRUIT_LEVEL_KEY_MAP,
   RECRUIT_LEVEL_KEYS,
   computeRecruitCountdown,
@@ -61,13 +63,32 @@ function clearDraft() {
   }
 }
 
-function RecruitVideoCard({ t }) {
-  const info = describeVideoLink(RECRUIT_2027_VIDEO_URL);
+function RecruitVideoCard({ t, lang }) {
+  // 사이트 언어가 my(미얀마어)면 미얀마어 영상, 그 밖의 언어는 영어 영상이 기본
+  const [videoLang, setVideoLang] = useState(() => defaultRecruitVideoLang(lang));
+  useEffect(() => {
+    setVideoLang(defaultRecruitVideoLang(lang));
+  }, [lang]);
+
+  const tabs = RECRUIT_2027_VIDEO_LANGS.map((code) => {
+    const url = getRecruitVideoUrl(code);
+    return {
+      code,
+      url,
+      label: code === "my" ? t("p12.recruit.videoTabMy") : t("p12.recruit.videoTabEn"),
+      info: describeVideoLink(url),
+    };
+  });
+  const active = tabs.find((tab) => tab.code === videoLang) || tabs[0];
+  const info = active.info;
+  const showTabs = tabs.every((tab) => !!tab.info.watchUrl);
+
   return (
     <section
       id="recruit-video"
       data-testid="recruit-video-slot"
       data-ready={info.watchUrl ? "1" : "0"}
+      data-video-lang={active.code}
       className="mx-auto mt-8 max-w-5xl px-4"
     >
       <div className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-white shadow-sm">
@@ -79,19 +100,52 @@ function RecruitVideoCard({ t }) {
             </span>
           ) : null}
         </div>
+        {showTabs ? (
+          <div
+            role="tablist"
+            aria-label={t("p12.recruit.videoLangLabel")}
+            data-testid="recruit-video-tabs"
+            className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-2"
+          >
+            {tabs.map((tab) => {
+              const on = tab.code === active.code;
+              return (
+                <button
+                  key={tab.code}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  data-testid={`recruit-video-tab-${tab.code}`}
+                  data-active={on ? "1" : "0"}
+                  onClick={() => setVideoLang(tab.code)}
+                  className={
+                    on
+                      ? "rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-black text-white shadow-sm transition-colors md:text-sm"
+                      : "rounded-full bg-white px-3.5 py-1.5 text-xs font-black text-slate-600 ring-1 ring-slate-200 transition-colors hover:bg-slate-100 md:text-sm"
+                  }
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         {info.watchUrl && (info.kind === "youtube" || info.kind === "gdrive") ? (
           <div className="aspect-video w-full bg-black">
             <iframe
+              key={`${active.code}-${info.embedUrl}`}
               data-testid="recruit-video-frame"
+              data-video-id={info.videoId || ""}
+              data-video-lang={active.code}
               src={info.embedUrl}
               title={t("p12.recruit.videoTitle")}
               className="h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
             />
           </div>
         ) : info.watchUrl && info.kind === "video" ? (
-          <video data-testid="recruit-video-player" src={info.watchUrl} controls playsInline className="aspect-video w-full bg-black" />
+          <video key={active.code} data-testid="recruit-video-player" src={info.watchUrl} controls playsInline className="aspect-video w-full bg-black" />
         ) : info.watchUrl ? (
           <div className="flex flex-col items-start gap-2 p-5">
             <a
@@ -111,6 +165,19 @@ function RecruitVideoCard({ t }) {
             <p className="max-w-xl break-keep text-sm font-semibold text-slate-500">{t("p12.recruit.videoPlaceholderDesc")}</p>
           </div>
         )}
+        {info.watchUrl ? (
+          <div className="flex justify-end border-t border-slate-100 px-4 py-1.5">
+            <a
+              href={active.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="recruit-video-youtube-link"
+              className="text-[11px] font-semibold text-slate-400 underline-offset-2 transition-colors hover:text-slate-600 hover:underline"
+            >
+              {t("p12.recruit.videoOpenYouTube")}
+            </a>
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -344,7 +411,7 @@ export default function Recruit2027Page() {
         </section>
 
         {/* 공식 안내 영상 슬롯 */}
-        <RecruitVideoCard t={t} />
+        <RecruitVideoCard t={t} lang={lang} />
 
         {/* 5단계 로드맵 */}
         <section id="recruit-roadmap" className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-roadmap">

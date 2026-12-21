@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   RECRUIT_2027_VIDEO_URL,
+  RECRUIT_2027_VIDEO_URLS,
+  RECRUIT_2027_VIDEO_LANGS,
+  defaultRecruitVideoLang,
+  getRecruitVideoUrl,
   RECRUIT_APPLICATIONS_COLLECTION,
   RECRUIT_2027_START_ISO,
   RECRUIT_2027_DEADLINE_ISO,
@@ -67,7 +71,20 @@ describe("영상 링크 정규화 · 임베드 판별", () => {
 
   it("공식 영상 설정 상수와 컬렉션이 있다", () => {
     expect(typeof RECRUIT_2027_VIDEO_URL).toBe("string");
+    expect(RECRUIT_2027_VIDEO_URL).toBe(RECRUIT_2027_VIDEO_URLS.en);
+    expect(RECRUIT_2027_VIDEO_LANGS).toEqual(["en", "my"]);
     expect(RECRUIT_APPLICATIONS_COLLECTION).toBe("recruit_applications_2027");
+  });
+
+  it("2027 안내 영상 2종(영어·미얀마어) — 사이트 언어에 따른 기본 탭", () => {
+    expect(defaultRecruitVideoLang("my")).toBe("my");
+    expect(defaultRecruitVideoLang("en")).toBe("en");
+    expect(defaultRecruitVideoLang("ko")).toBe("en");
+    expect(defaultRecruitVideoLang("")).toBe("en");
+    expect(describeVideoLink(getRecruitVideoUrl("en")).kind).toBe("youtube");
+    expect(describeVideoLink(getRecruitVideoUrl("my")).kind).toBe("youtube");
+    expect(getRecruitVideoUrl("en")).not.toBe(getRecruitVideoUrl("my"));
+    expect(describeVideoLink(getRecruitVideoUrl("en")).videoId).toBe("6AqOvrW7dl4");
   });
 });
 

@@ -14,14 +14,36 @@
 /* ─────────────────────────── 설정 상수 ─────────────────────────── */
 
 /**
- * ▶▶▶ 공식 2027 모집·수업 안내 영상 주소 (한 줄만 바꾸면 바로 재생!) ◀◀◀
+ * ▶▶▶ 공식 2027 모집·수업 안내 영상 주소 (영어·미얀마어 2종, YouTube Unlisted) ◀◀◀
  *  · YouTube(비공개 Unlisted) 주소  예: "https://youtu.be/XXXXXXXXXXX"
  *  · Google Drive 미리보기 주소     예: "https://drive.google.com/file/d/FILE_ID/view"
  *  · 직접 MP4 주소                  예: "https://.../koreanclick-2027-recruit-guide-en.mp4"
  *  · 사이트에 함께 올린 영상 파일   예: "./videos/koreanclick-2027-recruit-guide-en.mp4"
  * 빈 문자열("")이면 모집 페이지에 “공식 안내 영상 준비 중” 카드가 보인다.
  */
-export const RECRUIT_2027_VIDEO_URL = "";
+export const RECRUIT_2027_VIDEO_URLS = {
+  en: "https://youtu.be/6AqOvrW7dl4",
+  my: "https://youtu.be/VnxPrl653PY",
+};
+
+/** 예전 이름 그대로 쓰는 기본(영어) 영상 주소 — 하위 호환용 */
+export const RECRUIT_2027_VIDEO_URL = RECRUIT_2027_VIDEO_URLS.en || "";
+
+/** 2탭 전환 순서: 🇬🇧 English | 🇲🇲 မြန်မာ (Myanmar) */
+export const RECRUIT_2027_VIDEO_LANGS = ["en", "my"];
+
+/** 사이트 언어가 my(미얀마어)면 미얀마어 영상, 그 밖의 모든 언어는 영어 영상이 기본 */
+export function defaultRecruitVideoLang(siteLang) {
+  return String(siteLang || "").toLowerCase() === "my" ? "my" : "en";
+}
+
+/** 고른 언어의 영상 주소 (없으면 다른 언어 → 예전 단일 주소 순서로 채움) */
+export function getRecruitVideoUrl(videoLang) {
+  const key = RECRUIT_2027_VIDEO_LANGS.includes(videoLang) ? videoLang : "en";
+  const other = key === "en" ? "my" : "en";
+  const urls = RECRUIT_2027_VIDEO_URLS || {};
+  return urls[key] || urls[other] || RECRUIT_2027_VIDEO_URL || "";
+}
 
 /** 지원서가 저장되는 Firestore 컬렉션 (브리프 지정) */
 export const RECRUIT_APPLICATIONS_COLLECTION = "recruit_applications_2027";
@@ -172,7 +194,7 @@ export function describeVideoLink(raw) {
 
   if (host === "youtu.be") {
     const id = u.pathname.replace(/^\//, "").split("/")[0];
-    if (YT_ID_RE.test(id)) return { kind: "youtube", watchUrl, embedUrl: `https://www.youtube.com/embed/${id}` };
+    if (YT_ID_RE.test(id)) return { kind: "youtube", watchUrl, embedUrl: `https://www.youtube.com/embed/${id}`, videoId: id };
   }
   if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
     let id = u.searchParams.get("v") || "";
@@ -180,7 +202,7 @@ export function describeVideoLink(raw) {
       const m = u.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]+)/);
       if (m) id = m[1];
     }
-    if (YT_ID_RE.test(id)) return { kind: "youtube", watchUrl, embedUrl: `https://www.youtube.com/embed/${id}` };
+    if (YT_ID_RE.test(id)) return { kind: "youtube", watchUrl, embedUrl: `https://www.youtube.com/embed/${id}`, videoId: id };
   }
   if (host === "drive.google.com") {
     const m = u.pathname.match(/\/file\/d\/([A-Za-z0-9_-]+)/);
