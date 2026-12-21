@@ -48,6 +48,7 @@ const NAV_GROUPS = [
     tKey: "p5.navGroups.learn",
     icon: GraduationCap,
     items: [
+      { to: "/recruit-2027", tKey: "p12.recruit.navLabel" },
       { to: "/classroom", tKey: "p11.classroom.navLabel" },
       { to: "/games", tKey: "nav.games" },
       { to: "/battle", tKey: "battle.nav" },
@@ -92,6 +93,7 @@ const NAV_GROUPS = [
 const GROUP_ACTIVE_PREFIXES = {
   about: ["/about"],
   learn: [
+    "/recruit-2027",
     "/classroom",
     "/games",
     "/battle",
@@ -304,6 +306,14 @@ export default function SiteHeader() {
         {/* 오른쪽: 인증 영역 + 언어 선택기 */}
         <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
           <Link
+            to="/recruit-2027"
+            onClick={closeAll}
+            data-testid="header-recruit-2027-cta"
+            className="hidden xl:inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-400 px-3 py-1.5 text-[12px] font-black text-slate-900 shadow-[0_0_14px_rgba(251,191,36,0.45)] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            {t("p12.recruit.headerCta")}
+          </Link>
+          <Link
             to="/apply"
             onClick={closeAll}
             className="hidden 2xl:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_0_14px_rgba(16,185,129,0.35)] transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
@@ -400,6 +410,15 @@ export default function SiteHeader() {
       {mobileOpen && (
         <div className="lg:hidden border-t border-white/10 bg-[#0b1d3f]">
           <nav ref={mobileNavRef} className="mx-auto flex max-w-7xl flex-col px-4 py-3" aria-label={t("nav.menuOpen")}>
+            <Link
+              to="/recruit-2027"
+              onClick={closeAll}
+              data-testid="mobile-recruit-2027-cta"
+              className="mb-2 flex items-center justify-between rounded-xl bg-amber-400 px-3 py-2.5 text-sm font-black text-slate-900 shadow"
+            >
+              <span>{t("p12.recruit.navLabel")}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
             {NAV_GROUPS.map((group) => {
               const active = isGroupActive(group);
               const open = openAccordion === group.key;

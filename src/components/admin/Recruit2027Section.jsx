@@ -1,0 +1,482 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  RECRUIT_CLASS_FILTERS,
+  RECRUIT_CLASS_OPTIONS,
+  RECRUIT_STATUSES,
+  buildRecruitGuideText,
+  classLabel,
+  computeRecruitCountdown,
+  describeVideoLink,
+  filterRecruitApplications,
+  normalizeGrowth,
+  statusLabel,
+  summarizeRecruitApplications,
+} from "@/lib/recruit2027";
+import {
+  adminDeleteRecruitApplication,
+  adminLoadRecruitApplications,
+  adminUpdateRecruitApplication,
+} from "@/lib/recruit2027Service";
+
+function fmtDate(iso) {
+  const ms = Date.parse(iso || "");
+  if (!ms) return "";
+  try {
+    return new Date(ms).toLocaleString("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch (e) {
+    return String(iso).slice(0, 16);
+  }
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {
+    /* fallback */
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+const emptyGrowthForm = () => ({
+  m3: { video_url: "", note: "" },
+  m6: { video_url: "", note: "" },
+  m12: { video_url: "", note: "" },
+});
+
+function growthToForm(growth) {
+  const g = normalizeGrowth(growth);
+  return {
+    m3: { video_url: g.m3.video_url || "", note: g.m3.note || "" },
+    m6: { video_url: g.m6.video_url || "", note: g.m6.note || "" },
+    m12: { video_url: g.m12.video_url || "", note: g.m12.note || "" },
+  };
+}
+
+/**
+ * 📋 2027 모집현황 — #/admin?section=recruit2027
+ *  · 마감 KPI 스트립 · 상태/반 필터 · 지원자 카드(영상·점수·반·상태·문구 복사·3·6·12개월 기록·QA 삭제)
+ */
+export default function Recruit2027Section() {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [classFilter, setClassFilter] = useState("all");
+  const [busyId, setBusyId] = useState("");
+  const [notice, setNotice] = useState({ id: "", text: "" });
+  const [scores, setScores] = useState({});
+  const [growthForms, setGrowthForms] = useState({});
+  const [previewId, setPreviewId] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(id);
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const list = await adminLoadRecruitApplications();
+      setRows(list);
+      const sc = {};
+      const gf = {};
+      list.forEach((r) => {
+        sc[r.id] = r.level_test_score != null && r.level_test_score !== "" ? String(r.level_test_score) : "";
+        gf[r.id] = growthToForm(r.growth);
+      });
+      setScores(sc);
+      setGrowthForms(gf);
+    } catch (e) {
+      setError("지원서를 불러오지 못했습니다. 관리자 권한·네트워크를 확인해 주세요.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const cd = useMemo(() => computeRecruitCountdown(now), [now]);
+  const kpi = useMemo(() => summarizeRecruitApplications(rows), [rows]);
+  const filtered = useMemo(
+    () => filterRecruitApplications(rows, { status: statusFilter, classFilter }),
+    [rows, statusFilter, classFilter]
+  );
+
+  const flash = (id, text) => {
+    setNotice({ id, text });
+    setTimeout(() => {
+      setNotice((prev) => (prev.id === id && prev.text === text ? { id: "", text: "" } : prev));
+    }, 2200);
+  };
+
+  const patchRow = async (id, patch) => {
+    setBusyId(id);
+    try {
+      await adminUpdateRecruitApplication(id, patch);
+      setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch, updated_at: new Date().toISOString() } : r)));
+      return true;
+    } catch (e) {
+      setError("저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      return false;
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const saveScore = async (row) => {
+    const raw = String(scores[row.id] ?? "").trim();
+    let value = raw === "" ? null : Number(raw);
+    if (value != null && !Number.isFinite(value)) value = null;
+    if (value != null) value = Math.max(0, Math.min(100, Math.round(value)));
+    if ((row.level_test_score ?? null) === value) return;
+    const ok = await patchRow(row.id, { level_test_score: value });
+    if (ok) flash(row.id, "✓ 점수 저장됨");
+  };
+
+  const setGrowthField = (id, m, field, value) => {
+    setGrowthForms((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] || emptyGrowthForm()), [m]: { ...((prev[id] || emptyGrowthForm())[m] || {}), [field]: value } },
+    }));
+  };
+
+  const saveGrowth = async (row, m) => {
+    const form = (growthForms[row.id] || growthToForm(row.growth))[m] || { video_url: "", note: "" };
+    const cur = normalizeGrowth(row.growth);
+    const next = {
+      ...cur,
+      [m]: { video_url: String(form.video_url || "").trim(), note: String(form.note || "").trim(), updated_at: new Date().toISOString() },
+    };
+    const ok = await patchRow(row.id, { growth: next });
+    if (ok) flash(row.id, `✓ ${m.toUpperCase()} 기록 저장됨`);
+  };
+
+  const copyGuide = async (row) => {
+    const ok = await copyText(buildRecruitGuideText(row));
+    flash(row.id, ok ? "✓ 안내 문구 복사됨!" : "⚠️ 복사 실패 — 다시 눌러 주세요");
+  };
+
+  const deleteQa = async (row) => {
+    setBusyId(row.id);
+    try {
+      await adminDeleteRecruitApplication(row.id);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      flash("", "🧹 삭제 완료");
+    } catch (e) {
+      setError("삭제에 실패했습니다. 관리자 권한을 확인해 주세요.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const kpiCard = (testId, label, value, tone) => (
+    <div data-testid={testId} className={`rounded-2xl border-2 bg-white px-4 py-3 shadow-sm ${tone || "border-slate-200"}`}>
+      <p className="text-[11px] font-black text-slate-500">{label}</p>
+      <p className="mt-0.5 text-2xl font-black text-slate-900">{value}</p>
+    </div>
+  );
+
+  return (
+    <div data-testid="recruit2027-admin" className="space-y-5">
+      {/* 마감 KPI 스트립 */}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        {kpiCard("recruit-kpi-total", "총 지원자", kpi.total, "border-amber-300")}
+        {kpiCard("recruit-kpi-videos", "영상 제출", kpi.videos, "border-emerald-200")}
+        {kpiCard("recruit-kpi-leveltested", "레벨테스트 완료", kpi.levelTested, "border-sky-200")}
+        {kpiCard("recruit-kpi-assigned", "반 배정 완료", kpi.assigned, "border-indigo-200")}
+        <div
+          data-testid="recruit-kpi-deadline"
+          data-closed={cd.closed ? "1" : "0"}
+          className="rounded-2xl border-2 border-rose-300 bg-gradient-to-br from-rose-50 to-amber-50 px-4 py-3 shadow-sm"
+        >
+          <p className="text-[11px] font-black text-rose-700">마감 2027-01-02</p>
+          <p className="mt-0.5 text-2xl font-black text-rose-700">
+            {cd.closed ? "마감" : cd.dLabel === "D-DAY" ? "D-DAY" : cd.dLabel}
+          </p>
+          <p className="text-[10.5px] font-bold text-slate-500">
+            {cd.closed ? "모집 기간이 끝났어요" : `${cd.days}일 ${cd.hours}시간 남음`}
+          </p>
+        </div>
+      </div>
+
+      {/* 필터 */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+        <span className="text-[11px] font-black text-slate-500">상태</span>
+        {[{ id: "all", label: "전체" }, ...RECRUIT_STATUSES].map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            data-testid={`recruit-filter-status-${s.id}`}
+            onClick={() => setStatusFilter(s.id)}
+            className={`rounded-full px-3 py-1.5 text-[11.5px] font-black transition ${
+              statusFilter === s.id ? "bg-blue-600 text-white shadow" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+        <span className="ml-2 text-[11px] font-black text-slate-500">반</span>
+        {RECRUIT_CLASS_FILTERS.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            data-testid={`recruit-filter-class-${c.id}`}
+            onClick={() => setClassFilter(c.id)}
+            className={`rounded-full px-3 py-1.5 text-[11.5px] font-black transition ${
+              classFilter === c.id ? "bg-amber-500 text-white shadow" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          data-testid="recruit-refresh"
+          onClick={load}
+          className="ml-auto rounded-xl border border-slate-200 px-3 py-1.5 text-[11.5px] font-black text-slate-600 hover:bg-slate-50"
+        >
+          🔄 새로고침
+        </button>
+      </div>
+
+      {error ? (
+        <p data-testid="recruit-admin-error" className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 ring-1 ring-rose-200">
+          ⚠️ {error}
+        </p>
+      ) : null}
+      {notice.id === "" && notice.text ? (
+        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700 ring-1 ring-emerald-200" data-testid="recruit-admin-notice">
+          {notice.text}
+        </p>
+      ) : null}
+
+      {loading ? (
+        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm font-bold text-slate-400">지원서를 불러오는 중…</p>
+      ) : filtered.length === 0 ? (
+        <p data-testid="recruit-admin-empty" className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm font-bold text-slate-500">
+          {rows.length === 0 ? "아직 접수된 지원서가 없어요." : "이 필터에 맞는 지원서가 없어요."}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((row) => {
+            const vinfo = describeVideoLink(row.intro_video_url);
+            const gf = growthForms[row.id] || growthToForm(row.growth);
+            const scoreVal = scores[row.id] != null ? scores[row.id] : "";
+            const isPreview = previewId === row.id;
+            return (
+              <article
+                key={row.id}
+                data-testid={`recruit-row-${row.id}`}
+                className="rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-black text-slate-900">{row.name || "(이름 없음)"}</h3>
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-black text-amber-800">{row.app_code || row.id}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">{classLabel(row.class_id)}</span>
+                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10.5px] font-black text-blue-700">{statusLabel(row.status || "received")}</span>
+                    </div>
+                    <p className="mt-1 break-keep text-xs font-semibold text-slate-500">
+                      🌍 {row.country || "—"}{row.timezone ? ` (${row.timezone})` : ""} · ✉️ {row.email || "—"}{row.contact ? ` · 💬 ${row.contact}` : ""} · 🕒 {fmtDate(row.created_date)}
+                    </p>
+                    {row.korean_level || row.goal ? (
+                      <p className="mt-0.5 break-keep text-xs font-semibold text-slate-500">
+                        🗣️ {row.korean_level || "—"}{row.goal ? ` · 🎯 ${row.goal}` : ""}
+                      </p>
+                    ) : null}
+                    <p className="mt-1 break-keep text-[11px] font-bold text-slate-400">
+                      {row.start_confirm ? "✅ 시작 확인" : "⬜ 시작 미확인"} · {row.push_ack ? "🔔 푸시 허용 동의" : "🔕 푸시 미동의"} · {row.owner_user_id ? "👤 로그인 제출" : "👥 비로그인 제출"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {vinfo.watchUrl ? (
+                      <>
+                        <a
+                          href={vinfo.watchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`recruit-video-${row.id}`}
+                          className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-black text-white shadow hover:bg-amber-600"
+                        >
+                          🎬 자기소개 영상 보기
+                        </a>
+                        {vinfo.kind === "youtube" || vinfo.kind === "gdrive" ? (
+                          <button
+                            type="button"
+                            data-testid={`recruit-video-preview-toggle-${row.id}`}
+                            onClick={() => setPreviewId(isPreview ? "" : row.id)}
+                            className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-black text-amber-700 hover:bg-amber-50"
+                          >
+                            {isPreview ? "▲ 미리보기 닫기" : "▼ 미리보기"}
+                          </button>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-black text-rose-600 ring-1 ring-rose-200" data-testid={`recruit-video-missing-${row.id}`}>
+                        ⚠️ 영상 링크 없음
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      data-testid={`recruit-copy-${row.id}`}
+                      onClick={() => copyGuide(row)}
+                      className="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800 hover:bg-emerald-100"
+                    >
+                      📋 안내/앱설치 푸시 문구 복사
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`recruit-delete-${row.id}`}
+                      onClick={() => deleteQa(row)}
+                      disabled={busyId === row.id}
+                      className="rounded-xl border-2 border-rose-200 bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                    >
+                      🧹 QA 삭제
+                    </button>
+                  </div>
+                </div>
+
+                {isPreview && vinfo.embedUrl ? (
+                  <div className="mt-3 aspect-video w-full overflow-hidden rounded-xl bg-black">
+                    <iframe
+                      data-testid="recruit-video-preview-frame"
+                      src={vinfo.embedUrl}
+                      title={`${row.name || "applicant"} intro video`}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                ) : null}
+
+                {vinfo.watchUrl ? (
+                  <p className="mt-2 break-all text-[10.5px] font-semibold text-slate-400">🔗 {vinfo.watchUrl}</p>
+                ) : null}
+
+                {/* 점수·반·상태 */}
+                <div className="mt-3 grid gap-2 rounded-2xl bg-slate-50 p-3 sm:grid-cols-3">
+                  <label className="block">
+                    <span className="mb-1 block text-[10.5px] font-black text-slate-500">레벨테스트 점수 (0~100)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      inputMode="numeric"
+                      data-testid={`recruit-score-${row.id}`}
+                      value={scoreVal}
+                      onChange={(e) => setScores((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                      onBlur={() => saveScore(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      placeholder="예) 72"
+                      className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black outline-none focus:border-blue-400"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-[10.5px] font-black text-slate-500">반 배정</span>
+                    <select
+                      data-testid={`recruit-class-${row.id}`}
+                      value={row.class_id || ""}
+                      onChange={(e) => patchRow(row.id, { class_id: e.target.value })}
+                      disabled={busyId === row.id}
+                      className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black outline-none focus:border-blue-400"
+                    >
+                      {RECRUIT_CLASS_OPTIONS.map((c) => (
+                        <option key={c.id || "none"} value={c.id}>{c.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-[10.5px] font-black text-slate-500">진행 상태</span>
+                    <select
+                      data-testid={`recruit-status-${row.id}`}
+                      value={row.status || "received"}
+                      onChange={(e) => patchRow(row.id, { status: e.target.value })}
+                      disabled={busyId === row.id}
+                      className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black outline-none focus:border-blue-400"
+                    >
+                      {RECRUIT_STATUSES.map((s) => (
+                        <option key={s.id} value={s.id}>{s.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                {/* 3·6·12개월 성장 기록 관리 */}
+                <details className="mt-3 rounded-2xl border border-slate-200 bg-white p-3" data-testid={`recruit-growth-${row.id}`}>
+                  <summary className="cursor-pointer text-xs font-black text-slate-700">
+                    🌱 3·6·12개월 성장 기록 관리 (영상 링크·메모)
+                  </summary>
+                  <div className="mt-2 grid gap-2 md:grid-cols-3">
+                    {["m3", "m6", "m12"].map((m) => (
+                      <div key={m} className="rounded-xl bg-slate-50 p-2.5">
+                        <p className="text-[11px] font-black text-slate-600">
+                          {m === "m3" ? "3개월 변화" : m === "m6" ? "6개월 변화" : "12개월 변화"}
+                        </p>
+                        <input
+                          type="url"
+                          dir="auto"
+                          data-testid={`recruit-growth-${row.id}-${m}-url`}
+                          value={(gf[m] && gf[m].video_url) || ""}
+                          onChange={(e) => setGrowthField(row.id, m, "video_url", e.target.value)}
+                          placeholder="영상 링크 https://..."
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold outline-none focus:border-blue-400"
+                        />
+                        <input
+                          type="text"
+                          dir="auto"
+                          data-testid={`recruit-growth-${row.id}-${m}-note`}
+                          value={(gf[m] && gf[m].note) || ""}
+                          onChange={(e) => setGrowthField(row.id, m, "note", e.target.value)}
+                          placeholder="메모 (예: 점수 60→85, 말하기 자연스러워짐)"
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold outline-none focus:border-blue-400"
+                        />
+                        <button
+                          type="button"
+                          data-testid={`recruit-growth-${row.id}-${m}-save`}
+                          onClick={() => saveGrowth(row, m)}
+                          disabled={busyId === row.id}
+                          className="mt-1 rounded-lg bg-slate-700 px-2.5 py-1.5 text-[11px] font-black text-white hover:bg-slate-800 disabled:opacity-50"
+                        >
+                          💾 저장
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+
+                {notice.id === row.id && notice.text ? (
+                  <p data-testid={`recruit-row-notice-${row.id}`} className="mt-2 text-[11.5px] font-black text-emerald-700">
+                    {notice.text}
+                  </p>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

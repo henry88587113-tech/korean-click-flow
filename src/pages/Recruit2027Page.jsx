@@ -1,0 +1,676 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import InstallAppButton from "@/components/pwa/InstallAppButton";
+import { useAuth } from "@/lib/AuthContext";
+import { useI18n } from "@/i18n/I18nContext";
+import {
+  RECRUIT_2027_VIDEO_URL,
+  RECRUIT_LEVEL_KEY_MAP,
+  RECRUIT_LEVEL_KEYS,
+  computeRecruitCountdown,
+  describeVideoLink,
+  isValidEmail,
+  isValidVideoUrl,
+  pad2,
+} from "@/lib/recruit2027";
+import { loadMyRecruitApplication, submitRecruitApplication } from "@/lib/recruit2027Service";
+
+const DRAFT_KEY = "kcf.recruit2027.draft.v1";
+
+function emptyForm(email = "") {
+  return {
+    name: "",
+    email: email || "",
+    contact: "",
+    country: "",
+    timezone: "",
+    korean_level: "",
+    goal: "",
+    intro_video_url: "",
+    start_confirm: false,
+    push_ack: false,
+  };
+}
+
+function readDraft() {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeDraft(form) {
+  try {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+function clearDraft() {
+  try {
+    window.localStorage.removeItem(DRAFT_KEY);
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+function RecruitVideoCard({ t }) {
+  const info = describeVideoLink(RECRUIT_2027_VIDEO_URL);
+  return (
+    <section
+      id="recruit-video"
+      data-testid="recruit-video-slot"
+      data-ready={info.watchUrl ? "1" : "0"}
+      className="mx-auto mt-8 max-w-5xl px-4"
+    >
+      <div className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
+          <h2 className="text-base font-black text-slate-900 md:text-lg">{t("p12.recruit.videoTitle")}</h2>
+          {!info.watchUrl ? (
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-black text-amber-800">
+              {t("p12.recruit.videoComingSoon")}
+            </span>
+          ) : null}
+        </div>
+        {info.watchUrl && (info.kind === "youtube" || info.kind === "gdrive") ? (
+          <div className="aspect-video w-full bg-black">
+            <iframe
+              data-testid="recruit-video-frame"
+              src={info.embedUrl}
+              title={t("p12.recruit.videoTitle")}
+              className="h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : info.watchUrl && info.kind === "video" ? (
+          <video data-testid="recruit-video-player" src={info.watchUrl} controls playsInline className="aspect-video w-full bg-black" />
+        ) : info.watchUrl ? (
+          <div className="flex flex-col items-start gap-2 p-5">
+            <a
+              href={info.watchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="recruit-video-link"
+              className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-black text-white shadow hover:bg-amber-600"
+            >
+              {t("p12.recruit.videoOpenLink")}
+            </a>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-50 to-amber-50 px-5 py-10 text-center">
+            <span className="text-4xl" aria-hidden="true">🎬</span>
+            <p className="text-base font-black text-slate-800">{t("p12.recruit.videoPlaceholderTitle")}</p>
+            <p className="max-w-xl break-keep text-sm font-semibold text-slate-500">{t("p12.recruit.videoPlaceholderDesc")}</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * 🎓 #/recruit-2027 — 2027년 코리언클릭 국제교육원 수업 진행 방식 변경 안내 & 학생 모집
+ *  · 모집 기간 2026-12-21 ~ 2027-01-02 (KST) 실시간 카운트다운·D-day
+ *  · 5단계 로드맵 + 주간 리듬 + 공식 영상 슬롯(설정 1줄 교체) + 앱 설치/푸시 안내 + 지원서
+ */
+export default function Recruit2027Page() {
+  const { t, lang } = useI18n();
+  const { user, isAuthenticated } = useAuth();
+  const uid = isAuthenticated ? user?.id || "" : "";
+  const userEmail = user?.email || "";
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const cd = useMemo(() => computeRecruitCountdown(now), [now]);
+
+  const [form, setForm] = useState(() => emptyForm(userEmail));
+  const [restored, setRestored] = useState(false);
+  const [gate, setGate] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmed, setConfirmed] = useState(null);
+  const [existing, setExisting] = useState(null);
+  const [checking, setChecking] = useState(!!uid);
+  const _draftLoaded = useRef(false);
+  const confirmRef = useRef(null);
+  const formRef = useRef(null);
+  const installRef = useRef(null);
+
+  /* 입력 내용 자동 보존 + 로그인 돌아왔을 때 복원 */
+  useEffect(() => {
+    if (_draftLoaded.current) return;
+    _draftLoaded.current = true;
+    const draft = readDraft();
+    if (draft && (draft.name || draft.intro_video_url || draft.country || draft.goal || draft.contact || draft.email)) {
+      setForm((prev) => ({ ...prev, ...draft, email: draft.email || prev.email }));
+      setRestored(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (userEmail) {
+      setForm((prev) => (prev.email ? prev : { ...prev, email: userEmail }));
+    }
+  }, [userEmail]);
+
+  useEffect(() => {
+    if (confirmed || existing) return;
+    if (form.name || form.intro_video_url || form.goal || form.contact || form.country) writeDraft(form);
+  }, [form, confirmed, existing]);
+
+  /* 이미 낸 지원서 확인 (로그인 uid 우선, 없으면 이메일) */
+  useEffect(() => {
+    let alive = true;
+    if (!uid) {
+      setChecking(false);
+      return undefined;
+    }
+    (async () => {
+      setChecking(true);
+      try {
+        const app = await loadMyRecruitApplication(uid, userEmail);
+        if (alive) setExisting(app || null);
+      } catch (e) {
+        /* 무시 */
+      } finally {
+        if (alive) setChecking(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [uid, userEmail]);
+
+  const setField = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (error) setError("");
+  };
+
+  const scrollTo = (ref) => {
+    try {
+      ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {
+      /* ignore */
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+    setError("");
+    setGate(false);
+    const name = form.name.trim();
+    const email = form.email.trim();
+    const country = form.country.trim();
+    if (!name || !email || !country || !form.intro_video_url.trim() || !form.start_confirm || !form.push_ack) {
+      setError("errRequired");
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setError("errEmail");
+      return;
+    }
+    if (!isValidVideoUrl(form.intro_video_url)) {
+      setError("errVideo");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const app = await submitRecruitApplication({
+        uid: uid || null,
+        email: userEmail || email,
+        form: { ...form, email },
+        language: lang,
+      });
+      clearDraft();
+      setConfirmed(app);
+      requestAnimationFrame(() => scrollTo(confirmRef));
+    } catch (err) {
+      const code = String((err && err.code) || "");
+      if (!uid && /permission|denied/i.test(code)) {
+        writeDraft(form);
+        setGate(true);
+      } else {
+        setError("errSubmit");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const loginHref = `/login?returnTo=${encodeURIComponent("/recruit-2027")}`;
+  const registerHref = `/register?returnTo=${encodeURIComponent("/recruit-2027")}`;
+
+  const CountdownBox = ({ value, label, testId }) => (
+    <span className="inline-flex min-w-[54px] flex-col items-center rounded-xl bg-white/15 px-2.5 py-1.5 backdrop-blur">
+      <b className="text-lg font-black leading-none text-white md:text-xl" data-testid={testId}>{value}</b>
+      <span className="mt-0.5 text-[10px] font-bold text-amber-50">{label}</span>
+    </span>
+  );
+
+  const RoadmapStep = ({ n, titleKey, descKey, tagKey, children }) => (
+    <li
+      data-testid={`recruit-step-${n}`}
+      className="relative flex gap-3 rounded-2xl border-2 border-amber-200 bg-white p-4 shadow-sm md:items-start"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-lg font-black text-white shadow">
+        {n}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="break-keep text-base font-black leading-snug text-slate-900">{t(titleKey)}</h3>
+        <p className="mt-1 break-keep text-sm font-semibold leading-relaxed text-slate-600">{t(descKey)}</p>
+        <p className="mt-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">{t(tagKey)}</p>
+        {children}
+      </div>
+    </li>
+  );
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <SiteHeader />
+      <main data-testid="recruit-2027-page">
+        {/* 히어로 */}
+        <section className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 pb-10 pt-8 text-white md:pb-14 md:pt-12">
+          <div className="mx-auto max-w-5xl px-4 text-center">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-[11px] font-black backdrop-blur">
+              {t("p12.recruit.heroBadge")}
+            </span>
+            <h1 className="mx-auto mt-3 max-w-4xl break-keep text-2xl font-black leading-tight tracking-tight md:text-4xl md:leading-tight">
+              {t("p12.recruit.title")}
+            </h1>
+            <p className="mx-auto mt-3 max-w-3xl break-keep text-sm font-semibold leading-relaxed text-amber-50 md:text-base">
+              {t("p12.recruit.sub")}
+            </p>
+
+            {/* 모집 기간 + 실시간 카운트다운 */}
+            <div
+              data-testid="recruit-deadline-badge"
+              data-closed={cd.closed ? "1" : "0"}
+              className="mx-auto mt-5 flex max-w-2xl flex-col items-center gap-2 rounded-2xl bg-black/20 px-4 py-3 backdrop-blur"
+            >
+              <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-black">
+                <span className="rounded-full bg-white px-3 py-1 text-orange-700">
+                  ⏰ {t("p12.recruit.periodLabel")}: {t("p12.recruit.periodValue")}
+                </span>
+                <span
+                  data-testid="recruit-dday"
+                  className="rounded-full bg-rose-600 px-3 py-1 text-white shadow"
+                >
+                  {cd.closed ? t("p12.recruit.closed") : cd.dLabel === "D-DAY" ? t("p12.recruit.dDay") : cd.dLabel}
+                </span>
+              </div>
+              {cd.closed ? (
+                <p className="text-xs font-black text-amber-100" data-testid="recruit-countdown-closed">{t("p12.recruit.countdownClosed")}</p>
+              ) : (
+                <div className="flex flex-wrap items-center justify-center gap-1.5" data-testid="recruit-countdown">
+                  <CountdownBox value={cd.days} label={t("p12.recruit.countdownDays")} testId="recruit-cd-days" />
+                  <CountdownBox value={pad2(cd.hours)} label={t("p12.recruit.countdownHours")} testId="recruit-cd-hours" />
+                  <CountdownBox value={pad2(cd.minutes)} label={t("p12.recruit.countdownMinutes")} testId="recruit-cd-minutes" />
+                  <CountdownBox value={pad2(cd.seconds)} label={t("p12.recruit.countdownSeconds")} testId="recruit-cd-seconds" />
+                </div>
+              )}
+              <p className="break-keep text-[11px] font-bold text-amber-50">{t("p12.recruit.capacityNote")}</p>
+            </div>
+
+            <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+              <button
+                type="button"
+                data-testid="recruit-hero-apply-cta"
+                onClick={() => scrollTo(formRef)}
+                className="rounded-2xl bg-white px-5 py-3 text-sm font-black text-orange-700 shadow-md transition hover:-translate-y-0.5"
+              >
+                {t("p12.recruit.ctaApply")}
+              </button>
+              <Link
+                to="/korean-level-test"
+                data-testid="recruit-hero-leveltest-cta"
+                className="rounded-2xl border-2 border-white/70 px-5 py-3 text-sm font-black text-white transition hover:bg-white/10"
+              >
+                {t("p12.recruit.ctaLevelTest")}
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 공식 안내 영상 슬롯 */}
+        <RecruitVideoCard t={t} />
+
+        {/* 5단계 로드맵 */}
+        <section id="recruit-roadmap" className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-roadmap">
+          <h2 className="text-xl font-black text-slate-900 md:text-2xl">{t("p12.recruit.roadmapTitle")}</h2>
+          <p className="mt-1 text-sm font-semibold text-slate-600">{t("p12.recruit.roadmapSub")}</p>
+          <ol className="mt-4 grid gap-3">
+            <RoadmapStep n={1} titleKey="p12.recruit.step1Title" descKey="p12.recruit.step1Desc" tagKey="p12.recruit.step1Tag" />
+            <RoadmapStep n={2} titleKey="p12.recruit.step2Title" descKey="p12.recruit.step2Desc" tagKey="p12.recruit.step2Tag">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-black">
+                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">🌱 {t("p11.classroom.classBeginner")} · Lv.1~5</span>
+                <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-indigo-800">🚀 {t("p11.classroom.classIntermediate")} · Lv.6~10</span>
+              </div>
+            </RoadmapStep>
+            <RoadmapStep n={3} titleKey="p12.recruit.step3Title" descKey="p12.recruit.step3Desc" tagKey="p12.recruit.step3Tag">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <InstallAppButton variant="inline" label={t("p12.recruit.appInstallCta")} />
+                <a href="#app-install" className="text-[11px] font-black text-amber-700 underline" onClick={(e) => { e.preventDefault(); scrollTo(installRef); }}>
+                  {t("p12.recruit.confirmBtnInstall")} ↓
+                </a>
+              </div>
+            </RoadmapStep>
+            <RoadmapStep n={4} titleKey="p12.recruit.step4Title" descKey="p12.recruit.step4Desc" tagKey="p12.recruit.step4Tag">
+              <div className="mt-2 grid gap-1.5 text-[11.5px] font-black sm:grid-cols-4" data-testid="recruit-weekly-strip">
+                <span className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-amber-800 ring-1 ring-amber-200">{t("p12.recruit.weeklyMon")}</span>
+                <span className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-amber-800 ring-1 ring-amber-200">{t("p12.recruit.weeklyWed")}</span>
+                <span className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-amber-800 ring-1 ring-amber-200">{t("p12.recruit.weeklyFri")}</span>
+                <span className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-indigo-800 ring-1 ring-indigo-200">{t("p12.recruit.weeklyThu")}</span>
+              </div>
+            </RoadmapStep>
+            <RoadmapStep n={5} titleKey="p12.recruit.step5Title" descKey="p12.recruit.step5Desc" tagKey="p12.recruit.step5Tag" />
+          </ol>
+
+          {/* 한 주 수업 리듬 */}
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4" data-testid="recruit-weekly-rhythm">
+            <h3 className="text-sm font-black text-slate-800">{t("p12.recruit.weeklyTitle")}</h3>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px] font-black">
+              <span className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-amber-800 ring-1 ring-amber-200">{t("p12.recruit.weeklyMon")}</span>
+              <span className="text-amber-500" aria-hidden="true">→</span>
+              <span className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-amber-800 ring-1 ring-amber-200">{t("p12.recruit.weeklyWed")}</span>
+              <span className="text-amber-500" aria-hidden="true">→</span>
+              <span className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-amber-800 ring-1 ring-amber-200">{t("p12.recruit.weeklyFri")}</span>
+              <span className="text-amber-500" aria-hidden="true">→</span>
+              <span className="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-indigo-800 ring-1 ring-indigo-200">{t("p12.recruit.weeklyThu")}</span>
+            </div>
+          </div>
+        </section>
+
+        {/* 앱 설치 · 푸시 알림 안내 */}
+        <section id="app-install" ref={installRef} className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-app-install">
+          <div className="rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 md:p-6">
+            <h2 className="text-lg font-black text-slate-900 md:text-xl">{t("p12.recruit.appInstallTitle")}</h2>
+            <ol className="mt-3 space-y-2 text-sm font-semibold text-slate-700">
+              <li className="flex gap-2"><span className="font-black text-emerald-600">1.</span><span className="break-keep">{t("p12.recruit.appInstall1")}</span></li>
+              <li className="flex gap-2"><span className="font-black text-emerald-600">2.</span><span className="break-keep">{t("p12.recruit.appInstall2")}</span></li>
+              <li className="flex gap-2"><span className="font-black text-emerald-600">3.</span><span className="break-keep">{t("p12.recruit.appInstall3")}</span></li>
+            </ol>
+            <div className="mt-4">
+              <InstallAppButton variant="hero" label={t("p12.recruit.appInstallCta")} />
+            </div>
+          </div>
+        </section>
+
+        {/* 지원서 / 접수 완료 / 이미 접수 */}
+        <section id="recruit-form" ref={formRef} className="mx-auto mt-8 max-w-5xl scroll-mt-24 px-4 pb-14" data-testid="recruit-form-section">
+          <div ref={confirmRef} className="scroll-mt-24">
+            {confirmed ? (
+              <div
+                data-testid="recruit-confirm"
+                className="rounded-3xl border-2 border-emerald-300 bg-white p-6 shadow-md md:p-8"
+              >
+                <h2 className="text-xl font-black text-emerald-700 md:text-2xl">{t("p12.recruit.confirmTitle")}</h2>
+                <p className="mt-1 text-sm font-semibold text-slate-600">{t("p12.recruit.confirmSub")}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200">
+                  <span className="text-xs font-black text-emerald-800">{t("p12.recruit.confirmIdLabel")}</span>
+                  <b data-testid="recruit-confirm-code" className="rounded-lg bg-white px-3 py-1 text-lg font-black tracking-wider text-emerald-700 ring-1 ring-emerald-300">
+                    {confirmed.app_code}
+                  </b>
+                  <span className="text-[11px] font-bold text-slate-500">{confirmed.name} · {confirmed.country}</span>
+                </div>
+                <h3 className="mt-5 text-sm font-black text-slate-800">{t("p12.recruit.confirmNextTitle")}</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  <Link
+                    to="/korean-level-test"
+                    data-testid="recruit-confirm-level"
+                    className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600"
+                  >
+                    {t("p12.recruit.confirmBtnLevel")}
+                  </Link>
+                  <Link
+                    to="/register"
+                    data-testid="recruit-confirm-join"
+                    className="rounded-xl bg-indigo-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-indigo-600"
+                  >
+                    {t("p12.recruit.confirmBtnJoin")}
+                  </Link>
+                  <button
+                    type="button"
+                    data-testid="recruit-confirm-install"
+                    onClick={() => scrollTo(installRef)}
+                    className="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-2.5 text-center text-xs font-black text-emerald-800 hover:bg-emerald-100"
+                  >
+                    {t("p12.recruit.confirmBtnInstall")}
+                  </button>
+                </div>
+                <p className="mt-3 break-keep text-xs font-semibold text-slate-500">{t("p12.recruit.confirmNote")}</p>
+                <div className="mt-4">
+                  <Link to="/" className="text-xs font-black text-slate-500 hover:text-slate-700">{t("p12.recruit.confirmBtnHome")}</Link>
+                </div>
+              </div>
+            ) : existing ? (
+              <div
+                data-testid="recruit-existing"
+                className="rounded-3xl border-2 border-emerald-300 bg-white p-6 shadow-md md:p-8"
+              >
+                <h2 className="text-xl font-black text-emerald-700 md:text-2xl">{t("p12.recruit.alreadyTitle")}</h2>
+                <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200">
+                  <span className="text-xs font-black text-emerald-800">{t("p12.recruit.confirmIdLabel")}</span>
+                  <b data-testid="recruit-existing-code" className="rounded-lg bg-white px-3 py-1 text-lg font-black tracking-wider text-emerald-700 ring-1 ring-emerald-300">
+                    {existing.app_code || existing.id}
+                  </b>
+                </div>
+                <p className="mt-3 text-sm font-semibold text-slate-600">{t("p12.recruit.alreadyNext")}</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  <Link to="/korean-level-test" data-testid="recruit-existing-level" className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600">
+                    {t("p12.recruit.confirmBtnLevel")}
+                  </Link>
+                  <Link to="/register" className="rounded-xl bg-indigo-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-indigo-600">
+                    {t("p12.recruit.confirmBtnJoin")}
+                  </Link>
+                  <button type="button" onClick={() => scrollTo(installRef)} className="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-2.5 text-center text-xs font-black text-emerald-800 hover:bg-emerald-100">
+                    {t("p12.recruit.confirmBtnInstall")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-3xl border-2 border-amber-300 bg-white p-6 shadow-md md:p-8">
+                <h2 className="text-xl font-black text-slate-900 md:text-2xl">{t("p12.recruit.formTitle")}</h2>
+                <p className="mt-1 text-sm font-semibold text-slate-500">{t("p12.recruit.formSub")}</p>
+                {restored ? (
+                  <p data-testid="recruit-draft-restored" className="mt-3 rounded-xl bg-sky-50 px-3 py-2 text-xs font-black text-sky-800 ring-1 ring-sky-200">
+                    {t("p12.recruit.draftRestored")}
+                  </p>
+                ) : null}
+                {checking ? <p className="mt-2 text-xs font-semibold text-slate-400">…</p> : null}
+
+                <form onSubmit={handleSubmit} className="mt-4 grid gap-3 md:grid-cols-2" data-testid="recruit-form" noValidate>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelName")} *</span>
+                    <input
+                      type="text"
+                      dir="auto"
+                      data-testid="recruit-input-name"
+                      value={form.name}
+                      onChange={(e) => setField("name", e.target.value)}
+                      placeholder={t("p12.recruit.phName")}
+                      className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelEmail")} *</span>
+                    <input
+                      type="email"
+                      dir="auto"
+                      data-testid="recruit-input-email"
+                      value={form.email}
+                      onChange={(e) => setField("email", e.target.value)}
+                      placeholder={t("p12.recruit.phEmail")}
+                      className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelContact")}</span>
+                    <input
+                      type="text"
+                      dir="auto"
+                      data-testid="recruit-input-contact"
+                      value={form.contact}
+                      onChange={(e) => setField("contact", e.target.value)}
+                      placeholder={t("p12.recruit.phContact")}
+                      className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelCountry")} *</span>
+                      <input
+                        type="text"
+                        dir="auto"
+                        data-testid="recruit-input-country"
+                        value={form.country}
+                        onChange={(e) => setField("country", e.target.value)}
+                        placeholder={t("p12.recruit.phCountry")}
+                        className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelTimezone")}</span>
+                      <input
+                        type="text"
+                        dir="auto"
+                        data-testid="recruit-input-timezone"
+                        value={form.timezone}
+                        onChange={(e) => setField("timezone", e.target.value)}
+                        placeholder={t("p12.recruit.phTimezone")}
+                        className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                      />
+                    </label>
+                  </div>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelLevel")}</span>
+                    <select
+                      data-testid="recruit-input-level"
+                      value={form.korean_level}
+                      onChange={(e) => setField("korean_level", e.target.value)}
+                      className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                    >
+                      <option value="">—</option>
+                      {RECRUIT_LEVEL_KEYS.map((k) => (
+                        <option key={k} value={k}>{t(`p12.recruit.${RECRUIT_LEVEL_KEY_MAP[k]}`)}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelGoal")}</span>
+                    <input
+                      type="text"
+                      dir="auto"
+                      data-testid="recruit-input-goal"
+                      value={form.goal}
+                      onChange={(e) => setField("goal", e.target.value)}
+                      placeholder={t("p12.recruit.phGoal")}
+                      className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                    />
+                  </label>
+
+                  <div className="md:col-span-2 rounded-2xl border-2 border-amber-200 bg-amber-50/60 p-3.5">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-black text-slate-800">🎬 {t("p12.recruit.labelVideo")} *</span>
+                      <input
+                        type="url"
+                        dir="auto"
+                        data-testid="recruit-input-video"
+                        value={form.intro_video_url}
+                        onChange={(e) => setField("intro_video_url", e.target.value)}
+                        placeholder={t("p12.recruit.phVideo")}
+                        className="w-full rounded-xl border-2 border-amber-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
+                      />
+                    </label>
+                    <p className="mt-1.5 text-xs font-black text-amber-900" data-testid="recruit-video-helper">{t("p12.recruit.videoHelper")}</p>
+                    <p className="mt-0.5 break-keep text-[11px] font-semibold text-amber-800/90">{t("p12.recruit.videoWhy")}</p>
+                  </div>
+
+                  <label className="md:col-span-2 flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      data-testid="recruit-check-start"
+                      checked={!!form.start_confirm}
+                      onChange={(e) => setField("start_confirm", e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-amber-500"
+                    />
+                    <span className="break-keep text-xs font-bold text-slate-700">{t("p12.recruit.checkStart")}</span>
+                  </label>
+                  <label className="md:col-span-2 flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      data-testid="recruit-check-push"
+                      checked={!!form.push_ack}
+                      onChange={(e) => setField("push_ack", e.target.checked)}
+                      className="mt-0.5 h-4 w-4 accent-emerald-500"
+                    />
+                    <span className="break-keep text-xs font-bold text-emerald-900">🔔 {t("p12.recruit.checkPush")}</span>
+                  </label>
+
+                  {error ? (
+                    <p data-testid="recruit-form-error" className="md:col-span-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 ring-1 ring-rose-200">
+                      ⚠️ {t(`p12.recruit.${error}`)}
+                    </p>
+                  ) : null}
+
+                  {gate ? (
+                    <div
+                      data-testid="recruit-login-gate"
+                      className="md:col-span-2 rounded-2xl border-2 border-sky-300 bg-sky-50 p-4"
+                    >
+                      <p className="text-sm font-black text-sky-900">🔑 {t("p12.recruit.loginGateTitle")}</p>
+                      <p className="mt-1 break-keep text-xs font-semibold text-sky-800">{t("p12.recruit.loginGateDesc")}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Link
+                          to={loginHref}
+                          data-testid="recruit-login-btn"
+                          className="rounded-xl bg-sky-600 px-3 py-2 text-xs font-black text-white shadow hover:bg-sky-700"
+                        >
+                          {t("p12.recruit.loginGateBtn")}
+                        </Link>
+                        <Link
+                          to={registerHref}
+                          data-testid="recruit-register-btn"
+                          className="rounded-xl border-2 border-sky-300 bg-white px-3 py-2 text-xs font-black text-sky-800 hover:bg-sky-100"
+                        >
+                          {t("p12.recruit.loginGateRegister")}
+                        </Link>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className="md:col-span-2">
+                    <button
+                      type="submit"
+                      data-testid="recruit-submit"
+                      disabled={submitting}
+                      className="w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3.5 text-sm font-black text-white shadow-md transition hover:brightness-105 disabled:opacity-60"
+                    >
+                      {submitting ? t("p12.recruit.submitting") : t("p12.recruit.submit")}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <div className="pb-10 text-center text-[11px] font-bold text-slate-400" data-testid="recruit-footer-note">
+          {t("p12.recruit.footerNote")}
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

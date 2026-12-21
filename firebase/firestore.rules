@@ -16,10 +16,12 @@ service cloud.firestore {
     function guestCols() {
       return ['visitor_sessions','visitor_presences','attribution_events','exam_trial_sessions','support_inquiries','survey_responses','escape_rooms'];
     }
-    // 가맹점 신청서: 로그인하지 않은 학원 원장님도 접수할 수 있어야 한다.
+    // 가맹점 신청서 · 2027 모집 지원서: 로그인하지 않은 학생도 접수할 수 있어야 한다.
     // (만들기만 허용하고, 수정·삭제는 관리자 또는 작성자 본인만)
+    // ⚠️ 2026-12-21 기준 라이브 규칙에는 아직 반영되지 않음(Firebase CLI 로그인 필요).
+    //    배포 전까지는 앱이 로그인 후 제출로 자동 안내한다.
     function applyCols() {
-      return ['academy_applications'];
+      return ['academy_applications', 'recruit_applications_2027'];
     }
     match /{col}/{doc} {
       allow read: if true;

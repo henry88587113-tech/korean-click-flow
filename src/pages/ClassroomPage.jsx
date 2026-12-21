@@ -8,11 +8,15 @@ import { useI18n } from "@/i18n/I18nContext";
 import {
   CLASSROOM_CLASSES,
   CLASSROOM_STEP_COUNT,
+  CLASSROOM_THEME_LINKS,
   CLASSROOM_WEEK_COUNT,
+  CLASSROOM_WEEKLY_FLOW,
   countDoneSteps,
   getActiveWeek,
+  getThemeWeeks,
   isWeekComplete,
   isWeekUnlocked,
+  textbookReadUrl,
   themeEmojiOf,
   themeKeyOf,
 } from "@/lib/classroom";
@@ -87,6 +91,50 @@ export default function ClassroomPage() {
           )}
         </section>
 
+        {/* 🗓️ 주간 수업 흐름도 — 월 웹진 → 수 말문 월드 3D 미션 → 금 오답·30초 복습 → 목 Zoom 카훗식 게임 시험 */}
+        <section
+          className="mt-6 rounded-3xl border-2 border-amber-200 bg-white p-5 shadow-sm md:p-6"
+          data-testid="classroom-weekly-flow"
+        >
+          <h2 className="text-lg font-black text-slate-900 md:text-xl">{t("p11.classroom.flowTitle")}</h2>
+          <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{t("p11.classroom.flowSub")}</p>
+          <ol className="mt-4 grid gap-2.5 md:grid-cols-4">
+            {CLASSROOM_WEEKLY_FLOW.map((f, i) => (
+              <li
+                key={f.id}
+                data-testid={`classroom-flow-${f.id}`}
+                data-exam={f.exam ? "1" : "0"}
+                className={`relative flex flex-col rounded-2xl border-2 p-3.5 ${
+                  f.exam ? "border-indigo-300 bg-indigo-50" : "border-amber-200 bg-amber-50/70"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black text-white ${
+                      f.exam ? "bg-indigo-500" : "bg-amber-400"
+                    }`}
+                  >
+                    {t(f.dayKey)}
+                  </span>
+                  <span className="text-2xl leading-none" aria-hidden="true">{f.emoji}</span>
+                </div>
+                <p className="mt-2 text-sm font-black leading-snug text-slate-900">{t(f.titleKey)}</p>
+                <p className="mt-0.5 break-keep text-[11.5px] font-semibold leading-snug text-slate-500">{t(f.descKey)}</p>
+                {f.exam ? (
+                  <p className="mt-2 inline-flex w-fit rounded-full bg-indigo-500 px-2.5 py-0.5 text-[10.5px] font-black text-white">
+                    {t("p11.classroom.flowExamBadge")}
+                  </p>
+                ) : null}
+                {i < CLASSROOM_WEEKLY_FLOW.length - 1 ? (
+                  <span className="pointer-events-none absolute -right-3.5 top-1/2 hidden -translate-y-1/2 text-base font-black text-amber-500 md:block" aria-hidden="true">
+                    →
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+
         {/* 반 소개 카드 (2개 교실) */}
         <section className="mt-6 grid gap-3 sm:grid-cols-2" data-testid="classroom-classes">
           {CLASSROOM_CLASSES.map((c) => {
@@ -152,9 +200,9 @@ export default function ClassroomPage() {
                         data-testid={`classroom-week-${c.id}-${w.week}`}
                         className={`rounded-2xl border-2 bg-white p-4 ${
                           completed
-                            ? "border-emerald-300 bg-emerald-50"
+                            ? "border-slate-300 bg-slate-100"
                             : isThisWeek
-                              ? "border-amber-400 shadow-md"
+                              ? "border-amber-400 bg-amber-50/60 shadow-md"
                               : unlocked
                                 ? "border-slate-200"
                                 : "border-slate-200 opacity-60"
@@ -165,7 +213,7 @@ export default function ClassroomPage() {
                             {t("p11.classroom.weekN", { n: w.week })}
                           </span>
                           {completed ? (
-                            <span className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10.5px] font-black text-white">
+                            <span className="rounded-full bg-slate-400 px-2 py-0.5 text-[10.5px] font-black text-white">
                               {t("p11.classroom.weekComplete")}
                             </span>
                           ) : isThisWeek ? (
@@ -182,14 +230,21 @@ export default function ClassroomPage() {
                             <p className="text-sm font-black text-slate-900">
                               {t(themeKeyOf(w.theme))} · {t("p11.classroom.step2")}
                             </p>
-                            <p className="mt-0.5 break-keep text-[11.5px] font-semibold text-slate-500">{t(w.bookKey)}</p>
+                            <Link
+                              to={textbookReadUrl(w.bookSlug)}
+                              data-testid={`classroom-week-book-${c.id}-${w.week}`}
+                              data-slug={w.bookSlug}
+                              className="mt-0.5 block break-keep text-[11.5px] font-semibold text-amber-700 underline decoration-dotted underline-offset-2 hover:text-amber-900"
+                            >
+                              📖 {t(w.bookKey)}
+                            </Link>
                           </div>
                         </div>
                         {mineClass ? (
                           <div className="mt-2 flex items-center gap-1.5 text-[11px] font-black text-slate-500">
                             <span className="flex gap-1">
                               {Array.from({ length: CLASSROOM_STEP_COUNT }).map((_, i) => (
-                                <span key={i} className={`h-4 w-4 rounded-full ${i < doneCount ? "bg-emerald-500" : "bg-slate-200"}`} />
+                                <span key={i} className={`h-4 w-4 rounded-full ${i < doneCount ? "bg-slate-400" : "bg-slate-200"}`} />
                               ))}
                             </span>
                             <span>{doneCount}/4</span>
@@ -205,6 +260,55 @@ export default function ClassroomPage() {
               </div>
             );
           })}
+        </section>
+
+        {/* ☕🏪🏥🚇 4가지 테마 웹진 — 실제 살아 있는 교재 읽기 페이지로 바로 연결 (깨진 링크 0) */}
+        <section className="mt-8" data-testid="classroom-theme-webzines">
+          <h2 className="text-lg font-black text-slate-900 md:text-xl">{t("p11.classroom.themesTitle")}</h2>
+          <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{t("p11.classroom.themesSub")}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {CLASSROOM_THEME_LINKS.map((th) => {
+              const weeks = getThemeWeeks(th.id);
+              return (
+                <div
+                  key={th.id}
+                  data-testid={`classroom-theme-${th.id}`}
+                  className="flex flex-col rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl leading-none" aria-hidden="true">{th.emoji}</span>
+                    <h3 className="text-base font-black text-slate-900">{t(th.nameKey)}</h3>
+                  </div>
+                  <p className="mt-1 text-[10.5px] font-black uppercase tracking-wide text-amber-700">{t("p11.classroom.themePrimary")}</p>
+                  <p className="break-keep text-[12.5px] font-extrabold text-slate-800">{t(th.bookKey)}</p>
+                  <Link
+                    to={textbookReadUrl(th.bookSlug)}
+                    data-testid={`classroom-theme-link-${th.id}`}
+                    data-slug={th.bookSlug}
+                    className="mt-2 rounded-xl bg-amber-500 px-3 py-2 text-center text-[11.5px] font-black text-white shadow transition hover:bg-amber-600"
+                  >
+                    {t("p11.classroom.themeOpenBook", { title: t(th.bookKey) })}
+                  </Link>
+                  <p className="mt-2 text-[10.5px] font-bold text-slate-400">
+                    {t("p11.classroom.themeMoreBooks", { n: weeks.length })}
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {weeks.map((w) => (
+                      <li key={`${w.classId}-${w.week}`}>
+                        <Link
+                          to={textbookReadUrl(w.bookSlug)}
+                          data-slug={w.bookSlug}
+                          className="text-[11px] font-semibold text-slate-600 underline decoration-dotted underline-offset-2 hover:text-amber-700"
+                        >
+                          · {t(w.classNameKey)} {t("p11.classroom.weekN", { n: w.week })} — {t(w.bookKey)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
         </section>
 
         {/* 공부 방법 */}

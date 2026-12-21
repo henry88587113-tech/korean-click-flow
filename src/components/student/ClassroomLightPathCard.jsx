@@ -7,15 +7,22 @@ import {
   CLASSROOM_CLASSES,
   CLASSROOM_STEP_KEYS,
   buildMalmunWorldUrl,
+  computeWrongAnswerGate,
   countDoneSteps,
+  countReviewedWrongItems,
+  countUnreviewedWrongItems,
   getActiveStep,
   getActiveWeek,
   getClassDef,
+  getThemeLink,
   getWeekDef,
   getWeekSteps,
   isWeekComplete,
+  latestStampFor,
+  readClassroomReviewEvidence,
   saveClassroomBridgeContext,
   sortStampsDesc,
+  textbookReadUrl,
   themeEmojiOf,
   themeKeyOf,
   CLASSROOM_WEEK_COUNT,
@@ -25,6 +32,8 @@ import {
   loadMyClassroom,
   markClassroomStep,
 } from "@/lib/classroomService";
+import { loadWrongNotebook } from "@/lib/wrongAnswerNotebook";
+import { getReviewCard } from "@/lib/fsrsReview";
 
 function fmtDate(iso, locale) {
   const ms = Date.parse(iso || "");
@@ -36,10 +45,42 @@ function fmtDate(iso, locale) {
   }
 }
 
+/** 기기에 남아 있는 오답 중 이번 주 ② 시험 이후 것 — 아직 안 푼 수 / 다시 푼 수 */
+function readLocalWrongStats(progress, clsId, week) {
+  try {
+    const items = loadWrongNotebook();
+    if (!items.length) return { total: 0, unreviewed: 0, reviewed: 0 };
+    const step2 = clsId ? stepOfSafe(progress, clsId, week, 2) : null;
+    const sinceIso = (step2 && step2.at) || "";
+    const unreviewed = countUnreviewedWrongItems(items, getReviewCard, { sinceIso });
+    const reviewed = countReviewedWrongItems(items, getReviewCard, { sinceIso });
+    return { total: items.length, unreviewed, reviewed };
+  } catch (e) {
+    return { total: 0, unreviewed: 0, reviewed: 0 };
+  }
+}
+
+function stepOfSafe(progress, cls, week, step) {
+  const map =
+    progress && progress.progress && typeof progress.progress === "object" && !progress.beginner && !progress.intermediate
+      ? progress.progress
+      : progress || {};
+  const node = map && map[cls] && map[cls][`w${week}`] && map[cls][`w${week}`][`s${step}`];
+  return node && typeof node === "object" ? node : null;
+}
+
 /**
  * 💡 마이페이지 최상단 — 4칸 불빛 순서 공부 길
  *  ① 웹진·교재 공부 → ② 말문 월드 3D 게임 시험 → ③ 오답·30초 복습 → ④ 목요일 Zoom 게임 시험
- * 지금 켜야 할 불빛 1칸만 반짝반짝 빛나고, 켜면 다음 불빛이 켜진다(초등학생도 이해 쉬운 순서).
+ *
+ * 불빛 규칙
+ *  · 지금 해야 할 칸(active)  : 반짝이는 황금빛 불이 켜짐 + "👉 다음 할 일!"
+ *  · 이미 끝낸 칸(done)       : 회색으로 불이 꺼짐 — "완료 · 소등"
+ *  · 아직 잠긴 칸(locked)     : 흐린 잠금 — "앞의 불빛을 먼저 켜세요"
+ *
+ * ③ 강제 오답 잠금
+ *  · ② 시험에서 틀린 문제(wrong_count)가 있거나 이번 주 오답이 남아 있으면
+ *    ③ 칸에 "오답 N개 해결 필수!" 가 뜨고, 오답노트에서 실제로 다시 풀기 전에는 ③ 완료 불을 켤 수 없다.
  */
 export default function ClassroomLightPathCard() {
   const { user, isAuthenticated } = useAuth();
@@ -53,6 +94,8 @@ export default function ClassroomLightPathCard() {
     progress: null,
     stamps: [],
     completedSlugs: new Set(),
+    evidence: null,
+    localWrong: { total: 0, unreviewed: 0, reviewed: 0 },
   });
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
@@ -60,13 +103,17 @@ export default function ClassroomLightPathCard() {
 
   const load = useCallback(async () => {
     if (!uid) {
-      setState({ loading: false, sid: "", progress: null, stamps: [], completedSlugs: new Set() });
+      setState({ loading: false, sid: "", progress: null, stamps: [], completedSlugs: new Set(), evidence: null, localWrong: { total: 0, unreviewed: 0, reviewed: 0 } });
       return;
     }
     try {
       const res = await loadMyClassroom(uid);
       if (!aliveRef.current) return;
-      setState({ loading: false, ...res });
+      const clsId = (res.progress && res.progress.class_id) || "";
+      const week = clsId ? getActiveWeek(res.progress, clsId) : 0;
+      const evidence = clsId && week ? readClassroomReviewEvidence(clsId, week) : null;
+      const localWrong = clsId && week ? readLocalWrongStats(res.progress, clsId, week) : { total: 0, unreviewed: 0, reviewed: 0 };
+      setState({ loading: false, ...res, evidence, localWrong });
     } catch (e) {
       if (!aliveRef.current) return;
       setState((prev) => ({ ...prev, loading: false }));
@@ -114,6 +161,8 @@ export default function ClassroomLightPathCard() {
     const other = classId === "intermediate" ? "beginner" : "intermediate";
     pickClass(other);
   };
+
+  const activeWeek = cls ? getActiveWeek(progress, cls.id) : 1;
 
   const completeStep = async (step, extra = {}) => {
     if (!cls || busy) return;
@@ -200,7 +249,6 @@ export default function ClassroomLightPathCard() {
   }
 
   /* ── 반 선택 후: 이번 주 4칸 불빛 ── */
-  const activeWeek = getActiveWeek(progress, cls.id);
   const weekDef = getWeekDef(cls.id, activeWeek) || cls.weeks[0];
   const steps = getWeekSteps(progress, cls.id, activeWeek);
   const activeStep = getActiveStep(progress, cls.id, activeWeek);
@@ -210,12 +258,30 @@ export default function ClassroomLightPathCard() {
   const stamps = sortStampsDesc(state.stamps || []);
   const myStamps = stamps.filter((s) => s.cls === cls.id);
   const malmunUrl = buildMalmunWorldUrl({ sid: state.sid, cls: cls.id, week: activeWeek, theme: weekDef.theme });
+  const themeLink = getThemeLink(weekDef.theme);
+
+  /* ③ 강제 오답 잠금 계산 */
+  const step2Node = steps.find((x) => x.step === 2)?.data || null;
+  const latestStamp = latestStampFor(stamps, cls.id, activeWeek);
+  const stampWrong = step2Node && step2Node.done ? Number(step2Node.wrong_count ?? latestStamp?.wrong_count ?? 0) : 0;
+  const localWrong = state.localWrong || { total: 0, unreviewed: 0, reviewed: 0 };
+  const reviewedCount = Math.max(Number(state.evidence?.reviewed || 0), Number(localWrong.reviewed || 0));
+  const gate = computeWrongAnswerGate({ stampWrong, localWrong: localWrong.unreviewed, reviewed: reviewedCount });
 
   const handleGoWorld = () => {
     saveClassroomBridgeContext({ sid: state.sid, cls: cls.id, week: activeWeek, theme: weekDef.theme });
   };
 
-  const goReviewUrl = `/wrong-notebook?from=classroom&cls=${cls.id}&week=${activeWeek}`;
+  const goReviewUrl = `/wrong-notebook?from=classroom&cls=${cls.id}&week=${activeWeek}&need=${gate.need}`;
+
+  const completeStep3 = async () => {
+    if (!gate.resolved) return;
+    await completeStep(3, {
+      auto: gate.need > 0 ? "wrong_notebook_verified" : "manual",
+      wrong_count: gate.need,
+      reviewed: reviewedCount,
+    });
+  };
 
   return (
     <section
@@ -228,8 +294,8 @@ export default function ClassroomLightPathCard() {
     >
       <style>{`
         @keyframes kcfLightGlow {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, .55), 0 10px 24px -8px rgba(245, 158, 11, .55); }
-          50% { box-shadow: 0 0 0 10px rgba(251, 191, 36, .08), 0 16px 30px -8px rgba(245, 158, 11, .8); }
+          0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, .65), 0 10px 24px -8px rgba(245, 158, 11, .65); }
+          50% { box-shadow: 0 0 0 12px rgba(251, 191, 36, .10), 0 16px 32px -8px rgba(245, 158, 11, .9); }
         }
         .kcf-light-active { animation: kcfLightGlow 1.5s ease-in-out infinite; }
         @keyframes kcfBulbBlink { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.12); } }
@@ -248,6 +314,11 @@ export default function ClassroomLightPathCard() {
             </span>
           </div>
           <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{t("p11.classroom.cardSubtitle")}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-bold text-slate-500">
+            <span>💡 {t("p11.classroom.activeLegend")}</span>
+            <span>⚪ {t("p11.classroom.doneOffLabel")}</span>
+            <span>🔒 {t("p11.classroom.lockedLabel")}</span>
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -282,7 +353,7 @@ export default function ClassroomLightPathCard() {
             <span
               key={s.step}
               className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${
-                s.done ? "bg-emerald-500 text-white" : s.step === activeStep ? "bg-amber-400 text-white" : "bg-slate-200 text-slate-400"
+                s.done ? "bg-slate-400 text-white" : s.step === activeStep ? "bg-amber-400 text-white" : "bg-slate-200 text-slate-400"
               }`}
             >
               {s.done ? "✓" : s.step}
@@ -300,16 +371,18 @@ export default function ClassroomLightPathCard() {
           const isActive = !done && meta.step === activeStep;
           const locked = !done && !isActive;
           const stepData = cur?.data || {};
+          const step3Locked = meta.step === 3 && isActive && !gate.resolved;
           return (
             <li
               key={meta.step}
               data-testid={`classroom-step-${meta.step}`}
               data-state={done ? "done" : isActive ? "active" : "locked"}
+              data-light={done ? "off" : isActive ? "on" : "locked"}
               className={`relative flex flex-col rounded-2xl border-2 p-4 transition ${
                 done
-                  ? "border-emerald-300 bg-emerald-50"
+                  ? "border-slate-300 bg-slate-100 text-slate-500"
                   : isActive
-                    ? "kcf-light-active border-amber-400 bg-amber-50"
+                    ? "kcf-light-active border-amber-400 bg-gradient-to-b from-amber-50 to-yellow-50"
                     : "border-slate-200 bg-slate-50 opacity-60 grayscale"
               }`}
             >
@@ -319,32 +392,32 @@ export default function ClassroomLightPathCard() {
                 </span>
               ) : null}
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-black text-slate-500">
+                <span className={`flex items-center gap-1.5 text-xs font-black ${done ? "text-slate-400" : "text-slate-500"}`}>
                   <span
                     className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black ${
-                      done ? "bg-emerald-500 text-white" : isActive ? "bg-amber-400 text-white" : "bg-slate-300 text-white"
+                      done ? "bg-slate-400 text-white" : isActive ? "bg-amber-400 text-white" : "bg-slate-300 text-white"
                     }`}
                   >
                     {meta.step}
                   </span>
                   {t("p11.classroom.weekN", { n: activeWeek })}
                 </span>
-                <span className={`text-2xl ${isActive ? "kcf-bulb-active" : ""}`} aria-hidden="true">
-                  {done ? "✅" : isActive ? "💡" : "🔒"}
+                <span className={`text-2xl ${isActive ? "kcf-bulb-active" : ""} ${done ? "opacity-40 grayscale" : ""}`} aria-hidden="true">
+                  {done ? "💡" : isActive ? "💡" : "🔒"}
                 </span>
               </div>
               <div className="mt-2 flex items-start gap-1.5">
                 <span className="text-xl leading-none">{meta.emoji}</span>
                 <div>
-                  <h3 className="text-sm font-black leading-snug text-slate-900">{t(meta.titleKey)}</h3>
-                  <p className="mt-0.5 break-keep text-[11.5px] font-semibold leading-snug text-slate-500">{t(meta.descKey)}</p>
+                  <h3 className={`text-sm font-black leading-snug ${done ? "text-slate-500" : "text-slate-900"}`}>{t(meta.titleKey)}</h3>
+                  <p className={`mt-0.5 break-keep text-[11.5px] font-semibold leading-snug ${done ? "text-slate-400" : "text-slate-500"}`}>{t(meta.descKey)}</p>
                 </div>
               </div>
 
               {/* 상태/점수 */}
               {done ? (
-                <p className="mt-2 text-[11px] font-black text-emerald-700" data-testid={`classroom-step-${meta.step}-done-info`}>
-                  {t("p11.classroom.doneLabel")}
+                <p className="mt-2 text-[11px] font-black text-slate-500" data-testid={`classroom-step-${meta.step}-done-info`}>
+                  ⚪ {t("p11.classroom.doneOffLabel")}
                   {stepData.at ? ` · ${fmtDate(stepData.at, locale)}` : ""}
                   {meta.step === 2 && stepData.score != null
                     ? ` · ${t("p11.classroom.scoreLine", { score: stepData.score, wrong: stepData.wrong_count ?? 0 })}`
@@ -360,7 +433,7 @@ export default function ClassroomLightPathCard() {
                   {meta.step === 1 ? (
                     <>
                       <Link
-                        to={`/textbooks/${weekDef.bookSlug}/read`}
+                        to={textbookReadUrl(weekDef.bookSlug)}
                         data-testid="classroom-step-1-open-book"
                         className="rounded-xl bg-white px-3 py-2 text-center text-xs font-black text-amber-700 ring-1 ring-amber-300 transition hover:bg-amber-100"
                       >
@@ -371,7 +444,7 @@ export default function ClassroomLightPathCard() {
                         data-testid="classroom-step-1-done"
                         onClick={() => completeStep(1, { auto: "manual" })}
                         disabled={busy === "step-1"}
-                        className="rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-black text-white shadow transition hover:bg-emerald-600 disabled:opacity-60"
+                        className="rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-black text-white shadow transition hover:bg-amber-600 disabled:opacity-60"
                       >
                         {t("p11.classroom.doneStudy")}
                       </button>
@@ -391,26 +464,71 @@ export default function ClassroomLightPathCard() {
                       <p className="text-center text-[10.5px] font-bold text-amber-700/80">
                         {weekDef.emoji} {t(themeKeyOf(weekDef.theme))} · {t(cls.nameKey)}
                       </p>
+                      {themeLink ? (
+                        <Link
+                          to={textbookReadUrl(themeLink.bookSlug)}
+                          data-testid="classroom-step-2-theme-book"
+                          className="rounded-xl bg-white px-3 py-2 text-center text-[11px] font-black text-amber-700 ring-1 ring-amber-300 transition hover:bg-amber-100"
+                        >
+                          {t("p11.classroom.goThemeBook", { theme: t(themeKeyOf(weekDef.theme)) })}
+                        </Link>
+                      ) : null}
                     </>
                   ) : null}
 
                   {meta.step === 3 ? (
                     <>
+                      {gate.need > 0 ? (
+                        <div
+                          data-testid="classroom-step-3-lock"
+                          data-resolved={gate.resolved ? "1" : "0"}
+                          className={`rounded-xl border-2 px-3 py-2 ${
+                            gate.resolved
+                              ? "border-slate-200 bg-slate-50"
+                              : "border-rose-300 bg-rose-50"
+                          }`}
+                        >
+                          <p className={`text-xs font-black ${gate.resolved ? "text-slate-500" : "text-rose-700"}`}>
+                            {gate.resolved ? "✓" : "🔒"} {t("p11.classroom.wrongForceLock", { n: gate.need })}
+                          </p>
+                          <p className="mt-0.5 break-keep text-[10.5px] font-bold text-slate-500">
+                            {gate.resolved
+                              ? t("p11.classroom.wrongReviewed", { done: gate.need, need: gate.need })
+                              : t("p11.classroom.wrongForceSub", { n: gate.need })}
+                          </p>
+                          {!gate.resolved ? (
+                            <p className="mt-1 text-[10.5px] font-black text-rose-600">
+                              {t("p11.classroom.wrongReviewed", { done: Math.min(gate.reviewed, gate.need), need: gate.need })}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
                       <Link
                         to={goReviewUrl}
                         data-testid="classroom-step-3-link"
-                        className="rounded-xl bg-white px-3 py-2 text-center text-xs font-black text-amber-700 ring-1 ring-amber-300 transition hover:bg-amber-100"
+                        className={`rounded-xl px-3 py-2 text-center text-xs font-black transition ${
+                          step3Locked
+                            ? "bg-rose-500 text-white shadow hover:bg-rose-600"
+                            : "bg-white text-amber-700 ring-1 ring-amber-300 hover:bg-amber-100"
+                        }`}
                       >
-                        {t("p11.classroom.goReview")}
+                        {gate.need > 0 && !gate.resolved
+                          ? t("p11.classroom.goReviewNeed", { n: gate.need })
+                          : t("p11.classroom.goReview")}
                       </Link>
                       <button
                         type="button"
                         data-testid="classroom-step-3-done"
-                        onClick={() => completeStep(3, { auto: "manual" })}
-                        disabled={busy === "step-3"}
-                        className="rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-black text-white shadow transition hover:bg-emerald-600 disabled:opacity-60"
+                        data-gate={gate.resolved ? "open" : "locked"}
+                        onClick={completeStep3}
+                        disabled={busy === "step-3" || !gate.resolved}
+                        className={`rounded-xl px-3 py-2.5 text-xs font-black shadow transition ${
+                          gate.resolved
+                            ? "bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-60"
+                            : "cursor-not-allowed bg-slate-300 text-slate-500"
+                        }`}
                       >
-                        {t("p11.classroom.doneReview")}
+                        {gate.resolved ? t("p11.classroom.doneReview") : t("p11.classroom.wrongLockedBtn")}
                       </button>
                     </>
                   ) : null}
@@ -427,7 +545,7 @@ export default function ClassroomLightPathCard() {
               ) : null}
 
               {done && meta.step === 4 ? (
-                <p className="mt-1.5 text-[11px] font-black text-emerald-700">{t("p11.classroom.zoomDone")}</p>
+                <p className="mt-1.5 text-[11px] font-black text-slate-500">{t("p11.classroom.zoomDone")}</p>
               ) : null}
             </li>
           );
@@ -438,11 +556,11 @@ export default function ClassroomLightPathCard() {
       {weekDone ? (
         <div
           data-testid="classroom-week-done"
-          className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-800"
+          className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-black text-amber-900"
         >
           {allDone ? `🎉 ${t("p11.classroom.allDoneMsg")}` : `🎉 ${t("p11.classroom.weekDoneMsg")}`}
           {!allDone ? (
-            <span className="ml-2 font-bold text-emerald-700">
+            <span className="ml-2 font-bold text-amber-800">
               → {t("p11.classroom.weekN", { n: activeWeek + 1 })}
             </span>
           ) : null}

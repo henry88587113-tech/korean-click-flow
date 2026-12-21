@@ -345,3 +345,163 @@ export function bookCompletionPatch({ completedSlugs, cls, week, bookSlug }) {
   if (!hit) return null;
   return { cls, week, step: 1 };
 }
+
+/* ───────────── 4가지 테마(카페·편의점·병원·지하철) ↔ 실제 살아 있는 웹진(교재) 링크 ─────────────
+ * 말문 월드(3D)에서 틀린 문제를 만나면, 그 주제의 말문클릭 웹진으로 바로 돌아와 공부한다.
+ * 모든 링크는 교재 라이브러리(#/textbooks/:slug/read)의 실제 공개 교재 slug 로 연결된다.
+ */
+
+export const CLASSROOM_THEME_LINKS = [
+  {
+    id: "cafe",
+    emoji: "☕",
+    nameKey: "p11.classroom.themeCafe",
+    classId: "beginner",
+    bookSlug: "korean-basics-1",
+    bookKey: "p11.classroom.bookB1",
+  },
+  {
+    id: "conv",
+    emoji: "🏪",
+    nameKey: "p11.classroom.themeConv",
+    classId: "beginner",
+    bookSlug: "malmun-book-8b8129",
+    bookKey: "p11.classroom.bookB2",
+  },
+  {
+    id: "hospital",
+    emoji: "🏥",
+    nameKey: "p11.classroom.themeHospital",
+    classId: "intermediate",
+    bookSlug: "korean-conversation-2",
+    bookKey: "p11.classroom.bookI1",
+  },
+  {
+    id: "subway",
+    emoji: "🚇",
+    nameKey: "p11.classroom.themeSubway",
+    classId: "intermediate",
+    bookSlug: "malmun-book-a59c3c",
+    bookKey: "p11.classroom.bookI2",
+  },
+];
+
+/** 교재 읽기 페이지 주소 — #/textbooks/{slug}/read (깨진 링크 0) */
+export function textbookReadUrl(slug) {
+  return `/textbooks/${encodeURIComponent(String(slug || "").trim())}/read`;
+}
+
+export function getThemeLink(themeId) {
+  return CLASSROOM_THEME_LINKS.find((x) => x.id === themeId) || null;
+}
+
+/** 그 테마를 쓰는 주차들(초급반·중급반 포함) — 주차별 실제 교재 slug·제목 키까지 */
+export function getThemeWeeks(themeId) {
+  const out = [];
+  CLASSROOM_CLASSES.forEach((c) => {
+    c.weeks.forEach((w) => {
+      if (w.theme === themeId) out.push({ ...w, classId: c.id, classNameKey: c.nameKey });
+    });
+  });
+  return out;
+}
+
+/* ───────────── 주간 수업 흐름도 (월 웹진 → 수 말문 월드 3D → 금 오답·30초 복습 → 목 Zoom 게임 시험) ───────────── */
+
+export const CLASSROOM_WEEKLY_FLOW = [
+  { id: "mon", emoji: "📖", dayKey: "p11.classroom.flowMonDay", titleKey: "p11.classroom.flowMon", descKey: "p11.classroom.flowMonD" },
+  { id: "wed", emoji: "🎮", dayKey: "p11.classroom.flowWedDay", titleKey: "p11.classroom.flowWed", descKey: "p11.classroom.flowWedD" },
+  { id: "fri", emoji: "🔁", dayKey: "p11.classroom.flowFriDay", titleKey: "p11.classroom.flowFri", descKey: "p11.classroom.flowFriD" },
+  { id: "thu", emoji: "🎓", dayKey: "p11.classroom.flowThuDay", titleKey: "p11.classroom.flowThu", descKey: "p11.classroom.flowThuD", exam: true },
+];
+
+/* ───────────── ③ 오답노트 강제 학습 잠금 ─────────────
+ * ② 말문 월드 3D 게임 시험에서 틀린 문제(스탬프 wrong_count)가 있거나
+ * 기기에 다시 볼 오답이 남아 있으면, 오답노트에서 실제로 다시 풀기 전에는 ③ 완료 불을 켤 수 없다.
+ */
+
+export const CLASSROOM_REVIEW_KEY = "kcf.classroom.review.v1";
+
+function safeStorage(storage) {
+  if (storage) return storage;
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** ③ 오답 해결 필요 수 vs 실제 복습(해결) 수 */
+export function computeWrongAnswerGate({ stampWrong = 0, localWrong = 0, reviewed = 0 } = {}) {
+  const need = Math.max(Number(stampWrong) || 0, Number(localWrong) || 0);
+  const done = Math.max(0, Number(reviewed) || 0);
+  return {
+    need,
+    reviewed: done,
+    remaining: Math.max(0, need - done),
+    resolved: need <= 0 || done >= need,
+  };
+}
+
+/** 오답노트 화면에서 실제로 다시 푼(FSRS 복습 평가가 찍힌) 개수
+ *  @param items 오답노트 항목 [{id, savedAt}] @param getCard fsrsReview.getReviewCard */
+export function countReviewedWrongItems(items = [], getCard = null, { sinceIso = "" } = {}) {
+  const since = Date.parse(sinceIso || "") || 0;
+  let n = 0;
+  (Array.isArray(items) ? items : []).forEach((it) => {
+    if (!it || !it.id) return;
+    if (since) {
+      const saved = Date.parse(it.savedAt || it.saved_at || "") || 0;
+      if (saved && saved < since) return;
+    }
+    const card = typeof getCard === "function" ? getCard(it.id) : null;
+    if (card && Number(card.reps) > 0) n += 1;
+  });
+  return n;
+}
+
+/** 같은 기기에 아직 한 번도 복습하지 않은(FSRS reps=0) 오답 개수 */
+export function countUnreviewedWrongItems(items = [], getCard = null, { sinceIso = "" } = {}) {
+  const since = Date.parse(sinceIso || "") || 0;
+  let n = 0;
+  (Array.isArray(items) ? items : []).forEach((it) => {
+    if (!it || !it.id) return;
+    if (since) {
+      const saved = Date.parse(it.savedAt || it.saved_at || "") || 0;
+      if (saved && saved < since) return;
+    }
+    const card = typeof getCard === "function" ? getCard(it.id) : null;
+    if (!card || Number(card.reps) === 0) n += 1;
+  });
+  return n;
+}
+
+export function readClassroomReviewEvidence(cls, week, storage = null) {
+  const ls = safeStorage(storage);
+  if (!ls || !cls || !week) return null;
+  try {
+    const raw = ls.getItem(CLASSROOM_REVIEW_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const hit = map && map[`${cls}_w${week}`];
+    return hit && typeof hit === "object" ? hit : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function saveClassroomReviewEvidence(cls, week, evidence = {}, storage = null) {
+  const ls = safeStorage(storage);
+  const key = `${cls}_w${week}`;
+  const node = { ...evidence, at: new Date().toISOString() };
+  if (!ls) return node;
+  try {
+    const raw = ls.getItem(CLASSROOM_REVIEW_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const next = map && typeof map === "object" ? { ...map } : {};
+    next[key] = node;
+    ls.setItem(CLASSROOM_REVIEW_KEY, JSON.stringify(next));
+  } catch (e) {
+    /* 저장 실패 — 화면은 그대로 동작 */
+  }
+  return node;
+}

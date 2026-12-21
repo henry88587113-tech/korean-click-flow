@@ -26,6 +26,7 @@ const GameLearning = lazy(() => import('@/pages/GameLearning'));
 const PracticeBuilder = lazy(() => import('@/pages/PracticeBuilder'));
 const StudentDashboard = lazy(() => import('@/pages/StudentDashboard'));
 const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
+const Recruit2027Page = lazy(() => import('@/pages/Recruit2027Page'));
 const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
 const LevelAssessmentRunner = lazy(() => import('@/pages/LevelAssessmentRunner'));
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -297,6 +298,7 @@ const AuthenticatedApp = () => {
       <Route path="/admin/listen-repeat-books" element={<AdminRoute><AdminDashboard initialActive="listen-repeat-books" /></AdminRoute>} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/classroom" element={<ClassroomPage />} />
+      <Route path="/recruit-2027" element={<Recruit2027Page />} />
       <Route path="/classes" element={<ClassGuidePage />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>

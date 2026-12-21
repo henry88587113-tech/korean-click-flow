@@ -2,21 +2,28 @@ import { describe, it, expect } from "vitest";
 import {
   CLASSROOM_CLASSES,
   CLASSROOM_STEP_KEYS,
+  CLASSROOM_THEME_LINKS,
   CLASSROOM_WEEK_COUNT,
+  CLASSROOM_WEEKLY_FLOW,
   buildMalmunWorldUrl,
   buildReminderText,
   classroomSid,
   computeTrafficLight,
+  computeWrongAnswerGate,
   countDoneSteps,
   countDoneWeeks,
+  countReviewedWrongItems,
+  countUnreviewedWrongItems,
   getActiveStep,
   getActiveWeek,
+  getThemeWeeks,
   getWeekDef,
   isStepDone,
   isWeekComplete,
   isWeekUnlocked,
   normalizeStamp,
   sortStampsDesc,
+  textbookReadUrl,
   themeKeyOf,
 } from "@/lib/classroom";
 import { P11_TRANSLATIONS } from "@/i18n/p11-classroom-translations";
@@ -229,5 +236,42 @@ describe("i18n 10개 언어 — 누락·빈 값·영어 한국어 잔존 0", () 
       expect(locales[code]?.p11?.classroom?.cardTitle, code).toBeTruthy();
       expect(locales[code]?.p11?.classroom?.pageTitle, code).toBeTruthy();
     });
+  });
+});
+
+describe("4테마 웹진 링크 · 주간 흐름도 · ③ 강제 오답 잠금", () => {
+  it("카페·편의점·병원·지하철 4테마는 실제 교재 slug 로 연결된다", () => {
+    expect(CLASSROOM_THEME_LINKS.map((t) => t.id)).toEqual(["cafe", "conv", "hospital", "subway"]);
+    const allSlugs = new Set();
+    CLASSROOM_CLASSES.forEach((c) => c.weeks.forEach((w) => allSlugs.add(w.bookSlug)));
+    CLASSROOM_THEME_LINKS.forEach((th) => {
+      expect(allSlugs.has(th.bookSlug), th.id).toBe(true);
+      expect(textbookReadUrl(th.bookSlug)).toBe(`/textbooks/${th.bookSlug}/read`);
+    });
+    expect(getThemeWeeks("cafe").length).toBe(3);
+    expect(getThemeWeeks("subway").length).toBe(2);
+  });
+
+  it("주간 흐름도: 월 → 수 → 금 → 목(Zoom 게임 시험)", () => {
+    expect(CLASSROOM_WEEKLY_FLOW.map((f) => f.id)).toEqual(["mon", "wed", "fri", "thu"]);
+    expect(CLASSROOM_WEEKLY_FLOW.filter((f) => f.exam).map((f) => f.id)).toEqual(["thu"]);
+  });
+
+  it("강제 오답 잠금: 오답 N개를 다 복습해야 열린다", () => {
+    expect(computeWrongAnswerGate({ stampWrong: 0 }).resolved).toBe(true);
+    expect(computeWrongAnswerGate({ stampWrong: 2 }).resolved).toBe(false);
+    expect(computeWrongAnswerGate({ stampWrong: 2, reviewed: 1 }).resolved).toBe(false);
+    expect(computeWrongAnswerGate({ stampWrong: 2, reviewed: 2 }).resolved).toBe(true);
+  });
+
+  it("복습(FSRS reps>0)된 오답만 해결로 센다", () => {
+    const items = [
+      { id: "a", savedAt: "2026-12-21T01:00:00Z" },
+      { id: "b", savedAt: "2026-12-21T01:01:00Z" },
+    ];
+    const cards = { a: { reps: 1 }, b: { reps: 0 } };
+    const getCard = (id) => cards[id] || null;
+    expect(countReviewedWrongItems(items, getCard, { sinceIso: "2026-12-21T00:00:00Z" })).toBe(1);
+    expect(countUnreviewedWrongItems(items, getCard, { sinceIso: "2026-12-21T00:00:00Z" })).toBe(1);
   });
 });

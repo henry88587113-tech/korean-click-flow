@@ -50,6 +50,7 @@ import SiteShareButton from "@/components/SiteShareButton";
 import MyWrongNotebookCard from "@/components/student/MyWrongNotebookCard";
 import UnifiedHistoryTab from "@/components/student/UnifiedHistoryTab";
 import ClassroomLightPathCard from "@/components/student/ClassroomLightPathCard";
+import ClassroomMilestoneCard from "@/components/student/ClassroomMilestoneCard";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -185,6 +186,11 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
         <div className="mt-6">
           {/* 💡 4칸 불빛 순서 공부 길 — 로그인한 학생에게 마이페이지 맨 위에 크게 보여 준다 */}
           <ClassroomLightPathCard />
+        </div>
+
+        <div className="mt-6">
+          {/* 🌱 3·6·12개월 변화 기록 카드 — 불빛길 바로 아래 */}
+          <ClassroomMilestoneCard />
         </div>
 
         <div className="mt-6">

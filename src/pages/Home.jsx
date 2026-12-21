@@ -2,6 +2,7 @@ import React from "react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import LandingHero from "@/components/home/LandingHero";
+import HomeRecruit2027Banner from "@/components/home/HomeRecruit2027Banner";
 import Home3dTownSection from "@/components/home/Home3dTownSection";
 import HomeHowToPlaySection from "@/components/home/HomeHowToPlaySection";
 import HomeAiEscapeSection from "@/components/home/HomeAiEscapeSection";
@@ -24,6 +25,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         <LandingHero />
+        <HomeRecruit2027Banner />
         <Home3dTownSection />
         <HomeHowToPlaySection />
         <HomeAiEscapeSection />
