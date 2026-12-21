@@ -149,7 +149,9 @@ export async function drainClassroomBridge({ uid, sid, progress }) {
     .filter(Boolean)
     .sort((a, b) => String(a.completed_at || "").localeCompare(String(b.completed_at || "")));
 
-  let nextProgress = progress && typeof progress === "object" ? progress : {};
+  // progress 문서 모양({ class_id, progress: {…} })을 그대로 유지하면서 진행 맵만 갱신한다.
+  const docObj = progress && typeof progress === "object" ? { ...progress } : {};
+  let nextProgressMap = docObj.progress && typeof docObj.progress === "object" ? { ...docObj.progress } : {};
   const syncedIds = new Set();
   const syncedStamps = [];
 
@@ -184,14 +186,14 @@ export async function drainClassroomBridge({ uid, sid, progress }) {
 
     const patch = stampToProgressPatch({ ...stamp, id: stampId });
     if (patch) {
-      nextProgress = mergePatchIntoProgress(nextProgress, patch);
+      nextProgressMap = mergePatchIntoProgress(nextProgressMap, patch);
       try {
         await setDoc(
           doc(db, "classroom_progress", sid),
           {
             sid,
             owner_user_id: uid,
-            class_id: nextProgress.class_id || stamp.cls,
+            class_id: docObj.class_id || stamp.cls,
             progress: { [patch.cls]: { [`w${patch.week}`]: { s2: patch.stepNode } } },
             updated_at: nowIso(),
             last_active_at: stamp.completed_at || nowIso(),
@@ -214,7 +216,8 @@ export async function drainClassroomBridge({ uid, sid, progress }) {
     writeBridgeQueue(kept);
   }
 
-  return { progress: nextProgress, synced: syncedIds.size, stamps: syncedStamps };
+  docObj.progress = nextProgressMap;
+  return { progress: docObj, synced: syncedIds.size, stamps: syncedStamps };
 }
 
 /** 완료한 교재(status=completed)를 읽은 주차의 1단계 불빛으로 자동 반영 */
@@ -226,12 +229,12 @@ async function autoMarkCompletedTextbooks({ uid, sid, progress, completedSlugs }
   const def = getClassDef(classId);
   if (!def) return progress;
 
-  const next = { ...docData };
-  const nextCls = { ...(next[classId] || {}) };
+  const next = { ...docData, progress: { ...(docData.progress && typeof docData.progress === "object" ? docData.progress : {}) } };
+  const nextCls = { ...(next.progress[classId] || {}) };
   const s1Patch = {};
   for (const w of def.weeks) {
     if (!completedSlugs.has(w.bookSlug)) continue;
-    if (isStepDone(next, classId, w.week, 1)) continue;
+    if (isStepDone(next.progress, classId, w.week, 1)) continue;
     const at = nowIso();
     const node = { done: true, at, auto: "textbook_completed" };
     const wkKey = `w${w.week}`;
@@ -239,7 +242,7 @@ async function autoMarkCompletedTextbooks({ uid, sid, progress, completedSlugs }
     s1Patch[wkKey] = { s1: node };
   }
   if (!Object.keys(s1Patch).length) return progress;
-  next[classId] = nextCls;
+  next.progress[classId] = nextCls;
   try {
     await setDoc(
       doc(db, "classroom_progress", sid),

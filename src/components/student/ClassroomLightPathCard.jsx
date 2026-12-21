@@ -123,12 +123,13 @@ export default function ClassroomLightPathCard() {
     try {
       const patch = await markClassroomStep({ uid, cls: cls.id, week, step, extra });
       setState((prev) => {
-        const next = { ...(prev.progress || {}) };
-        const clsNode = { ...(next[cls.id] || {}) };
+        const baseDoc = { ...(prev.progress || {}) };
+        const map = { ...(baseDoc.progress && typeof baseDoc.progress === "object" ? baseDoc.progress : {}) };
+        const clsNode = { ...(map[cls.id] || {}) };
         const wkKey = `w${week}`;
         clsNode[wkKey] = { ...(clsNode[wkKey] || {}), [`s${step}`]: patch.node };
-        next[cls.id] = clsNode;
-        return { ...prev, progress: { ...next, class_id: cls.id, last_active_at: patch.node.at } };
+        map[cls.id] = clsNode;
+        return { ...prev, progress: { ...baseDoc, class_id: cls.id, last_active_at: patch.node.at, progress: map } };
       });
     } catch (e) {
       setNotice("⚠️");

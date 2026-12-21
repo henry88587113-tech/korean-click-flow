@@ -49,7 +49,8 @@ export default function ClassroomPage() {
 
   const progress = state.progress;
   const myClassId = progress?.class_id || "";
-  const shownClasses = myClassId ? CLASSROOM_CLASSES.filter((c) => c.id === myClassId) : CLASSROOM_CLASSES;
+  // 두 교실(초급반·중급반)의 5주 불빛 길을 모두 보여 준다 — 내 반은 진행 상태(✅/🔒)까지, 다른 반은 안내로.
+  const shownClasses = CLASSROOM_CLASSES;
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
