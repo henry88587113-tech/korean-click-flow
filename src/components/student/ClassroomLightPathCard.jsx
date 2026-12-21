@@ -138,11 +138,31 @@ export default function ClassroomLightPathCard() {
     }
   };
 
+  /* ── 불러오는 중 (반 선택 화면이 깜빡이지 않게) ── */
+  if (state.loading && !progress) {
+    return (
+      <section
+        data-testid="classroom-light-path"
+        data-loaded="0"
+        className="mt-6 overflow-hidden rounded-3xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-5 shadow-sm md:p-7"
+      >
+        <div className="h-5 w-52 animate-pulse rounded bg-amber-100" />
+        <div className="mt-2 h-3 w-72 max-w-full animate-pulse rounded bg-slate-100" />
+        <div className="mt-4 grid gap-3 md:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100" />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
   /* ── 반 선택 전 ── */
   if (!cls) {
     return (
       <section
         data-testid="classroom-light-path"
+        data-loaded="1"
         className="mt-6 overflow-hidden rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-5 shadow-md md:p-7"
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -200,6 +220,7 @@ export default function ClassroomLightPathCard() {
   return (
     <section
       data-testid="classroom-light-path"
+      data-loaded="1"
       data-class={cls.id}
       data-week={activeWeek}
       data-active-step={activeStep}

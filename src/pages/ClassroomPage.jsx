@@ -103,9 +103,7 @@ export default function ClassroomPage() {
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-2xl">{c.emoji}</span>
                   <div>
                     <h2 className="text-base font-black text-slate-900">{t(c.nameKey)}</h2>
-                    <p className="text-xs font-bold text-slate-500">
-                      {c.levelRange} · {t(c.subKey)}
-                    </p>
+                    <p className="text-xs font-bold text-slate-500">{t(c.subKey)}</p>
                   </div>
                 </div>
                 <p className="mt-2 text-xs font-semibold text-slate-600">

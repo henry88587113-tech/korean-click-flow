@@ -213,7 +213,7 @@ export default function ClassroomTrafficLightSection() {
 
       {/* 신호등 표 */}
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="w-full min-w-[880px] text-left text-sm" data-testid="classroom-admin-table">
+        <table className="w-full min-w-[1040px] text-left text-sm" data-testid="classroom-admin-table">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-[11.5px] font-black text-slate-500">
               <th className="px-3 py-3">학생</th>
@@ -255,7 +255,7 @@ export default function ClassroomTrafficLightSection() {
                       <p className="font-black text-slate-800" data-testid="classroom-admin-student-name">{stu.name}</p>
                       <p className="text-[10.5px] font-semibold text-slate-400">최근 활동 {fmtDateTime(tl.lastActiveAt)}</p>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="whitespace-nowrap px-3 py-3">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-black ${
                           stu.cls === "intermediate" ? "bg-indigo-100 text-indigo-700" : "bg-emerald-100 text-emerald-700"
@@ -264,7 +264,7 @@ export default function ClassroomTrafficLightSection() {
                         {stu.cls === "intermediate" ? "🚀 중급반" : "🌱 초급반"}
                       </span>
                     </td>
-                    <td className="px-3 py-3 font-black text-slate-700">{tl.week}주차</td>
+                    <td className="whitespace-nowrap px-3 py-3 font-black text-slate-700">{tl.week}주차</td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1" data-testid="classroom-admin-lights">
                         {steps.map((s, i) => (
@@ -286,7 +286,7 @@ export default function ClassroomTrafficLightSection() {
                         ))}
                       </div>
                     </td>
-                    <td className="px-3 py-3 font-black text-amber-800">🎟️ {tl.stampsCount}</td>
+                    <td className="whitespace-nowrap px-3 py-3 font-black text-amber-800">🎟️ {tl.stampsCount}</td>
                     <td className="px-3 py-3 text-xs font-semibold text-slate-600">
                       {tl.lastStamp ? (
                         <>
@@ -300,10 +300,10 @@ export default function ClassroomTrafficLightSection() {
                         "—"
                       )}
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="whitespace-nowrap px-3 py-3">
                       <span
                         data-testid="classroom-admin-status"
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-black ${STATUS_CLASS[tl.status]}`}
+                        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-black ${STATUS_CLASS[tl.status]}`}
                       >
                         {trafficEmoji(tl.status)} {STATUS_LABEL[tl.status]}
                       </span>
@@ -314,7 +314,7 @@ export default function ClassroomTrafficLightSection() {
                           type="button"
                           data-testid={`classroom-admin-remind-${stu.sid}`}
                           onClick={() => copyReminder(stu)}
-                          className="rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-black text-white hover:bg-amber-600"
+                          className="whitespace-nowrap rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-black text-white hover:bg-amber-600"
                         >
                           {copiedId === stu.sid ? "✅ 복사됨!" : "📋 리마인드 문구 복사"}
                         </button>
