@@ -10,7 +10,12 @@ export async function loadMyPreAssessment(user) {
   if (!userId) return preAssessmentFromProfile(null);
   const rows = await base44.entities.UserProfile.list("-created_date", 100);
   const mine =
-    (Array.isArray(rows) ? rows : []).find((r) => String(r.created_by_id || "") === String(userId)) || null;
+    (Array.isArray(rows) ? rows : []).find(
+      (r) =>
+        String(r.created_by_id || "") === String(userId) ||
+        String(r.owner_user_id || "") === String(userId) ||
+        String(r.user_id || "") === String(userId)
+    ) || null;
   return preAssessmentFromProfile(mine);
 }
 

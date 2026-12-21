@@ -76,6 +76,7 @@ import {
   normalizeKo,
   BANK,
 } from './questions';
+import { buildPreAssessment, isPreAnswersComplete } from '@/lib/levelTestPreAssessment';
 
 const nowIso = () => new Date().toISOString();
 
@@ -1385,9 +1386,58 @@ async function getLearningJourney() {
 async function saveLevelTestPreAssessment(payload = {}) {
   const user = currentUser();
   if (!user) return { ok: false, error: 'auth_required' };
-  const rows = createEntityApi('LevelAssessment');
-  await rows.create({ owner_user_id: user.uid, answers: payload.answers || [], assessed_at: nowIso() });
-  return { ok: true };
+  const answers = payload.answers || {};
+  if (!isPreAnswersComplete(answers)) return { ok: false, error: 'invalid_answers' };
+  const clean = {
+    hangul: String(answers.hangul),
+    reading: String(answers.reading),
+    vocabulary: String(answers.vocabulary),
+    study: String(answers.study),
+  };
+  // 저장 위치는 새 엔티티가 아니라 기존 UserProfile(사용자 정보) 필드다(원본 서버 함수와 동일).
+  // 최초 응답(level_test_pre_first_json)은 최초 1회만 기록하고, 이후에는 최근 응답만 갱신한다.
+  const answeredAt = nowIso();
+  const latest = { ...clean, answeredAt };
+  const profiles = createEntityApi('UserProfile');
+  const rows = await fetchEntityRows('UserProfile');
+  const before =
+    rows.find(
+      (p) =>
+        String(p.created_by_id || '') === String(user.uid) ||
+        p.owner_user_id === user.uid ||
+        p.user_id === user.uid
+    ) || null;
+  const patch = {
+    level_test_pre_answers_json: JSON.stringify(latest),
+    level_test_pre_answered_at: answeredAt,
+  };
+  if (!before?.level_test_pre_first_json) patch.level_test_pre_first_json = JSON.stringify(latest);
+  let saved;
+  if (before) {
+    const updated = await profiles.update(before.id, patch);
+    saved = { ...before, ...updated };
+  } else {
+    // 프로필이 아직 없는 회원: 사전 확인 값만 담은 최소 프로필을 생성한다.
+    saved = await profiles.create({
+      nickname: '',
+      ui_language: 'ko',
+      ranking_visibility: 'public',
+      profile_completed: false,
+      schema_version: 1,
+      owner_user_id: user.uid,
+      user_id: user.uid,
+      ...patch,
+    });
+  }
+  return {
+    ok: true,
+    preAssessment: buildPreAssessment({
+      latestJson: saved?.level_test_pre_answers_json,
+      firstJson: saved?.level_test_pre_first_json,
+      answeredAt: saved?.level_test_pre_answered_at,
+    }),
+    profile: saved,
+  };
 }
 
 async function getLevelTestRecommendation() {
