@@ -119,18 +119,27 @@ async function fetchMyStamps(sid) {
   }
 }
 
-async function fetchMyCompletedBookSlugs(uid) {
-  if (!uid) return new Set();
+async function fetchMyTextbookProgress(uid) {
+  const empty = { completedSlugs: new Set(), booksStarted: 0, booksCompleted: 0, totalActiveSeconds: 0 };
+  if (!uid) return empty;
   try {
     const snap = await getDocs(query(collection(db, "textbook_learning_progress"), where("owner_user_id", "==", uid)));
     const set = new Set();
+    let started = 0;
+    let completed = 0;
+    let seconds = 0;
     snap.docs.forEach((d) => {
       const row = d.data() || {};
-      if (row.status === "completed" && (row.textbook_slug || "")) set.add(String(row.textbook_slug));
+      started += 1;
+      seconds += Number(row.total_active_seconds) || 0;
+      if (row.status === "completed") {
+        completed += 1;
+        if (row.textbook_slug || "") set.add(String(row.textbook_slug));
+      }
     });
-    return set;
+    return { completedSlugs: set, booksStarted: started, booksCompleted: completed, totalActiveSeconds: Math.round(seconds) };
   } catch (e) {
-    return new Set();
+    return empty;
   }
 }
 
@@ -174,6 +183,10 @@ export async function drainClassroomBridge({ uid, sid, progress }) {
       duration_ms: stamp.duration_ms,
       completed_at: stamp.completed_at,
       source: stamp.source,
+      // 🎤 0.75x 따라 말하기 누적(말문 월드 다리에서 함께 실려 온 숫자) — 통합 공부 현황 카드 표시용
+      shadowAttempts: Number(stamp.shadowAttempts) || 0,
+      shadowPassed: Number(stamp.shadowPassed) || 0,
+      lastShadowAt: stamp.lastShadowAt || "",
       created_date: nowIso(),
     };
     try {
@@ -255,13 +268,37 @@ async function autoMarkCompletedTextbooks({ uid, sid, progress, completedSlugs }
   return next;
 }
 
+/** 동시에 여러 카드(불빛길 · 통합 공부 현황)가 같은 uid 를 부를 때 한 번만 조회한다. */
+const MY_CLASSROOM_INFLIGHT = new Map();
+
 /**
  * 마이페이지·교실 페이지가 호출 — 내 교실 상태 전체를 불러오고 다리 대기열을 동기화한다.
- * @returns {{sid:string, progress:object|null, stamps:Array, completedSlugs:Set}}
+ * @returns {{sid:string, progress:object|null, stamps:Array, completedSlugs:Set, textbookStats:{booksStarted:number, booksCompleted:number, totalActiveSeconds:number}}}
  */
-export async function loadMyClassroom(uid) {
+export function loadMyClassroom(uid) {
+  const key = String(uid || "");
+  if (!key) return Promise.resolve(emptyClassroom());
+  if (MY_CLASSROOM_INFLIGHT.has(key)) return MY_CLASSROOM_INFLIGHT.get(key);
+  const job = loadMyClassroomActual(uid).finally(() => {
+    MY_CLASSROOM_INFLIGHT.delete(key);
+  });
+  MY_CLASSROOM_INFLIGHT.set(key, job);
+  return job;
+}
+
+function emptyClassroom() {
+  return {
+    sid: "",
+    progress: null,
+    stamps: [],
+    completedSlugs: new Set(),
+    textbookStats: { booksStarted: 0, booksCompleted: 0, totalActiveSeconds: 0 },
+  };
+}
+
+async function loadMyClassroomActual(uid) {
   const sid = classroomSid(uid);
-  if (!sid) return { sid: "", progress: null, stamps: [], completedSlugs: new Set() };
+  if (!sid) return emptyClassroom();
 
   let progress = null;
   try {
@@ -281,10 +318,20 @@ export async function loadMyClassroom(uid) {
     stamps = sortStampsDesc([...byId.values()]);
   }
 
-  const completedSlugs = await fetchMyCompletedBookSlugs(uid);
-  progress = await autoMarkCompletedTextbooks({ uid, sid, progress, completedSlugs });
+  const textbook = await fetchMyTextbookProgress(uid);
+  progress = await autoMarkCompletedTextbooks({ uid, sid, progress, completedSlugs: textbook.completedSlugs });
 
-  return { sid, progress, stamps, completedSlugs };
+  return {
+    sid,
+    progress,
+    stamps,
+    completedSlugs: textbook.completedSlugs,
+    textbookStats: {
+      booksStarted: textbook.booksStarted,
+      booksCompleted: textbook.booksCompleted,
+      totalActiveSeconds: textbook.totalActiveSeconds,
+    },
+  };
 }
 
 /** 반 선택(초급반/중급반) — 처음이면 문서를 만들고, 바꾸면 class_id 만 바꾼다. */

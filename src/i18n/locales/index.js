@@ -21,6 +21,7 @@ import { P9_TRANSLATIONS } from "../p9-3d-town-translations";
 import { P10_TRANSLATIONS } from "../p10-howto-translations";
 import { P11_TRANSLATIONS } from "../p11-classroom-translations";
 import { P12_TRANSLATIONS } from "../p12-recruit2027-translations";
+import { P13_TRANSLATIONS } from "../p13-unified-study-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -64,14 +65,16 @@ for (const lang of Object.keys(rawLocales)) {
   const p11 = P11_TRANSLATIONS[lang] ? { p11: P11_TRANSLATIONS[lang] } : {};
   // 🎓 코리언클릭 국제교육원 2027 학생 모집 — { p12: { recruit } } 형태로 병합한다.
   const p12 = P12_TRANSLATIONS[lang] ? { p12: P12_TRANSLATIONS[lang] } : {};
+  // 📚 말문클릭 × 말문 월드 통합 공부 현황 카드 — { p13: { unifiedStudy } } 형태로 병합한다.
+  const p13 = P13_TRANSLATIONS[lang] ? { p13: P13_TRANSLATIONS[lang] } : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
   const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = deepMerge(
-    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(
+    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(
       rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
-    p6), p7), p8), p9), p10), p11), p12), battle), ui
+    p6), p7), p8), p9), p10), p11), p12), p13), battle), ui
   );
 }
 

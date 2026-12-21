@@ -51,6 +51,7 @@ import MyWrongNotebookCard from "@/components/student/MyWrongNotebookCard";
 import UnifiedHistoryTab from "@/components/student/UnifiedHistoryTab";
 import ClassroomLightPathCard from "@/components/student/ClassroomLightPathCard";
 import ClassroomMilestoneCard from "@/components/student/ClassroomMilestoneCard";
+import UnifiedStudyCard from "@/components/student/UnifiedStudyCard";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -181,6 +182,16 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
               className="rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-blue-400 hover:text-blue-600"
             />
           </div>
+        </div>
+
+        <div className="mt-6">
+          {/* 📚 통합 공부 현황 — 말문클릭 공부 + 말문 월드 시험을 한 장에 모으고, 부족하면 코칭 배너로 알려 준다 */}
+          <UnifiedStudyCard
+            stats={stats}
+            allSessions={allSessions}
+            listenSessions={listenSessions}
+            statsLoading={loading}
+          />
         </div>
 
         <div className="mt-6">

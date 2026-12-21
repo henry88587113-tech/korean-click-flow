@@ -247,7 +247,33 @@ export function normalizeStamp(raw) {
     completed_at: String(raw.completed_at || raw.endedAt || new Date().toISOString()),
     source: String(raw.source || "malmun-3d-town"),
     mode: String(raw.mode || "quiz"),
+    // 🎤 말문 월드 0.75x 따라 말하기 익명 누적 — 스탬프에 함께 실려 와 통합 공부 현황에 표시된다.
+    shadowAttempts: Math.max(0, Number(raw.shadowAttempts ?? raw.shadow_attempts) || 0),
+    shadowPassed: Math.max(0, Number(raw.shadowPassed ?? raw.shadow_passed) || 0),
+    lastShadowAt: String(raw.lastShadowAt || raw.last_shadow_at || ""),
   };
+}
+
+/* ───────────── 🎤 0.75x 따라 말하기 연습 (kcf.shadow_practice.v1) ─────────────
+ * 말문 월드(malmun-3d-town)가 같은 도메인 localStorage 에 익명 누적으로 쌓아 두는 카운터.
+ * 이름·이메일 없이 숫자만 담는다. 스탬프(Firestore) 값과 이 기기 값을 합쳐 가장 큰 값을 쓴다.
+ */
+
+export const SHADOW_PRACTICE_KEY = "kcf.shadow_practice.v1";
+
+export function readShadowPractice(storage = null) {
+  const ls = safeStorage(storage);
+  if (!ls) return { shadowAttempts: 0, shadowPassed: 0, lastShadowAt: "" };
+  try {
+    const o = JSON.parse(ls.getItem(SHADOW_PRACTICE_KEY) || "{}") || {};
+    return {
+      shadowAttempts: Math.max(0, Number(o.shadowAttempts) || 0),
+      shadowPassed: Math.max(0, Number(o.shadowPassed) || 0),
+      lastShadowAt: o.lastShadowAt ? String(o.lastShadowAt) : "",
+    };
+  } catch (e) {
+    return { shadowAttempts: 0, shadowPassed: 0, lastShadowAt: "" };
+  }
 }
 
 export function sortStampsDesc(stamps = []) {
