@@ -12,12 +12,15 @@ import {
   getActiveWeek,
   getClassDef,
   isStepDone,
+  normalizeVerbStats,
   SHADOW_PRACTICE_KEY,
+  VERB_TOTAL_DEFAULT,
 } from "./classroom.js";
 
 /** 말문 월드 4개 장소(테마) — 스탬프 theme 값과 1:1 */
 export const PLACE_THEMES = ["cafe", "conv", "hospital", "subway"];
 export const SHADOW_GOAL_ATTEMPTS = 3;
+export const VERB_GOAL_TOTAL = VERB_TOTAL_DEFAULT;
 
 /** 'convenience' 같은 별칭도 스탬프 theme 은 'conv' 로 통일한다. */
 export function normalizePlaceTheme(theme) {
@@ -57,6 +60,44 @@ export function combineShadowPractice(stamps = [], local = null) {
 }
 
 /**
+ * 🏃 말문 월드 일상 동사 60 · 3시제 학습이력(verbStats) 합치기
+ *  · 스탬프에 실려 온 verbStats 와 이 기기 localStorage(`kcf.shadow_practice.v1`.verbStats) 중
+ *    가장 최근(updatedAt) 것을 쓴다. 같은 시각이면 더 많이 끝낸 쪽.
+ *  · 어디에도 없으면 null → 카드에서 "첫 도전" 안내를 보여 준다.
+ */
+export function combineVerbStats(stamps = [], localStats = null) {
+  const pickNewer = (a, b) => {
+    if (!a) return b;
+    if (!b) return a;
+    const at = Date.parse(a.updatedAt || "") || 0;
+    const bt = Date.parse(b.updatedAt || "") || 0;
+    if (bt > at) return b;
+    if (at > bt) return a;
+    return b.totalCompleted > a.totalCompleted || b.packsCompleted > a.packsCompleted ? b : a;
+  };
+  let best = null;
+  (Array.isArray(stamps) ? stamps : []).forEach((s) => {
+    if (!s) return;
+    const v = normalizeVerbStats(s.verbStats ?? s.verb_stats);
+    if (v) best = pickNewer(best, v);
+  });
+  const local = normalizeVerbStats(localStats);
+  if (local) best = pickNewer(best, local);
+  return best;
+}
+
+function emptyVerbStats() {
+  return {
+    has: false,
+    totalCompleted: 0,
+    totalVerbs: VERB_TOTAL_DEFAULT,
+    packsCompleted: 0,
+    byTense: { present: { done: 0, total: 0 }, past: { done: 0, total: 0 }, future: { done: 0, total: 0 } },
+    updatedAt: "",
+  };
+}
+
+/**
  * 통합 공부 현황 계산 (순수 함수 — 브라우저/노드 공용)
  * @param {object} p
  * @param {object|null} p.progress       classroom_progress 문서 { class_id, progress: {...} } 또는 진행 맵
@@ -66,6 +107,7 @@ export function combineShadowPractice(stamps = [], local = null) {
  * @param {number} p.sessions            총 학습 세션 수
  * @param {number} p.studySeconds        총 공부 시간(초)
  * @param {object|null} p.shadowLocal    localStorage 따라 말하기 값
+ * @param {object|null} p.verbLocal      localStorage 동사 학습이력(verbStats) 값
  */
 export function computeUnifiedStudy({
   progress = null,
@@ -75,6 +117,7 @@ export function computeUnifiedStudy({
   sessions = 0,
   studySeconds = 0,
   shadowLocal = null,
+  verbLocal = null,
 } = {}) {
   const list = (Array.isArray(stamps) ? stamps : []).filter(Boolean);
 
@@ -104,6 +147,11 @@ export function computeUnifiedStudy({
 
   const shadow = combineShadowPractice(list, shadowLocal);
   const shadowLow = shadow.shadowAttempts < SHADOW_GOAL_ATTEMPTS;
+
+  /* ── 말문 월드 일상 동사 60 · 3시제 학습이력 ── */
+  const verbFromShadow = shadowLocal && typeof shadowLocal === "object" ? shadowLocal.verbStats : null;
+  const verbStats = combineVerbStats(list, verbLocal || verbFromShadow);
+  const verb = verbStats ? { has: true, ...verbStats } : emptyVerbStats();
 
   /* ── 부족 판정 ── */
   const books = Math.max(0, toNum(completedBooks));
@@ -156,6 +204,7 @@ export function computeUnifiedStudy({
       shadowPassed: shadow.shadowPassed,
       lastShadowAt: shadow.lastShadowAt,
       shadowLow,
+      verb,
     },
     remainingMissions,
     coachKind,

@@ -187,6 +187,8 @@ export async function drainClassroomBridge({ uid, sid, progress }) {
       shadowAttempts: Number(stamp.shadowAttempts) || 0,
       shadowPassed: Number(stamp.shadowPassed) || 0,
       lastShadowAt: stamp.lastShadowAt || "",
+      // 🏃 말문 월드 일상 동사 60 · 3시제 학습이력 — 있으면 함께 저장한다
+      ...(stamp.verbStats ? { verbStats: stamp.verbStats } : {}),
       created_date: nowIso(),
     };
     try {

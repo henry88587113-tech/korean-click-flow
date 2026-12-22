@@ -213,10 +213,11 @@ function speakBrowser({ text, lang = 'ko-KR', onEnergy, onEnd, rate = 0.95, male
  * @param {()=>void} [opts.onEnd]
  * @param {(engine:'api'|'browser')=>void} [opts.onEngine] 지금 쓰는 음성 엔진
  * @param {(chunk:string)=>void} [opts.onChunk] 지금 읽는 문장 — 화상통화 자막용
+ * @param {string} [opts.apiRate] 성우 음성 속도('−4%'·'-25%' …) — 0.75x 천천히 듣기 등. 없으면 기본 속도
  * @returns {{cancel:()=>void, durationMs:number, engine:string}}
  */
 export function speakTutor({
-  text, lang = 'ko-KR', voice, onEnergy, onStart, onEnd, onEngine, onChunk, rate = 0.95,
+  text, lang = 'ko-KR', voice, onEnergy, onStart, onEnd, onEngine, onChunk, rate = 0.95, apiRate,
 }) {
   const value = String(text || '').trim();
   if (!value) {
@@ -253,7 +254,7 @@ export function speakTutor({
     text: value,
     lang,
     voice,
-    rate: lang.startsWith('ko') ? '-4%' : '-6%',
+    rate: apiRate || (lang.startsWith('ko') ? '-4%' : '-6%'),
     onEnergy,
     onChunk,
     onEnd: () => {

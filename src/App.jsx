@@ -111,6 +111,7 @@ const ListenRepeatBooksPage = lazy(() => import('@/pages/ListenRepeatBooksPage')
 const ListenRepeatBookDetailPage = lazy(() => import('@/pages/ListenRepeatBookDetailPage'));
 const AboutPage = lazy(() => import('@/pages/AboutPage'));
 const ClassroomPage = lazy(() => import('@/pages/ClassroomPage'));
+const SentenceGuidePage = lazy(() => import('@/pages/SentenceGuidePage'));
 const ClassGuidePage = lazy(() => import('@/pages/ClassGuidePage'));
 const MalmoonClickTVPage = lazy(() => import('@/pages/MalmoonClickTVPage'));
 const VideoDetailPage = lazy(() => import('@/pages/VideoDetailPage'));
@@ -298,6 +299,7 @@ const AuthenticatedApp = () => {
       <Route path="/admin/listen-repeat-books" element={<AdminRoute><AdminDashboard initialActive="listen-repeat-books" /></AdminRoute>} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/classroom" element={<ClassroomPage />} />
+      <Route path="/sentence-guide" element={<SentenceGuidePage />} />
       <Route path="/recruit-2027" element={<Recruit2027Page />} />
       <Route path="/classes" element={<ClassGuidePage />} />
       <Route path="*" element={<PageNotFound />} />

@@ -8,9 +8,11 @@ import {
   getClassDef,
   getWeekDef,
   readShadowPractice,
+  readVerbStats,
   saveClassroomBridgeContext,
   textbookReadUrl,
 } from "@/lib/classroom";
+import { MALMUN_WORLD_VERBS_URL } from "@/lib/sentenceGuide";
 import { loadMyClassroom } from "@/lib/classroomService";
 import { loadWrongNotebook } from "@/lib/wrongAnswerNotebook";
 import { getReviewCard } from "@/lib/fsrsReview";
@@ -78,13 +80,15 @@ export default function UnifiedStudyCard({ stats = null, allSessions = [], liste
     textbookStats: { booksStarted: 0, booksCompleted: 0, totalActiveSeconds: 0 },
     localWrong: 0,
     shadowLocal: { shadowAttempts: 0, shadowPassed: 0, lastShadowAt: "" },
+    verbLocal: null,
   });
 
   const load = useCallback(async () => {
     const localWrong = readLocalWrongCount();
     const shadowLocal = readShadowPractice();
+    const verbLocal = readVerbStats();
     if (!uid) {
-      setState((prev) => ({ ...prev, loading: false, localWrong, shadowLocal }));
+      setState((prev) => ({ ...prev, loading: false, localWrong, shadowLocal, verbLocal }));
       return;
     }
     try {
@@ -99,10 +103,11 @@ export default function UnifiedStudyCard({ stats = null, allSessions = [], liste
         textbookStats: res?.textbookStats || { booksStarted: 0, booksCompleted: 0, totalActiveSeconds: 0 },
         localWrong,
         shadowLocal,
+        verbLocal,
       });
     } catch {
       if (!aliveRef.current) return;
-      setState((prev) => ({ ...prev, loading: false, localWrong, shadowLocal }));
+      setState((prev) => ({ ...prev, loading: false, localWrong, shadowLocal, verbLocal }));
     }
   }, [uid]);
 
@@ -110,7 +115,12 @@ export default function UnifiedStudyCard({ stats = null, allSessions = [], liste
     aliveRef.current = true;
     load();
     const refreshLocal = () => {
-      setState((prev) => ({ ...prev, localWrong: readLocalWrongCount(), shadowLocal: readShadowPractice() }));
+      setState((prev) => ({
+        ...prev,
+        localWrong: readLocalWrongCount(),
+        shadowLocal: readShadowPractice(),
+        verbLocal: readVerbStats(),
+      }));
     };
     const onFocus = () => load();
     const onPageShow = (ev) => {
@@ -156,8 +166,9 @@ export default function UnifiedStudyCard({ stats = null, allSessions = [], liste
         sessions: sessionsCount,
         studySeconds,
         shadowLocal: state.shadowLocal,
+        verbLocal: state.verbLocal,
       }),
-    [state.progress, state.stamps, state.localWrong, state.shadowLocal, completedBooks, sessionsCount, studySeconds]
+    [state.progress, state.stamps, state.localWrong, state.shadowLocal, state.verbLocal, completedBooks, sessionsCount, studySeconds]
   );
 
   if (!isAuthenticated || !uid) return null;
@@ -273,6 +284,14 @@ export default function UnifiedStudyCard({ stats = null, allSessions = [], liste
               </p>
             </div>
           </div>
+          {/* 🧩 문장 연결 웹진 1클릭 진입 */}
+          <Link
+            to="/sentence-guide"
+            data-testid="unified-sentence-guide-link"
+            className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-center text-xs font-black text-amber-900 shadow-sm transition hover:bg-amber-100"
+          >
+            🧩 {t("p14.sentenceGuide.navLabel")} →
+          </Link>
         </div>
 
         {/* ── 말문 월드 (3D 시험 · 말하기) ── */}
@@ -358,6 +377,85 @@ export default function UnifiedStudyCard({ stats = null, allSessions = [], liste
               </span>
             </p>
           </div>
+
+          {/* 🏃 일상 동사 60 · 어제·지금·내일 시제 뱃지 (말문 월드 verbStats) */}
+          {summary.world.verb.has ? (
+            <div
+              data-testid="unified-verbs"
+              data-has="1"
+              data-completed={summary.world.verb.totalCompleted}
+              className="mt-2 rounded-xl border border-fuchsia-200 bg-fuchsia-50/70 px-2.5 py-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <p className="break-keep text-[11px] font-black text-slate-800">{t("p13.unifiedStudy.verbTitle")}</p>
+                <p className="text-[11.5px] font-black text-slate-900">
+                  <span data-testid="unified-verbs-count">
+                    {t("p13.unifiedStudy.verbProgress", {
+                      done: summary.world.verb.totalCompleted,
+                      total: summary.world.verb.totalVerbs,
+                    })}
+                  </span>
+                  <span data-testid="unified-verbs-packs" className="ml-1.5 text-[10.5px] font-bold text-slate-500">
+                    · {t("p13.unifiedStudy.verbPacks", {
+                      done: summary.world.verb.packsCompleted,
+                      total: 10,
+                    })}
+                  </span>
+                </p>
+              </div>
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                {[
+                  { key: "past", icon: "⏪", labelKey: "p13.unifiedStudy.verbTensePast" },
+                  { key: "present", icon: "▶️", labelKey: "p13.unifiedStudy.verbTensePresent" },
+                  { key: "future", icon: "⏩", labelKey: "p13.unifiedStudy.verbTenseFuture" },
+                ].map((tn) => {
+                  const node = summary.world.verb.byTense[tn.key] || { done: 0, total: 0 };
+                  const allDone = node.total > 0 && node.done >= node.total;
+                  return (
+                    <div
+                      key={tn.key}
+                      data-testid={`unified-verbs-${tn.key}`}
+                      data-done={node.done}
+                      data-total={node.total}
+                      className={`min-w-0 rounded-lg border px-1.5 py-1 text-center ${
+                        allDone
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                          : node.done > 0
+                            ? "border-fuchsia-300 bg-white text-fuchsia-900"
+                            : "border-slate-200 bg-white/70 text-slate-500"
+                      }`}
+                    >
+                      <div className="break-keep text-[10.5px] font-black leading-tight">
+                        {tn.icon} {t(tn.labelKey)}
+                      </div>
+                      <div className="mt-0.5 text-[10.5px] font-black">
+                        {node.total > 0 ? `${node.done}/${node.total}` : node.done}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div
+              data-testid="unified-verbs"
+              data-has="0"
+              className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-dashed border-fuchsia-300 bg-fuchsia-50/50 px-2.5 py-2"
+            >
+              <p data-testid="unified-verbs-empty" className="break-keep text-[11px] font-black text-fuchsia-900">
+                {t("p13.unifiedStudy.verbEmpty")}
+              </p>
+              <a
+                href={MALMUN_WORLD_VERBS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="unified-verbs-cta"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-fuchsia-500 px-3 py-2 text-[11px] font-black text-white shadow-sm transition hover:bg-fuchsia-600"
+              >
+                {t("p13.unifiedStudy.verbCta")}
+              </a>
+            </div>
+          )}
         </div>
       </div>
 

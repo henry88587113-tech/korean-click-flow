@@ -50,6 +50,7 @@ const NAV_GROUPS = [
     items: [
       { to: "/recruit-2027", tKey: "p12.recruit.navLabel" },
       { to: "/classroom", tKey: "p11.classroom.navLabel" },
+      { to: "/sentence-guide", tKey: "p14.sentenceGuide.navLabel" },
       { to: "/games", tKey: "nav.games" },
       { to: "/battle", tKey: "battle.nav" },
       { to: "/topik-game", tKey: "p5.navGroups.topikGame" },
@@ -95,6 +96,7 @@ const GROUP_ACTIVE_PREFIXES = {
   learn: [
     "/recruit-2027",
     "/classroom",
+    "/sentence-guide",
     "/games",
     "/battle",
     "/topik-game",

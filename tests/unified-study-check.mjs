@@ -9,12 +9,15 @@ import { fileURLToPath } from "node:url";
 import {
   SHADOW_PRACTICE_KEY,
   normalizeStamp,
+  normalizeVerbStats,
   readShadowPractice,
+  readVerbStats,
 } from "../src/lib/classroom.js";
 import {
   PLACE_THEMES,
   SHADOW_GOAL_ATTEMPTS,
   combineShadowPractice,
+  combineVerbStats,
   computeUnifiedStudy,
   normalizePlaceTheme,
 } from "../src/lib/unifiedStudy.js";
@@ -170,6 +173,102 @@ check("스탬프 평균 정답률 · 최고 점수 계산", () => {
   assert.equal(r.world.avgAccuracy, 75);
   assert.equal(r.world.bestScore, 90);
   assert.equal(r.world.totalStamps, 2);
+});
+
+/* ───────────── 🏃 말문 월드 일상 동사 60 · 3시제 학습이력(verbStats) ───────────── */
+
+const sampleVerbStats = (extra = {}) => ({
+  totalCompleted: 12,
+  totalVerbs: 60,
+  packsCompleted: 2,
+  byTense: { present: { done: 12, total: 60 }, past: { done: 8, total: 60 }, future: { done: 5, total: 60 } },
+  updatedAt: "2026-12-22T01:00:00.000Z",
+  ...extra,
+});
+
+check("normalizeVerbStats: 구조 정리 · 숫자 보정 · 없으면 null", () => {
+  assert.equal(normalizeVerbStats(null), null);
+  assert.equal(normalizeVerbStats({}), null);
+  const v = normalizeVerbStats(sampleVerbStats());
+  assert.equal(v.totalCompleted, 12);
+  assert.equal(v.totalVerbs, 60);
+  assert.equal(v.packsCompleted, 2);
+  assert.deepEqual(v.byTense.present, { done: 12, total: 60 });
+  assert.deepEqual(v.byTense.past, { done: 8, total: 60 });
+  assert.deepEqual(v.byTense.future, { done: 5, total: 60 });
+  assert.equal(v.updatedAt, "2026-12-22T01:00:00.000Z");
+  const loose = normalizeVerbStats({ totalCompleted: 999, packsCompleted: -2, byTense: { past: { done: 3 } } });
+  assert.equal(loose.totalVerbs, 60);
+  assert.equal(loose.totalCompleted, 60);
+  assert.equal(loose.packsCompleted, 0);
+  assert.deepEqual(loose.byTense.present, { done: 0, total: 0 });
+  assert.deepEqual(loose.byTense.past, { done: 3, total: 0 });
+});
+
+check("normalizeStamp: 스탬프에 실려 온 verbStats 보존(없으면 null)", () => {
+  const s = normalizeStamp({ id: "x", sid: "c1", cls: "beginner", week: 1, shadowAttempts: 2, verbStats: sampleVerbStats() });
+  assert.equal(s.verbStats.totalCompleted, 12);
+  assert.equal(s.verbStats.packsCompleted, 2);
+  assert.equal(s.verbStats.byTense.past.done, 8);
+  const s2 = normalizeStamp({ sid: "c1", cls: "beginner", week: 1 });
+  assert.equal(s2.verbStats, null);
+});
+
+check("readVerbStats: kcf.shadow_practice.v1 의 verbStats 를 읽는다(없으면 null) · 기존 따라 말하기와 공존", () => {
+  const store = new Map();
+  const fake = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  assert.equal(readVerbStats(fake), null);
+  fake.setItem(SHADOW_PRACTICE_KEY, JSON.stringify({ shadowAttempts: 4, shadowPassed: 3, lastShadowAt: at }));
+  assert.equal(readVerbStats(fake), null);
+  assert.equal(readShadowPractice(fake).shadowAttempts, 4);
+  fake.setItem(SHADOW_PRACTICE_KEY, JSON.stringify({ shadowAttempts: 4, shadowPassed: 3, lastShadowAt: at, verbStats: sampleVerbStats() }));
+  const v = readVerbStats(fake);
+  assert.equal(v.totalCompleted, 12);
+  assert.equal(v.totalVerbs, 60);
+  assert.equal(readShadowPractice(fake).shadowPassed, 3);
+});
+
+check("combineVerbStats: 스탬프와 기기 값 중 더 최근(updatedAt) 것을 쓴다", () => {
+  const older = sampleVerbStats({ totalCompleted: 4, updatedAt: "2026-12-20T01:00:00.000Z" });
+  const newer = sampleVerbStats({ totalCompleted: 20, packsCompleted: 3, updatedAt: "2026-12-22T05:00:00.000Z" });
+  const s = stamp("cafe", { verbStats: older });
+  assert.equal(combineVerbStats([s], newer).totalCompleted, 20);
+  assert.equal(combineVerbStats([s], older).totalCompleted, 4);
+  assert.equal(combineVerbStats([stamp("conv", { verbStats: newer })], older).totalCompleted, 20);
+  assert.equal(combineVerbStats([], null), null);
+});
+
+check("computeUnifiedStudy: verbStats 없으면 world.verb.has=false (첫 도전 안내용)", () => {
+  const r = computeUnifiedStudy({ progress: null, stamps: [], completedBooks: 1 });
+  assert.equal(r.world.verb.has, false);
+  assert.equal(r.world.verb.totalCompleted, 0);
+  assert.equal(r.world.verb.totalVerbs, 60);
+  assert.equal(r.world.verb.packsCompleted, 0);
+  // 기존 코칭·따라 말하기는 그대로
+  assert.equal(r.world.shadowAttempts, 0);
+  assert.equal(r.coachKind, "world");
+});
+
+check("computeUnifiedStudy: verbStats 있으면 world.verb 에 진행률·팩·시제별이 실린다", () => {
+  const r = computeUnifiedStudy({ progress: null, stamps: [], completedBooks: 1, verbLocal: sampleVerbStats() });
+  assert.equal(r.world.verb.has, true);
+  assert.equal(r.world.verb.totalCompleted, 12);
+  assert.equal(r.world.verb.totalVerbs, 60);
+  assert.equal(r.world.verb.packsCompleted, 2);
+  assert.deepEqual(r.world.verb.byTense.present, { done: 12, total: 60 });
+  assert.deepEqual(r.world.verb.byTense.past, { done: 8, total: 60 });
+  assert.deepEqual(r.world.verb.byTense.future, { done: 5, total: 60 });
+  // 스탬프에 실려 온 경우(shadowLocal 안 verbStats 포함)도 읽는다
+  const r2 = computeUnifiedStudy({ stamps: [stamp("cafe", { verbStats: sampleVerbStats({ totalCompleted: 30 }) })], completedBooks: 1 });
+  assert.equal(r2.world.verb.has, true);
+  assert.equal(r2.world.verb.totalCompleted, 30);
+  const r3 = computeUnifiedStudy({ stamps: [], completedBooks: 1, shadowLocal: { shadowAttempts: 2, shadowPassed: 1, verbStats: sampleVerbStats({ totalCompleted: 7 }) } });
+  assert.equal(r3.world.verb.totalCompleted, 7);
+  // 기존 따라 말하기 값과 함께 공존
+  assert.equal(r3.world.shadowAttempts, 2);
 });
 
 /* ───────────── i18n: 10개 언어 ───────────── */

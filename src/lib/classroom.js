@@ -251,6 +251,8 @@ export function normalizeStamp(raw) {
     shadowAttempts: Math.max(0, Number(raw.shadowAttempts ?? raw.shadow_attempts) || 0),
     shadowPassed: Math.max(0, Number(raw.shadowPassed ?? raw.shadow_passed) || 0),
     lastShadowAt: String(raw.lastShadowAt || raw.last_shadow_at || ""),
+    // 🏃 말문 월드 일상 동사 60 · 3시제 학습이력 — 스탬프에 함께 실려 오면 보존한다(없으면 null).
+    verbStats: normalizeVerbStats(raw.verbStats ?? raw.verb_stats),
   };
 }
 
@@ -273,6 +275,49 @@ export function readShadowPractice(storage = null) {
     };
   } catch (e) {
     return { shadowAttempts: 0, shadowPassed: 0, lastShadowAt: "" };
+  }
+}
+
+/* ───────────── 🏃 말문 월드 일상 동사 60 · 3시제 학습이력 (kcf.shadow_practice.v1 의 verbStats) ─────────────
+ * 말문 월드(malmun-3d-town)가 같은 도메인 localStorage `kcf.shadow_practice.v1` 안에
+ *   verbStats: { totalCompleted, totalVerbs: 60, packsCompleted, byTense: { present: {done,total}, past: {done,total}, future: {done,total} }, updatedAt }
+ * 형태로 함께 써 둔다. 스탬프(classroom-bridge)에도 같은 모양이 실려 올 수 있다. 이름·이메일 없음.
+ */
+
+export const VERB_TOTAL_DEFAULT = 60;
+export const VERB_TENSES = ["past", "present", "future"];
+
+export function normalizeVerbStats(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const hasAny = raw.totalCompleted != null || raw.packsCompleted != null || raw.totalVerbs != null
+    || (raw.byTense && typeof raw.byTense === "object");
+  if (!hasAny) return null;
+  const byTenseIn = raw.byTense && typeof raw.byTense === "object" ? raw.byTense : {};
+  const tense = (k) => {
+    const node = byTenseIn[k] && typeof byTenseIn[k] === "object" ? byTenseIn[k] : {};
+    return { done: Math.max(0, Number(node.done) || 0), total: Math.max(0, Number(node.total) || 0) };
+  };
+  const totalVerbs = Math.max(1, Number(raw.totalVerbs) || VERB_TOTAL_DEFAULT);
+  const totalCompleted = Math.min(totalVerbs, Math.max(0, Number(raw.totalCompleted) || 0));
+  const packsCompleted = Math.max(0, Number(raw.packsCompleted) || 0);
+  return {
+    totalCompleted,
+    totalVerbs,
+    packsCompleted,
+    byTense: { present: tense("present"), past: tense("past"), future: tense("future") },
+    updatedAt: raw.updatedAt ? String(raw.updatedAt) : "",
+  };
+}
+
+/** 말문 월드가 localStorage `kcf.shadow_practice.v1` 에 함께 써 둔 동사 학습이력(없으면 null) */
+export function readVerbStats(storage = null) {
+  const ls = safeStorage(storage);
+  if (!ls) return null;
+  try {
+    const o = JSON.parse(ls.getItem(SHADOW_PRACTICE_KEY) || "{}") || {};
+    return normalizeVerbStats(o.verbStats);
+  } catch (e) {
+    return null;
   }
 }
 

@@ -91,6 +91,26 @@ export default function ClassroomPage() {
           )}
         </section>
 
+        {/* 🧩 문장 연결 웹진 — 색깔 짝꿍 조사로 문장 만들기 (1클릭 진입) */}
+        <section
+          className="mt-6 rounded-3xl border-2 border-fuchsia-200 bg-gradient-to-r from-violet-50 via-fuchsia-50 to-amber-50 p-4 shadow-sm md:p-5"
+          data-testid="classroom-sentence-guide-card"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-base font-black text-slate-900 md:text-lg">{t("p14.sentenceGuide.badge")}</h2>
+              <p className="mt-0.5 break-keep text-[12.5px] font-semibold text-slate-600">{t("p14.sentenceGuide.subtitle")}</p>
+            </div>
+            <Link
+              to="/sentence-guide"
+              data-testid="classroom-sentence-guide-link"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 px-4 py-2.5 text-xs font-black text-white shadow-md transition hover:brightness-105"
+            >
+              {t("p14.sentenceGuide.openCta")}
+            </Link>
+          </div>
+        </section>
+
         {/* 🗓️ 주간 수업 흐름도 — 월 웹진 → 수 말문 월드 3D 미션 → 금 오답·30초 복습 → 목 Zoom 카훗식 게임 시험 */}
         <section
           className="mt-6 rounded-3xl border-2 border-amber-200 bg-white p-5 shadow-sm md:p-6"

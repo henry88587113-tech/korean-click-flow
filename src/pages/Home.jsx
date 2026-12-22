@@ -4,6 +4,7 @@ import SiteFooter from "@/components/SiteFooter";
 import LandingHero from "@/components/home/LandingHero";
 import HomeRecruit2027Banner from "@/components/home/HomeRecruit2027Banner";
 import Home3dTownSection from "@/components/home/Home3dTownSection";
+import HomeSentenceGuideBanner from "@/components/home/HomeSentenceGuideBanner";
 import HomeHowToPlaySection from "@/components/home/HomeHowToPlaySection";
 import HomeAiEscapeSection from "@/components/home/HomeAiEscapeSection";
 import HomeLearningFlow from "@/components/home/HomeLearningFlow";
@@ -27,6 +28,7 @@ export default function Home() {
         <LandingHero />
         <HomeRecruit2027Banner />
         <Home3dTownSection />
+        <HomeSentenceGuideBanner />
         <HomeHowToPlaySection />
         <HomeAiEscapeSection />
         <HomeLearningFlow />
