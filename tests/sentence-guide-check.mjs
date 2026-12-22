@@ -185,7 +185,7 @@ check("말문 월드 #/verbs 실전 연결 URL", () => {
 });
 
 check("▶ 사용방법 보기 — YouTube Shorts 영상 URL · 히어로 버튼 연결", () => {
-  assert.equal(SENTENCE_GUIDE_VIDEO_URL, "https://www.youtube.com/shorts/-ahWKwdwrzk");
+  assert.equal(SENTENCE_GUIDE_VIDEO_URL, "https://www.youtube.com/shorts/eu3TgytM5rc");
   const page = fs.readFileSync(path.join(root, "src/pages/SentenceGuidePage.jsx"), "utf8");
   assert.ok(page.includes("SENTENCE_GUIDE_VIDEO_URL"));
   assert.ok(page.includes('data-testid="sentence-guide-video-cta"'));
