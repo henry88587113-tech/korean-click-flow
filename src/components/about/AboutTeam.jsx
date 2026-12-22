@@ -52,7 +52,7 @@ export default function AboutTeam() {
               사업자등록번호 537-19-02521
             </p>
             <p>
-              주소 경기도 고양시 덕양구 지도로103번길 61, 201동 803호 (토당동, 능곡풍림아이원아파트)
+              주소 경기도 고양시 덕양구
               <span className="mx-1.5 text-slate-300">|</span>
               전화번호 010-3337-8858
             </p>
