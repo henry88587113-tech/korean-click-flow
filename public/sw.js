@@ -1,14 +1,16 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
-   ⚠️ 2026-12-22 수정 — 청크(JS) 요청 실패 시 index.html 을 대신 돌려주던 버그 제거
+   ⚠️ 2026-12-22 수정 (v1.1.31) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에
+     from 필드(90일 기억) 추가 · fromTag.js
+   · 2026-12-22 수정 — 청크(JS) 요청 실패 시 index.html 을 대신 돌려주던 버그 제거
    · 예전에는 어떤 GET 이든 fetch 가 실패하면 caches.match('./index.html') 로 떨어져,
      모듈 스크립트 자리에 HTML 이 와 버려 "Failed to fetch dynamically imported module" 이 났다.
      (느린 통신·일시 끊김에서 페이지가 ErrorBoundary 로 막히고 새로고침해도 반복)
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.30';
+const CACHE = 'malmunclick-v1.1.31';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

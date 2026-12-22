@@ -26,10 +26,15 @@
  *  · 실패해도 앱 동작에는 아무 영향이 없다.
  *  · 12/19 대회 문서 및 개인정보는 읽지도 쓰지도 않는다.
  *
+ * 유입 꼬리표 (?from= / ?ref=)
+ *  · QR·링크 주소의 꼬리표를 fromTag.js 로 읽어 90일 기억하고, 이 문서에도 from 필드로 남긴다.
+ *
  * 사용법 (main.jsx)
  *   import { installSiteVisitCounter } from './lib/siteVisitCounter';
  *   installSiteVisitCounter({ site: 'younggo' });
  */
+
+import { captureFrom } from './fromTag';
 
 const FB = {
   projectId: 'playon-academy',
@@ -168,6 +173,7 @@ async function send(site, day) {
   const base = `projects/${FB.projectId}/databases/(default)/documents`;
   const docName = `${base}/${COLLECTION}/${site}`;
   const docUrl = `https://firestore.googleapis.com/v1/${docName}?key=${FB.apiKey}`;
+  const from = captureFrom(site);
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     let doc = null;
@@ -181,16 +187,15 @@ async function send(site, day) {
 
     let write;
     if (!doc || !doc.fields) {
+      const fields = {
+        today: { integerValue: '1' },
+        todayDate: { stringValue: day },
+        total: { integerValue: '1' },
+        updated_at: { timestampValue: new Date().toISOString() },
+      };
+      if (from) fields.from = { stringValue: from };
       write = {
-        update: {
-          name: docName,
-          fields: {
-            today: { integerValue: '1' },
-            todayDate: { stringValue: day },
-            total: { integerValue: '1' },
-            updated_at: { timestampValue: new Date().toISOString() },
-          },
-        },
+        update: { name: docName, fields },
         currentDocument: { exists: false },
       };
     } else {
@@ -198,17 +203,20 @@ async function send(site, day) {
       const sameDay = (f.todayDate && f.todayDate.stringValue) === day;
       const today = sameDay ? readNum(f.today) + 1 : 1;
       const total = readNum(f.total) + 1;
+      const fields = {
+        today: { integerValue: String(today) },
+        todayDate: { stringValue: day },
+        total: { integerValue: String(total) },
+        updated_at: { timestampValue: new Date().toISOString() },
+      };
+      const mask = ['today', 'todayDate', 'total', 'updated_at'];
+      if (from) {
+        fields.from = { stringValue: from };
+        mask.push('from');
+      }
       write = {
-        update: {
-          name: docName,
-          fields: {
-            today: { integerValue: String(today) },
-            todayDate: { stringValue: day },
-            total: { integerValue: String(total) },
-            updated_at: { timestampValue: new Date().toISOString() },
-          },
-        },
-        updateMask: { fieldPaths: ['today', 'todayDate', 'total', 'updated_at'] },
+        update: { name: docName, fields },
+        updateMask: { fieldPaths: mask },
         currentDocument: doc.updateTime ? { updateTime: doc.updateTime } : { exists: true },
       };
     }
@@ -279,6 +287,7 @@ export function installSiteVisitCounter({ site, delayMs = 1600 } = {}) {
     site,
     day: kstDay(),
     excluded,
+    from: captureFrom(site),
     probe: (dayArg) => countSiteVisit({ site, day: dayArg, force: true }),
   };
 }

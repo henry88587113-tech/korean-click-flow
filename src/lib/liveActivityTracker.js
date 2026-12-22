@@ -32,6 +32,9 @@
  *  · localhost · 127.0.0.1
  *  ⇒ 제외 대상이면 리스너·타이머·Firestore 요청을 아예 만들지 않는다(쓰기 0).
  *
+ * 유입 꼬리표 (?from= / ?ref=)
+ *  · QR·링크 주소의 꼬리표를 fromTag.js 로 읽어 90일 기억하고, 활동 문서에도 from 필드로 남긴다.
+ *
  * 사용법 (main.jsx)
  *   import { installLiveActivity } from './lib/liveActivityTracker';
  *   installLiveActivity({ site: 'younggo', playRoutes: [/^\/game\//], completeRoutes: [/\/result/] });
@@ -39,6 +42,8 @@
  * 화면(컴포넌트)에서 직접 완주를 알릴 때
  *   trackLiveActivity('game_complete');
  */
+
+import { captureFrom } from './fromTag';
 
 const FB = {
   projectId: 'playon-academy',
@@ -281,6 +286,7 @@ async function send(event, route) {
   const docId = `${day}_${sid}_${site}_${event}_${hash36(route || '/')}`;
   const base = `projects/${FB.projectId}/databases/(default)/documents`;
   const docName = `${base}/${COLLECTION}/${docId}`;
+  const from = captureFrom(site);
   const fields = {
     site: { stringValue: site },
     event: { stringValue: event },
@@ -291,6 +297,7 @@ async function send(event, route) {
     siteDay: { stringValue: `${site}|${day}` },
     bucket: { stringValue: `${site}|${day}|${event}` },
   };
+  if (from) fields.from = { stringValue: from };
   const body = {
     writes: [
       {
@@ -411,6 +418,7 @@ export function installLiveActivity(opts = {}) {
   window.bmnLiveActivity = {
     site: cfg.site,
     excluded,
+    from: captureFrom(cfg.site),
     route: currentRoute,
     track: (event, route) => (excluded ? Promise.resolve({ ok: false, skipped: 'automated' }) : trackLiveActivity(event, route)),
   };
