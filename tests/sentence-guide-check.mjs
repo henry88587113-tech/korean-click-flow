@@ -14,6 +14,7 @@ import {
   PERSON_WORDS,
   PLACE_WORDS,
   PREDICATE_GLOSS,
+  SENTENCE_GUIDE_VIDEO_URL,
   SUBJECTS,
   TENSE_CARDS,
   VERBS,
@@ -181,6 +182,18 @@ check("TENSE_CARDS: 어제(먹었어요) · 지금(먹어요) · 내일(먹을 �
 
 check("말문 월드 #/verbs 실전 연결 URL", () => {
   assert.equal(MALMUN_WORLD_VERBS_URL, "https://henry88587113-tech.github.io/malmun-3d-town/#/verbs");
+});
+
+check("▶ 사용방법 보기 — YouTube Shorts 영상 URL · 히어로 버튼 연결", () => {
+  assert.equal(SENTENCE_GUIDE_VIDEO_URL, "https://www.youtube.com/shorts/-ahWKwdwrzk");
+  const page = fs.readFileSync(path.join(root, "src/pages/SentenceGuidePage.jsx"), "utf8");
+  assert.ok(page.includes("SENTENCE_GUIDE_VIDEO_URL"));
+  assert.ok(page.includes('data-testid="sentence-guide-video-cta"'));
+  assert.ok(page.includes('p14.sentenceGuide.guideVideoCta'));
+  assert.ok(page.includes('p14.sentenceGuide.guideVideoAria'));
+  const btn = page.slice(page.indexOf('data-testid="sentence-guide-video-cta"'));
+  assert.ok(btn.includes('target="_blank"'));
+  assert.ok(btn.includes('rel="noopener noreferrer"'));
 });
 
 /* ───────────── i18n: 10개 언어 ───────────── */

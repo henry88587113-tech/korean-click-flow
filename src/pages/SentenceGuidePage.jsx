@@ -10,6 +10,7 @@ import {
   OBJECT_WORDS,
   PERSON_WORDS,
   PLACE_WORDS,
+  SENTENCE_GUIDE_VIDEO_URL,
   SUBJECTS,
   TENSE_CARDS,
   VERBS,
@@ -186,6 +187,17 @@ export default function SentenceGuidePage() {
               className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-black text-fuchsia-700 shadow-md transition hover:-translate-y-0.5 hover:bg-fuchsia-50"
             >
               {t("p14.sentenceGuide.worldCta")}
+            </a>
+            <a
+              href={SENTENCE_GUIDE_VIDEO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("p14.sentenceGuide.guideVideoAria")}
+              data-testid="sentence-guide-video-cta"
+              data-href={SENTENCE_GUIDE_VIDEO_URL}
+              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-white/80 bg-white/15 px-5 py-3 text-sm font-black text-white shadow-md backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/25"
+            >
+              {t("p14.sentenceGuide.guideVideoCta")}
             </a>
           </div>
         </section>

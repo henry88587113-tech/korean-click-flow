@@ -18,6 +18,9 @@
 export const MALMUN_WORLD_VERBS_URL =
   "https://henry88587113-tech.github.io/malmun-3d-town/#/verbs";
 
+/** 📺 문장 연결 웹진 사용법·효과 9:16 영어 영상 — YouTube @KoreanClick Shorts (공개 업로드) */
+export const SENTENCE_GUIDE_VIDEO_URL = "https://www.youtube.com/shorts/-ahWKwdwrzk";
+
 export const GUIDE_LANGS = ["ko", "en", "my", "hi", "vi", "id", "th", "es", "ar", "ja"];
 
 /* ───────────── 받침(묻혀 있는 자음) 자동 판정 ───────────── */
