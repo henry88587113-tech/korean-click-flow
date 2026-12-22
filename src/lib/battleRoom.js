@@ -268,9 +268,25 @@ export async function joinBattleRoom(code, { name, flag } = {}) {
   return { room: normalizeRoom(await readRaw(clean)), rejoined: false };
 }
 
+export const BATTLE_MIN_PLAYERS = 1;
+
+/**
+ * 방장이 [대결 시작] — 참가자가 0명이면 시작하지 않는다.
+ * (뮤즈 검수 FAIL: 참가자 0명인데 Start game 이 눌려 '진행 중'으로 바뀌고, 학생 링크는
+ *  '이미 시작된 방'이 되어 아무도 못 들어오는 빈 방이 잠겼다.)
+ * 버튼 비활성화와 함께 이 함수에서도 한 번 더 막는다(직접 호출·다른 화면 대비).
+ */
 export async function startBattle(code) {
   const clean = normalizeBattleCode(code);
   if (!clean) return { error: 'not_found' };
+  const raw = await readRaw(clean).catch(() => null);
+  if (!raw) return { error: 'not_found' };
+  const room = normalizeRoom(raw);
+  if (!room) return { error: 'not_found' };
+  if (room.status === 'playing') return { ok: true, already: true };
+  if (room.status === 'finished') return { error: 'finished' };
+  const active = room.players.filter((p) => !p.left).length;
+  if (active < BATTLE_MIN_PLAYERS) return { error: 'no_players' };
   await setDoc(roomRef(clean), {
     __entity: BATTLE_ENTITY,
     __updated: Date.now(),

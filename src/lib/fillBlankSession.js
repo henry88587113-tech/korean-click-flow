@@ -30,7 +30,8 @@ function publicQuestion(q) {
   if (!q || typeof q !== 'object') return null;
   const prompt = String(q.prompt || '').trim();
   const options = Array.isArray(q.options) ? q.options.map((o) => String(o ?? '')).filter(Boolean) : [];
-  if (!prompt || options.length !== 4) return null;
+  // 답하기 전 문제에는 반드시 빈칸(___)이 있어야 한다 — 완성 문장이 저장분에 섞여 있으면 버린다.
+  if (!prompt || !prompt.includes('___') || options.length !== 4) return null;
   return {
     question_code: String(q.question_code || ''),
     revision: Number(q.revision) || 0,
@@ -84,8 +85,19 @@ export function loadFillBlankSession(level) {
       store.removeItem(keyOf(level));
       return null;
     }
+    // 예전 빌드가 저장해 둔 문제(완성 문장·예문이 섞인 옛 저장분)는 이어하지 않고 새로 출제한다.
+    //  (뮤즈 검수 FAIL: 답하기 전 힌트/예문에 정답이 든 완성 문장이 보임 — 옛 저장분 복원 경로 방어)
+    const sanitized = saved.questions.map(publicQuestion).filter(Boolean);
+    if (sanitized.length !== saved.questions.length) {
+      store.removeItem(keyOf(level));
+      return null;
+    }
+    saved.questions = sanitized;
     // 마지막 문제까지 다 풀고 결과 화면까지 갔던 판은 이어하지 않는다
-    if (Number(saved.currentIndex) >= saved.questions.length) return null;
+    if (Number(saved.currentIndex) >= saved.questions.length) {
+      store.removeItem(keyOf(level));
+      return null;
+    }
     return saved;
   } catch (e) {
     return null;

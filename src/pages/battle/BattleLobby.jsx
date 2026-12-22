@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Check, Copy, Flag, Loader2, MonitorPlay, Play, QrCode, Radio, Swords, Trash2, Trophy, Users,
@@ -8,7 +8,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/i18n/I18nContext';
 import {
-  BATTLE_CODE_LENGTH, BATTLE_MAX_PLAYERS, BATTLE_POLL_MS, battleJoinUrl, battleStageUrl,
+  BATTLE_CODE_LENGTH, BATTLE_MAX_PLAYERS, BATTLE_MIN_PLAYERS, BATTLE_POLL_MS, battleJoinUrl, battleStageUrl,
   closeBattle, createBattleRoom, endBattle, getBattleRoom, normalizeBattleCode, rankBattlePlayers, startBattle,
 } from '@/lib/battleRoom.js';
 import { BATTLE_DIFFICULTIES, BATTLE_QUESTION_COUNTS, battleDifficulty, battleUnitTitle, buildBattleQuestions } from '@/lib/battleQuestions.js';
@@ -26,32 +26,44 @@ import FlagName from '@/components/battle/FlagName.jsx';
  *  · 방장 화면에서 [대결 시작] [게임 끝내기] [방 닫기]를 누르고, 참가자·점수를 실시간으로 본다.
  *  · 이미 열린 방은 6자리 코드로 다시 들어와 관리할 수 있다.
  */
-function useRoomPoll(code) {
-  const [room, setRoom] = useState(null);
-  const [loading, setLoading] = useState(false);
+function useRoomPoll(code, seedRoom = null) {
+  const [rawRoom, setRoom] = useState(() => (seedRoom && seedRoom.code === code ? seedRoom : null));
+  const [loading, setLoading] = useState(() => !(seedRoom && seedRoom.code === code));
+  // 지금 보고 있는 방 코드 — 코드가 바뀐 뒤 도착한 옛 응답이 새 화면을 덮지 않게 한다.
+  const codeRef = useRef(code);
+  codeRef.current = code;
 
   const refresh = useCallback(async () => {
-    if (!code) {
+    const target = code;
+    if (!target) {
       setRoom(null);
       return null;
     }
-    const fresh = await getBattleRoom(code).catch(() => null);
+    const fresh = await getBattleRoom(target).catch(() => null);
+    if (codeRef.current !== target) return fresh;
     setRoom(fresh);
     setLoading(false);
     return fresh;
   }, [code]);
 
   useEffect(() => {
+    codeRef.current = code;
     if (!code) {
       setRoom(null);
       return undefined;
     }
+    // 새 방을 만들면(코드 변경) 옛 방의 코드·상태 배지가 한 프레임도 남지 않게 즉시 비운다.
+    setRoom((previous) => (previous && previous.code === code ? previous : (seedRoom && seedRoom.code === code ? seedRoom : null)));
     setLoading(true);
     refresh();
     const timer = setInterval(refresh, BATTLE_POLL_MS);
     return () => clearInterval(timer);
+    // seedRoom 은 새 방을 만든 순간에만 쓰는 초기값이다(코드가 같으면 effect 재실행 없음).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, refresh]);
 
+  // 화면에는 '지금 code 와 같은 방'만 보여 준다 — 링크(새 코드)와 헤더(옛 코드)가 어긋나는 순간을 없앤다.
+  const room = rawRoom && rawRoom.code === code ? rawRoom : null;
   return { room, loading, refresh };
 }
 
@@ -102,13 +114,16 @@ function CopyRow({ label, value, copyLabel, copiedLabel, testId }) {
   );
 }
 
-function RoomPanel({ code, onClosed, t }) {
+function RoomPanel({ code, seedRoom = null, onClosed, t }) {
   const navigate = useNavigate();
-  const { room, loading, refresh } = useRoomPoll(code);
+  const { room, loading, refresh } = useRoomPoll(code, seedRoom);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
 
   const ranked = useMemo(() => rankBattlePlayers(room?.players), [room]);
+  const activeCount = ranked.length;
+  const waiting = room?.status === 'waiting';
+  const canStart = waiting && activeCount >= BATTLE_MIN_PLAYERS;
   const joinUrl = battleJoinUrl(code);
   const stageUrl = battleStageUrl(code);
   const statusKey = room?.status === 'playing'
@@ -126,16 +141,48 @@ function RoomPanel({ code, onClosed, t }) {
 
   async function act(kind) {
     if (busy) return;
-    if (kind === 'close' && typeof window !== 'undefined' && !window.confirm(t('battle.lobby.closeConfirm'))) return;
+    // 참가자 0명(최소 인원 미달)이면 시작하지 않는다 — 버튼 비활성 + 여기서도 한 번 더 막고 이유를 보여 준다.
+    if (kind === 'start' && !canStart) {
+      setMessage(waiting ? t('battle.lobby.needPlayer') : t('battle.lobby.cannotStart'));
+      return;
+    }
     setBusy(kind);
     setMessage('');
     try {
-      if (kind === 'start') await startBattle(code);
-      if (kind === 'end') await endBattle(code);
+      if (kind === 'start') {
+        const res = await startBattle(code);
+        if (res?.error === 'no_players') {
+          setMessage(t('battle.lobby.needPlayer'));
+          await refresh();
+          return;
+        }
+        if (res?.error === 'finished') {
+          setMessage(t('battle.lobby.cannotStart'));
+          return;
+        }
+        if (res?.error === 'not_found') {
+          setMessage(t('battle.lobby.notFound'));
+          await refresh();
+          return;
+        }
+      }
+      if (kind === 'end') {
+        const res = await endBattle(code);
+        if (res?.error === 'not_found') {
+          setMessage(t('battle.lobby.notFound'));
+          await refresh();
+          return;
+        }
+      }
       if (kind === 'close') {
-        await closeBattle(code);
-        setMessage(t('battle.lobby.roomClosed'));
-        onClosed?.();
+        // 확인 대화상자(window.confirm)는 자동화·일부 인앱 브라우저에서 그냥 닫혀 '먹통'이 됐다.
+        // 클릭 즉시 방을 지우고, 성공하면 패널을 초기화하며 부모 화면에 토스트를 띄운다.
+        const ok = await closeBattle(code);
+        if (!ok) {
+          setMessage(t('battle.lobby.closeFailed'));
+          return;
+        }
+        onClosed?.({ code });
         return;
       }
       await refresh();
@@ -146,15 +193,14 @@ function RoomPanel({ code, onClosed, t }) {
     }
   }
 
-  if (loading && !room) {
-    return (
-      <div className="po-gold flex items-center justify-center gap-2 p-8 text-[13px] font-bold text-amber-100">
-        <Loader2 className="h-4 w-4 animate-spin" /> …
-      </div>
-    );
-  }
-
   if (!room) {
+    if (loading) {
+      return (
+        <div className="po-gold flex items-center justify-center gap-2 p-8 text-[13px] font-bold text-amber-100" data-testid="battle-room-loading">
+          <Loader2 className="h-4 w-4 animate-spin" /> …
+        </div>
+      );
+    }
     return (
       <div className="po-gold p-6 text-center">
         <p className="text-[13px] font-bold text-rose-200" data-testid="battle-room-gone">{t('battle.lobby.notFound')}</p>
@@ -214,9 +260,11 @@ function RoomPanel({ code, onClosed, t }) {
         <button
           type="button"
           onClick={() => act('start')}
-          disabled={!!busy || room.status === 'playing'}
+          disabled={!!busy || !canStart}
+          aria-disabled={!!busy || !canStart}
+          title={waiting && !canStart ? t('battle.lobby.needPlayer') : undefined}
           data-testid="battle-start-button"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2.5 text-[13.5px] font-black text-[#231803] shadow-[0_10px_30px_-16px_rgba(246,222,148,0.95)] hover:from-amber-200 hover:to-amber-400 disabled:opacity-45"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-300 to-amber-500 px-4 py-2.5 text-[13.5px] font-black text-[#231803] shadow-[0_10px_30px_-16px_rgba(246,222,148,0.95)] hover:from-amber-200 hover:to-amber-400 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busy === 'start' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
           {t('battle.lobby.start')}
@@ -250,6 +298,11 @@ function RoomPanel({ code, onClosed, t }) {
         </button>
       </div>
 
+      {waiting && !canStart ? (
+        <p className="mt-2 rounded-lg border border-amber-200/30 bg-amber-300/10 px-3 py-2 text-[12px] font-semibold text-amber-100" data-testid="battle-start-hint">
+          {t('battle.lobby.needPlayer')}
+        </p>
+      ) : null}
       {message ? <p className="mt-2 text-[12px] font-semibold text-amber-200" data-testid="battle-room-message">{message}</p> : null}
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -302,9 +355,20 @@ export default function BattleLobby() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
+  const [seedRoom, setSeedRoom] = useState(null);
+  const [toast, setToast] = useState('');
+  const toastTimerRef = useRef(null);
   const [openCode, setOpenCode] = useState('');
   const [opening, setOpening] = useState('');
   const [openError, setOpenError] = useState('');
+
+  // 방을 닫은 뒤 피드백 토스트 — 잠시 뒤 자동으로 사라진다.
+  const showToast = useCallback((text) => {
+    setToast(text);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(''), 4000);
+  }, []);
+  useEffect(() => () => { if (toastTimerRef.current) clearTimeout(toastTimerRef.current); }, []);
 
   useEffect(() => {
     if (!hostName) {
@@ -333,6 +397,8 @@ export default function BattleLobby() {
         questions,
         hostName: hostName || t('battle.lobby.hostName'),
       });
+      // 새 방 데이터를 그대로 넘겨 헤더·방 코드·상태 배지를 옛 방 화면 없이 한 번에 갈아 끼운다.
+      setSeedRoom(created);
       setCode(created.code);
     } catch (e) {
       setError(String(e?.message || '').includes('문제') ? e.message : t('battle.lobby.connection'));
@@ -353,7 +419,10 @@ export default function BattleLobby() {
     }
     if (kind === 'stage') navigate(`/battle/s/${clean}`);
     else if (kind === 'join') navigate(`/battle/j/${clean}`);
-    else setCode(clean);
+    else {
+      setSeedRoom(null);
+      setCode(clean);
+    }
   }
 
   return (
@@ -460,10 +529,20 @@ export default function BattleLobby() {
             ) : null}
           </section>
 
-          {/* 열린 방 관리 */}
+          {/* 열린 방 관리 — key=code 로 새 방을 만들면 패널을 새로 시작한다 */}
           {code ? (
             <div className="mt-5">
-              <RoomPanel code={code} t={t} onClosed={() => setCode('')} />
+              <RoomPanel
+                key={code}
+                code={code}
+                seedRoom={seedRoom}
+                t={t}
+                onClosed={() => {
+                  setCode('');
+                  setSeedRoom(null);
+                  showToast(t('battle.lobby.roomClosed'));
+                }}
+              />
             </div>
           ) : null}
 
@@ -526,6 +605,18 @@ export default function BattleLobby() {
           </section>
         </div>
       </div>
+      {toast ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="battle-toast"
+          className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center px-4"
+        >
+          <span className="rounded-full border border-emerald-300/50 bg-emerald-500/90 px-4 py-2.5 text-[13px] font-black text-white shadow-[0_16px_40px_-12px_rgba(16,185,129,0.8)]">
+            {toast}
+          </span>
+        </div>
+      ) : null}
       <SiteFooter />
     </div>
   );

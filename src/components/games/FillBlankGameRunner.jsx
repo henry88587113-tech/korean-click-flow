@@ -99,10 +99,25 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
 
   const currentQuestion = questions[currentIndex] ?? null;
 
+  // 답하기 전 화면에 보여 줄 공개 필드만 추린다 — 상위 데이터·옛 저장 세션에 example·correct_answer 가
+  // 섞여 들어와도 화면에는 절대 나오지 않는다. (뮤즈 검수 FAIL: 답하기 전 빈칸 힌트에 정답 노출)
+  const displayQuestion = useMemo(() => {
+    if (!currentQuestion) return null;
+    return {
+      question_code: String(currentQuestion.question_code || ""),
+      prompt: String(currentQuestion.prompt || ""),
+      options: Array.isArray(currentQuestion.options) ? currentQuestion.options : [],
+      meaning: String(currentQuestion.meaning || ""),
+      hint: String(currentQuestion.hint || ""),
+      pronunciation: String(currentQuestion.pronunciation || ""),
+      pronunciation_symbol: String(currentQuestion.pronunciation_symbol || ""),
+    };
+  }, [currentQuestion]);
+
   // 문제마다 선택지를 한 번만 섞는다(정답이 항상 첫 번째가 되지 않도록).
   const shuffledOptions = useMemo(
-    () => (currentQuestion ? shuffleOptions(currentQuestion.options) : []),
-    [currentIndex, currentQuestion]
+    () => (displayQuestion ? shuffleOptions(displayQuestion.options) : []),
+    [currentIndex, displayQuestion]
   );
 
   useEffect(() => {
@@ -121,11 +136,11 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
   // 빈칸 문제 prompt는 정답을 노출하지 않으므로(빈칸 ___ 포함) 문제 진입 시 자동 1회 재생.
   // 단판·릴레이 동일. 자동재생 실패해도 진행은 막지 않음. 수동 문제 듣기 버튼은 유지.
   useEffect(() => {
-    if (phase !== "playing" || !currentQuestion) return;
+    if (phase !== "playing" || !displayQuestion) return;
     if (autoPlayedIndexRef.current === currentIndex) return;
     autoPlayedIndexRef.current = currentIndex;
-    speak(currentQuestion.prompt);
-  }, [phase, currentIndex, currentQuestion, speak]);
+    speak(displayQuestion.prompt);
+  }, [phase, currentIndex, displayQuestion, speak]);
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -477,16 +492,16 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
           </div>
 
           <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl" data-question-prompt>
-            {currentQuestion.prompt}
+            {displayQuestion.prompt}
           </p>
           <MeaningPronunciation
-            meaning={currentQuestion.meaning}
-            pronunciation={currentQuestion.pronunciation}
-            pronunciationSymbol={currentQuestion.pronunciation_symbol}
+            meaning={displayQuestion.meaning}
+            pronunciation={displayQuestion.pronunciation}
+            pronunciationSymbol={displayQuestion.pronunciation_symbol}
             language={language}
-            speakText={currentQuestion.prompt}
+            speakText={displayQuestion.prompt}
             speakLanguage={language === "english" ? "en-US" : "ko-KR"}
-            hintText={currentQuestion.hint || currentQuestion.meaning || ""}
+            hintText={displayQuestion.hint || displayQuestion.meaning || ""}
           />
 
           {feedback && feedbackExample?.example && (
