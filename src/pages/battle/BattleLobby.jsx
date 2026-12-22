@@ -11,7 +11,7 @@ import {
   BATTLE_CODE_LENGTH, BATTLE_MAX_PLAYERS, BATTLE_MIN_PLAYERS, BATTLE_POLL_MS, battleJoinUrl, battleStageUrl,
   closeBattle, createBattleRoom, endBattle, getBattleRoom, normalizeBattleCode, rankBattlePlayers, startBattle,
 } from '@/lib/battleRoom.js';
-import { BATTLE_DIFFICULTIES, BATTLE_QUESTION_COUNTS, battleDifficulty, battleUnitTitle, buildBattleQuestions } from '@/lib/battleQuestions.js';
+import { BATTLE_DIFFICULTIES, BATTLE_QUESTION_COUNTS, battleDifficulty, buildBattleQuestions } from '@/lib/battleQuestions.js';
 import { qrSvg } from '@/lib/qrEncode.js';
 import FlagName from '@/components/battle/FlagName.jsx';
 
@@ -392,10 +392,15 @@ export default function BattleLobby() {
       }
       const created = await createBattleRoom({
         level: difficulty,
-        levelLabel: battleDifficulty(difficulty).label,
-        unitTitle: battleUnitTitle(difficulty, questions.length),
+        // 저장되는 방 제목·방장 이름도 지금 언어로 넣는다 — 영어 화면에 한국어 제목이 남지 않게.
+        levelLabel: t(`battle.diff.${difficulty}.label`),
+        unitTitle: t('battle.lobby.unitTitle', {
+          label: t(`battle.diff.${difficulty}.label`),
+          desc: t(`battle.diff.${difficulty}.desc`),
+          count: questions.length,
+        }),
         questions,
-        hostName: hostName || t('battle.lobby.hostName'),
+        hostName: hostName.trim() || t('battle.lobby.defaultHost'),
       });
       // 새 방 데이터를 그대로 넘겨 헤더·방 코드·상태 배지를 옛 방 화면 없이 한 번에 갈아 끼운다.
       setSeedRoom(created);
