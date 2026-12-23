@@ -74,9 +74,16 @@ import {
   judgeSceneAnswer,
   judgeImageChoice,
   normalizeKo,
+  gamePoolSize,
   BANK,
 } from './questions';
+import { ensureMigratedBank, ensureBankKey } from './migratedBank';
 import { buildPreAssessment, isPreAnswersComplete } from '@/lib/levelTestPreAssessment';
+import {
+  isSentenceChainPilotEnabled,
+  getScenariosByDifficulty,
+  toPublicScenarioDTO,
+} from '@/features/sentenceChainAI/sentenceChainPilotData';
 
 const nowIso = () => new Date().toISOString();
 
@@ -155,27 +162,32 @@ async function getPracticeTypingQuestions(payload = {}) {
     ? difficulty
     : 'beginner';
   const builder = GAME_BUILDERS[gameType] || GAME_BUILDERS.typing;
+  // 구버전 이식 문제 풀이 있으면 먼저 받아 등록한다(없으면 기존 banks.json 시드로 동작).
+  await ensureMigratedBank(gameType, level);
   let questions = [];
   try {
     questions = builder(level, count);
   } catch (e) {
     return { ok: false, error: 'question_build_failed' };
   }
+  // 안내 문구용 — 뽑힌 문항 수(questions.length)가 아니라 실제 문제 풀 전체 크기를 돌려준다.
+  const availableCount = gamePoolSize(gameType, level);
   if (gameType === 'sentence_transform') {
-    return { ok: true, sets: questions, availableCount: questions.length };
+    return { ok: true, sets: questions, availableCount };
   }
-  if (!questions.length) return { ok: true, questions: [], availableCount: 0, error: 'no_active_questions' };
+  if (!questions.length) return { ok: true, questions: [], availableCount, error: 'no_active_questions' };
   if (gameType === 'image_word_typing') {
-    return { ok: true, questions, availableCount: questions.length };
+    return { ok: true, questions, availableCount };
   }
   if (questions.length < count) {
-    return { ok: true, questions: [], availableCount: questions.length, error: 'not_enough_active_questions' };
+    return { ok: true, questions: [], availableCount, error: 'not_enough_active_questions' };
   }
-  return { ok: true, questions, availableCount: questions.length };
+  return { ok: true, questions, availableCount };
 }
 
 async function getVerbTypingSampleQuestions(payload = {}) {
   const level = String(payload.difficulty || payload.level || 'beginner').toLowerCase();
+  await ensureMigratedBank('verb_typing', level);
   const questions = buildVerbTypingQuestions(level, 10).map((q) => ({
     question_code: q.question_code,
     verb_prompt: q.verb_prompt,
@@ -183,18 +195,22 @@ async function getVerbTypingSampleQuestions(payload = {}) {
     accepted_answers: q.accepted_answers,
     level,
   }));
-  return { ok: true, questions, availableCount: questions.length };
+  return { ok: true, questions, availableCount: gamePoolSize('verb_typing', level) };
 }
 
 async function getSentenceTransformSetsFn(payload = {}) {
-  const sets = buildSentenceTransformSets(String(payload.difficulty || 'beginner'));
-  return { ok: true, sets, availableCount: sets.length };
+  const level = String(payload.difficulty || 'beginner');
+  await ensureMigratedBank('sentence_transform', level);
+  const sets = buildSentenceTransformSets(level);
+  return { ok: true, sets, availableCount: gamePoolSize('sentence_transform', level) };
 }
 
 async function getV6ChoiceQuestions(payload = {}) {
   const level = String(payload.difficulty || 'intermediate');
-  const questions = buildV6ChoiceQuestions(level === 'advanced' ? 'advanced' : 'intermediate', 10);
-  return { ok: true, questions, availableCount: questions.length };
+  const lv = level === 'advanced' ? 'advanced' : 'intermediate';
+  await ensureBankKey('v6_choice');
+  const questions = buildV6ChoiceQuestions(lv, 10);
+  return { ok: true, questions, availableCount: gamePoolSize('image_word_typing', lv) };
 }
 
 /* ─────────────────────────── 교재 ─────────────────────────── */
@@ -1474,8 +1490,9 @@ async function checkGameAccess(payload = {}) {
 
 async function getWordMatchQuestions(payload = {}) {
   const level = String(payload.difficulty || 'beginner');
+  await ensureMigratedBank('word_match', level);
   const questions = buildWordMatchQuestions(level, 10);
-  return { ok: true, questions, availableCount: questions.length };
+  return { ok: true, questions, availableCount: gamePoolSize('word_match', level) };
 }
 
 async function judgeWordMatchPair(payload = {}) {
@@ -1490,8 +1507,9 @@ async function getWordMatchAnswerKey(payload = {}) {
 
 async function getWordPuzzle(payload = {}) {
   const level = String(payload.level || payload.difficulty || 'beginner');
+  await ensureMigratedBank('word_puzzle', level);
   const puzzle = buildWordPuzzle(level);
-  return { ok: true, puzzle, availableCount: 10 };
+  return { ok: true, puzzle, availableCount: gamePoolSize('word_puzzle', level) };
 }
 
 async function judgeWordPuzzleAnswer(payload = {}) {
@@ -3014,8 +3032,28 @@ async function sentenceChainAIAsk() {
   return { ok: false, error: 'ai_not_available' };
 }
 
-async function getSentenceChainScenarios() {
-  return { ok: true, scenarios: [] };
+async function getSentenceChainScenarios(payload = {}) {
+  // 구버전(Base44) 함수와 같은 데이터(shared/sentenceChainPilotData 20개 시나리오)를 그대로 쓴다.
+  if (!isSentenceChainPilotEnabled()) return { ok: false, error: 'pilot_disabled' };
+  if (!currentUser()) return { ok: false, error: 'unauthenticated' };
+  const difficulty = String(payload?.difficulty || '').trim().toLowerCase();
+  if (difficulty !== 'intermediate' && difficulty !== 'advanced') {
+    return { ok: false, error: 'invalid_difficulty' };
+  }
+  const scenarios = getScenariosByDifficulty(difficulty);
+  if (!scenarios.length) return { ok: false, error: 'no_scenarios' };
+  const shuffled = [...scenarios];
+  for (let i = shuffled.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return {
+    ok: true,
+    enabled: true,
+    difficulty,
+    total: shuffled.length,
+    scenarios: shuffled.map(toPublicScenarioDTO),
+  };
 }
 
 /* ─────────────────────────── 디스패처 ─────────────────────────── */

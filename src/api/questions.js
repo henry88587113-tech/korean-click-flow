@@ -10,6 +10,28 @@ import { toFillBlankReveal, toPublicFillBlankQuestion } from '../lib/fillBlankBu
 
 export const BANK = banks;
 
+/* ───────────── 구버전(Base44) 이식 문제 풀 (필요할 때 지연 로드) ─────────────
+ * banks.json(소량 시드)은 그대로 두고, 구버전에서 수집한 대용량 문항 풀은
+ * public/content/kcf-bank/<game>.json 으로 받아 필요할 때 여기에 등록한다.
+ * (src/api/migratedBank.js 의 ensureMigratedBank 가 fetch → registerMigratedBank)
+ */
+const migratedBanks = {};
+
+export function registerMigratedBank(key, data) {
+  if (data && typeof data === 'object') migratedBanks[key] = data;
+}
+
+export function getMigratedBank(key) {
+  return migratedBanks[key] || null;
+}
+
+function migRows(key, level) {
+  const bank = migratedBanks[key];
+  if (!bank) return null;
+  const rows = bank[level];
+  return Array.isArray(rows) && rows.length ? rows : null;
+}
+
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
 
 function shuffle(list) {
@@ -56,26 +78,26 @@ function pick(list, count) {
 }
 
 export function buildTypingQuestions(level = 'beginner', count = 10) {
-  const rows = sentencesFor(level);
+  const rows = migRows('typing', level) || sentencesFor(level);
   return pick(rows, Math.min(count, rows.length)).map((s) => ({
-    question_code: s.code,
+    question_code: s.code || s.question_code,
     revision: 1,
     game_type: 'typing',
-    source_batch_code: `kcf-typing-${level}`,
+    source_batch_code: s.source_batch_code || `kcf-typing-${level}`,
     sentence: s.sentence,
     prompt: s.sentence,
-    meaning: s.meaning,
-    pronunciation: '',
-    pronunciation_symbol: '',
+    meaning: s.meaning || '',
+    pronunciation: s.pronunciation || '',
+    pronunciation_symbol: s.pronunciation_symbol || '',
   }));
 }
 
 export function buildDictationQuestions(level = 'beginner', count = 10) {
-  const rows = sentencesFor(level);
+  const rows = migRows('listening_dictation', level) || sentencesFor(level);
   const chosen = pick(rows, Math.min(count, rows.length));
-  chosen.forEach((s) => dictationAnswers.set(s.code, s));
+  chosen.forEach((s) => dictationAnswers.set(s.code || s.question_code, s));
   return chosen.map((s) => ({
-    question_code: s.code,
+    question_code: s.code || s.question_code,
     revision: 1,
     game_type: 'listening_dictation',
     source_batch_code: `kcf-dictation-${level}`,
@@ -88,10 +110,10 @@ export function buildDictationQuestions(level = 'beginner', count = 10) {
 }
 
 export function buildFillBlankQuestions(level = 'beginner', count = 10) {
-  const rows = sentencesFor(level);
+  const rows = migRows('fill_blank', level) || sentencesFor(level);
   const chosen = pick(rows, Math.min(count, rows.length));
   return chosen.map((s) => {
-    fillBlankAnswers.set(s.code, s);
+    fillBlankAnswers.set(s.code || s.question_code, s);
     const options = shuffle([s.key, ...s.wrongs.slice(0, 3)]);
     // ⛔ 예문(정답이 든 완성 문장)은 출제 응답에 넣지 않는다 — judgeFillBlank(제출 뒤)에서만 공개.
     return toPublicFillBlankQuestion(
@@ -109,21 +131,34 @@ function findFillBlankSourceByCode(code) {
     const hit = (BANK.sentences[level] || []).find((s) => s.code === key);
     if (hit) return hit;
   }
+  const fb = migratedBanks.fill_blank;
+  if (fb) {
+    for (const level of Object.keys(fb)) {
+      const hit = (fb[level] || []).find((s) => (s.code || s.question_code) === key);
+      if (hit) return hit;
+    }
+  }
   return null;
 }
 
 export function buildListeningQuestions(level = 'beginner', count = 10) {
-  const rows = sentencesFor(level);
+  const rows = migRows('listening', level) || sentencesFor(level);
   const chosen = pick(rows, Math.min(count, rows.length));
   return chosen.map((s) => {
-    listeningAnswers.set(s.code, s);
-    const others = pick(
-      rows.filter((r) => r.code !== s.code).map((r) => r.sentence),
-      3
-    );
-    const options = shuffle([s.sentence, ...others]);
+    const code = s.code || s.question_code;
+    listeningAnswers.set(code, s);
+    let options;
+    if (Array.isArray(s.options) && s.options.length >= 2) {
+      options = shuffle([...new Set([s.sentence, ...s.options])].slice(0, 4));
+    } else {
+      const others = pick(
+        rows.filter((r) => (r.code || r.question_code) !== code).map((r) => r.sentence),
+        3
+      );
+      options = shuffle([s.sentence, ...others]);
+    }
     return {
-      question_code: s.code,
+      question_code: code,
       revision: 1,
       game_type: 'listening',
       source_batch_code: `kcf-listening-${level}`,
@@ -140,6 +175,32 @@ export function buildListeningQuestions(level = 'beginner', count = 10) {
 export function buildSentenceOrderQuestions(level = 'beginner', count = 10) {
   // 각 항목은 { parts, answer, meaning } — 조각과 영어 뜻이 "같은 문장" 기준으로 묶여 있다.
   // (예전에는 orderParts[i] 와 sentences[i] 를 인덱스로 짝지어 서로 다른 문장의 뜻이 붙었다.)
+  const migrated = migRows('sentence_order', level);
+  if (migrated) {
+    const chosen = pick(migrated, Math.min(count, migrated.length));
+    return chosen.map((row) => {
+      const chunks = (Array.isArray(row.parts) && row.parts.length ? row.parts : String(row.answer || '').split(' ')).slice();
+      const answer = row.answer || chunks.join(' ');
+      let shuffled = shuffle(chunks);
+      for (let attempt = 0; attempt < 8 && chunks.length > 1 && shuffled.join(' ') === chunks.join(' '); attempt += 1) {
+        shuffled = shuffle(chunks);
+      }
+      return {
+        question_code: row.code || row.question_code,
+        revision: 1,
+        game_type: 'sentence_order',
+        source_batch_code: row.source_batch_code || `kcf-order-${level}`,
+        parts: shuffled,
+        shuffledSegments: shuffled,
+        answer,
+        correct_answer: answer,
+        correctOrder: row.correctOrder || chunks,
+        accepted_answers: [answer, ...(row.accepted_answers || [])],
+        meaning: row.meaning || '',
+        hint: row.hint || '문장 조각을 올바른 순서로 배열하세요.',
+      };
+    });
+  }
   const rows = BANK.orderParts[level] || BANK.orderParts.beginner;
   const indexes = shuffle(rows.map((_, i) => i)).slice(0, Math.min(count, rows.length));
   return indexes.map((i) => {
@@ -170,6 +231,27 @@ export function buildSentenceOrderQuestions(level = 'beginner', count = 10) {
 }
 
 export function buildTikitakaQuestions(level = 'beginner', count = 10) {
+  const migrated = migRows('tikitaka', level);
+  if (migrated) {
+    const chosen = pick(migrated, Math.min(count, migrated.length));
+    return chosen.map((d) => {
+      const code = d.code || d.question_code;
+      const options = shuffle(d.options || []);
+      tikitakaAnswers.set(code, { answer: d.answer, question: d.prompt });
+      return {
+        question_code: code,
+        revision: 1,
+        game_type: 'tikitaka',
+        source_batch_code: d.source_batch_code || `kcf-tikitaka-${level}`,
+        prompt: d.prompt,
+        options,
+        meaning: String(d.meaning || ''),
+        hint: d.hint || '',
+        example: d.example || '',
+        example_translation: d.example_translation || String(d.meaning || ''),
+      };
+    });
+  }
   const rows = BANK.dialogues[level] || BANK.dialogues.beginner;
   const chosen = pick(rows, Math.min(count, rows.length));
   return chosen.map((d, idx) => {
@@ -194,6 +276,21 @@ export function buildTikitakaQuestions(level = 'beginner', count = 10) {
 }
 
 export function buildVerbTypingQuestions(level = 'beginner', count = 10) {
+  const migrated = migRows('verb_typing', level);
+  if (migrated) {
+    const chosen = pick(migrated, Math.min(count, migrated.length));
+    return chosen.map((v) => ({
+      question_code: v.code || v.question_code,
+      revision: 1,
+      game_type: 'typing',
+      source_batch_code: v.source_batch_code || `kcf-verb-${level}`,
+      verb_prompt: v.verb_prompt,
+      prompt: v.verb_prompt,
+      correct_answer: v.answer,
+      accepted_answers: v.accepted || [],
+      meaning: v.meaning || v.answer,
+    }));
+  }
   const rows = BANK.verbs[level] || BANK.verbs.beginner;
   const chosen = pick(rows, Math.min(count, rows.length));
   return chosen.map((v, i) => ({
@@ -210,6 +307,27 @@ export function buildVerbTypingQuestions(level = 'beginner', count = 10) {
 }
 
 export function buildWrongSentenceQuestions(level = 'beginner', count = 10) {
+  const migrated = migRows('wrong_sentence', level);
+  if (migrated) {
+    const chosen = pick(migrated, Math.min(count, migrated.length));
+    return chosen.map((q) => {
+      const code = q.code || q.question_code;
+      wrongSentenceAnswers.set(code, { answer: q.corrected_sentence, corrected: q.corrected_sentence });
+      return {
+        question_code: code,
+        revision: 1,
+        source_batch_code: q.source_batch_code || `kcf-wrong-${level}`,
+        instruction: q.instruction,
+        question_mode: q.question_mode || 'find_correct',
+        options: shuffle(q.options || []),
+        corrected_sentence: q.corrected_sentence,
+        translation: q.translation || '',
+        pronunciation: q.pronunciation || '',
+        explanation: q.explanation || '',
+        topic: q.topic || level,
+      };
+    });
+  }
   const rows = sentencesFor(level);
   const chosen = pick(rows, Math.min(count, rows.length));
   return chosen.map((s) => {
@@ -237,7 +355,7 @@ export function buildWrongSentenceQuestions(level = 'beginner', count = 10) {
 }
 
 export function buildImageWordQuestions(level = 'beginner', count = 10) {
-  const rows = BANK.imageWord || [];
+  const rows = migRows('image_word_typing', level) || BANK.imageWord || [];
   return pick(rows, Math.min(count, rows.length)).map((q) => ({
     ...q,
     revision: 1,
@@ -262,11 +380,30 @@ export function buildSceneQuestions(level = 'intermediate', count = 10) {
   });
 }
 
+const V6_POS_IDS = ['opt_a', 'opt_b', 'opt_c', 'opt_d'];
+
+/** V6 선택형 — 문항 옵션 id 를 위치 기반(opt_a..opt_d)으로 정규화하고 정답 id 도 위치에 맞춘다. */
+function normalizeV6Choice(q) {
+  const rawOptions = Array.isArray(q.options) ? q.options : [];
+  const texts = rawOptions.map((o) => (typeof o === 'string' ? o : String(o?.text ?? '')));
+  let answerIdx = -1;
+  if (Array.isArray(q.options) && q.options.length && typeof q.options[0] === 'object') {
+    answerIdx = q.options.findIndex((o) => o?.id === q.answer_id || (q.answer_text && o?.text === q.answer_text));
+  } else {
+    answerIdx = q.answer_id ? V6_POS_IDS.indexOf(q.answer_id) : -1;
+    if (answerIdx < 0 && q.answer_text) answerIdx = texts.indexOf(q.answer_text);
+  }
+  const options = texts.map((text, i) => ({ id: V6_POS_IDS[i] || `opt_${i}`, text }));
+  const answerId = answerIdx >= 0 ? (V6_POS_IDS[answerIdx] || options[answerIdx]?.id || '') : (q.answer_id || '');
+  return { question_code: q.question_code, image_url: q.image_url, options, answer_id: answerId, answer_text: texts[answerIdx] || q.answer_text || '' };
+}
+
 export function buildV6ChoiceQuestions(level = 'intermediate', count = 10) {
-  const rows = (BANK.v6Choice && BANK.v6Choice[level]) || [];
+  const rows = migRows('v6_choice', level) || (BANK.v6Choice && BANK.v6Choice[level]) || [];
   const chosen = pick(rows, Math.min(count, rows.length));
-  chosen.forEach((q) => v6Answers.set(q.question_code, q));
-  return chosen.map((q) => ({
+  const normalized = chosen.map(normalizeV6Choice);
+  normalized.forEach((q) => v6Answers.set(q.question_code, q));
+  return normalized.map((q) => ({
     question_code: q.question_code,
     revision: 1,
     image_url: q.image_url,
@@ -277,7 +414,7 @@ export function buildV6ChoiceQuestions(level = 'intermediate', count = 10) {
 /* ───────────── 단어 매칭 ───────────── */
 
 export function buildWordMatchQuestions(level = 'beginner', count = 10) {
-  const rows = BANK.wordMatch[level] || BANK.wordMatch.beginner;
+  const rows = migRows('word_match', level) || BANK.wordMatch[level] || BANK.wordMatch.beginner;
   const chosen = pick(rows, Math.min(count, rows.length));
   return chosen.map((set) => {
     const left = set.pairs.map((p, i) => ({ id: `l${i + 1}`, text: p.en }));
@@ -352,6 +489,26 @@ function buildPuzzle(level) {
 }
 
 export function buildWordPuzzle(level = 'beginner') {
+  const migrated = migRows('word_puzzle', level);
+  if (migrated) {
+    const row = migrated[Math.floor(Math.random() * migrated.length)];
+    const code = row.question_code || row.code;
+    const answers = {};
+    for (const [no, ans] of Object.entries(row.answers || {})) answers[Number(no)] = ans;
+    puzzleAnswers.set(code, { puzzleId: row.puzzle_id || code, level, answers });
+    return {
+      question_code: code,
+      revision: 1,
+      puzzle_id: row.puzzle_id || code,
+      category: row.category || '어휘',
+      level: row.level || level,
+      grid_rows: row.grid_rows,
+      grid_cols: row.grid_cols,
+      blocked_cells: row.blocked_cells || [],
+      words: row.words || [],
+      display_instruction: row.display_instruction || '',
+    };
+  }
   return buildPuzzle(level);
 }
 
@@ -387,13 +544,13 @@ export function puzzleAnswerKey(questionCodes = []) {
 
 export function buildSentenceTransformSets(level = 'beginner') {
   const key = level === 'beginner' ? 'beginner' : 'intermediate_advanced';
-  const rows = BANK.transforms[key] || BANK.transforms.beginner;
+  const rows = migRows('sentence_transform', key) || BANK.transforms[key] || BANK.transforms.beginner;
   const roundTypes = ['current', 'past', 'future', 'negative_an', 'negative_mot'];
   return shuffle(rows)
     .slice(0, 10)
     .map((r) => ({
-      question_code: r.code,
-      set_id: r.code,
+      question_code: r.code || r.question_code,
+      set_id: r.set_id || r.code || r.question_code,
       base: r.base,
       current: r.current,
       past: r.past,
@@ -531,6 +688,53 @@ export function judgeImageChoice(questionCode, selectedOptionId) {
     correct_text: q.answer_text,
     feedback: isCorrect ? '정답입니다.' : `정답은 "${q.answer_text}"입니다.`,
   };
+}
+
+/**
+ * 게임·난이도의 '실제 문제 풀' 크기 — 안내 문구("문제은행 N개 중 무작위 10문제")에 쓴다.
+ * 예전에는 뽑힌 10개(questions.length)를 돌려줘 "10개 중 무작위 10문제"로 오표기됐다.
+ */
+export function gamePoolSize(gameType, level = 'beginner') {
+  const lv = String(level || 'beginner');
+  const gt = String(gameType || 'typing').toLowerCase();
+  switch (gt) {
+    case 'typing':
+      return (migRows('typing', lv) || BANK.sentences[lv] || []).length;
+    case 'verb_typing':
+      return (migRows('verb_typing', lv) || BANK.verbs[lv] || []).length;
+    case 'fill_blank':
+      return (migRows('fill_blank', lv) || BANK.sentences[lv] || []).length;
+    case 'sentence_order':
+      return (migRows('sentence_order', lv) || BANK.orderParts[lv] || []).length;
+    case 'tikitaka':
+      return (migRows('tikitaka', lv) || BANK.dialogues[lv] || BANK.dialogues.beginner || []).length;
+    case 'listening':
+      return (migRows('listening', lv) || BANK.sentences[lv] || []).length;
+    case 'listening_dictation':
+      return (migRows('listening_dictation', lv) || BANK.sentences[lv] || []).length;
+    case 'wrong_sentence':
+      return (migRows('wrong_sentence', lv) || BANK.sentences[lv] || []).length;
+    case 'image_word_typing':
+      if (lv === 'intermediate_advanced') return ((BANK.imageScenes && BANK.imageScenes.intermediate) || []).length;
+      if (lv === 'intermediate' || lv === 'advanced') {
+        return (migRows('v6_choice', lv) || (BANK.v6Choice && BANK.v6Choice[lv]) || []).length;
+      }
+      return (migRows('image_word_typing', 'beginner') || BANK.imageWord || []).length;
+    case 'sentence_transform': {
+      const key = lv === 'beginner' ? 'beginner' : 'intermediate_advanced';
+      return (migRows('sentence_transform', key) || (BANK.transforms && BANK.transforms[key]) || []).length;
+    }
+    case 'word_match': {
+      const key = BANK.wordMatch[lv] ? lv : 'beginner';
+      return (migRows('word_match', lv) || BANK.wordMatch[key] || []).length;
+    }
+    case 'word_puzzle': {
+      const key = BANK.puzzles[lv] ? lv : 'beginner';
+      return (migRows('word_puzzle', lv) || BANK.puzzles[key] || []).length;
+    }
+    default:
+      return (migRows('typing', lv) || BANK.sentences[lv] || []).length;
+  }
 }
 
 export { LEVELS, shuffle };

@@ -854,7 +854,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
             )}
           </div>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
             <WrongAnswerPractice records={answerRecords} />
             <Button onClick={handleRestart} className={`rounded-xl px-8 py-3 text-base ${theme.primaryBtn}`}>
               <RotateCcw className="mr-2 h-5 w-5" />
@@ -897,7 +897,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
                 {t("p2.result.viewWrong")}
               </Button>
             )}
-            <Link to="/#games">
+            <Link to="/games">
               <Button variant="ghost" className="w-full rounded-xl px-8 py-3 text-base text-slate-600 hover:bg-slate-100 sm:w-auto">
                 <Home className="mr-2 h-5 w-5" />
                 {t("p2.result.backToGameList")}
