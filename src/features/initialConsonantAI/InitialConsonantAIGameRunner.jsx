@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { base44 } from "@/api/base44Client";
 import { useSpeechPlayer } from "@/hooks/useSpeechPlayer";
 import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
-import { MAX_ASKS_PER_QUESTION, DIFFICULTY_LABELS, DIFFICULTY_DESC } from "./pilotConfig";
+import { MAX_ASKS_PER_QUESTION, DIFFICULTY_LABELS, DIFFICULTY_DESC, INITIAL_CONSONANT_THEMES, INITIAL_CONSONANT_THEME_ALL } from "./pilotConfig";
 import {
   ArrowLeft,
   Loader2,
@@ -75,6 +75,7 @@ export default function InitialConsonantAIGameRunner() {
   const [solvedCount, setSolvedCount] = useState(0);
   const [lastReplyAt, setLastReplyAt] = useState(null);
   const [selectedDiff, setSelectedDiff] = useState(null);
+  const [selectedTheme, setSelectedTheme] = useState(INITIAL_CONSONANT_THEME_ALL);
   const [errorKind, setErrorKind] = useState(null);
   const [elapsed, setElapsed] = useState(0);
 
@@ -120,7 +121,7 @@ export default function InitialConsonantAIGameRunner() {
   useEffect(() => { avgAskMsRef.current = avgAskMs; }, [avgAskMs]);
   useEffect(() => { retryRecordsRef.current = retryRecords; }, [retryRecords]);
 
-  const loadQuestions = useCallback(async (diff) => {
+  const loadQuestions = useCallback(async (diff, theme = INITIAL_CONSONANT_THEME_ALL) => {
     setPhase("loading");
     setErrorMsg("");
     setErrorKind(null);
@@ -143,7 +144,10 @@ export default function InitialConsonantAIGameRunner() {
     }
 
     try {
-      const res = await base44.functions.invoke("initialConsonantAIStart", { difficulty: diff });
+      const res = await base44.functions.invoke("initialConsonantAIStart", {
+        difficulty: diff,
+        theme: theme && theme !== INITIAL_CONSONANT_THEME_ALL ? theme : "",
+      });
       const data = res?.data ?? res;
       if (data?.ok && Array.isArray(data.questions) && data.questions.length > 0) {
         setQuestions(data.questions);
@@ -400,6 +404,7 @@ export default function InitialConsonantAIGameRunner() {
     setSolvedCount(0);
     setLastReplyAt(null);
     setSelectedDiff(null);
+    setSelectedTheme(INITIAL_CONSONANT_THEME_ALL);
     setElapsed(0);
     askTimingsRef.current = [];
     setAnswerRecords([]);
@@ -506,14 +511,44 @@ export default function InitialConsonantAIGameRunner() {
                 );
               })}
             </div>
-            <Button
-              onClick={() => selectedDiff && loadQuestions(selectedDiff)}
-              disabled={!selectedDiff}
-              className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-base font-bold hover:bg-blue-700"
-            >
-              게임 시작
-            </Button>
           </section>
+
+          {/* 2. 주제 선택(선택) — 구버전 초성 단어 DB 테마 11종 */}
+          <section className="mt-8">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">2</span>
+              <h2 className="text-lg font-bold text-slate-800 md:text-xl">주제 선택 <span className="text-sm font-medium text-slate-400">(선택)</span></h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">고르지 않으면 모든 주제에서 10문제가 출제됩니다.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[{ value: INITIAL_CONSONANT_THEME_ALL, label: "전체 주제" }, ...INITIAL_CONSONANT_THEMES.map((t) => ({ value: t, label: t }))].map((opt) => {
+                const active = selectedTheme === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setSelectedTheme(opt.value)}
+                    aria-pressed={active}
+                    className={`rounded-full border-2 px-3 py-1.5 text-sm font-semibold transition ${
+                      active
+                        ? "border-violet-500 bg-violet-50 text-violet-700"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-violet-300"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <Button
+            onClick={() => selectedDiff && loadQuestions(selectedDiff, selectedTheme)}
+            disabled={!selectedDiff}
+            className="mt-6 w-full rounded-xl bg-blue-600 py-3 text-base font-bold hover:bg-blue-700"
+          >
+            게임 시작
+          </Button>
 
           <p className="mt-6 text-center text-[11px] text-slate-400">파일럿 · 공식 학습기록 미저장 · 정답 미노출</p>
         </div>
@@ -550,7 +585,7 @@ export default function InitialConsonantAIGameRunner() {
                 다시 로그인
               </Button>
             ) : (
-              <Button variant="outline" className="rounded-xl" onClick={() => selectedDiff && loadQuestions(selectedDiff)}>
+              <Button variant="outline" className="rounded-xl" onClick={() => selectedDiff && loadQuestions(selectedDiff, selectedTheme)}>
                 <RefreshCw className="mr-1 h-4 w-4" /> 다시 시도
               </Button>
             )}
@@ -707,6 +742,9 @@ export default function InitialConsonantAIGameRunner() {
           </button>
           <div className="flex items-center gap-2 text-xs sm:text-sm">
             <span className="rounded-full bg-violet-100 px-2.5 py-0.5 font-bold text-violet-700">{DIFFICULTY_LABELS[difficulty] || ""}</span>
+            {currentQuestion?.theme ? (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">{currentQuestion.theme}</span>
+            ) : null}
             <span className="font-medium text-slate-600">{qIndex + 1}/{totalQuestions}</span>
             <span className="font-bold text-emerald-600">{solvedCount}점</span>
             <span className="inline-flex items-center gap-0.5 font-medium text-slate-500">

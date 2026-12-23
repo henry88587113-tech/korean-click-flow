@@ -20,6 +20,7 @@ import {
 } from "@/lib/examTrial";
 import ExamRunner from "@/components/exams/ExamRunner";
 import ExamResultView from "@/components/exams/ExamResultView";
+import ExamTrialSetRunner from "@/components/exams/ExamTrialSetRunner";
 
 // 비회원 무료 체험(/korean-exams/:examId/trial)
 // - 공유 링크로 들어온 방문자가 회원가입 없이 '그 시험의 실제 문제지(웹진/PDF)'를
@@ -35,6 +36,8 @@ export default function ExamTrialPage() {
   const [result, setResult] = useState(null);
   const [initialAnswers, setInitialAnswers] = useState([]);
   const [signedIn, setSignedIn] = useState(false);
+  const [setSubmitting, setSetSubmitting] = useState(false);
+  const [setError, setSetError] = useState("");
   const answersRef = useRef({});
 
   useEffect(() => {
@@ -104,6 +107,26 @@ export default function ExamTrialPage() {
   // '다른 시험 풀어보기'는 가입/로그인을 거쳐 일반 한국어 시험 목록으로 이동한다.
   const listRegisterHref = "/register?returnTo=%2Fkorean-exams";
   const listLoginHref = "/login?returnTo=%2Fkorean-exams";
+
+  // 체험 세트(5문항) 모드: 문제·보기를 화면에서 직접 고르고 제출하면 서버 함수가 채점한다.
+  const handleTrialSetSubmit = async (selections) => {
+    if (!data?.session_id || setSubmitting) return;
+    setSetSubmitting(true);
+    setSetError("");
+    try {
+      const res = await submitExamTrial({ sessionId: data.session_id, selections });
+      if (!res?.ok || !res?.result) {
+        setSetError(res?.error || "채점하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      setResult(res.result);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      setSetError(e?.message || "채점하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setSetSubmitting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -223,6 +246,26 @@ export default function ExamTrialPage() {
         </main>
         <SiteFooter />
       </div>
+    );
+  }
+
+  if (data?.trial_mode === "set") {
+    return (
+      <>
+        <ExamTrialSetRunner
+          title={data?.exam?.title || "무료 체험"}
+          introText={data?.intro_text || ""}
+          questions={data?.questions || []}
+          submitting={setSubmitting}
+          onSubmit={handleTrialSetSubmit}
+          onExit={() => navigate(introPath)}
+        />
+        {setError ? (
+          <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-md rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 shadow">
+            {setError}
+          </div>
+        ) : null}
+      </>
     );
   }
 

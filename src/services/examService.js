@@ -1,8 +1,17 @@
 import { base44 } from "@/api/base44Client";
+import {
+  listLegacyExams,
+  getLegacyExamById,
+  mergeExamRows,
+  sortExamRows,
+} from "@/api/legacyContent";
 
 // 말문클릭 한국어 시험 — 클라이언트 데이터 서비스.
 // 학습자는 공개된 시험 목록/본인 응시 요약만 읽고, 등록·수정·정답 반영은
 // 관리자 전용 서버 함수(manageExam)를 통해서만 수행한다.
+//
+// 2026-12-23: 구버전(Base44) 모의고사 23탄(1탄~23탄, 460문항)을 정적 콘텐츠로 이식해
+// Firestore 시험 목록에 병합한다(기존 Firestore 문서는 그대로 보존).
 
 // 레벨테스트 세트(is_level_test=true)는 일반 시험보기 목록에서 제외한다(전용 화면에서 노출).
 function withoutLevelTests(list) {
@@ -10,18 +19,23 @@ function withoutLevelTests(list) {
 }
 
 export async function listPublishedExams() {
-  const page = await base44.entities.Exam.filter(
-    { status: "published" },
-    { sort: "sort_order", limit: 100 }
-  );
-  return withoutLevelTests(page.items);
+  const [page, legacy] = await Promise.all([
+    base44.entities.Exam.filter({ status: "published" }, { sort: "sort_order", limit: 100 }),
+    listLegacyExams(),
+  ]);
+  const legacyPublished = (legacy || []).filter((e) => e.status === "published");
+  return sortExamRows(withoutLevelTests(mergeExamRows(page.items, legacyPublished)));
 }
 
 // 시험보기 목록: 일반 학습자는 공개 시험만, 관리자는 비공개(작성중·마감·비활성) 시험까지 함께 본다.
 export async function listExamsForLibrary(isAdmin = false) {
   if (!isAdmin) return listPublishedExams();
-  const page = await base44.entities.Exam.list({ sort: "sort_order", limit: 100 });
-  return withoutLevelTests(Array.isArray(page) ? page : page.items);
+  const [page, legacy] = await Promise.all([
+    base44.entities.Exam.list({ sort: "sort_order", limit: 100 }),
+    listLegacyExams(),
+  ]);
+  const rows = Array.isArray(page) ? page : page.items;
+  return sortExamRows(withoutLevelTests(mergeExamRows(rows, legacy)));
 }
 
 // 레벨테스트 세트 목록(공통 진단 1 + 왕초보·초보·중급·고급 A/B).
@@ -51,7 +65,18 @@ export async function getLevelTestRecommendation() {
 }
 
 export async function getExamById(examId) {
-  return base44.entities.Exam.get(examId);
+  // 이식 모의고사(정적 콘텐츠)는 id 규칙으로 바로 찾고, 아니면 Firestore → 이식분 순서로 확인한다.
+  if (String(examId || "").startsWith("kcf-mock-")) {
+    const legacy = await getLegacyExamById(examId);
+    if (legacy) return legacy;
+  }
+  try {
+    return await base44.entities.Exam.get(examId);
+  } catch (e) {
+    const legacy = await getLegacyExamById(examId);
+    if (legacy) return legacy;
+    throw e;
+  }
 }
 
 // ── 시험 표지(카드 썸네일) ────────────────────────────────
@@ -74,8 +99,18 @@ export async function getExamCovers(examIds = []) {
     const res = await base44.functions.invoke("getExamCovers", { exam_ids: stale });
     const covers = res.data?.covers || {};
     Object.entries(covers).forEach(([id, cover]) => {
-      coverCache.set(id, { kind: cover?.kind || "none", url: cover?.url || "", at: now });
+      const url = cover?.url || "";
+      // 이식 모의고사는 표지(웹진 og:image)를 정적 데이터에 보관한다 — 함수 응답에 비면 여기서 채운다.
+      if (url) coverCache.set(id, { kind: cover?.kind || "none", url, at: now });
     });
+    const missing = stale.filter((id) => !coverCache.get(id)?.url);
+    await Promise.all(
+      missing.map(async (id) => {
+        const legacy = await getLegacyExamById(id);
+        const url = legacy?.cover_image_url || "";
+        coverCache.set(id, { kind: url ? "image" : "none", url, at: now });
+      })
+    );
   }
 
   const map = new Map();

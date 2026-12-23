@@ -78,6 +78,31 @@ import {
   BANK,
 } from './questions';
 import { ensureMigratedBank, ensureBankKey } from './migratedBank';
+import {
+  listLegacyExams,
+  listLegacyExamQuestions,
+  getLegacyTrialSetForExam,
+  mergeExamRows,
+  mergeExamQuestionRows,
+  loadInitialConsonantBank,
+} from './legacyContent';
+import {
+  buildExamResultPayload,
+  gradeExamAttempt,
+  resolveTimeLimit,
+  buildTimeLimitFields,
+  toSafeAttempt,
+  toSafeExam,
+  round2,
+} from '@/lib/examGrading';
+import {
+  buildSessionQuestions as buildInitialConsonantSession,
+  filterPool as filterInitialConsonantPool,
+  judgeWithBank as judgeInitialConsonant,
+  buildAskReply as buildInitialConsonantAskReply,
+  CSV_JUDGE_VERSION as INITIAL_CONSONANT_JUDGE_VERSION,
+  INITIAL_CONSONANT_LEVELS,
+} from './initialConsonant';
 import { buildPreAssessment, isPreAnswersComplete } from '@/lib/levelTestPreAssessment';
 import {
   isSentenceChainPilotEnabled,
@@ -1696,33 +1721,142 @@ async function saveListenRepeatSession(payload = {}) {
 }
 
 /* ─────────────────────────── 모의고사 ─────────────────────────── */
+// 2026-12-23: 구버전(Base44) 모의고사 23탄(1탄~23탄, 460문항·정답·해설·웹진 문제지)을
+// 정적 콘텐츠(public/content/kcf-bank/legacy_exams.json)로 이식해 Firestore 시험과 병합한다.
+// - 기존 Firestore 문서(exams·exam_questions)는 덮어쓰지 않는다(같은 id 면 Firestore 우선).
+// - 체험 세트 5문항(exam_trial_set.json)은 모의고사 1탄(kcf-mock-01)의 무료 체험으로 연결한다.
+// - 채점·결과 payload 는 구버전 shared/examGrading.ts 와 같은 규칙(src/lib/examGrading.js).
 
 async function getExams() {
-  const rows = await fetchEntityRows('Exam');
-  return rows;
+  const [rows, legacy] = await Promise.all([
+    fetchEntityRows('Exam').catch(() => []),
+    listLegacyExams(),
+  ]);
+  return mergeExamRows(rows, legacy);
+}
+
+/** 시험의 정답·해설 문항(이식 460문항 + Firestore ExamQuestion 병합, 번호 오름차순). */
+async function getExamQuestions(examId, examVersion) {
+  const [rows, legacy] = await Promise.all([
+    fetchEntityRows('ExamQuestion').catch(() => []),
+    listLegacyExamQuestions(examId || ''),
+  ]);
+  let list = mergeExamQuestionRows(rows, legacy);
+  if (examId) list = list.filter((q) => q.exam_id === examId);
+  if (examVersion !== undefined && examVersion !== null && Number.isFinite(Number(examVersion))) {
+    const ver = Number(examVersion) || 1;
+    list = list.filter((q) => (Number(q.exam_version) || 1) === ver);
+  }
+  return list.sort((a, b) => num(a.question_number) - num(b.question_number));
+}
+
+/** 문제지 표시용 경로(웹진 우선, 없으면 등록 PDF). */
+function examPaperOf(exam) {
+  return { pdf_url: exam?.pdf_file_uri || '', webzine_url: exam?.webzine_url || '' };
 }
 
 async function startExamAttempt(payload = {}) {
   const user = requireUser();
-  const exams = await getExams();
-  const exam = exams.find((e) => e.id === payload.exam_id);
+  const examId = String(payload.exam_id || '').trim();
+  if (!examId) return { ok: false, error: 'exam_id is required' };
+  const testMode = payload.test_mode === true;
+  if (testMode && !isAdmin()) return { ok: false, error: '테스트 응시는 관리자만 사용할 수 있습니다.' };
+
+  const exam = (await getExams()).find((e) => e.id === examId);
   if (!exam) return { ok: false, error: 'exam_not_found' };
-  const attempts = createEntityApi('ExamAttempt');
-  const existing = (await fetchEntityRows('ExamAttempt')).find(
-    (a) => a.exam_id === exam.id && a.owner_user_id === user.uid && a.status === 'in_progress'
+
+  const attemptRows = await fetchEntityRows('ExamAttempt').catch(() => []);
+  const inProgress = attemptRows.find(
+    (a) => a.exam_id === examId
+      && a.owner_user_id === user.uid
+      && a.status === 'in_progress'
+      && (testMode ? a.is_test_attempt === true : a.is_test_attempt !== true)
   );
-  if (existing) {
-    return { ok: true, attempt: existing, exam, answers: existing.answers || [], resumed: true };
+  let attempt = inProgress || null;
+
+  const version = attempt ? (num(attempt.exam_version) || 1) : (num(exam.current_version) || 1);
+  const questions = await getExamQuestions(examId, version);
+  if (!questions.length) return { ok: false, error: '이 시험에는 아직 응시할 수 있는 문항 데이터가 없습니다.' };
+
+  if (!attempt) {
+    if (!testMode && exam.status !== 'published') {
+      return { ok: false, error: '현재 응시할 수 없는 시험입니다.' };
+    }
+    if (!testMode && exam.allow_retake === false) {
+      const done = attemptRows.filter(
+        (a) => a.owner_user_id === user.uid && a.exam_id === examId && ['submitted', 'graded'].includes(a.status)
+      ).length;
+      if (done > 0) return { ok: false, error: '이 시험은 재응시가 허용되지 않습니다.' };
+    }
+    const startedAt = nowIso();
+    const maxScore = questions.reduce((sum, q) => sum + (num(q.points) || 0), 0);
+    attempt = await createEntityApi('ExamAttempt').create({
+      exam_id: examId,
+      exam_version: version,
+      exam_title: exam.title,
+      is_level_test: exam.is_level_test === true,
+      owner_user_id: user.uid,
+      status: 'in_progress',
+      is_test_attempt: testMode,
+      started_at: startedAt,
+      ...buildTimeLimitFields(startedAt, exam.duration_minutes),
+      question_count: questions.length,
+      answered_count: 0,
+      correct_count: 0,
+      wrong_count: 0,
+      unanswered_count: questions.length,
+      total_score: 0,
+      max_score: round2(maxScore),
+      score_percent: 0,
+      reveal_answers: false,
+      answers: [],
+      schema_version: 3,
+    });
   }
-  const attempt = await attempts.create({
-    exam_id: exam.id,
-    owner_user_id: user.uid,
-    status: 'in_progress',
-    started_at: nowIso(),
-    answers: [],
-    is_level_test: !!exam.is_level_test,
-  });
-  return { ok: true, attempt, exam, resumed: false };
+
+  // 제한시간이 이미 끝난 응시 → 저장된 답안으로 채점·마감하고 결과 화면으로 보낸다.
+  const limit = resolveTimeLimit(attempt, exam);
+  if (limit.expired) {
+    const now = nowIso();
+    const reveal = exam.reveal_answers === true;
+    const graded = gradeExamAttempt(questions, attempt.answers || []);
+    const patch = {
+      status: 'graded',
+      submitted_at: now,
+      graded_at: now,
+      ...graded.summary,
+      reveal_answers: reveal,
+    };
+    try {
+      attempt = { ...attempt, ...(await createEntityApi('ExamAttempt').update(attempt.id, patch)) };
+    } catch {
+      attempt = { ...attempt, ...patch };
+    }
+    return {
+      ok: true,
+      expired: true,
+      resumed: Boolean(inProgress),
+      attempt: toSafeAttempt(attempt),
+      exam: toSafeExam(exam),
+      time_limit: limit,
+      server_now: now,
+    };
+  }
+
+  return {
+    ok: true,
+    resumed: Boolean(inProgress),
+    attempt: toSafeAttempt(attempt),
+    exam: toSafeExam(exam),
+    questions: questions.map((q) => ({ question_number: num(q.question_number) })),
+    answers: (attempt.answers || []).map((a) => ({
+      question_number: num(a.question_number),
+      selected_choice: num(a.selected_choice),
+    })),
+    paper: examPaperOf(exam),
+    time_limit: limit,
+    server_now: nowIso(),
+  };
 }
 
 async function saveExamAttemptAnswer(payload = {}) {
@@ -1731,7 +1865,7 @@ async function saveExamAttemptAnswer(payload = {}) {
   const attempt = rows.find((a) => a.id === payload.attempt_id && a.owner_user_id === user.uid);
   if (!attempt) return { ok: false, error: 'attempt_not_found' };
   const answers = (attempt.answers || []).filter((a) => num(a.question_number) !== num(payload.question_number));
-  answers.push({ question_number: num(payload.question_number), selected_choice: payload.selected_choice });
+  answers.push({ question_number: num(payload.question_number), selected_choice: num(payload.selected_choice) });
   await createEntityApi('ExamAttempt').update(attempt.id, { answers });
   return { ok: true };
 }
@@ -1741,31 +1875,46 @@ async function submitExamAttempt(payload = {}) {
   const rows = await fetchEntityRows('ExamAttempt');
   const attempt = rows.find((a) => a.id === payload.attempt_id && a.owner_user_id === user.uid);
   if (!attempt) return { ok: false, error: 'attempt_not_found' };
-  const exams = await getExams();
-  const exam = exams.find((e) => e.id === attempt.exam_id);
-  const questions = (await fetchEntityRows('ExamQuestion'))
-    .filter((q) => q.exam_id === attempt.exam_id)
-    .sort((a, b) => num(a.question_number) - num(b.question_number));
-  const answerMap = new Map(questions.map((q) => [num(q.question_number), q]));
-  const saved = attempt.answers || [];
-  let correct = 0;
-  for (const a of saved) {
-    const q = answerMap.get(num(a.question_number));
-    if (q && String(q.correct_choice) === String(a.selected_choice)) correct += 1;
+
+  const exam = (await getExams()).find((e) => e.id === attempt.exam_id) || null;
+  const questions = await getExamQuestions(attempt.exam_id, num(attempt.exam_version) || 1);
+  if (!questions.length) {
+    return { ok: false, error: '이 응시 버전의 문항 데이터를 찾을 수 없어 채점할 수 없습니다.' };
   }
-  const total = questions.length || num(exam?.question_count) || 20;
-  const per = total ? num(exam?.total_score) / total : 5;
-  const score = Math.round(correct * (per || 5));
-  await createEntityApi('ExamAttempt').update(attempt.id, {
+  const reveal = exam ? exam.reveal_answers === true : attempt.reveal_answers === true;
+  const answers = attempt.answers || [];
+
+  // 이미 제출한 응시는 다시 채점하지 않고 저장된 답안 기준 결과를 그대로 돌려준다.
+  if (attempt.status !== 'in_progress') {
+    const existing = buildExamResultPayload({ attempt, exam, questions, answers, reveal });
+    return { ok: true, already_submitted: true, result: existing };
+  }
+
+  const graded = gradeExamAttempt(questions, answers);
+  const now = nowIso();
+  const patch = {
     status: 'graded',
-    submitted_at: nowIso(),
-    graded_at: nowIso(),
-    correct_count: correct,
-    question_count: total,
-    score,
-    answers: saved,
-  });
-  return { ok: true, attempt_id: attempt.id, correct_count: correct, question_count: total, score, total_score: num(exam?.total_score) || 100 };
+    submitted_at: now,
+    graded_at: now,
+    question_count: graded.summary.question_count,
+    answered_count: graded.summary.answered_count,
+    correct_count: graded.summary.correct_count,
+    wrong_count: graded.summary.wrong_count,
+    unanswered_count: graded.summary.unanswered_count,
+    total_score: graded.summary.total_score,
+    max_score: graded.summary.max_score,
+    score_percent: graded.summary.score_percent,
+    reveal_answers: reveal,
+  };
+  let updated;
+  try {
+    updated = await createEntityApi('ExamAttempt').update(attempt.id, patch);
+  } catch {
+    updated = patch;
+  }
+  const merged = { ...attempt, ...updated };
+  const result = buildExamResultPayload({ attempt: merged, exam, questions, answers, reveal });
+  return { ok: true, already_submitted: false, result };
 }
 
 async function getExamAttemptResult(payload = {}) {
@@ -1773,162 +1922,385 @@ async function getExamAttemptResult(payload = {}) {
   const rows = await fetchEntityRows('ExamAttempt');
   const attempt = rows.find((a) => a.id === payload.attempt_id && (a.owner_user_id === user.uid || isAdmin()));
   if (!attempt) return { ok: false, error: 'attempt_not_found' };
-  const exams = await getExams();
-  const exam = exams.find((e) => e.id === attempt.exam_id);
-  const questions = (await fetchEntityRows('ExamQuestion'))
-    .filter((q) => q.exam_id === attempt.exam_id)
-    .sort((a, b) => num(a.question_number) - num(b.question_number));
-  const result = buildExamResult({
+  if (attempt.status === 'in_progress') {
+    return { ok: true, in_progress: true, attempt: toSafeAttempt(attempt) };
+  }
+  const exam = (await getExams()).find((e) => e.id === attempt.exam_id) || null;
+  const questions = await getExamQuestions(attempt.exam_id, num(attempt.exam_version) || 1);
+  const reveal = exam ? exam.reveal_answers === true : attempt.reveal_answers === true;
+  const result = buildExamResultPayload({
+    attempt,
     exam,
     questions,
-    selections: attempt.answers || [],
-    startedAt: attempt.started_at,
-    submittedAt: attempt.submitted_at || attempt.graded_at,
+    answers: attempt.answers || [],
+    reveal,
   });
-  return { ok: true, attempt, exam, result: { ...result, attempt: { ...result.attempt, id: attempt.id } } };
+  return { ok: true, attempt: toSafeAttempt(attempt), exam: toSafeExam(exam), result };
 }
 
-function buildExamResult({ exam, questions, selections, startedAt, submittedAt }) {
-  const byNo = new Map(questions.map((q) => [num(q.question_number), q]));
-  const selMap = new Map();
-  for (const sel of selections || []) {
-    const no = num(sel.question_number ?? sel.questionNumber);
-    selMap.set(no, String(sel.selected_choice ?? sel.selectedChoice ?? ''));
-  }
-  const rows = [];
-  let correct = 0;
-  let answered = 0;
-  for (const q of questions) {
-    const no = num(q.question_number);
-    const selected = selMap.get(no) || '';
-    const isCorrect = selected !== '' && String(q.correct_choice) === selected;
-    if (selected !== '') answered += 1;
-    if (isCorrect) correct += 1;
-    rows.push({
-      question_number: no,
-      prompt: q.prompt || '',
-      options: q.options || [],
-      selected_choice: selected,
-      correct_choice: String(q.correct_choice || ''),
-      is_correct: isCorrect,
-      answered: selected !== '',
-    });
-  }
-  const total = questions.length || num(exam?.question_count) || 20;
-  const maxScore = num(exam?.total_score) || 100;
-  const score = total ? Math.round((correct / total) * maxScore) : 0;
-  const summary = {
-    question_count: total,
-    correct_count: correct,
-    wrong_count: answered - correct,
-    unanswered_count: total - answered,
-    score,
-    max_score: maxScore,
-    score_percent: total ? Math.round((score / maxScore) * 100) : 0,
-    accuracy_percent: total ? Math.round((correct / total) * 100) : 0,
+/* ── 비회원 무료 체험(examTrial) ──
+ * 두 가지 모드를 지원한다.
+ *  1) trial_mode='set'   : 시험에 공개 세트(구버전 ExamTrialSet, 5문항 문제·보기)가 있으면 그 5문항을 그대로 응시.
+ *                           (모의고사 1탄 kcf-mock-01 — 회원가입 없이 5문항 체험)
+ *  2) trial_mode='paper' : 문제지(웹진/PDF) + 답안 패널로 그 시험의 전체 문항을 1회 응시(체험 허용 시험).
+ * 공통: 정답 번호·해설은 응답에 넣지 않는다(reveal false). 정식 ExamAttempt 에는 아무것도 쓰지 않는다.
+ * 같은 방문자(visitor_key)는 같은 시험을 1회만: 완료된 세션이 있으면 결과만 돌려준다. */
+const GUEST_DAILY_SESSION_LIMIT = 10;
+
+function normalizeVisitorKey(value) {
+  const key = typeof value === 'string' ? value.trim() : '';
+  if (key.length < 8 || key.length > 80) return '';
+  return /^[A-Za-z0-9._-]+$/.test(key) ? key : '';
+}
+
+function normalizeGuestSelections(input, questionCount) {
+  const rows = Array.isArray(input) ? input : [];
+  const total = Math.max(0, Number(questionCount) || 0);
+  return Array.from({ length: total }, (_, i) => {
+    const n = Number(rows[i]);
+    return Number.isInteger(n) && n >= 1 && n <= 4 ? n : 0;
+  });
+}
+
+function kstDayKey(date = new Date()) {
+  return new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function sanitizeTrialSetQuestions(set) {
+  return (set?.questions || []).map((q, i) => ({
+    index: i + 1,
+    question_number: i + 1,
+    prompt: q.prompt || '',
+    options: Array.isArray(q.options) ? q.options : [],
+  }));
+}
+
+/** 체험 세트(5문항) 채점 결과 — 정식 결과 화면(ExamResultView)과 같은 모양, reveal=false. */
+function buildTrialSetResult({ session, exam, set, selections }) {
+  const list = set?.questions || [];
+  const per = list.length ? round2(100 / list.length) : 20;
+  const questions = list.map((q, i) => ({
+    question_number: i + 1,
+    question_id: `TS-Q${i + 1}`,
+    correct_choice: Number(q.correct_choice),
+    points: per,
+    explanation: q.explanation || '',
+    area: '',
+  }));
+  const answers = selections.map((sel, i) => ({ question_number: i + 1, selected_choice: Number(sel) || 0 }));
+  const graded = gradeExamAttempt(questions, answers);
+  const now = nowIso();
+  const attempt = {
+    id: session.id,
+    exam_id: exam.id,
+    exam_title: `${exam.title} 무료 체험`,
+    exam_version: 1,
+    status: 'graded',
+    is_test_attempt: false,
+    is_level_test: false,
+    started_at: session.started_at || now,
+    submitted_at: session.completed_at || now,
+    graded_at: session.completed_at || now,
+    ...graded.summary,
   };
-  return {
-    attempt: {
-      id: `${exam?.id || 'exam'}-trial`,
-      exam_id: exam?.id,
-      exam_title: exam?.title || '',
-      exam_version: num(exam?.current_version) || 1,
-      is_test_attempt: false,
-      total_score: score,
-      max_score: maxScore,
-      score_percent: summary.score_percent,
-      started_at: startedAt || nowIso(),
-      submitted_at: submittedAt || nowIso(),
-      graded_at: submittedAt || nowIso(),
-    },
-    exam: { id: exam?.id, title: exam?.title, round_label: exam?.round_label || '', duration_minutes: num(exam?.duration_minutes) },
-    summary,
-    rows,
-    reveal_answers: exam?.reveal_answers !== false,
-    area_stats: {},
-  };
+  return buildExamResultPayload({
+    attempt,
+    exam: { ...exam, title: `${exam.title} 무료 체험`, reveal_answers: false },
+    questions,
+    answers,
+    reveal: false,
+  });
 }
 
 async function examTrial(payload = {}) {
   const action = String(payload.action || 'status');
   const exams = await getExams();
   let examId = payload.exam_id || payload.examId || '';
+  let sessions = [];
+  try {
+    sessions = await fetchEntityRows('ExamTrialSession');
+  } catch {
+    sessions = [];
+  }
   if (!examId && payload.session_id) {
-    const sessions = await fetchEntityRows('ExamTrialSession');
     examId = sessions.find((s) => s.id === payload.session_id)?.exam_id || '';
   }
   const exam = exams.find((e) => e.id === examId);
   if (!exam) return { ok: false, code: 'exam_not_found', error: '시험을 찾을 수 없습니다.' };
-  const questions = (await fetchEntityRows('ExamQuestion'))
-    .filter((q) => q.exam_id === exam.id)
-    .sort((a, b) => num(a.question_number) - num(b.question_number));
+
+  const trialSet = await getLegacyTrialSetForExam(exam.id);
+  const questions = await getExamQuestions(exam.id, num(exam.current_version) || 1);
+  const eligible = exam.status === 'published' && exam.is_level_test !== true;
+  const hasPaper = Boolean(exam.webzine_url || exam.pdf_file_uri);
+
+  let mode = '';
+  let reason = null;
+  if (!eligible) reason = 'not_eligible';
+  else if (trialSet && (trialSet.questions || []).length) mode = 'set';
+  else if (exam.trial_active === true) {
+    if (!hasPaper) reason = 'no_paper';
+    else if (!questions.length) reason = 'no_questions';
+    else mode = 'paper';
+  } else reason = 'trial_not_ready';
+
+  const available = Boolean(mode);
+  const trialCount = mode === 'set' ? (trialSet.questions || []).length : questions.length;
+  const trialTotalScore = mode === 'set' ? 100 : questions.reduce((s, q) => s + (num(q.points) || 0), 0);
+  const safeExamBrief = {
+    id: exam.id,
+    title: exam.title,
+    round_label: exam.round_label || '',
+    exam_type: exam.exam_type || 'mock',
+    duration_minutes: num(exam.duration_minutes) || 0,
+    has_webzine: Boolean(exam.webzine_url),
+    has_pdf: Boolean(exam.pdf_file_uri),
+  };
 
   if (action === 'status') {
     return {
       ok: true,
-      active: true,
-      exam_id: exam.id,
-      title: exam.title,
-      question_count: questions.length || num(exam.question_count),
-      duration_minutes: num(exam.duration_minutes) || 40,
-      time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
-      intro_text: exam.trial_intro_text || '회원가입 없이 실제 문제지로 1회 응시할 수 있습니다.',
+      available,
+      reason,
+      mode,
+      exam: safeExamBrief,
+      trial: {
+        question_count: trialCount,
+        total_score: trialTotalScore,
+        intro_text: trialSet?.intro_text || exam.trial_intro_text || '',
+      },
     };
   }
-  if (action === 'start') {
-    const sessions = createEntityApi('ExamTrialSession');
-    const saved = await sessions.create({
-      exam_id: exam.id,
-      visitor_key: payload.visitor_key || '',
-      status: 'in_progress',
-      started_at: nowIso(),
-      answers: [],
-    });
-    return {
-      ok: true,
-      session_id: saved.id,
-      exam: { id: exam.id, title: exam.title, duration_minutes: num(exam.duration_minutes) || 40 },
-      paper_url: exam.pdf_file_uri || exam.webzine_url || '',
-      paper: { pdf_url: exam.pdf_file_uri || '', webzine_url: exam.webzine_url || '' },
-      question_count: questions.length || num(exam.question_count),
-      duration_minutes: num(exam.duration_minutes) || 40,
-      time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
-    };
-  }
+
   if (action === 'paper') {
     return {
       ok: true,
-      paper_url: exam.pdf_file_uri || exam.webzine_url || '',
-      paper: { pdf_url: exam.pdf_file_uri || '', webzine_url: exam.webzine_url || '' },
+      paper: examPaperOf(exam),
       question_count: questions.length || num(exam.question_count),
-      duration_minutes: num(exam.duration_minutes) || 40,
-      time_limit: { minutes: num(exam.duration_minutes) || 40, remaining_seconds: (num(exam.duration_minutes) || 40) * 60, expires_at: new Date(Date.now() + (num(exam.duration_minutes) || 40) * 60000).toISOString() },
+      duration_minutes: num(exam.duration_minutes) || 0,
     };
   }
-  if (action === 'submit') {
-    const raw = payload.selections || [];
-    const selections = raw.map((sel, i) =>
-      typeof sel === 'number' ? { question_number: i + 1, selected_choice: sel } : sel
-    );
-    const startedAt = (await fetchEntityRows('ExamTrialSession')).find((x) => x.id === payload.session_id)?.started_at || nowIso();
-    const result = buildExamResult({ exam, questions, selections, startedAt, submittedAt: nowIso() });
-    try {
-      await createEntityApi('ExamTrialSession').update(payload.session_id, {
-        status: 'completed',
-        completed_at: nowIso(),
-        correct_count: result.summary.correct_count,
-        score: result.summary.score,
-        answers: selections,
+
+  if (action === 'start') {
+    const visitorKey = normalizeVisitorKey(payload.visitor_key);
+    if (!available) {
+      return { ok: false, code: reason || 'trial_not_ready', error: '이 시험은 아직 무료 체험 준비 중입니다.' };
+    }
+
+    // 같은 방문자의 기존 체험(시험당 1회) — 완료된 세션은 결과만 다시 보여 준다.
+    let mine = visitorKey
+      ? sessions.filter((s) => s.exam_id === exam.id && s.visitor_key === visitorKey && s.status !== 'signup_clicked')
+      : [];
+    mine = mine.sort((a, b) => String(b.created_date || b.started_at || '').localeCompare(String(a.created_date || a.started_at || '')));
+    let session = mine[0] || null;
+
+    if (session && session.status === 'completed') {
+      const stored = Array.isArray(session.answers) ? session.answers : [];
+      const selections = mode === 'set'
+        ? normalizeGuestSelections(stored, trialCount)
+        : normalizeGuestSelections(stored.map((a) => (typeof a === 'number' ? a : a?.selected_choice)), questions.length);
+      const result = mode === 'set'
+        ? buildTrialSetResult({ session, exam, set: trialSet, selections })
+        : buildExamResultPayload({
+            attempt: {
+              id: session.id,
+              exam_id: exam.id,
+              exam_title: exam.title,
+              exam_version: num(session.exam_version) || 1,
+              status: 'graded',
+              is_test_attempt: false,
+              is_level_test: false,
+              started_at: session.started_at,
+              submitted_at: session.completed_at || session.completed_at,
+              graded_at: session.completed_at,
+              ...gradeExamAttempt(questions, selections.map((sel, i) => ({ question_number: i + 1, selected_choice: sel }))).summary,
+            },
+            exam,
+            questions,
+            answers: selections.map((sel, i) => ({ question_number: i + 1, selected_choice: sel })),
+            reveal: false,
+          });
+      return {
+        ok: true,
+        trial_mode: mode,
+        session_id: session.id,
+        completed: true,
+        exam_version: num(session.exam_version) || 1,
+        result,
+        exam: safeExamBrief,
+      };
+    }
+
+    if (!session) {
+      const day = kstDayKey();
+      const todayCount = visitorKey
+        ? sessions.filter((s) => s.visitor_key === visitorKey && s.dedupe_day === day && s.status !== 'signup_clicked').length
+        : 0;
+      if (todayCount >= GUEST_DAILY_SESSION_LIMIT) {
+        return { ok: false, code: 'rate_limited', error: '오늘은 무료 체험을 모두 사용했습니다.' };
+      }
+      const user = currentUser();
+      const created = await createEntityApi('ExamTrialSession').create({
+        exam_id: exam.id,
+        exam_version: num(exam.current_version) || 1,
+        visitor_key: visitorKey,
+        owner_user_id: user?.uid || '',
+        status: 'in_progress',
+        question_count: mode === 'set' ? trialCount : questions.length,
+        answers: [],
+        started_at: nowIso(),
+        dedupe_day: day,
+        trial_mode: mode,
+        schema_version: 2,
       });
-    } catch (e) {
+      session = created;
+    }
+
+    const startedAt = session.started_at || nowIso();
+    if (mode === 'set') {
+      return {
+        ok: true,
+        trial_mode: 'set',
+        session_id: session.id,
+        completed: false,
+        exam_version: 1,
+        session_answers: session.answers || [],
+        exam: safeExamBrief,
+        questions: sanitizeTrialSetQuestions(trialSet),
+        question_count: trialCount,
+        total_score: 100,
+        time_limit: null,
+        intro_text: trialSet?.intro_text || '',
+        started_at: startedAt,
+      };
+    }
+
+    const minutes = num(exam.duration_minutes) || 0;
+    const deadlineMs = minutes > 0 ? Date.parse(startedAt) + minutes * 60000 : null;
+    const remaining = deadlineMs ? Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000)) : null;
+    return {
+      ok: true,
+      trial_mode: 'paper',
+      session_id: session.id,
+      completed: false,
+      exam_version: num(session.exam_version) || 1,
+      exam: safeExamBrief,
+      paper: examPaperOf(exam),
+      question_count: questions.length || num(exam.question_count),
+      duration_minutes: minutes,
+      time_limit: minutes > 0 ? { minutes, remaining_seconds: remaining } : null,
+      intro_text: trialSet?.intro_text || exam.trial_intro_text || '',
+      started_at: startedAt,
+    };
+  }
+
+  if (action === 'submit') {
+    const visitorKey = normalizeVisitorKey(payload.visitor_key);
+    const session = sessions.find((s) => s.id === payload.session_id);
+    if (!session) return { ok: false, code: 'not_found', error: '체험 세션을 찾을 수 없습니다.' };
+    if (session.visitor_key && visitorKey && session.visitor_key !== visitorKey) {
+      return { ok: false, code: 'forbidden', error: 'Forbidden' };
+    }
+    const raw = payload.selections || [];
+    const flat = raw.map((sel) => {
+      if (typeof sel === 'number') return sel;
+      if (sel && typeof sel === 'object') return Number(sel.selected_choice ?? sel.selectedChoice ?? 0);
+      return Number(sel) || 0;
+    });
+    const sessionMode = session.trial_mode || mode || 'paper';
+    const useSet = sessionMode === 'set' && trialSet;
+    const totalCount = useSet ? (trialSet.questions || []).length : questions.length;
+    const selections = normalizeGuestSelections(flat, totalCount);
+
+    if (session.status === 'completed') {
+      const stored = normalizeGuestSelections(
+        (Array.isArray(session.answers) ? session.answers : []).map((a) => (typeof a === 'number' ? a : a?.selected_choice)),
+        totalCount
+      );
+      const result = useSet
+        ? buildTrialSetResult({ session, exam, set: trialSet, selections: stored })
+        : buildExamResultPayload({
+            attempt: {
+              id: session.id,
+              exam_id: exam.id,
+              exam_title: exam.title,
+              exam_version: num(session.exam_version) || 1,
+              status: 'graded',
+              is_test_attempt: false,
+              is_level_test: false,
+              started_at: session.started_at,
+              submitted_at: session.completed_at,
+              graded_at: session.completed_at,
+              ...gradeExamAttempt(questions, stored.map((sel, i) => ({ question_number: i + 1, selected_choice: sel }))).summary,
+            },
+            exam,
+            questions,
+            answers: stored.map((sel, i) => ({ question_number: i + 1, selected_choice: sel })),
+            reveal: false,
+          });
+      return { ok: true, already_submitted: true, result };
+    }
+
+    const completedAt = nowIso();
+    const gradedSession = { ...session, completed_at: completedAt };
+    const result = useSet
+      ? buildTrialSetResult({ session: gradedSession, exam, set: trialSet, selections })
+      : buildExamResultPayload({
+          attempt: {
+            id: session.id,
+            exam_id: exam.id,
+            exam_title: exam.title,
+            exam_version: num(session.exam_version) || 1,
+            status: 'graded',
+            is_test_attempt: false,
+            is_level_test: false,
+            started_at: session.started_at,
+            submitted_at: completedAt,
+            graded_at: completedAt,
+            ...gradeExamAttempt(questions, selections.map((sel, i) => ({ question_number: i + 1, selected_choice: sel }))).summary,
+          },
+          exam,
+          questions,
+          answers: selections.map((sel, i) => ({ question_number: i + 1, selected_choice: sel })),
+          reveal: false,
+        });
+
+    try {
+      await createEntityApi('ExamTrialSession').update(session.id, {
+        status: 'completed',
+        completed_at: completedAt,
+        answers: selections,
+        correct_count: result.summary.correct_count,
+        score: result.summary.total_score,
+        score_percent: result.summary.score_percent,
+      });
+    } catch {
       /* 저장 실패해도 결과는 돌려준다 */
     }
-    return { ok: true, result };
+    return { ok: true, already_submitted: false, result };
   }
+
   if (action === 'mark_signup') {
-    await createEntityApi('ExamTrialSession').create({ exam_id: exam.id, visitor_key: payload.visitor_key || '', status: 'signup_clicked', created_at: nowIso() });
-    return { ok: true };
+    const user = currentUser();
+    if (!user) return { ok: false, error: 'Unauthorized' };
+    const visitorKey = normalizeVisitorKey(payload.visitor_key);
+    const targets = sessions.filter(
+      (s) => s.visitor_key === visitorKey && s.status === 'completed' && s.signup_converted !== true
+        && (!payload.exam_id || s.exam_id === payload.exam_id)
+    );
+    for (const s of targets) {
+      try {
+        await createEntityApi('ExamTrialSession').update(s.id, {
+          signup_converted: true,
+          signup_user_id: user.uid,
+          signup_converted_at: nowIso(),
+        });
+      } catch {
+        /* noop */
+      }
+    }
+    return { ok: true, converted: targets.length };
   }
+
   return { ok: true };
 }
 
@@ -3021,12 +3393,66 @@ async function analyzeImageForWords() {
   return { ok: false, error: 'ai_not_available' };
 }
 
-async function initialConsonantAIStart() {
-  return { ok: false, error: 'ai_not_available' };
+async function initialConsonantAIStart(payload = {}) {
+  // 구버전(Base44) initialConsonantAIStart 이식 — 이식 단어 DB 1,700개(활성 1,661개)·테마 11종에서
+  // 난이도(초보자/중·고급자)와 주제(선택)로 10문제를 뽑는다. 초성(unique) 그룹 기준, 정답 미포함.
+  const user = currentUser();
+  if (!user) return { ok: false, error: 'unauthenticated' };
+  const difficulty = String(payload.difficulty || '').trim() || 'BEGINNER';
+  if (!INITIAL_CONSONANT_LEVELS.includes(difficulty)) {
+    return { ok: false, error: 'invalid_difficulty' };
+  }
+  const theme = String(payload.theme || '').trim();
+  const bank = await loadInitialConsonantBank();
+  if (!bank) return { ok: false, error: 'no_active_words' };
+  const pool = filterInitialConsonantPool(bank.words, { level: difficulty, theme });
+  if (!pool.length) return { ok: false, error: 'no_active_words' };
+  const questions = buildInitialConsonantSession(pool, 10);
+  if (!questions.length) return { ok: false, error: 'no_active_words' };
+  return {
+    ok: true,
+    enabled: true,
+    difficulty,
+    theme: theme || 'all',
+    total: questions.length,
+    questions,
+  };
 }
 
-async function initialConsonantAIJudge() {
-  return { ok: false, error: 'ai_not_available' };
+async function initialConsonantAIJudge(payload = {}) {
+  // 외부 사전·LLM 없이 이식 단어 DB 만으로 판정한다(정답 단어 미노출).
+  const user = currentUser();
+  if (!user) return { ok: false, error: 'unauthenticated' };
+  const code = String(payload.question_code || '').trim();
+  const answer = String(payload.answer || '').trim().slice(0, 40);
+  if (!code) return { ok: false, error: 'missing_question_code' };
+  if (!answer) return { ok: false, error: 'missing_answer' };
+  const bank = await loadInitialConsonantBank();
+  if (!bank) return { ok: false, error: 'judge_error', judge_version: INITIAL_CONSONANT_JUDGE_VERSION };
+  const result = judgeInitialConsonant(bank.words, code, answer);
+  if (result.ok === false) {
+    return { ok: false, error: result.error, judge_version: INITIAL_CONSONANT_JUDGE_VERSION };
+  }
+  return {
+    ok: true,
+    is_correct: result.is_correct,
+    judge_version: INITIAL_CONSONANT_JUDGE_VERSION,
+    judge_reason: result.reason,
+  };
+}
+
+async function initialConsonantAIAsk(payload = {}) {
+  // 구버전의 LLM 힌트 호출 대신 규칙 기반 힌트(힌트1~3 회전·주제·글자 수) — 유료 API 호출 0.
+  // 정답/철자/초성/첫글자 직접 요구는 즉시 차단(DENIED, countable=false).
+  const user = currentUser();
+  if (!user) return { ok: false, error: 'unauthenticated' };
+  const code = String(payload.question_code || '').trim();
+  const question = String(payload.question || '').trim();
+  if (!code) return { ok: false, error: 'missing_question_code' };
+  if (!question) return { ok: false, error: 'missing_question' };
+  const bank = await loadInitialConsonantBank();
+  if (!bank) return { ok: false, error: 'question_not_found' };
+  return buildInitialConsonantAskReply(bank.words, code, question, Number(payload.ask_number) || 0);
 }
 
 async function sentenceChainAIAsk() {
@@ -3178,6 +3604,7 @@ const HANDLERS = {
   verifyCertificate,
   analyzeImageForWords,
   initialConsonantAIStart,
+  initialConsonantAIAsk,
   initialConsonantAIJudge,
   sentenceChainAIAsk,
   getSentenceChainScenarios,

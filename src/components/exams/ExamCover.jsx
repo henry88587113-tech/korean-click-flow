@@ -6,6 +6,7 @@ import ExamPdfCover from "@/components/exams/ExamPdfCover";
 // 시험 카드 상단 표지. 비율(1:1.414, A4 비율)은 고정하고 이미지는 잘라내지 않는다.
 //   cover.kind === "webzine" → 웹진(Heyzine) 대표 이미지 = 실제 인쇄 표지
 //   cover.kind === "pdf"     → 등록된 문제지 PDF 첫 페이지
+//   cover.kind === "image"   → 시험 레코드의 표지 이미지(cover_image_url, 이식 모의고사 웹진 표지 등)
 //   그 외                     → 표지 준비 중(빈 상태)
 export const EXAM_COVER_RATIO_CLASS = "aspect-[1/1.414]";
 
@@ -20,7 +21,7 @@ export default function ExamCover({ cover, title }) {
         EXAM_COVER_RATIO_CLASS
       }
     >
-      {kind === "webzine" && url ? (
+      {(kind === "webzine" || kind === "image") && url ? (
         <Image
           src={url}
           alt={`${title || "시험"} 표지`}
