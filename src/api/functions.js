@@ -2148,8 +2148,9 @@ async function getPublicVideos() {
       title: v.title,
       description: v.description || '',
       youtube_url: v.youtube_url,
-      youtube_video_id: v.youtube_video_id || youtubeIdOf(v.youtube_url),
+      youtube_video_id: youtubeIdOf(v.youtube_url) || v.youtube_video_id || '',
       thumbnail_url: v.thumbnail_url || '',
+      custom_thumbnail_url: v.custom_thumbnail_url || '',
       category: v.category || '',
       duration_seconds: num(v.duration_seconds),
       view_count: num(v.view_count),
@@ -2166,7 +2167,7 @@ async function getPublicVideo(payload = {}) {
     .filter((v) => v.id !== hit.id && v.is_published !== false)
     .slice(0, 4)
     .map((v) => ({ id: v.id, slug: v.slug, title: v.title, thumbnail_url: v.thumbnail_url || '', youtube_url: v.youtube_url }));
-  const shaped = { ...hit, youtube_video_id: hit.youtube_video_id || youtubeIdOf(hit.youtube_url) };
+  const shaped = { ...hit, youtube_video_id: youtubeIdOf(hit.youtube_url) || hit.youtube_video_id || '' };
   return { ok: true, video: shaped, related };
 }
 
