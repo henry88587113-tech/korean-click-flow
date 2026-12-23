@@ -1,7 +1,8 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
-   ⚠️ 2026-12-23 수정 (v1.1.32) — 구버전(Base44) 문제은행 이식(public/content/kcf-bank/*.json 지연 로드),
+   ⚠️ 2026-12-23 수정 (v1.1.33) — 실시간 아바타 대화 티키타카: fastTutor temperature 0.7·maxTokens 300 · 발화 뒤 잔향 가드 280→550ms · 다시 듣기 400→550ms
+   · 2026-12-23 수정 (v1.1.32) — 구버전(Base44) 문제은행 이식(public/content/kcf-bank/*.json 지연 로드),
      availableCount 실제 풀 크기로 수정, 타이핑 결과 flex-wrap/링크 수정
    · 2026-12-22 수정 (v1.1.31) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에
      from 필드(90일 기억) 추가 · fromTag.js
@@ -12,7 +13,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.32';
+const CACHE = 'malmunclick-v1.1.33';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

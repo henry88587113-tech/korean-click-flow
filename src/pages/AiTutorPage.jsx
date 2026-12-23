@@ -50,7 +50,7 @@ import { cn } from '@/lib/utils';
  *
  *  📞 예약 전화(2026-12-13 탑재)
  *   · 예약(매일/주3회/요일 직접/1회) + 10초 테스트 전화 + 전체 화면 수신 + 성우 인사 + 자동 마이크
- *   · 에코(자문자답) 차단: 발화 중 인식 차단 + 발화 직후 280ms 잔향 가드 + 다시 듣기 400ms + 문장 유사도 필터(echoGuard)
+ *   · 에코(자문자답) 차단: 발화 중 인식 차단 + 발화 직후 550ms 잔향 가드 + 다시 듣기 550ms + 문장 유사도 필터(echoGuard)
  *   · 통화 연속성: 무음·일시 오류로 끊기지 않음(마이크 권한 거부만 예외)
  *   · 예약/배정 통화는 5회 체험 컷오프 없이 Gemini 티키타카, 관리자가 정한 5분 타이머로만 종료
  *   · 통화 대본 리플레이 + 관리자 화면 실시간 현황·사용량(가맹점 원장 화면과 같은 데이터)
@@ -348,7 +348,7 @@ export default function AiTutorPage() {
       onEnd: () => {
         if (!mountedRef.current) return;
         setAiSpeaking(false);
-        aiSpeechEndAtRef.current = Date.now() + 280; // 잔향이 사라질 때까지 결과를 버린다
+        aiSpeechEndAtRef.current = Date.now() + 550; // 잔향이 사라질 때까지 결과를 버린다 (2026-12-23 280→550ms)
         energyRef.current = 0;
         onDone?.();
       },
@@ -371,7 +371,7 @@ export default function AiTutorPage() {
       onEnd: () => {
         if (!mountedRef.current) return;
         setAiSpeaking(false);
-        aiSpeechEndAtRef.current = Date.now() + 280; // 잔향이 사라질 때까지 결과를 버린다
+        aiSpeechEndAtRef.current = Date.now() + 550; // 잔향이 사라질 때까지 결과를 버린다 (2026-12-23 280→550ms)
         energyRef.current = 0;
         onDone?.();
       },
@@ -383,7 +383,7 @@ export default function AiTutorPage() {
     speakRef.current = null;
     stopTutorSpeech();
     setAiSpeaking(false);
-    aiSpeechEndAtRef.current = Date.now() + 200;
+    aiSpeechEndAtRef.current = Date.now() + 550;
     energyRef.current = 0;
   }, [setAiSpeaking]);
 
@@ -609,7 +609,7 @@ export default function AiTutorPage() {
           if (typeof console !== 'undefined') console.info('[tutor][echo] 스피커 잔향 무시:', heard.slice(0, 60));
           c.echoDrop = true;
           setCallHeard('');
-          resumeListeningSoonRef.current?.(400);
+          resumeListeningSoonRef.current?.(550);
           return;
         }
         c.silentTurns = 0;
@@ -690,7 +690,7 @@ export default function AiTutorPage() {
   sendNowRef.current = sendNow;
 
   /* 발화가 끝난 뒤 650ms 쉬었다가 다시 듣기 — 폰 스피커 잔향이 사라진 뒤에만 */
-  const resumeListeningSoon = useCallback((delay = 400) => {
+  const resumeListeningSoon = useCallback((delay = 550) => {
     const call = callRef.current;
     if (!call.active) return;
     const token = call.token;

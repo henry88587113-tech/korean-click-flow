@@ -258,7 +258,7 @@ export async function askGeminiTutor({ scenarioTitle = '자유 대화', level = 
     systemInstruction: { parts: [{ text: system }] },
     contents: buildContents(history, userText),
     generationConfig: {
-      temperature: 1.0,
+      temperature: 0.75,
       // 답은 1~2문장 + 교정 1~2개면 충분하다. 출력 토큰을 줄이면 생성이 그만큼 빨리 끝난다.
       maxOutputTokens: 480,
       responseMimeType: 'application/json',
