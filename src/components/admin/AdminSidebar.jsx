@@ -23,6 +23,7 @@ import {
   Headphones,
   PhoneCall,
   Palette,
+  DoorOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +39,8 @@ const menu = [
   { key: "overview", label: "전체 현황", icon: LayoutDashboard },
   { key: "classroom", label: "🎓 교실·불빛길 현황", icon: GraduationCap },
   { key: "study-progress", label: "🎓 주 3회 자동 학습 신호등", icon: GraduationCap },
+  { key: "thu-escape", label: "🚪 목요일 방탈출 시작", icon: DoorOpen },
+  { key: "student-ids", label: "🪪 학생증 자동 발급", icon: IdCard },
   { key: "ai-calls", label: "📞 AI 전화 배정·현황", icon: PhoneCall },
   { key: "members", label: "회원 관리", icon: Users },
   { key: "analytics", label: "학습 분석", icon: GraduationCap },

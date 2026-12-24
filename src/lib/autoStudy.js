@@ -401,6 +401,8 @@ export function normalizeLogEntry(raw) {
   const correct = Math.min(total, Math.max(0, Math.round(num(raw.correct))));
   const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
   const score = Math.max(0, Math.min(100, Math.round(num(raw.score != null ? raw.score : accuracy))));
+  // 2단계: 그 날 틀린 문항(최대 5개)을 남겨 목요일 방탈출이 '오답 우선'으로 다시 낼 수 있게 한다.
+  const wrong = Array.isArray(raw.wrong) ? raw.wrong.map(normalizeWrongItem).filter(Boolean).slice(0, 5) : [];
   return {
     id,
     at,
@@ -415,7 +417,35 @@ export function normalizeLogEntry(raw) {
     accuracy,
     score,
     minutes: Math.max(1, Math.min(120, Math.round(num(raw.minutes) || 1))),
+    ...(wrong.length ? { wrong } : {}),
   };
+}
+
+/** 오답 기록 1건(목요일 방탈출 출제용) — 작고 안전한 필드만 남긴다 */
+export function normalizeWrongItem(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const str = (v, max = 160) => String(v == null ? "" : v).trim().slice(0, max);
+  const answer = str(raw.answer, 80);
+  if (!answer) return null;
+  const type = str(raw.type, 24) || "typing";
+  const item = {
+    id: str(raw.id, 120),
+    type,
+    prompt: str(raw.prompt, 240),
+    answer,
+  };
+  if (Array.isArray(raw.options) && raw.options.length) item.options = raw.options.slice(0, 4).map((o) => str(o, 80)).filter(Boolean);
+  if (Array.isArray(raw.tokens) && raw.tokens.length) item.tokens = raw.tokens.slice(0, 8).map((t) => str(t, 40)).filter(Boolean);
+  if (Array.isArray(raw.correctOrder) && raw.correctOrder.length) item.correctOrder = raw.correctOrder.slice(0, 8).map((t) => str(t, 40)).filter(Boolean);
+  if (Array.isArray(raw.accepted) && raw.accepted.length) item.accepted = raw.accepted.slice(0, 4).map((a) => str(a, 80)).filter(Boolean);
+  if (Array.isArray(raw.hintWords) && raw.hintWords.length) item.hintWords = raw.hintWords.slice(0, 5).map((a) => str(a, 40)).filter(Boolean);
+  const hint = str(raw.hint, 120);
+  if (hint) item.hint = hint;
+  const meaning = str(raw.meaning, 200);
+  if (meaning) item.meaning = meaning;
+  const imageUrl = str(raw.imageUrl, 300);
+  if (/^https:\/\//.test(imageUrl)) item.imageUrl = imageUrl;
+  return item;
 }
 
 /** 기록 배열 합치기 — 같은 id 는 한 번만 (최신 at 우선) */

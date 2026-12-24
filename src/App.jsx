@@ -26,6 +26,12 @@ const GameLearning = lazy(() => import('@/pages/GameLearning'));
 const PracticeBuilder = lazy(() => import('@/pages/PracticeBuilder'));
 const StudentDashboard = lazy(() => import('@/pages/StudentDashboard'));
 const AutoCoursePage = lazy(() => import('@/pages/AutoCoursePage'));
+// 📝🪪🚪 2027 2단계 — 레벨 종합 시험 · 내 학생증 · 목요일 방탈출
+const LevelExamPage = lazy(() => import('@/pages/LevelExamPage'));
+const MyStudentIdPage = lazy(() => import('@/pages/MyStudentIdPage'));
+const ThursdayEscapePage = lazy(() => import('@/pages/ThursdayEscapePage'));
+const ThursdayEscapeRelayPage = lazy(() => import('@/pages/ThursdayEscapeRelayPage'));
+const VerifyStudentIdPage = lazy(() => import('@/pages/VerifyStudentIdPage'));
 const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
 const Recruit2027Page = lazy(() => import('@/pages/Recruit2027Page'));
 const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
@@ -230,6 +236,11 @@ const AuthenticatedApp = () => {
       <Route path="/games" element={<GameLearning />} />
       <Route path="/ai-tutor" element={<AiTutorPage />} />
       <Route path="/escape" element={<EscapePage />} />
+      {/* 🚪 목요일 방탈출 — 학생 입장(?room=CODE&lang=ko) · 16:9 중계(줌 화면 공유) */}
+      <Route path="/thursday-escape" element={<ThursdayEscapePage />} />
+      <Route path="/thursday-escape/relay" element={<ThursdayEscapeRelayPage />} />
+      {/* 🪪 학생증 진위 확인 (고유 번호 KC-ID-2027-XXXX) */}
+      <Route path="/verify/student-id/:code" element={<VerifyStudentIdPage />} />
       {/* ⚔️ 실시간 대결방 — 방 만들기·관리 / 중계화면·학생 화면은 네비게이션 없이 전체 화면(줌 화면 공유·폰 입장) */}
       <Route path="/battle" element={<BattleLobby />} />
       <Route path="/battle/s/:code" element={<BattleStage />} />
@@ -238,6 +249,8 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/my-learning" element={<StudentDashboard />} />
         <Route path="/auto-course" element={<AutoCoursePage />} />
+        <Route path="/level-exam" element={<LevelExamPage />} />
+        <Route path="/my-student-id" element={<MyStudentIdPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/korean-exams/:examId/result/:attemptId" element={<KoreanExamResultPage />} />
         <Route path="/level-test" element={<LevelAssessmentIntro />} />

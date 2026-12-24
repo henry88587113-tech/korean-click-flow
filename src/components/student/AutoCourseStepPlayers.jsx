@@ -35,6 +35,7 @@ export function StepTypingPlayer({ stepMeta, questions = [], onComplete, busy = 
   const [feedback, setFeedback] = useState(null); // { ok, answer }
   const [correctCount, setCorrectCount] = useState(0);
   const startedAtRef = useRef(Date.now());
+  const wrongRef = useRef([]);
   const inputRef = useRef(null);
 
   const q = questions[idx] || null;
@@ -52,6 +53,7 @@ export function StepTypingPlayer({ stepMeta, questions = [], onComplete, busy = 
 
   useEffect(() => {
     startedAtRef.current = Date.now();
+    wrongRef.current = [];
   }, [stepMeta?.step]);
 
   if (!q) {
@@ -67,6 +69,13 @@ export function StepTypingPlayer({ stepMeta, questions = [], onComplete, busy = 
     const ok = isTypingCorrect(input, q.accepted);
     setFeedback({ ok, answer: q.answer });
     if (ok) setCorrectCount((n) => n + 1);
+    else {
+      // 2단계: 틀린 문항을 기록에 남겨 목요일 방탈출이 '오답 우선'으로 다시 낸다
+      wrongRef.current = [...wrongRef.current, {
+        id: q.id, type: q.type, prompt: q.prompt, answer: q.answer, accepted: q.accepted,
+        hint: q.hint, meaning: q.meaning, imageUrl: q.imageUrl, hintWords: q.hintWords,
+      }].slice(0, 5);
+    }
   };
 
   const next = () => {
@@ -75,7 +84,7 @@ export function StepTypingPlayer({ stepMeta, questions = [], onComplete, busy = 
       const total = questions.length;
       const correct = correctCount;
       const minutes = Math.max(1, Math.min(10, Math.round((Date.now() - startedAtRef.current) / 60000)));
-      onComplete({ total, correct, accuracy: total ? Math.round((correct / total) * 100) : 0, score: total ? Math.round((correct / total) * 100) : 0, minutes });
+      onComplete({ total, correct, accuracy: total ? Math.round((correct / total) * 100) : 0, score: total ? Math.round((correct / total) * 100) : 0, minutes, wrong: wrongRef.current.slice(0, 5) });
       return;
     }
     setIdx((i) => i + 1);
@@ -199,6 +208,7 @@ export function StepSentenceOrderPlayer({ questions = [], onComplete, busy = fal
   const [feedback, setFeedback] = useState(null);
   const [correctCount, setCorrectCount] = useState(0);
   const startedAtRef = useRef(Date.now());
+  const wrongRef = useRef([]);
 
   const q = questions[idx] || null;
   const isLast = idx >= questions.length - 1;
@@ -229,6 +239,12 @@ export function StepSentenceOrderPlayer({ questions = [], onComplete, busy = fal
     const ok = isOrderCorrect(selected.map((s) => s.token), q);
     setFeedback({ ok });
     if (ok) setCorrectCount((n) => n + 1);
+    else {
+      wrongRef.current = [...wrongRef.current, {
+        id: q.id, type: "sentence_order", prompt: q.answer, answer: q.answer,
+        correctOrder: q.correctOrder, acceptedAnswers: q.acceptedAnswers, meaning: q.meaning,
+      }].slice(0, 5);
+    }
   };
   const next = () => {
     if (!feedback) return;
@@ -236,7 +252,7 @@ export function StepSentenceOrderPlayer({ questions = [], onComplete, busy = fal
       const total = questions.length;
       const correct = correctCount;
       const minutes = Math.max(1, Math.min(10, Math.round((Date.now() - startedAtRef.current) / 60000)));
-      onComplete({ total, correct, accuracy: total ? Math.round((correct / total) * 100) : 0, score: total ? Math.round((correct / total) * 100) : 0, minutes });
+      onComplete({ total, correct, accuracy: total ? Math.round((correct / total) * 100) : 0, score: total ? Math.round((correct / total) * 100) : 0, minutes, wrong: wrongRef.current.slice(0, 5) });
       return;
     }
     setIdx((i) => i + 1);

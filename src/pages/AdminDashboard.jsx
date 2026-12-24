@@ -33,12 +33,16 @@ import GameUiThemeSection from "@/components/admin/GameUiThemeSection";
 import UsageGuideButton from "@/components/help/UsageGuide";
 import ClassroomTrafficLightSection from "@/components/admin/ClassroomTrafficLightSection";
 import AdminStudyProgressSection from "@/components/admin/AdminStudyProgressSection";
+import AdminThursdayEscapeSection from "@/components/admin/AdminThursdayEscapeSection";
+import AdminStudentIdsSection from "@/components/admin/AdminStudentIdsSection";
 import Recruit2027Section from "@/components/admin/Recruit2027Section";
 
 const sectionMap = {
   recruit2027: Recruit2027Section,
   classroom: ClassroomTrafficLightSection,
   "study-progress": AdminStudyProgressSection,
+  "thu-escape": AdminThursdayEscapeSection,
+  "student-ids": AdminStudentIdsSection,
   "ai-calls": AiCallAdminSection,
   "game-theme": GameUiThemeSection,
   analytics: LearningAnalyticsSection,
@@ -71,6 +75,8 @@ const titleMap = {
   recruit2027: "📋 2027 모집현황 (코리언클릭 국제교육원)",
   classroom: "🎓 교실·불빛길 신호등 현황",
   "study-progress": "🎓 주 3회 자동 학습 이행 현황 (신호등 · 3·6·9·12개월 변화)",
+  "thu-escape": "🚪 목요일 방탈출 — 초급반 / 중급반 방 시작",
+  "student-ids": "🪪 학생증 자동 발급 대상자 · 수동 발급/회수",
   "ai-calls": "📞 AI 전화 배정·실시간 현황",
   "game-theme": "🎨 게임 UI 테마 (A/B/C)",
   members: "회원 관리",
@@ -105,6 +111,8 @@ const VALID_ADMIN_SECTIONS = new Set([
   "recruit2027",
   "classroom",
   "study-progress",
+  "thu-escape",
+  "student-ids",
   "ai-calls",
   "game-theme",
   "members",

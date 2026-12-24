@@ -135,6 +135,7 @@ export default function AutoCoursePage() {
       accuracy: result.accuracy,
       score: result.score,
       minutes: result.minutes,
+      wrong: Array.isArray(result.wrong) ? result.wrong : [],
     });
     setBusyStep(step);
     setSaveNotice(null);
