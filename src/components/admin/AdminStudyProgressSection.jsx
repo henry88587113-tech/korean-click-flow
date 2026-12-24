@@ -8,6 +8,28 @@ import {
   trafficEmoji,
 } from "@/lib/autoStudy";
 import { adminLoadStudyProgress } from "@/lib/autoStudyService";
+import { buildMailtoHref, buildMissedAlertLines, needsMissedAlert } from "@/lib/studyAlert";
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fallback */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
 
 const SIGNAL_LABEL = { green: "정상", yellow: "주의", red: "미이행", none: "스케줄 없음" };
 const SIGNAL_CLASS = {
@@ -38,6 +60,7 @@ export default function AdminStudyProgressSection() {
   const [state, setState] = useState({ loading: true, error: "", students: [] });
   const [filter, setFilter] = useState("all");
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [copiedKey, setCopiedKey] = useState("");
 
   const load = useCallback(async () => {
     setState((prev) => ({ ...prev, loading: true, error: "" }));
@@ -89,6 +112,16 @@ export default function AdminStudyProgressSection() {
   }, [rows]);
 
   const visible = filter === "all" ? rows : rows.filter((r) => r.week.status === filter);
+
+  const siteUrl = (() => { try { return `${window.location.origin}${window.location.pathname}#/auto-course`; } catch (e) { return ""; } })();
+  const handleCopyAlert = async (r, lang) => {
+    const lines = buildMissedAlertLines({ name: r.name, days: r.schedule?.days || [], missedDays: r.week.missed?.length || 0, url: siteUrl });
+    const ok = await copyText(lines[lang]);
+    if (ok) {
+      setCopiedKey(`${r.uid}:${lang}`);
+      setTimeout(() => setCopiedKey(""), 2000);
+    }
+  };
 
   return (
     <div data-testid="admin-study-progress" data-loaded={state.loading ? "0" : "1"} className="space-y-4">
@@ -174,6 +207,7 @@ export default function AdminStudyProgressSection() {
                 <th className="px-3 py-2.5">오늘 코스</th>
                 <th className="px-3 py-2.5">학습 일수 · 문제 · 정답률</th>
                 <th className="px-3 py-2.5">3 · 6 · 9 · 12개월 변화</th>
+                <th className="px-3 py-2.5">🔔 미접속 1줄 알림 (₩0)</th>
               </tr>
             </thead>
             <tbody>
@@ -277,6 +311,33 @@ export default function AdminStudyProgressSection() {
                         </div>
                       ))}
                     </div>
+                  </td>
+                  <td className="px-3 py-3" data-testid={`admin-study-alert-${r.uid}`} data-missed={needsMissedAlert(r.week) ? "1" : "0"}>
+                    {needsMissedAlert(r.week) ? (() => {
+                      const lines = buildMissedAlertLines({ name: r.name, days: r.schedule?.days || [], missedDays: r.week.missed.length, url: siteUrl });
+                      const mail = buildMailtoHref({
+                        email: r.email || "",
+                        subject: `[코리언클릭 2027] ${r.name}님 이번 주 학습 알림`,
+                        body: `${lines.ko}\n\n${lines.en}`,
+                      });
+                      return (
+                        <div className="w-56 space-y-1.5">
+                          <p className="text-[10.5px] font-black text-rose-700">🔴 {DAY_KO[new Date(`${r.week.missed[0]}T00:00:00Z`).getUTCDay()] || ""} 등 {r.week.missed.length}일 놓침</p>
+                          <p className="break-keep rounded-lg bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-800">{lines.ko}</p>
+                          <div className="flex flex-wrap gap-1">
+                            <button type="button" data-testid={`admin-study-copy-ko-${r.uid}`} onClick={() => handleCopyAlert(r, "ko")} className="rounded-lg border border-rose-300 bg-white px-2 py-1 text-[10.5px] font-black text-rose-700 hover:bg-rose-50">{copiedKey === `${r.uid}:ko` ? "✓ 복사됨" : "복사 KO"}</button>
+                            <button type="button" data-testid={`admin-study-copy-en-${r.uid}`} onClick={() => handleCopyAlert(r, "en")} className="rounded-lg border border-rose-300 bg-white px-2 py-1 text-[10.5px] font-black text-rose-700 hover:bg-rose-50">{copiedKey === `${r.uid}:en` ? "✓ Copied" : "복사 EN"}</button>
+                            {r.email ? (
+                              <a href={mail} data-testid={`admin-study-mail-${r.uid}`} className="rounded-lg border border-indigo-300 bg-indigo-50 px-2 py-1 text-[10.5px] font-black text-indigo-700 hover:bg-indigo-100">메일 초안</a>
+                            ) : (
+                              <span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-400">이메일 없음</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })() : (
+                      <span className="text-[11px] font-bold text-slate-400">—</span>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n/I18nContext";
 import { loadMyExamResults, readExamDraft } from "@/lib/levelExamService";
 import { loadMyLearningLog, loadMyStudySchedule } from "@/lib/autoStudyService";
 import { getMyCard } from "@/lib/studentIdService";
+import { loadMyApproval2027 } from "@/lib/approval2027Service";
 import { ID_CONDITIONS, analyzeEligibility, kstDateLabel } from "@/lib/studentIdCard";
 import { EXAM_PASS_SCORE, gradeForScore } from "@/lib/levelExam";
 import {
@@ -24,35 +25,36 @@ export default function Phase2EntryCards() {
   const { t, lang } = useI18n();
   const uid = isAuthenticated ? user?.id || "" : "";
 
-  const [state, setState] = useState({ loading: true, results: [], eligibility: null, card: null, draft: null, schedule: null });
+  const [state, setState] = useState({ loading: true, results: [], eligibility: null, card: null, draft: null, schedule: null, approval: null });
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     let alive = true;
     (async () => {
       if (!uid) {
-        setState({ loading: false, results: [], eligibility: null, card: null, draft: null, schedule: null });
+        setState({ loading: false, results: [], eligibility: null, card: null, draft: null, schedule: null, approval: null });
         return;
       }
       try {
-        const [schedule, results, card] = await Promise.all([
+        const [schedule, results, card, approval] = await Promise.all([
           loadMyStudySchedule(uid),
           loadMyExamResults(uid),
           getMyCard(uid),
+          loadMyApproval2027(uid, user?.email || ""),
         ]);
         const log = await loadMyLearningLog(uid, { startDate: (schedule && schedule.start_date) || "" });
-        const eligibility = analyzeEligibility({ examResults: results, log, schedule, nowMs: Date.now() });
+        const eligibility = analyzeEligibility({ examResults: results, log, schedule, nowMs: Date.now(), approved: approval.approved === true });
         const draft = readExamDraft(uid);
-        if (alive) setState({ loading: false, results: results || [], eligibility, card, draft, schedule });
+        if (alive) setState({ loading: false, results: results || [], eligibility, card, draft, schedule, approval });
         if (alive) setNowMs(Date.now());
       } catch (e) {
-        if (alive) setState({ loading: false, results: [], eligibility: null, card: null, draft: null, schedule: null });
+        if (alive) setState({ loading: false, results: [], eligibility: null, card: null, draft: null, schedule: null, approval: null });
       }
     })();
     return () => { alive = false; };
   }, [uid]);
 
-  const { loading, results, eligibility, card, draft, schedule } = state;
+  const { loading, results, eligibility, card, draft, schedule, approval } = state;
 
   // 📝 시험 카드 상태 — 최고 점수 기준(통과 여부·등급은 최고 기록으로 판단)
   const examStatus = useMemo(() => {
@@ -69,8 +71,9 @@ export default function Phase2EntryCards() {
   const idStatus = useMemo(() => {
     if (card && card.status === "active") return { kind: "issued", card };
     if (card && card.status === "revoked") return { kind: "revoked", card };
+    if (approval && approval.approved === false) return { kind: "not_approved", exam: null, study: null };
     return { kind: "locked", exam: eligibility?.conditions?.find((c) => c.id === "exam"), study: eligibility?.conditions?.find((c) => c.id === "study") };
-  }, [card, eligibility]);
+  }, [card, eligibility, approval]);
 
   // 🚪 목요일 방탈출 — 다음(또는 오늘) 목요일·내 레벨 슬롯
   const thu = useMemo(() => {
@@ -131,8 +134,8 @@ export default function Phase2EntryCards() {
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-2xl">🪪</span>
-          <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-black ${idStatus.kind === "issued" ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-500"}`}>
-            {idStatus.kind === "issued" ? t("p16.studentId.entryIssued") : idStatus.kind === "revoked" ? t("p16.studentId.statusRevoked") : `🔒 ${t("p16.studentId.entryLocked")}`}
+          <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-black ${idStatus.kind === "issued" ? "bg-emerald-500 text-white" : idStatus.kind === "not_approved" ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-500"}`}>
+            {idStatus.kind === "issued" ? t("p16.studentId.entryIssued") : idStatus.kind === "revoked" ? t("p16.studentId.statusRevoked") : idStatus.kind === "not_approved" ? t("p18.approved.lockBadge") : `🔒 ${t("p16.studentId.entryLocked")}`}
           </span>
         </div>
         <h3 className="mt-2 text-base font-black text-slate-900">{t("p16.studentId.entryTitle")}</h3>
@@ -142,6 +145,8 @@ export default function Phase2EntryCards() {
             <p data-testid="entry-student-id-status" className="font-mono text-xs font-black text-emerald-700">{idStatus.card.card_no} · {idStatus.card.grade}</p>
           ) : idStatus.kind === "revoked" ? (
             <p data-testid="entry-student-id-status" className="text-xs font-black text-rose-700">⛔ {t("p16.studentId.statusRevoked")}</p>
+          ) : idStatus.kind === "not_approved" ? (
+            <p data-testid="entry-student-id-status" className="break-keep text-[11px] font-black text-amber-700">🔒 {t("p18.approved.lockedDesc")}</p>
           ) : (
             <div data-testid="entry-student-id-status" className="space-y-1.5">
               <div className="flex items-center gap-1.5">

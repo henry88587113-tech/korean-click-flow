@@ -54,6 +54,8 @@ import ClassroomMilestoneCard from "@/components/student/ClassroomMilestoneCard"
 import UnifiedStudyCard from "@/components/student/UnifiedStudyCard";
 import AutoStudySection from "@/components/student/AutoStudySection";
 import Phase2EntryCards from "@/components/student/Phase2EntryCards";
+import Phase3EntryCards from "@/components/student/Phase3EntryCards";
+import MissedStudyAlertCard from "@/components/student/MissedStudyAlertCard";
 import TopikMockGuideCard from "@/components/student/TopikMockGuideCard";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
@@ -190,8 +192,12 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
         <div>
           {/* 🎓 2027 자동 학습 (1단계) — 주 3회 스케줄 · 오늘의 15분 코스 · 3·6·9·12개월 성장 리포트 (마이페이지 맨 위) */}
           <AutoStudySection />
+          {/* 🔔 초반 3주 이탈 방지 — 미접속 1줄 알림 (약속 요일을 놓쳤을 때만) */}
+          <MissedStudyAlertCard />
           {/* 📝🪪🚪 2단계 원스톱 진입 카드 3장 — 레벨 종합 시험 · 내 학생증 · 목요일 방탈출 */}
           <Phase2EntryCards />
+          {/* 🎓💬💼 3단계 진입 카드 3장 — 1년 수료증 · 짝꿍 2분 대화 · 말문클릭 취업센터 */}
+          <Phase3EntryCards />
           {/* 🏛️ TOPIK 실전 모의 시험장 — 진입 카드 + 3단계 불빛 순서 가이드 */}
           <TopikMockGuideCard />
         </div>

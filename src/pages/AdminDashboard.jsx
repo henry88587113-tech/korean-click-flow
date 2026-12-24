@@ -35,6 +35,7 @@ import ClassroomTrafficLightSection from "@/components/admin/ClassroomTrafficLig
 import AdminStudyProgressSection from "@/components/admin/AdminStudyProgressSection";
 import AdminThursdayEscapeSection from "@/components/admin/AdminThursdayEscapeSection";
 import AdminStudentIdsSection from "@/components/admin/AdminStudentIdsSection";
+import AdminCareerSection from "@/components/admin/AdminCareerSection";
 import Recruit2027Section from "@/components/admin/Recruit2027Section";
 
 const sectionMap = {
@@ -43,6 +44,7 @@ const sectionMap = {
   "study-progress": AdminStudyProgressSection,
   "thu-escape": AdminThursdayEscapeSection,
   "student-ids": AdminStudentIdsSection,
+  career: AdminCareerSection,
   "ai-calls": AiCallAdminSection,
   "game-theme": GameUiThemeSection,
   analytics: LearningAnalyticsSection,
@@ -76,7 +78,8 @@ const titleMap = {
   classroom: "🎓 교실·불빛길 신호등 현황",
   "study-progress": "🎓 주 3회 자동 학습 이행 현황 (신호등 · 3·6·9·12개월 변화)",
   "thu-escape": "🚪 목요일 방탈출 — 초급반 / 중급반 방 시작",
-  "student-ids": "🪪 학생증 자동 발급 대상자 · 수동 발급/회수",
+  "student-ids": "🪪 2027 정식 승인 · 학생증 · 1년 수료증",
+  career: "💼 말문클릭 취업센터 (문의 · 인재 풀 · 공고)",
   "ai-calls": "📞 AI 전화 배정·실시간 현황",
   "game-theme": "🎨 게임 UI 테마 (A/B/C)",
   members: "회원 관리",
@@ -113,6 +116,7 @@ const VALID_ADMIN_SECTIONS = new Set([
   "study-progress",
   "thu-escape",
   "student-ids",
+  "career",
   "ai-calls",
   "game-theme",
   "members",

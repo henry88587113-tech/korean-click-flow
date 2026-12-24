@@ -12,6 +12,7 @@ import {
   updateCardHolder,
 } from "@/lib/studentIdService";
 import { ID_CONDITIONS, kstDateLabel } from "@/lib/studentIdCard";
+import { INQUIRY_EMAIL } from "@/lib/approval2027";
 
 /**
  * 🪪 내 학생증 (#/my-student-id)
@@ -29,6 +30,7 @@ export default function MyStudentIdPage() {
   const [card, setCard] = useState(null);
   const [eligibility, setEligibility] = useState(null);
   const [justIssued, setJustIssued] = useState(false);
+  const [needsApproval, setNeedsApproval] = useState(false);
   const [error, setError] = useState("");
   const [nameDraft, setNameDraft] = useState("");
   const [nameSaved, setNameSaved] = useState("");
@@ -45,13 +47,15 @@ export default function MyStudentIdPage() {
       setCard(res.card || null);
       setEligibility(res.eligibility || null);
       setJustIssued(!!res.issued);
+      setNeedsApproval(!!res.needsApproval || !!(res.approval && res.approval.approved === false));
       setNameDraft((res.card && res.card.holder_name) || "");
       if (res.error && res.error !== "no_uid") setError(res.error);
     } catch (e) {
       try {
-        const [c, el] = await Promise.all([getMyCard(uid), loadMyEligibility(uid)]);
+        const [c, el] = await Promise.all([getMyCard(uid), loadMyEligibility(uid, { email: user?.email || "" })]);
         setCard(c);
         setEligibility(el.eligibility || null);
+        setNeedsApproval(!!(el.approval && el.approval.approved === false));
       } catch (e2) {
         setError(t("p16.studentId.loadError"));
       }
@@ -117,6 +121,11 @@ export default function MyStudentIdPage() {
             ← {t("p16.studentId.goMyLearning")}
           </Link>
           <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">{t("p16.studentId.badge")}</span>
+        </div>
+        <div className="mt-2 flex justify-end">
+          <Link to="/my-certificate" data-testid="student-id-go-certificate" className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-black text-indigo-800 hover:bg-indigo-200">
+            🎓 {t("p18.certificate.entryOpen")}
+          </Link>
         </div>
 
         <div className="mt-4 text-center">
@@ -217,7 +226,38 @@ export default function MyStudentIdPage() {
           </div>
         ) : null}
 
-        {!loading && !card && eligibility ? (
+        {!loading && !card && needsApproval ? (
+          <div data-testid="student-id-not-approved" className="mt-6 space-y-4">
+            <div className="rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-5 text-center shadow-md md:p-7">
+              <span data-testid="student-id-lock-badge" className="inline-flex rounded-full bg-amber-500 px-3 py-1 text-xs font-black text-white">
+                {t("p18.approved.lockBadge")}
+              </span>
+              <p className="mt-3 text-3xl">🔒</p>
+              <h2 className="mt-1 text-lg font-black text-amber-900">{t("p18.approved.lockedTitle")}</h2>
+              <p className="mt-2 break-keep text-sm font-bold text-amber-800">{t("p18.approved.lockedDesc")}</p>
+              <div className="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
+                <Link to="/recruit-2027" data-testid="student-id-apply-inquiry" className="inline-flex min-h-[48px] items-center justify-center rounded-2xl bg-amber-500 px-5 text-sm font-black text-white shadow hover:bg-amber-600">
+                  📩 {t("p18.approved.applyInquiry")} →
+                </Link>
+                <a href={`mailto:${INQUIRY_EMAIL}?subject=${encodeURIComponent("[코리언클릭 2027] 학생증 발급 문의")}`} data-testid="student-id-mail-inquiry" className="inline-flex min-h-[48px] items-center justify-center rounded-2xl border-2 border-amber-300 bg-white px-5 text-sm font-black text-amber-800 hover:bg-amber-50">
+                  ✉️ {t("p18.approved.mailInquiry")}
+                </a>
+              </div>
+              <p className="mt-3 break-keep text-xs font-bold text-amber-700">{t("p18.approved.applyInquiryDesc")}</p>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
+              <p className="break-keep text-xs font-black text-emerald-800">📝 {t("p18.approved.examFreeNote")}</p>
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                <Link to="/level-exam" className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-emerald-700 ring-1 ring-emerald-200">{t("p16.studentId.goExam")} →</Link>
+                <Link to="/topik-mock" className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-emerald-700 ring-1 ring-emerald-200">🏛️ TOPIK Mock →</Link>
+                <Link to="/recruit-2027" className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-emerald-700 ring-1 ring-emerald-200">{t("p18.approved.goRecruit")} →</Link>
+              </div>
+            </div>
+            <p className="break-keep text-center text-[11px] font-bold text-slate-400">{t("p18.approved.adminNote")}</p>
+          </div>
+        ) : null}
+
+        {!loading && !card && !needsApproval && eligibility ? (
           <div data-testid="student-id-locked" className="mt-6 space-y-4">
             <div className="rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4 text-center shadow-md md:p-6">
               <p className="text-3xl">🔒</p>

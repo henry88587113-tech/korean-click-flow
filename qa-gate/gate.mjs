@@ -463,6 +463,91 @@ console.log('== 9-b) 🏛️ TOPIK 실전 모의 시험장 (출제·채점·급�
   console.log(`   ${mockChecked}회 구성·채점 검사 · 급수 컷 ${cuts.length}건 · i18n ${langs.length}개 언어`);
 }
 
+console.log('== 9-c) 🎓💬💼 2027 3단계 (승인 잠금·1년 수료증·짝꿍·알림·취업센터·i18n)');
+{
+  const { resolveApproval, buildApprovalPayload } = await import('../src/lib/approval2027.js');
+  const { analyzeEligibility } = await import('../src/lib/studentIdCard.js');
+  const cert = await import('../src/lib/certificate2027.js');
+  const buddy = await import('../src/lib/buddyChat.js');
+  const alert = await import('../src/lib/studyAlert.js');
+  const career = await import('../src/lib/careerCenter.js');
+  const { addDays, kstDay } = await import('../src/lib/autoStudy.js');
+  const { P18_TRANSLATIONS } = await import('../src/i18n/p18-phase3-translations.js');
+  const nowMs = Date.parse('2026-12-24T12:00:00+09:00');
+  const today = kstDay(nowMs);
+  const courseEntries = (dates) => dates.flatMap((d) => [1, 2, 3].map((step) => ({ id: `course:${d}:beginner:${step}`, at: `${d}T01:0${step}:00.000Z`, date: d, source: 'course', step, level: 'beginner', total: 5, correct: 5, minutes: 2, area: step === 1 ? 'typing' : step === 2 ? 'sentence' : 'speaking' })));
+  const schedDates = (start, days = [1, 3, 5]) => { const out = []; let c = start; let g = 0; while (c <= today && g < 800) { if (days.includes(new Date(`${c}T00:00:00Z`).getUTCDay())) out.push(c); c = addDays(c, 1); g += 1; } return out; };
+
+  // 2027 정식 승인 잠금
+  if (resolveApproval({ approval: { approved: false }, application: { status: 'assigned' } }).approved !== false) r.fail('2027 승인', '관리자 해제(false)가 최우선이어야 함');
+  if (resolveApproval({ approval: null, application: { status: 'assigned', class_id: 'beginner' } }).source !== 'recruit') r.fail('2027 승인', '반 배정 완료(assigned) 자동 승인 실패');
+  if (resolveApproval({}).approved !== false) r.fail('2027 승인', '기본은 미승인이어야 함');
+  const apPayload = buildApprovalPayload('u1', true, { by: 'admin' });
+  if ('email' in apPayload || 'name' in apPayload) r.fail('2027 승인', '승인 문서에 개인정보가 들어감');
+  const examPass = [{ score100: 100, grade: 'K6', passed: true, finished_at: '2026-12-24T01:00:00Z' }];
+  const recentLog = { entries: courseEntries([addDays(today, -1), addDays(today, -2), addDays(today, -3)]) };
+  if (analyzeEligibility({ examResults: examPass, log: recentLog, nowMs, approved: false }).eligible !== false) r.fail('학생증 잠금', '미승리 학생에게 학생증 자격이 열림');
+  if (analyzeEligibility({ examResults: examPass, log: recentLog, nowMs, approved: true }).eligible !== true) r.fail('학생증 잠금', '승인 학생 자격 판정 실패');
+
+  // 1년 수료증
+  const certNo = cert.candidateCertificateNumber('uid-gate', 0);
+  if (!cert.isValidCertificateNumber(certNo)) r.fail('수료증 번호', `${certNo}`);
+  if (cert.CERT_CONDITIONS.passScore !== 60 || cert.CERT_CONDITIONS.attendanceRatePct !== 70 || cert.CERT_CONDITIONS.monthsRequired !== 12) r.fail('수료증 조건', JSON.stringify(cert.CERT_CONDITIONS));
+  const oldStart = addDays(today, -400);
+  const oldSched = { start_date: oldStart, days: [1, 3, 5], level: 'beginner', valid: true };
+  const okCert = cert.analyzeCertificateEligibility({ approved: true, examResults: [{ score100: 72, grade: 'K4', grade_label: '중급', passed: true, finished_at: '2026-12-24T01:00:00Z' }], log: { entries: courseEntries(schedDates(oldStart)) }, schedule: oldSched, nowMs });
+  if (!okCert.eligible) r.fail('수료증 자격', '모든 조건 충족인데 eligible=false');
+  if (cert.analyzeCertificateEligibility({ approved: false, examResults: [{ score100: 72, passed: true, finished_at: '2026-12-24T01:00:00Z' }], log: { entries: courseEntries(schedDates(oldStart)) }, schedule: oldSched, nowMs }).eligible !== false) r.fail('수료증 자격', '미승인 학생에게 수료증 자격이 열림');
+  if (cert.computeTwelveMonths({ schedule: { start_date: addDays(today, -10), days: [1, 3, 5] }, nowMs, exception: true }).met !== true) r.fail('수료증 예외', '관리자 예외 미작동');
+  const twoStep = courseEntries(schedDates(addDays(today, -60))).filter((e) => e.step !== 3);
+  if (cert.computeAttendance({ schedule: { start_date: addDays(today, -60), days: [1, 3, 5] }, log: { entries: twoStep }, nowMs }).done !== 0) r.fail('수료증 성실', '3단계 미완주 코스를 완주로 셈');
+
+  // 짝꿍 2분 대화
+  const soBank = JSON.parse(fs.readFileSync(new URL('../public/content/kcf-bank/sentence_order.json', import.meta.url), 'utf8'));
+  const soBeginner = soBank.beginner || [];
+  if (buddy.BUDDY_SECONDS !== 120 || buddy.AI_BUDDY.uid !== 'ai-minjun') r.fail('짝꿍', '타이머/AI 상수');
+  if (buddy.buildBuddySentences({ level: 'beginner', dateKey: today, uid: 'u1', banks: { orderRows: soBeginner } }).length !== 3) r.fail('짝꿍', '오늘의 3문장 생성 실패');
+  const meB = { uid: 'me', level: 'beginner', days: [1, 3, 5] };
+  const picked = buddy.pickBuddy({ me: meB, weekKey: 'w', pool: [{ uid: 'a', level: 'intermediate', days: [1, 3, 5], approved: true }, { uid: 'b', level: 'beginner', days: [1, 3, 5], approved: true }] });
+  if (!picked || picked.uid !== 'b') r.fail('짝꿍 매칭', '같은 레벨·스케줄 우선 매칭 실패');
+  if (buddy.pickBuddy({ me: meB, weekKey: 'w', pool: [] }) !== null) r.fail('짝꿍 매칭', 'AI 폴백(null) 실패');
+  const bEntry = buddy.buildBuddyLogEntry({ uid: 'u1', dateKey: today, level: 'beginner', at: '2026-12-24T03:00:00Z' });
+  if (bEntry.source !== 'game' || bEntry.game !== 'buddy_chat' || bEntry.total !== 3) r.fail('짝꿍 기록', JSON.stringify(bEntry));
+
+  // 미접속 1줄 알림
+  const al = alert.buildMissedAlertLines({ name: 'Mina', days: [1, 3, 5], missedDays: 2, url: 'https://x/#/auto-course' });
+  if (!al.ko.includes('Mina') || !al.en.includes('Mina') || /[가-힣]/.test(al.en)) r.fail('미접속 알림', 'KO/EN 템플릿 이상');
+  if (alert.needsMissedAlert({ status: 'green', missed: [] }) !== false) r.fail('미접속 알림', '정상 학생에게 알림');
+
+  // 취업센터 — 연락처 절대 비공개
+  const clean = career.sanitizeCareerProfile({ display_name: 'Mina mina@x.com 010-1234-5678', nationality: 'Vietnam', fields: ['guide', 'online', 'hack'], public_consent: true, email: 'mina@x.com', phone: '010-1234-5678', address: 'Seoul 123' });
+  if ('email' in clean || 'phone' in clean || 'address' in clean) r.fail('취업센터 개인정보', '금지 필드가 살아남음');
+  if (career.findContactLeaks(clean).length) r.fail('취업센터 개인정보', '연락처 패턴 누출');
+  if (clean.display_name !== 'Mina' || clean.fields.join(',') !== 'guide,online') r.fail('취업센터 sanitize', JSON.stringify(clean));
+  const startC = addDays(today, -40);
+  const talent = career.evaluateTalent({ approved: true, examResults: [{ score100: 80, passed: true, finished_at: '2026-12-24T01:00:00Z' }], log: { entries: courseEntries(schedDates(startC)) }, schedule: { start_date: startC, days: [1, 3, 5], valid: true }, nowMs });
+  if (!talent.eligible) r.fail('취업센터 자격', '조건 충족인데 eligible=false');
+  const card = career.buildPublicTalentCard({ uid: 'u1', profile: { display_name: 'Mina', nationality: 'Vietnam', fields: ['guide'], intro_video_url: 'https://youtu.be/abc12345678', public_consent: true }, eligibility: talent });
+  if (!card || !career.hasNoContactLeak(card)) r.fail('취업센터 카드', '연락처 누출 또는 카드 없음');
+  if (career.buildPublicTalentCard({ uid: 'u1', profile: { display_name: 'Mina', public_consent: false }, eligibility: talent }) !== null) r.fail('취업센터 동의', '동의 OFF인데 카드 노출');
+  if (career.storedProfileToCard({ owner_user_id: 'u1', display_name: 'M', public_consent: true, verified: false }, 'u1') !== null) r.fail('취업센터 검증', '미검증인데 카드 노출');
+  if (career.filterJobs([{ id: '1', title: 'T', category: 'guide', country: 'Korea', active: true }, { id: '2', title: 'H', category: 'guide', country: 'Korea', active: false }], {}).length !== 1) r.fail('취업센터 공고', '비활성 공고 필터');
+
+  // i18n 10개 언어 키 일치 · 한글 누출 0
+  const langs = ['ko', 'en', 'my', 'hi', 'vi', 'id', 'th', 'es', 'ar', 'ja'];
+  const fk = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? fk(v, `${p}${k}.`) : [`${p}${k}`]));
+  const koKeys = fk(P18_TRANSLATIONS.ko).sort().join('|');
+  for (const l of langs) {
+    if (!P18_TRANSLATIONS[l]) { r.fail('3단계 i18n', `${l} 누락`); continue; }
+    if (fk(P18_TRANSLATIONS[l]).sort().join('|') !== koKeys) r.fail('3단계 i18n', `${l} 키 불일치`);
+    if (l !== 'ko') {
+      const leaks = fk(P18_TRANSLATIONS[l]).filter((k) => /[가-힣]/.test(String(k.split('.').reduce((o, p) => o[p], P18_TRANSLATIONS[l]))));
+      if (leaks.length) r.fail('3단계 i18n', `${l} 한글 누출 ${leaks.slice(0, 3).join(',')}`);
+    }
+  }
+  console.log(`   승인·수료증·짝꿍·알림·취업센터 검사 · i18n ${langs.length}개 언어 · 수료증 번호 ${certNo}`);
+}
+
 console.log('== 10) 정의되지 않은 변수(ReferenceError) 정적 검사');
 {
   // 2026-12-17 관제탑: 동사 타이핑 시작 시 `level is not defined` 로 게임이 뜨지 않았다.

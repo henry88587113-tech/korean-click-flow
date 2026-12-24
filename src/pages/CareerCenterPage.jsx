@@ -1,0 +1,481 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import SiteHeader from "@/components/SiteHeader";
+import { useAuth } from "@/lib/AuthContext";
+import { useI18n } from "@/i18n/I18nContext";
+import { GRADE_BANDS } from "@/lib/levelExam";
+import {
+  CAREER_CATEGORIES,
+  CAREER_CONDITIONS,
+  countryOptions,
+  filterJobs,
+} from "@/lib/careerCenter";
+import {
+  computeMyCareerSnapshot,
+  loadJobs,
+  loadMyCareerProfile,
+  loadPublicTalentPool,
+  saveMyCareerProfile,
+  submitCareerInquiry,
+} from "@/lib/careerCenterService";
+import { describeVideoLink } from "@/lib/recruit2027";
+
+const EMPTY_FORM = { company_name: "", contact_name: "", contact_email: "", contact_phone: "", message: "" };
+const EMPTY_PROFILE = { display_name: "", nationality: "", fields: [], intro_video_url: "", public_consent: false };
+
+/**
+ * 💼 말문클릭 취업센터 (가칭) — #/career-center
+ *   ① 검증된 2027 인재 풀: 시험 60점+ + 성실 학습 + 2027 승인 + 본인 공개 동의(ON) 학생만 카드 노출.
+ *      카드에는 별명·국적·가능 분야·K등급·TOPIK 예상·출석/완주 배지·30초 영상 링크만 — 전화번호·이메일·주소 절대 비공개.
+ *   ② 기업 [면접 문의 요청] → career_inquiries 등록 → 관리자 #/admin?section=career 에서만 확인·연결.
+ *   ③ 한국기업·외국인 구인구직 공고 보드(관리자 직접 등록) — 카테고리·나라 필터 + 원본 지원 링크.
+ *   ④ 로그인한 학생: 내 인재 카드 설정(공개 동의 기본 OFF).
+ */
+export default function CareerCenterPage() {
+  const { user, isAuthenticated } = useAuth();
+  const { t, lang } = useI18n();
+  const uid = isAuthenticated ? user?.id || "" : "";
+
+  const [pool, setPool] = useState([]);
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [catFilter, setCatFilter] = useState("all");
+  const [countryFilter, setCountryFilter] = useState("all");
+
+  const [inquiryTalent, setInquiryTalent] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const [snapshot, setSnapshot] = useState(null);
+  const [profileDraft, setProfileDraft] = useState(EMPTY_PROFILE);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");
+
+  const loadPublic = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [talent, jobList] = await Promise.all([loadPublicTalentPool(), loadJobs()]);
+      setPool(talent || []);
+      setJobs(jobList || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadMine = useCallback(async () => {
+    if (!uid) { setSnapshot(null); setProfileDraft(EMPTY_PROFILE); return; }
+    try {
+      const snap = await computeMyCareerSnapshot(uid, { email: user?.email || "" });
+      setSnapshot(snap);
+      const p = snap.profile || null;
+      setProfileDraft(p ? {
+        display_name: p.display_name || "",
+        nationality: p.nationality || "",
+        fields: p.fields || [],
+        intro_video_url: p.intro_video_url || "",
+        public_consent: p.public_consent === true,
+      } : { ...EMPTY_PROFILE, display_name: (snap.talent && snap.talent.hasAttempt ? "" : "") });
+    } catch (e) {
+      setSnapshot(null);
+    }
+  }, [uid, user?.email]);
+
+  useEffect(() => { loadPublic(); }, [loadPublic]);
+  useEffect(() => { loadMine(); }, [loadMine]);
+
+  const gradeLabelOf = (gradeId, fallback = "") => {
+    const band = GRADE_BANDS.find((b) => b.id === gradeId);
+    return band ? t(band.nameKey) : fallback || gradeId;
+  };
+  const topikLabelOf = (est) => {
+    if (!est || !est.grade) return "—";
+    return est.estimated ? t("p18.career.topikGrade", { n: est.grade }) : t("p18.career.topikExact", { n: est.grade });
+  };
+
+  const countries = useMemo(() => countryOptions(jobs), [jobs]);
+  const visibleJobs = useMemo(() => filterJobs(jobs, { category: catFilter, country: countryFilter }), [jobs, catFilter, countryFilter]);
+
+  const openInquiry = (card) => {
+    setInquiryTalent(card);
+    setForm({ ...EMPTY_FORM, contact_email: user?.email || "" });
+    setFormError("");
+    setSubmitted(false);
+  };
+  const closeInquiry = () => { setInquiryTalent(null); setSubmitted(false); setFormError(""); };
+
+  const handleSubmitInquiry = async () => {
+    if (submitting) return;
+    setFormError("");
+    if (!uid) { setFormError(t("p18.career.inquiryLoginNeeded")); return; }
+    setSubmitting(true);
+    try {
+      const res = await submitCareerInquiry(uid, {
+        talentUid: inquiryTalent?.uid || "",
+        talentName: inquiryTalent?.display_name || "",
+        form,
+        email: user?.email || "",
+      });
+      if (!res.ok) {
+        const f = res.fields || [];
+        if (f.includes("contact_email")) setFormError(t("p18.career.inquiryErrorEmail"));
+        else if (res.error === "invalid") setFormError(t("p18.career.inquiryErrorRequired"));
+        else setFormError(t("p18.career.inquiryErrorFail"));
+        return;
+      }
+      setSubmitted(true);
+    } catch (e) {
+      setFormError(t("p18.career.inquiryErrorFail"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const toggleField = (id) => {
+    setProfileDraft((prev) => {
+      const cur = Array.isArray(prev.fields) ? prev.fields : [];
+      return { ...prev, fields: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
+    });
+    setProfileNotice("");
+  };
+
+  const handleSaveProfile = async () => {
+    if (savingProfile || !uid) return;
+    setSavingProfile(true);
+    setProfileNotice("");
+    try {
+      const res = await saveMyCareerProfile(uid, profileDraft, snapshot);
+      if (!res.ok) {
+        setProfileNotice(t("p18.career.myCardSaveError"));
+        return;
+      }
+      setProfileNotice(t("p18.career.myCardSaved"));
+      await Promise.all([loadPublic(), loadMine()]);
+      setProfileNotice(t("p18.career.myCardSaved"));
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const talent = snapshot?.talent || null;
+  const req = talent || { bestScore: 0, attendance: { ratePct: 0 }, completedCourses: 0, approved: false };
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-slate-50">
+      <SiteHeader />
+      <div data-testid="career-center" data-loaded={loading ? "0" : "1"} data-talent-count={pool.length} className="mx-auto max-w-5xl px-4 py-8 md:py-12">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link to="/my-learning" className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-black text-slate-600 hover:border-violet-300 hover:text-violet-700">
+            ← {t("p18.certificate.goMyLearning")}
+          </Link>
+          <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-black text-violet-800">{t("p18.career.verifiedBadge")}</span>
+        </div>
+
+        <div className="mt-4 text-center">
+          <h1 className="text-2xl font-black tracking-tight text-slate-900 md:text-3xl">{t("p18.career.title")}</h1>
+          <p className="mx-auto mt-2 max-w-3xl break-keep text-sm font-semibold text-slate-600">{t("p18.career.subtitle")}</p>
+        </div>
+
+        {/* ① 검증된 2027 인재 */}
+        <section data-testid="career-talents" className="mt-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-black text-slate-900">🏅 {t("p18.career.talentTitle")}</h2>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-violet-700 ring-1 ring-violet-200">{t("p18.career.talentCount", { n: pool.length })}</span>
+          </div>
+          {loading ? (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-bold text-slate-400">…</div>
+          ) : pool.length === 0 ? (
+            <div data-testid="career-talent-empty" className="mt-3 rounded-2xl border border-dashed border-violet-200 bg-white p-6 text-center text-sm font-bold text-slate-500">{t("p18.career.talentEmpty")}</div>
+          ) : (
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {pool.map((card) => (
+                <article key={card.uid} data-testid="career-talent-card" data-uid={card.uid} className="flex flex-col rounded-2xl border-2 border-violet-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-black text-slate-900">{card.display_name}</h3>
+                      <p className="mt-0.5 text-xs font-bold text-slate-500">{t("p18.career.nationalityLabel")}: {card.nationality || "—"}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 text-[10.5px] font-black text-violet-700">{card.grade} {gradeLabelOf(card.grade, card.grade_label)}</span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(card.fields || []).map((f) => {
+                      const c = CAREER_CATEGORIES.find((x) => x.id === f);
+                      return <span key={f} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">{c ? `${c.emoji} ${t(c.key)}` : f}</span>;
+                    })}
+                  </div>
+
+                  <div className="mt-2 text-xs font-bold text-slate-600">
+                    {t("p18.career.topikLabel")}: <span className="font-black text-violet-700">{topikLabelOf(card.topik_estimate)}</span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap gap-1.5" data-testid="career-talent-badges">
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black text-emerald-700">{t("p18.career.studyDaysBadge", { n: card.badges.study_days })}</span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black text-emerald-700">{t("p18.career.coursesBadge", { n: card.badges.completed_courses })}</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-black text-amber-800">{t("p18.career.attendanceBadge", { n: card.badges.attendance_rate_pct })}</span>
+                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10.5px] font-black text-sky-700">{t("p18.career.examBadge", { n: card.badges.exam_score })}</span>
+                  </div>
+
+                  <div className="mt-3">
+                    {card.intro_video_url && describeVideoLink(card.intro_video_url).kind !== "empty" ? (
+                      <a href={card.intro_video_url} target="_blank" rel="noreferrer" data-testid="career-talent-video" className="text-xs font-black text-indigo-600 underline">🎬 {t("p18.career.introVideo")} ↗</a>
+                    ) : (
+                      <span className="text-xs font-bold text-slate-400">🎬 {t("p18.career.noVideo")}</span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="career-inquiry-open"
+                    onClick={() => openInquiry(card)}
+                    className="mt-3 min-h-[48px] w-full rounded-2xl bg-violet-600 px-4 text-sm font-black text-white shadow hover:bg-violet-700"
+                  >
+                    📨 {t("p18.career.inquiryBtn")}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ② 구인구직 공고 보드 */}
+        <section data-testid="career-jobs" className="mt-8">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">📢 {t("p18.career.jobsTitle")}</h2>
+              <p className="mt-0.5 break-keep text-xs font-bold text-slate-500">{t("p18.career.jobsDesc")}</p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+            <label className="text-[11px] font-black text-slate-500" htmlFor="career-cat">{t("p18.career.filterCategory")}</label>
+            <select id="career-cat" data-testid="career-filter-category" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-2 text-xs font-black text-slate-700">
+              <option value="all">{t("p18.career.filterAll")}</option>
+              {CAREER_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.emoji} {t(c.key)}</option>)}
+            </select>
+            <label className="ml-2 text-[11px] font-black text-slate-500" htmlFor="career-country">{t("p18.career.filterCountry")}</label>
+            <select id="career-country" data-testid="career-filter-country" value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-2 text-xs font-black text-slate-700">
+              <option value="all">{t("p18.career.filterAll")}</option>
+              {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <span className="ml-auto text-xs font-black text-slate-500">{visibleJobs.length}</span>
+          </div>
+
+          {loading ? (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-bold text-slate-400">…</div>
+          ) : visibleJobs.length === 0 ? (
+            <div data-testid="career-jobs-empty" className="mt-3 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm font-bold text-slate-500">{t("p18.career.jobsEmpty")}</div>
+          ) : (
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {visibleJobs.map((job) => {
+                const c = CAREER_CATEGORIES.find((x) => x.id === job.category);
+                return (
+                  <article key={job.id} data-testid="career-job-card" data-id={job.id} data-category={job.category} data-country={job.country} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10.5px] font-black text-sky-700">{c ? `${c.emoji} ${t(c.key)}` : job.category}</span>
+                      {job.country ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">🌍 {job.country}</span> : null}
+                    </div>
+                    <h3 className="mt-2 break-keep text-base font-black text-slate-900">{job.title}</h3>
+                    <p className="mt-0.5 text-xs font-bold text-slate-500">{job.company}{job.region ? ` · ${job.region}` : ""}</p>
+                    {job.description ? <p className="mt-2 break-keep text-xs font-semibold text-slate-600">{job.description}</p> : null}
+                    <div className="mt-auto pt-3">
+                      {job.deadline ? <p className="text-[11px] font-black text-rose-600">{t("p18.career.jobDeadline", { date: job.deadline })}</p> : null}
+                      {job.source ? <p className="text-[10.5px] font-bold text-slate-400">{t("p18.career.jobSource", { source: job.source })}</p> : null}
+                      {job.apply_url ? (
+                        <a href={job.apply_url} target="_blank" rel="noreferrer" data-testid="career-job-apply" className="mt-1 inline-block text-xs font-black text-indigo-600 underline">{t("p18.career.jobApply")}</a>
+                      ) : null}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* ④ 내 인재 카드 설정 (로그인한 학생) */}
+        <section data-testid="career-my-card" className="mt-8 rounded-3xl border-2 border-violet-200 bg-white p-4 shadow-sm md:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">🪪 {t("p18.career.myCardTitle")}</h2>
+              <p className="mt-0.5 max-w-2xl break-keep text-xs font-bold text-slate-500">{t("p18.career.myCardDesc")}</p>
+            </div>
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-black text-emerald-700">🔒 {t("p18.career.myCardPrivacy")}</span>
+          </div>
+
+          {!uid ? (
+            <div data-testid="career-login-needed" className="mt-4 rounded-2xl bg-slate-50 p-4 text-center">
+              <p className="text-sm font-bold text-slate-600">{t("p18.career.myCardLoginNeeded")}</p>
+              <Link to="/login?returnTo=/career-center" className="mt-2 inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-4 text-sm font-black text-white">{t("p18.career.myCardGoLogin")} →</Link>
+            </div>
+          ) : (
+            <>
+              {/* 자격 현황 */}
+              <div data-testid="career-eligibility" data-eligible={talent && talent.eligible ? "1" : "0"} className={`mt-4 rounded-2xl border-2 p-3 ${talent && talent.eligible ? "border-emerald-300 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
+                <p className={`text-sm font-black ${talent && talent.eligible ? "text-emerald-800" : "text-amber-800"}`}>
+                  {talent && talent.eligible ? t("p18.career.myCardEligible") : t("p18.career.myCardNotEligible")}
+                </p>
+                <div className="mt-2 grid gap-2 text-xs font-black sm:grid-cols-2 lg:grid-cols-4">
+                  <span data-testid="career-req-exam" data-met={req.bestScore >= CAREER_CONDITIONS.passScore ? "1" : "0"} className="rounded-xl bg-white px-3 py-2 text-slate-700 ring-1 ring-slate-200">
+                    📝 {t("p18.career.myCardReqExam", { score: req.bestScore || 0 })}
+                  </span>
+                  <span data-testid="career-req-attendance" data-met={req.attendance && req.attendance.ratePct >= CAREER_CONDITIONS.attendanceRatePct ? "1" : "0"} className="rounded-xl bg-white px-3 py-2 text-slate-700 ring-1 ring-slate-200">
+                    🔥 {t("p18.career.myCardReqAttendance", { rate: (req.attendance && req.attendance.ratePct) || 0 })}
+                  </span>
+                  <span data-testid="career-req-courses" data-met={req.completedCourses >= CAREER_CONDITIONS.minCompletedCourses ? "1" : "0"} className="rounded-xl bg-white px-3 py-2 text-slate-700 ring-1 ring-slate-200">
+                    🎯 {t("p18.career.myCardReqCourses", { done: req.completedCourses || 0 })}
+                  </span>
+                  <span data-testid="career-req-approval" data-met={req.approved ? "1" : "0"} className="rounded-xl bg-white px-3 py-2 text-slate-700 ring-1 ring-slate-200">
+                    🎓 {t("p18.career.myCardReqApproval")}
+                  </span>
+                </div>
+                {snapshot && snapshot.approval && snapshot.approval.approved === false ? (
+                  <p className="mt-2 text-xs font-black text-amber-800">🔒 {t("p18.career.myCardNotApproved")}</p>
+                ) : null}
+              </div>
+
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                <div>
+                  <label className="text-[11px] font-black text-slate-500" htmlFor="career-display-name">{t("p18.career.myCardDisplayName")}</label>
+                  <input
+                    id="career-display-name"
+                    data-testid="career-display-name"
+                    value={profileDraft.display_name}
+                    maxLength={24}
+                    onChange={(e) => { setProfileDraft((p) => ({ ...p, display_name: e.target.value })); setProfileNotice(""); }}
+                    placeholder={t("p18.career.myCardDisplayNamePh")}
+                    className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-900 outline-none focus:border-violet-400"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-black text-slate-500" htmlFor="career-nationality">{t("p18.career.myCardNationality")}</label>
+                  <input
+                    id="career-nationality"
+                    data-testid="career-nationality"
+                    value={profileDraft.nationality}
+                    maxLength={24}
+                    onChange={(e) => { setProfileDraft((p) => ({ ...p, nationality: e.target.value })); setProfileNotice(""); }}
+                    placeholder={t("p18.career.myCardNationalityPh")}
+                    className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-900 outline-none focus:border-violet-400"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <p className="text-[11px] font-black text-slate-500">{t("p18.career.myCardFields")}</p>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {CAREER_CATEGORIES.map((c) => {
+                    const on = (profileDraft.fields || []).includes(c.id);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-testid={`career-field-${c.id}`}
+                        data-on={on ? "1" : "0"}
+                        onClick={() => toggleField(c.id)}
+                        className={`min-h-[44px] rounded-2xl border-2 px-3 text-xs font-black transition ${on ? "border-violet-500 bg-violet-50 text-violet-800" : "border-slate-200 bg-white text-slate-600 hover:border-violet-300"}`}
+                      >
+                        {c.emoji} {t(c.key)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {(profileDraft.fields || []).length === 0 ? <p className="mt-1 text-[11px] font-bold text-slate-400">{t("p18.career.myCardFieldsNone")}</p> : null}
+              </div>
+
+              <div className="mt-3">
+                <label className="text-[11px] font-black text-slate-500" htmlFor="career-video-url">{t("p18.career.myCardVideo")}</label>
+                <input
+                  id="career-video-url"
+                  data-testid="career-video-url"
+                  value={profileDraft.intro_video_url}
+                  onChange={(e) => { setProfileDraft((p) => ({ ...p, intro_video_url: e.target.value })); setProfileNotice(""); }}
+                  placeholder={t("p18.career.myCardVideoPh")}
+                  className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-900 outline-none focus:border-violet-400"
+                />
+                <p className="mt-1 text-[11px] font-bold text-slate-400">{t("p18.career.myCardVideoNote")}</p>
+              </div>
+
+              {/* 본인 공개 동의 스위치 (기본 OFF) */}
+              <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 p-3 ${profileDraft.public_consent ? "border-emerald-300 bg-emerald-50" : "border-slate-200 bg-slate-50"}`}>
+                <div>
+                  <p className="text-sm font-black text-slate-900">{t("p18.career.myCardConsent")}</p>
+                  <p data-testid="career-consent-state" data-consent={profileDraft.public_consent ? "on" : "off"} className={`mt-0.5 text-xs font-black ${profileDraft.public_consent ? "text-emerald-700" : "text-slate-500"}`}>
+                    {profileDraft.public_consent ? t("p18.career.myCardConsentOn") : t("p18.career.myCardConsentOff")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={profileDraft.public_consent}
+                  data-testid="career-consent-toggle"
+                  data-on={profileDraft.public_consent ? "1" : "0"}
+                  onClick={() => { setProfileDraft((p) => ({ ...p, public_consent: !p.public_consent })); setProfileNotice(""); }}
+                  className={`relative h-10 w-[76px] shrink-0 rounded-full transition ${profileDraft.public_consent ? "bg-emerald-500" : "bg-slate-300"}`}
+                >
+                  <span className={`absolute top-1 h-8 w-8 rounded-full bg-white shadow transition-all ${profileDraft.public_consent ? "left-[40px]" : "left-1"}`} />
+                </button>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="career-save"
+                  onClick={handleSaveProfile}
+                  disabled={savingProfile}
+                  className="min-h-[48px] rounded-2xl bg-violet-600 px-5 text-sm font-black text-white shadow hover:bg-violet-700 disabled:opacity-50"
+                >
+                  {savingProfile ? t("p18.career.myCardSaving") : `💾 ${t("p18.career.myCardSave")}`}
+                </button>
+                {profileNotice ? <span data-testid="career-saved" className="text-xs font-black text-emerald-700">{profileNotice}</span> : null}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* 기업 면접 문의 모달 */}
+      {inquiryTalent ? (
+        <div data-testid="career-inquiry-modal" role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-black text-slate-900">📨 {t("p18.career.inquiryTitle")}</h3>
+                <p className="mt-1 break-keep text-xs font-bold text-slate-500">{t("p18.career.inquiryDesc")}</p>
+              </div>
+              <button type="button" data-testid="career-inquiry-close" onClick={closeInquiry} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{t("p18.career.inquiryClose")}</button>
+            </div>
+
+            <div className="mt-3 rounded-2xl bg-violet-50 px-3 py-2 text-xs font-black text-violet-800">
+              {t("p18.career.inquiryTalent")}: {inquiryTalent.display_name} ({inquiryTalent.grade})
+            </div>
+
+            {submitted ? (
+              <div data-testid="career-inquiry-done" className="mt-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-4 text-center">
+                <p className="text-sm font-black text-emerald-800">✅ {t("p18.career.inquiryDone")}</p>
+                <button type="button" onClick={closeInquiry} className="mt-3 min-h-[44px] rounded-xl bg-emerald-600 px-4 text-sm font-black text-white">{t("p18.career.inquiryClose")}</button>
+              </div>
+            ) : !uid ? (
+              <div data-testid="career-inquiry-login" className="mt-4 rounded-2xl bg-amber-50 p-4 text-center">
+                <p className="text-sm font-bold text-amber-800">{t("p18.career.inquiryLoginNeeded")}</p>
+                <Link to="/login?returnTo=/career-center" className="mt-2 inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-4 text-sm font-black text-white">{t("p18.career.inquiryLoginBtn")} →</Link>
+              </div>
+            ) : (
+              <div className="mt-3 space-y-2">
+                <input data-testid="career-inquiry-company" value={form.company_name} onChange={(e) => setForm((f) => ({ ...f, company_name: e.target.value }))} placeholder={`${t("p18.career.inquiryCompany")} — ${t("p18.career.inquiryCompanyPh")}`} className="min-h-[48px] w-full rounded-xl border-2 border-slate-200 px-3 text-sm font-bold outline-none focus:border-violet-400" />
+                <input data-testid="career-inquiry-contact" value={form.contact_name} onChange={(e) => setForm((f) => ({ ...f, contact_name: e.target.value }))} placeholder={`${t("p18.career.inquiryContactName")} — ${t("p18.career.inquiryContactNamePh")}`} className="min-h-[48px] w-full rounded-xl border-2 border-slate-200 px-3 text-sm font-bold outline-none focus:border-violet-400" />
+                <input data-testid="career-inquiry-email" type="email" value={form.contact_email} onChange={(e) => setForm((f) => ({ ...f, contact_email: e.target.value }))} placeholder={`${t("p18.career.inquiryEmail")} — ${t("p18.career.inquiryEmailPh")}`} className="min-h-[48px] w-full rounded-xl border-2 border-slate-200 px-3 text-sm font-bold outline-none focus:border-violet-400" />
+                <input data-testid="career-inquiry-phone" value={form.contact_phone} onChange={(e) => setForm((f) => ({ ...f, contact_phone: e.target.value }))} placeholder={`${t("p18.career.inquiryPhone")} — ${t("p18.career.inquiryPhonePh")}`} className="min-h-[48px] w-full rounded-xl border-2 border-slate-200 px-3 text-sm font-bold outline-none focus:border-violet-400" />
+                <textarea data-testid="career-inquiry-message" value={form.message} onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))} placeholder={t("p18.career.inquiryMessagePh")} rows={3} className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-bold outline-none focus:border-violet-400" />
+                {formError ? <p data-testid="career-inquiry-error" className="text-xs font-black text-rose-600">{formError}</p> : null}
+                <button type="button" data-testid="career-inquiry-submit" onClick={handleSubmitInquiry} disabled={submitting} className="min-h-[52px] w-full rounded-2xl bg-violet-600 text-sm font-black text-white shadow hover:bg-violet-700 disabled:opacity-50">
+                  {submitting ? t("p18.career.inquirySubmitting") : `📨 ${t("p18.career.inquirySubmit")}`}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

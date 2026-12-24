@@ -85,7 +85,10 @@ export function summarizeExams(examResults) {
  * 학생증 발급 자격 분석 — 잠금 사유와 남은 조건 게이지까지 돌려준다.
  * @param {object} args { examResults, log:{entries}, schedule, nowMs }
  */
-export function analyzeEligibility({ examResults = [], log = null, schedule = null, nowMs = Date.now() } = {}) {
+export function analyzeEligibility({ examResults = [], log = null, schedule = null, nowMs = Date.now(), approved } = {}) {
+  // 3단계: 학생증은 2027 정식 승인 학생 안에서만 자동 발급.
+  //   approved === false → 잠금 / undefined(구 테스트·레거시 호출) → 기존 조건만으로 판정
+  const approvalMet = approved !== false;
   const entries = Array.isArray(log) ? log : (Array.isArray(log?.entries) ? log.entries : []);
   const exam = summarizeExams(examResults);
   const recent = countRecentCourses(entries, { nowMs });
@@ -115,11 +118,14 @@ export function analyzeEligibility({ examResults = [], log = null, schedule = nu
     windowEnd: recent.windowEnd,
   };
 
+  const cApproval = { id: "approval", met: approvalMet, required: true };
+
   return {
     exam,
+    approval: approvalMet,
     study: { recentCourses: recent.count, required: need, windowDays: ID_CONDITIONS.recentWindowDays, windowStart: recent.windowStart, windowEnd: recent.windowEnd, dates: recent.dates },
-    conditions: [c1, c2],
-    eligible: c1.met && c2.met,
+    conditions: [c1, c2, cApproval],
+    eligible: approvalMet && c1.met && c2.met,
     level: schedule?.level || exam.bestResult?.level || "beginner",
     gradeBand: GRADE_BANDS.find((b) => (exam.bestResult?.grade || "") === b.id) || null,
   };

@@ -24,6 +24,7 @@ import { db } from "@/lib/firebase";
 import { gradeForScore } from "./levelExam";
 import { adminLoadExamResults, loadMyExamResults } from "./levelExamService";
 import { adminLoadStudyProgress, loadMyLearningLog, loadMyStudySchedule } from "./autoStudyService";
+import { loadMyApproval2027 } from "./approval2027Service";
 import {
   STUDENT_ID_COLLECTION,
   analyzeEligibility,
@@ -74,15 +75,16 @@ export async function getCardByNumber(code) {
   }
 }
 
-/** 내 발급 조건 + 시험 기록 + 카드 */
-export async function loadMyEligibility(uid, { nowMs = Date.now() } = {}) {
-  const [schedule, examResults] = await Promise.all([
+/** 내 발급 조건 + 시험 기록 + 2027 정식 승인 여부 */
+export async function loadMyEligibility(uid, { nowMs = Date.now(), email = "" } = {}) {
+  const [schedule, examResults, approval] = await Promise.all([
     loadMyStudySchedule(uid),
     loadMyExamResults(uid),
+    loadMyApproval2027(uid, email),
   ]);
   const log = await loadMyLearningLog(uid, { startDate: (schedule && schedule.start_date) || "" });
-  const eligibility = analyzeEligibility({ examResults, log, schedule, nowMs });
-  return { eligibility, examResults, schedule, log };
+  const eligibility = analyzeEligibility({ examResults, log, schedule, nowMs, approved: approval.approved === true });
+  return { eligibility, examResults, schedule, log, approval };
 }
 
 async function pickFreeCardNumber(uid) {
@@ -106,13 +108,14 @@ async function pickFreeCardNumber(uid) {
  */
 export async function ensureStudentCard(uid, { nowMs = Date.now(), user = null, profile = null } = {}) {
   if (!uid) return { card: null, eligibility: null, issued: false, error: "no_uid" };
-  const { eligibility } = await loadMyEligibility(uid, { nowMs });
+  const { eligibility, approval } = await loadMyEligibility(uid, { nowMs, email: user?.email || "" });
   const existing = await getMyCard(uid);
   if (existing) {
-    if (existing.status === "revoked") return { card: existing, eligibility, issued: false, revoked: true };
-    return { card: existing, eligibility, issued: false, already: true };
+    if (existing.status === "revoked") return { card: existing, eligibility, approval, issued: false, revoked: true };
+    return { card: existing, eligibility, approval, issued: false, already: true };
   }
-  if (!eligibility.eligible) return { card: null, eligibility, issued: false, locked: true };
+  if (!approval.approved) return { card: null, eligibility, approval, issued: false, locked: true, needsApproval: true };
+  if (!eligibility.eligible) return { card: null, eligibility, approval, issued: false, locked: true };
 
   const { cardNo, existing: occupied } = await pickFreeCardNumber(uid);
   if (occupied) return { card: occupied, eligibility, issued: false, already: true };
@@ -140,9 +143,9 @@ export async function ensureStudentCard(uid, { nowMs = Date.now(), user = null, 
   };
   try {
     await setDoc(doc(db, STUDENT_ID_CARDS, cardNo), payload);
-    return { card: normalizeCard(payload, cardNo), eligibility, issued: true };
+    return { card: normalizeCard(payload, cardNo), eligibility, approval, issued: true };
   } catch (e) {
-    return { card: null, eligibility, issued: false, error: String(e?.code || e?.message || "issue_failed") };
+    return { card: null, eligibility, approval, issued: false, error: String(e?.code || e?.message || "issue_failed") };
   }
 }
 

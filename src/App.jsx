@@ -32,6 +32,11 @@ const MyStudentIdPage = lazy(() => import('@/pages/MyStudentIdPage'));
 const ThursdayEscapePage = lazy(() => import('@/pages/ThursdayEscapePage'));
 const ThursdayEscapeRelayPage = lazy(() => import('@/pages/ThursdayEscapeRelayPage'));
 const VerifyStudentIdPage = lazy(() => import('@/pages/VerifyStudentIdPage'));
+// 🎓💬💼 2027 3단계 — 1년 수료증 · 짝꿍 2분 대화 · 말문클릭 취업센터
+const MyCertificatePage = lazy(() => import('@/pages/MyCertificatePage'));
+const VerifyCertificatePage = lazy(() => import('@/pages/VerifyCertificatePage'));
+const BuddyChatPage = lazy(() => import('@/pages/BuddyChatPage'));
+const CareerCenterPage = lazy(() => import('@/pages/CareerCenterPage'));
 const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
 const Recruit2027Page = lazy(() => import('@/pages/Recruit2027Page'));
 const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
@@ -244,6 +249,10 @@ const AuthenticatedApp = () => {
       <Route path="/thursday-escape/relay" element={<ThursdayEscapeRelayPage />} />
       {/* 🪪 학생증 진위 확인 (고유 번호 KC-ID-2027-XXXX) */}
       <Route path="/verify/student-id/:code" element={<VerifyStudentIdPage />} />
+      {/* 🎓 1년 수료증 진위 확인 (고유 번호 KC-CERT-2027-XXXX) */}
+      <Route path="/verify/certificate/:code" element={<VerifyCertificatePage />} />
+      {/* 💼 말문클릭 취업센터 (공개 — 인재 풀·공고 보드·로그인한 학생 인재 카드 설정) */}
+      <Route path="/career-center" element={<CareerCenterPage />} />
       {/* ⚔️ 실시간 대결방 — 방 만들기·관리 / 중계화면·학생 화면은 네비게이션 없이 전체 화면(줌 화면 공유·폰 입장) */}
       <Route path="/battle" element={<BattleLobby />} />
       <Route path="/battle/s/:code" element={<BattleStage />} />
@@ -254,6 +263,8 @@ const AuthenticatedApp = () => {
         <Route path="/auto-course" element={<AutoCoursePage />} />
         <Route path="/level-exam" element={<LevelExamPage />} />
         <Route path="/my-student-id" element={<MyStudentIdPage />} />
+        <Route path="/my-certificate" element={<MyCertificatePage />} />
+        <Route path="/buddy-chat" element={<BuddyChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/korean-exams/:examId/result/:attemptId" element={<KoreanExamResultPage />} />
         <Route path="/level-test" element={<LevelAssessmentIntro />} />
@@ -293,7 +304,6 @@ const AuthenticatedApp = () => {
       <Route path="/premium" element={<PremiumCheckoutPage />} />
       <Route path="/premium/success" element={<PremiumSuccessPage />} />
       <Route path="/verify/student-card/:code" element={<VerifyPage kind="student-card" />} />
-      <Route path="/verify/certificate/:code" element={<VerifyPage kind="certificate" />} />
       <Route path="/games/sentence-transform" element={<SentenceTransformGameIntro />} />
       <Route path="/games/sentence-transform/beginner" element={<SentenceTransformGamePage difficulty="beginner" />} />
       <Route path="/games/sentence-transform/intermediate_advanced" element={<SentenceTransformGamePage difficulty="intermediate_advanced" />} />
