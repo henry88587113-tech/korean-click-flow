@@ -127,7 +127,7 @@ export default function AutoStudyScheduleCard({ schedule, saving, onSave, saveNo
                   on
                     ? "border-amber-500 bg-amber-400 text-white shadow-md"
                     : full
-                      ? "border-slate-100 bg-slate-50 text-slate-300"
+                      ? "border-slate-200 bg-slate-50 text-slate-400"
                       : "border-slate-200 bg-white text-slate-600 hover:border-amber-300"
                 }`}
               >
