@@ -433,6 +433,16 @@ console.log('== 9-b) 🏛️ TOPIK 실전 모의 시험장 (출제·채점·급�
         if (!full.grade.passed || full.grade.nextGrade) r.fail(where, `만점 급수 판정 ${JSON.stringify(full.grade)}`);
         const zero = tm.gradeMock(ex, {}, {});
         if (zero.totalScore !== 0 || zero.grade.passed || zero.grade.shortfall <= 0) r.fail(where, '0점 판정 이상');
+        // 번호대별 공식 배점 — 영역 합계 100점(하프 쓰기는 비율 환산)·난이도 단조 증가
+        ex.sections.forEach((sec) => {
+          const sum = sec.questions.reduce((a, q) => a + (Number(q.points) || 0), 0);
+          if (sec.id === 'writing' && md === 'half') { if (![40, 60].includes(sum)) r.fail(where, `하프 쓰기 배점 합 ${sum}`); }
+          else if (sum !== 100) r.fail(where, `${sec.id} 배점 합 ${sum} ≠ 100`);
+          if (sec.id !== 'writing') {
+            const ds = sec.questions.map((q) => Number(q.difficulty));
+            for (let i = 1; i < ds.length; i += 1) if (!(ds[i] >= ds[i - 1])) r.fail(where, `${sec.id} 난이도 곡선 역전 ${i}`);
+          }
+        });
         mockChecked += 1;
       }
     }
@@ -459,6 +469,14 @@ console.log('== 9-b) 🏛️ TOPIK 실전 모의 시험장 (출제·채점·급�
       const leaks = fk(P17_TRANSLATIONS[l].topikMock).filter((k) => /[가-힣]/.test(String(k.split('.').reduce((o, p) => o[p], P17_TRANSLATIONS[l].topikMock))));
       if (leaks.length) r.fail('TOPIK 모의시험 i18n', `${l} 한글 누출 ${leaks.slice(0, 3).join(',')}`);
     }
+  }
+  // 실제 TOPIK 제보 보정표 — N<5 보정 안 함 · N≥5 보정 추정치+±오차
+  {
+    const s4 = [170, 160, 150, 180].map((a) => ({ actual_level: 'topik1', actual_score: a, mock_score: 160, mock_max: 200 }));
+    const c4 = tm.computeTopikCalibration(s4, 'topik1', 160);
+    if (c4.n !== 4 || c4.ready !== false || c4.estimate !== null) r.fail('TOPIK 보정표', `N<5 처리 이상 ${JSON.stringify(c4)}`);
+    const c5 = tm.computeTopikCalibration([...s4, { actual_level: 'topik1', actual_score: 165, mock_score: 160, mock_max: 200 }], 'topik1', 160);
+    if (!c5.ready || c5.n !== 5 || c5.estimate !== 165 || !(c5.margin >= 1)) r.fail('TOPIK 보정표', `N≥5 보정 이상 ${JSON.stringify(c5)}`);
   }
   console.log(`   ${mockChecked}회 구성·채점 검사 · 급수 컷 ${cuts.length}건 · i18n ${langs.length}개 언어`);
 }
@@ -532,6 +550,20 @@ console.log('== 9-c) 🎓💬💼 2027 3단계 (승인 잠금·1년 수료증·�
   if (career.buildPublicTalentCard({ uid: 'u1', profile: { display_name: 'Mina', public_consent: false }, eligibility: talent }) !== null) r.fail('취업센터 동의', '동의 OFF인데 카드 노출');
   if (career.storedProfileToCard({ owner_user_id: 'u1', display_name: 'M', public_consent: true, verified: false }, 'u1') !== null) r.fail('취업센터 검증', '미검증인데 카드 노출');
   if (career.filterJobs([{ id: '1', title: 'T', category: 'guide', country: 'Korea', active: true }, { id: '2', title: 'H', category: 'guide', country: 'Korea', active: false }], {}).length !== 1) r.fail('취업센터 공고', '비활성 공고 필터');
+  // 공고 모집 중/모집 완료 자동 판정(KST) · 조기 마감 · 정렬 · 포함 토글
+  {
+    const td = '2026-12-24';
+    const openJ = career.normalizeJob({ title: 'Open', deadline: '2026-12-25', posted_at: '2026-12-20T00:00:00Z', active: true }, 'o1');
+    const todayJ = career.normalizeJob({ title: 'Today', deadline: td, posted_at: '2026-12-19T00:00:00Z', active: true }, 'o2');
+    const expiredJ = career.normalizeJob({ title: 'Expired', deadline: '2026-12-23', posted_at: '2026-12-22T00:00:00Z', active: true }, 'c1');
+    const manualJ = career.normalizeJob({ title: 'Manual', deadline: '2027-01-31', manualClosed: true, posted_at: '2026-12-21T00:00:00Z', active: true }, 'c2');
+    if (career.isJobClosed(openJ, td) || career.isJobClosed(todayJ, td)) r.fail('취업센터 공고 상태', '모집 중 공고가 마감으로 판정');
+    if (!career.isJobClosed(expiredJ, td)) r.fail('취업센터 공고 상태', '마감일 경과인데 모집 중');
+    if (!career.isJobClosed(manualJ, td) || manualJ.manualClosed !== true) r.fail('취업센터 공고 상태', '조기 마감 토글 미작동');
+    const sorted = career.sortJobsForBoard([expiredJ, manualJ, openJ, todayJ], td);
+    if (!sorted.slice(0, 2).every((j) => !career.isJobClosed(j, td)) || !sorted.slice(2).every((j) => career.isJobClosed(j, td))) r.fail('취업센터 공고 정렬', '모집 완료 공고가 아래로 정리되지 않음');
+    if (career.filterJobs([expiredJ, manualJ, openJ, todayJ], { todayKst: td, includeClosed: false }).length !== 2) r.fail('취업센터 공고 토글', '마감된 공고 제외 토글 실패');
+  }
 
   // i18n 10개 언어 키 일치 · 한글 누출 0
   const langs = ['ko', 'en', 'my', 'hi', 'vi', 'id', 'th', 'es', 'ar', 'ja'];

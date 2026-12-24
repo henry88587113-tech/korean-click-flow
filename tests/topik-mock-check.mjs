@@ -25,6 +25,10 @@ import {
   isObjectiveCorrect,
   formatClock,
   LISTEN_PROMPT,
+  mockItemPoints,
+  mockPointBands,
+  mockDifficultyScore,
+  computeTopikCalibration,
 } from "../src/lib/topikMock.js";
 import { TOPIK_MOCK_WRITING } from "../src/data/topikMockWriting.js";
 import { P17_TRANSLATIONS } from "../src/i18n/p17-topik-mock-translations.js";
@@ -242,7 +246,7 @@ check("하프 진단 만점 = 200/200 (TOPIK I) · 300/300 (TOPIK II) 환산", (
   assert.equal(rb.sections.find((s) => s.id === "writing").score, 100);
 });
 
-check("절반만 맞히면 정확히 절반 점수 — 순서 배열·객관식 채점", () => {
+check("절반을 맞히면 가중 배점 비율대로 절반 점수 — 순서 배열·객관식 채점", () => {
   const ex = buildMockExam({ level: "topik1", mode: "half", seed: 13, banks });
   const flat = flattenMock(ex);
   const ans = {};
@@ -252,15 +256,119 @@ check("절반만 맞히면 정확히 절반 점수 — 순서 배열·객관식 
     else if (q.kind === "order") ans[q.id] = i % 2 === 0 ? q.correctOrder.map((t) => q.tokens.indexOf(t)) : [...q.correctOrder].reverse().map((t) => q.tokens.indexOf(t));
   });
   const r = gradeMock(ex, ans, self);
-  assert.equal(r.totalScore, 100);
-  assert.equal(r.grade.grade, "1급");
-  assert.equal(r.grade.nextGrade, "2급");
-  assert.equal(r.grade.shortfall, 40);
+  // 각 교시: 맞힌 문항의 배점 합 / 전체 배점 합 × 100 (반올림)
+  [0, 1].forEach((si) => {
+    const secQs = ex.sections[si].questions;
+    const earned = secQs.reduce((s, q) => {
+      const gi = flat.findIndex((f) => f.id === q.id);
+      return s + (gi % 2 === 0 ? q.points : 0);
+    }, 0);
+    const rawMax = secQs.reduce((s, q) => s + q.points, 0);
+    assert.equal(rawMax, 100, `영역 ${si} 배점 합 100`);
+    assert.equal(r.sections[si].score, Math.round((earned / rawMax) * 100));
+  });
+  assert.equal(r.sections[0].score + r.sections[1].score, r.totalScore);
   // 순서 배열: 배열(인덱스) 정답 판정
   const orderQ = flat.find((q) => q.kind === "order");
   assert.equal(isObjectiveCorrect(orderQ, orderQ.correctOrder.map((t) => orderQ.tokens.indexOf(t))), true);
   assert.equal(isObjectiveCorrect(orderQ, [...orderQ.correctOrder].reverse().map((t) => orderQ.tokens.indexOf(t))), false);
 });
+
+/* ── 3-b) 번호대별 공식 배점 · 난이도 곡선 ── */
+check("번호대별 공식 배점 — 영역 합계 정확히 100점 · 총점 200/300점", () => {
+  for (const lvl of MOCK_LEVELS) {
+    for (const mode of ["full", "half"]) {
+      for (let s = 1; s <= 6; s += 1) {
+        const ex = buildMockExam({ level: lvl.id, mode, seed: s * 7919, banks });
+        let total = 0;
+        ex.sections.forEach((sec) => {
+          const sum = sec.questions.reduce((a, q) => a + (Number(q.points) || 0), 0);
+          if (sec.id === "writing" && mode === "half") {
+            // 하프 쓰기 2문항(단답 10 + 53(30)|54(50))은 비율로 100점 환산
+            assert.ok(sum === 40 || sum === 60, `${lvl.id}/${mode}/writing 배점 합 ${sum}`);
+          } else {
+            assert.equal(sum, 100, `${lvl.id}/${mode}/${sec.id} 배점 합 ${sum}`);
+          }
+          total += 100; // 영역별 100점 환산
+        });
+        assert.equal(total, lvl.maxScore, `${lvl.id}/${mode} 총 배점 ${total}`);
+      }
+    }
+  }
+  // TOPIK I 듣기 3·4점 · 읽기 2·3점 · TOPIK II 2점 · 쓰기 10·10·30·50
+  const t1 = buildMockExam({ level: "topik1", mode: "full", seed: 42, banks });
+  assert.deepEqual(t1.sections[0].questions.map((q) => q.points), [...Array(20).fill(3), ...Array(10).fill(4)]);
+  assert.deepEqual(t1.sections[1].questions.map((q) => q.points), [...Array(20).fill(2), ...Array(20).fill(3)]);
+  const t2 = buildMockExam({ level: "topik2", mode: "full", seed: 42, banks });
+  assert.ok(t2.sections[0].questions.every((q) => q.points === 2));
+  assert.ok(t2.sections[1].questions.every((q) => q.points === 2));
+  assert.deepEqual(t2.sections[2].questions.map((q) => q.points), [10, 10, 30, 50]);
+  assert.deepEqual(mockPointBands("topik1", "full", "listening", 30), [{ points: 3, count: 20 }, { points: 4, count: 10 }]);
+  assert.deepEqual(mockPointBands("topik1", "full", "reading", 40), [{ points: 2, count: 20 }, { points: 3, count: 20 }]);
+  assert.equal(mockItemPoints("topik1", "full", "listening", 0, 30), 3);
+  assert.equal(mockItemPoints("topik1", "full", "listening", 29, 30), 4);
+});
+
+check("난이도 곡선 — 앞(쉬움) → 뒤(어려움) 단조 증가 · 무작위 섞기 아님", () => {
+  for (const lvl of ["topik1", "topik2"]) {
+    for (const mode of ["full", "half"]) {
+      for (let s = 1; s <= 8; s += 1) {
+        const ex = buildMockExam({ level: lvl, mode, seed: s * 104729, banks });
+        ex.sections.forEach((sec) => {
+          if (sec.id === "writing") return; // 쓰기는 51→52→53→54 고정 순서
+          const ds = sec.questions.map((q) => Number(q.difficulty));
+          assert.ok(ds.every((d) => Number.isFinite(d)), "difficulty 누락");
+          for (let i = 1; i < ds.length; i += 1) {
+            assert.ok(ds[i] >= ds[i - 1], `${lvl}/${mode}/${sec.id} seed${s} 난이도 역전 ${i}: ${ds[i - 1]} → ${ds[i]}`);
+          }
+          if (ds.length >= 4) {
+            const half = Math.floor(ds.length / 2);
+            const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+            assert.ok(avg(ds.slice(0, half)) <= avg(ds.slice(half)), `${lvl}/${mode}/${sec.id} 앞이 더 어렵다`);
+          }
+        });
+      }
+    }
+  }
+  // 읽기 첫 문제는 어휘(vocab), 마지막 문제는 내용 일치(match) 쪽으로 간다
+  const ex = buildMockExam({ level: "topik2", mode: "full", seed: 77, banks });
+  const types = ex.sections[1].questions.map((q) => q.type);
+  assert.equal(types[0], "vocab");
+  assert.equal(types[types.length - 1], "match");
+  assert.ok(mockDifficultyScore({ type: "match", passage: "가".repeat(200) }) > mockDifficultyScore({ type: "vocab", passage: "가" }));
+});
+
+check("실제 TOPIK 제보 보정표 — N<5 보정 안 함 · N≥5 추정치+±오차 범위", () => {
+  const samples4 = [
+    { actual_level: "topik1", actual_score: 170, mock_score: 160, mock_max: 200 },
+    { actual_level: "topik1", actual_score: 160, mock_score: 160, mock_max: 200 },
+    { actual_level: "topik1", actual_score: 150, mock_score: 160, mock_max: 200 },
+    { actual_level: "topik1", actual_score: 180, mock_score: 160, mock_max: 200 },
+  ];
+  const c4 = computeTopikCalibration(samples4, "topik1", 160);
+  assert.equal(c4.n, 4);
+  assert.equal(c4.ready, false);
+  assert.equal(c4.estimate, null);
+  const samples5 = [...samples4, { actual_level: "topik1", actual_score: 165, mock_score: 160, mock_max: 200 }];
+  const c5 = computeTopikCalibration(samples5, "topik1", 160);
+  assert.equal(c5.n, 5);
+  assert.equal(c5.ready, true);
+  assert.equal(c5.estimate, 165); // 평균 차이 +5
+  assert.ok(c5.margin >= 1 && c5.low <= c5.estimate && c5.high >= c5.estimate);
+  // 다른 급수 제보는 섞지 않는다
+  const mixed = computeTopikCalibration([{ actual_level: "topik2", actual_score: 200, mock_score: 160, mock_max: 200 }], "topik1", 160);
+  assert.equal(mixed.n, 0);
+  // 모의 만점이 달라도 환산해서 비교(하프 100/200 → 300 환산)
+  const halfSamples = [
+    { actual_level: "topik2", actual_score: 210, mock_score: 70, mock_max: 100 },
+    { actual_level: "topik2", actual_score: 210, mock_score: 70, mock_max: 100 },
+    { actual_level: "topik2", actual_score: 210, mock_score: 70, mock_max: 100 },
+    { actual_level: "topik2", actual_score: 210, mock_score: 70, mock_max: 100 },
+    { actual_level: "topik2", actual_score: 210, mock_score: 70, mock_max: 100 },
+  ];
+  assert.equal(computeTopikCalibration(halfSamples, "topik2", 210).estimate, 210);
+});
+
 
 check("쓰기 루브릭 — 단답은 핵심어 비율, 설명문·논설문은 핵심어 50% + 자기평가 50%", () => {
   const shortQ = TOPIK_MOCK_WRITING.short[0];

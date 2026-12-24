@@ -66,7 +66,13 @@ export default function TopikMockQuestion({ q, number, total, value, onChange, p
           <span className="text-xs font-black text-indigo-700" data-testid="topik-question-number">
             {t("p17.topikMock.questionProgress", { n: number, total })}
           </span>
-          <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-black text-indigo-700">{q.points}점</span>
+          <span
+            data-testid="topik-point-badge"
+            data-points={q.points}
+            className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-black text-indigo-700"
+          >
+            {t("p17.topikMock.pointsBadge", { n: q.points })}
+          </span>
         </div>
         <p data-testid="topik-prompt" className="mt-3 whitespace-pre-line break-keep text-[15px] font-black leading-relaxed text-slate-900 md:text-base" dir="auto">
           {q.prompt}
@@ -111,9 +117,18 @@ export default function TopikMockQuestion({ q, number, total, value, onChange, p
     const built = picked.map((i) => q.tokens[i]).join(" ");
     return (
       <div data-testid="topik-question-card" data-qid={q.id} data-kind="order" className="mt-4 rounded-3xl border-2 border-indigo-200 bg-white p-4 shadow-sm md:p-6">
-        <span className="text-xs font-black text-indigo-700" data-testid="topik-question-number">
-          {t("p17.topikMock.questionProgress", { n: number, total })}
-        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-black text-indigo-700" data-testid="topik-question-number">
+            {t("p17.topikMock.questionProgress", { n: number, total })}
+          </span>
+          <span
+            data-testid="topik-point-badge"
+            data-points={q.points}
+            className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-black text-indigo-700"
+          >
+            {t("p17.topikMock.pointsBadge", { n: q.points })}
+          </span>
+        </div>
         <p data-testid="topik-prompt" className="mt-3 break-keep text-[15px] font-black leading-relaxed text-slate-900 md:text-base" dir="auto">
           {q.prompt}
         </p>
@@ -173,9 +188,18 @@ export default function TopikMockQuestion({ q, number, total, value, onChange, p
         <span className="text-xs font-black text-indigo-700" data-testid="topik-question-number">
           {t("p17.topikMock.questionProgress", { n: number, total })}
         </span>
-        {q.type === "listening" ? (
-          <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-black text-sky-700">🎧 {t("p17.topikMock.secListening")}</span>
-        ) : null}
+        <span className="flex items-center gap-1.5">
+          {q.type === "listening" ? (
+            <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-black text-sky-700">🎧 {t("p17.topikMock.secListening")}</span>
+          ) : null}
+          <span
+            data-testid="topik-point-badge"
+            data-points={q.points}
+            className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-black text-indigo-700"
+          >
+            {t("p17.topikMock.pointsBadge", { n: q.points })}
+          </span>
+        </span>
       </div>
 
       <p data-testid="topik-prompt" className="mt-3 break-keep text-[15px] font-black leading-relaxed text-slate-900 md:text-base" dir="auto">

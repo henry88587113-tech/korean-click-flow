@@ -29,6 +29,7 @@ export default function TopikMockOmr({ exam, sectionIndex, answers = {}, current
       <div className="mt-2 flex flex-wrap items-center gap-3 text-[10.5px] font-black text-slate-500">
         <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded bg-indigo-600" /> {t("p17.topikMock.omrDone")}</span>
         <span className="inline-flex items-center gap-1"><span className="inline-block h-3 w-3 rounded border-2 border-slate-300 bg-white" /> {t("p17.topikMock.omrTodo")}</span>
+        <span data-testid="topik-omr-points-hint" className="inline-flex items-center gap-1">🏷️ {t("p17.topikMock.omrPointsHint")}</span>
       </div>
       <div className="mt-2 grid grid-cols-6 gap-1.5 sm:grid-cols-6 md:grid-cols-5">
         {qs.map((q, i) => {
@@ -42,16 +43,20 @@ export default function TopikMockOmr({ exam, sectionIndex, answers = {}, current
               data-number={i + 1}
               data-answered={done ? "1" : "0"}
               data-current={cur ? "1" : "0"}
+              data-points={q.points}
               onClick={() => onJump && onJump(i)}
               aria-label={`${i + 1}`}
               aria-current={cur ? "true" : undefined}
-              className={`flex h-10 items-center justify-center rounded-lg text-[13px] font-black transition ${
+              className={`flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[13px] font-black leading-none transition ${
                 done
                   ? "bg-indigo-600 text-white shadow-sm hover:bg-indigo-700"
                   : "border-2 border-slate-200 bg-white text-slate-600 hover:border-indigo-400"
               } ${cur ? "ring-2 ring-amber-400 ring-offset-1" : ""}`}
             >
-              {i + 1}
+              <span>{i + 1}</span>
+              <span data-testid="topik-omr-points" className={`text-[9px] font-bold ${done ? "text-indigo-100" : "text-slate-400"}`}>
+                {t("p17.topikMock.pointsShort", { n: q.points })}
+              </span>
             </button>
           );
         })}

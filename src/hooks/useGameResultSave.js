@@ -8,6 +8,7 @@ import { recordWrongAnswers } from "@/lib/wrongAnswerNotebook";
 import { recordUnifiedSession } from "@/lib/unifiedHistory";
 import { gameDataToLogEntry } from "@/lib/autoStudy";
 import { appendLearningLog } from "@/lib/autoStudyService";
+import { reportUserBlock } from "@/lib/errorReporter";
 
 /**
  * 로그인 회원 게임 결과 저장 훅
@@ -61,6 +62,14 @@ export function useGameResultSave() {
       try {
         const result = await saveGameResult(gameData);
         setSaveState(result.ok ? "saved" : "error");
+        if (!result.ok) {
+          reportUserBlock({
+            site: "korean-click-flow",
+            action: "score_save",
+            code: result.error || "save-failed",
+            message: `[${gameData?.gameType || "game"}] result not saved`,
+          });
+        }
         // 📊 통합 학습 관리 — 4개 사이트 공용 기록(best-effort · 저장 흐름을 막지 않는다)
         try {
           const records = Array.isArray(gameData?.answerRecords) ? gameData.answerRecords : [];
@@ -101,6 +110,12 @@ export function useGameResultSave() {
         if (result.ok) trackGameCompleted(gameData?.gameType);
       } catch (e) {
         setSaveState("error");
+        reportUserBlock({
+          site: "korean-click-flow",
+          action: "score_save",
+          code: e?.code || "save-exception",
+          message: `[${gameData?.gameType || "game"}] ${e?.message || "save_failed"}`,
+        });
       } finally {
         savingRef.current = false;
       }

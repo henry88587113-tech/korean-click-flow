@@ -17,6 +17,7 @@ import {
   loadMyLearningLog,
   loadMyStudySchedule,
 } from "@/lib/autoStudyService";
+import { reportUserBlock } from "@/lib/errorReporter";
 import {
   StepSentenceOrderPlayer,
   StepSpeakPlayer,
@@ -106,6 +107,7 @@ export default function AutoCoursePage() {
       setActiveStep(initial);
     } catch (e) {
       setError(t("p15.autoCourse.loadError"));
+      reportUserBlock({ site: "korean-click-flow", action: "game_start", code: e?.code || "auto-course-start-failed", message: `[auto-course] ${e?.message || "start_failed"}` });
     } finally {
       setLoading(false);
     }
@@ -141,6 +143,9 @@ export default function AutoCoursePage() {
     setSaveNotice(null);
     try {
       const res = await appendLearningLog(uid, entry, { startDate: schedule.start_date });
+      if (res && res.synced === false && !res.localOnly) {
+        reportUserBlock({ site: "korean-click-flow", action: "score_save", code: "auto-course-log-unsynced", message: `[auto-course] step${step} saved to device only` });
+      }
       const saved = res.entry || entry;
       setDoneMap((prev) => ({ ...prev, [step]: saved }));
       setSaveNotice({ step, synced: !!res.synced, duplicate: !!res.duplicate });
@@ -152,6 +157,9 @@ export default function AutoCoursePage() {
       } else {
         setActiveStep(0);
       }
+    } catch (e) {
+      reportUserBlock({ site: "korean-click-flow", action: "score_save", code: e?.code || "auto-course-save-failed", message: `[auto-course] step${step} ${e?.message || "save_failed"}` });
+      throw e;
     } finally {
       setBusyStep(0);
     }

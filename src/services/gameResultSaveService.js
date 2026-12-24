@@ -7,6 +7,7 @@
  */
 import { base44 } from "@/api/base44Client";
 import { validateGameResultData } from "@/lib/gameResultPayloadUtils";
+import { reportUserBlock } from "@/lib/errorReporter";
 
 /**
  * 단판 게임 결과 저장
@@ -35,6 +36,13 @@ export async function saveGameResult(gameData) {
       error: result.ok ? undefined : result.error,
     };
   } catch (e) {
+    // 🚨 조용한 결과 저장 실패 신고 — 관제탑 「사용자 실시간 막힘」 카드(개인정보 0)
+    reportUserBlock({
+      site: "korean-click-flow",
+      action: "score_save",
+      code: e?.code || "result-save-failed",
+      message: `[${gameData?.gameType || "game"}] ${e?.message || "save_invoke_failed"}`,
+    });
     return { ok: false, error: "저장 중 오류가 발생했습니다." };
   }
 }

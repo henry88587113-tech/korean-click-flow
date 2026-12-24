@@ -9,6 +9,8 @@ import {
   CAREER_CONDITIONS,
   countryOptions,
   filterJobs,
+  isJobClosed,
+  kstTodayString,
 } from "@/lib/careerCenter";
 import {
   computeMyCareerSnapshot,
@@ -41,6 +43,7 @@ export default function CareerCenterPage() {
   const [loading, setLoading] = useState(true);
   const [catFilter, setCatFilter] = useState("all");
   const [countryFilter, setCountryFilter] = useState("all");
+  const [includeClosed, setIncludeClosed] = useState(true);
 
   const [inquiryTalent, setInquiryTalent] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -95,7 +98,11 @@ export default function CareerCenterPage() {
   };
 
   const countries = useMemo(() => countryOptions(jobs), [jobs]);
-  const visibleJobs = useMemo(() => filterJobs(jobs, { category: catFilter, country: countryFilter }), [jobs, catFilter, countryFilter]);
+  const todayKst = kstTodayString();
+  const visibleJobs = useMemo(
+    () => filterJobs(jobs, { category: catFilter, country: countryFilter, includeClosed, todayKst }),
+    [jobs, catFilter, countryFilter, includeClosed, todayKst]
+  );
 
   const openInquiry = (card) => {
     setInquiryTalent(card);
@@ -260,6 +267,16 @@ export default function CareerCenterPage() {
               {countries.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
             <span className="ml-auto text-xs font-black text-slate-500">{visibleJobs.length}</span>
+            <label data-testid="career-job-include-closed-label" className="flex w-full cursor-pointer items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-[11.5px] font-black text-slate-600 ring-1 ring-slate-200 sm:w-auto">
+              <input
+                type="checkbox"
+                data-testid="career-job-include-closed"
+                checked={includeClosed}
+                onChange={(e) => setIncludeClosed(e.target.checked)}
+                className="h-4 w-4 accent-violet-600"
+              />
+              {t("p18.career.jobIncludeClosed")}
+            </label>
           </div>
 
           {loading ? (
@@ -270,19 +287,31 @@ export default function CareerCenterPage() {
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               {visibleJobs.map((job) => {
                 const c = CAREER_CATEGORIES.find((x) => x.id === job.category);
+                const closed = isJobClosed(job, todayKst);
                 return (
-                  <article key={job.id} data-testid="career-job-card" data-id={job.id} data-category={job.category} data-country={job.country} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <article key={job.id} data-testid="career-job-card" data-id={job.id} data-category={job.category} data-country={job.country} data-closed={closed ? "1" : "0"} data-status={closed ? "closed" : "open"} className={`flex flex-col rounded-2xl border p-4 shadow-sm ${closed ? "border-slate-200 bg-slate-100/70" : "border-slate-200 bg-white"}`}>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10.5px] font-black text-sky-700">{c ? `${c.emoji} ${t(c.key)}` : job.category}</span>
+                      <span
+                        data-testid="career-job-status"
+                        data-status={closed ? "closed" : "open"}
+                        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-black ${closed ? "bg-slate-200 text-slate-600" : "bg-emerald-100 text-emerald-700"}`}
+                      >
+                        {closed ? `⛔ ${t("p18.career.jobStatusClosed")}` : `🟢 ${t("p18.career.jobStatusOpen")}`}
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-black ${closed ? "bg-slate-200 text-slate-500" : "bg-sky-100 text-sky-700"}`}>{c ? `${c.emoji} ${t(c.key)}` : job.category}</span>
                       {job.country ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">🌍 {job.country}</span> : null}
                     </div>
-                    <h3 className="mt-2 break-keep text-base font-black text-slate-900">{job.title}</h3>
+                    <h3 className={`mt-2 break-keep text-base font-black ${closed ? "text-slate-500" : "text-slate-900"}`}>{job.title}</h3>
                     <p className="mt-0.5 text-xs font-bold text-slate-500">{job.company}{job.region ? ` · ${job.region}` : ""}</p>
                     {job.description ? <p className="mt-2 break-keep text-xs font-semibold text-slate-600">{job.description}</p> : null}
                     <div className="mt-auto pt-3">
-                      {job.deadline ? <p className="text-[11px] font-black text-rose-600">{t("p18.career.jobDeadline", { date: job.deadline })}</p> : null}
+                      {job.deadline ? <p className={`text-[11px] font-black ${closed ? "text-slate-400" : "text-rose-600"}`}>{t("p18.career.jobDeadline", { date: job.deadline })}</p> : null}
                       {job.source ? <p className="text-[10.5px] font-bold text-slate-400">{t("p18.career.jobSource", { source: job.source })}</p> : null}
-                      {job.apply_url ? (
+                      {closed ? (
+                        <span data-testid="career-job-closed-note" className="mt-1 inline-block rounded-lg bg-slate-200 px-2 py-1 text-xs font-black text-slate-600">
+                          ⛔ {t("p18.career.jobClosedNote")}
+                        </span>
+                      ) : job.apply_url ? (
                         <a href={job.apply_url} target="_blank" rel="noreferrer" data-testid="career-job-apply" className="mt-1 inline-block text-xs font-black text-indigo-600 underline">{t("p18.career.jobApply")}</a>
                       ) : null}
                     </div>

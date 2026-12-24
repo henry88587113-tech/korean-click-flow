@@ -122,6 +122,71 @@ export function mockTotalQuestions(levelId, mode) {
   return mockSectionPlan(levelId, mode).reduce((s, sec) => s + (Number(sec.count) || 0), 0);
 }
 
+/* ───────────── 번호대별 공식 배점 (2점·3점·4점 차등 · 영역 합계 정확히 100점) ─────────────
+ * 실제 TOPIK 지필(PBT) 배점
+ *   · TOPIK I  듣기 30문항 : 3점×20 + 4점×10 = 100점
+ *              읽기 40문항 : 2점×20 + 3점×20 = 100점
+ *   · TOPIK II 듣기 50문항 : 2점×50 = 100점 · 읽기 50문항 : 2점×50 = 100점
+ *              쓰기 4문항   : 10·10·30·50 = 100점
+ *   · 하프 진단 : 같은 가중치를 10문항 기준으로 축약해 영역 합계가 정확히 100점이 되게 한다.
+ *                  (TOPIK I 듣기 9·11점 / 읽기 8·12점 = 2:3 비율 유지 · TOPIK II 10점×10 = 100점)
+ */
+export function mockItemPoints(levelId, mode, sectionId, index, count = 0) {
+  const lv = normalizeMockLevel(levelId);
+  const md = normalizeMockMode(mode);
+  if (sectionId === "writing") return 0; // 쓰기는 문항 데이터의 points(10·10·30·50)를 그대로 쓴다
+  if (lv === "topik2") return md === "full" ? 2 : 10;
+  if (md === "full") {
+    if (sectionId === "listening") return index < 20 ? 3 : 4;
+    return index < 20 ? 2 : 3;
+  }
+  const half = Math.max(1, Math.floor((Number(count) || 10) / 2));
+  if (sectionId === "listening") return index < half ? 9 : 11;
+  return index < half ? 8 : 12;
+}
+
+/** 영역 배점 규칙(번호대별) — 결과 리포트 안내용 */
+export function mockPointBands(levelId, mode, sectionId, count) {
+  const lv = normalizeMockLevel(levelId);
+  const md = normalizeMockMode(mode);
+  if (sectionId === "writing") return null;
+  const n = Number(count) || mockTotalQuestions(lv, md);
+  if (lv === "topik2") return md === "full" ? [{ points: 2, count: 50 }] : [{ points: 10, count: 10 }];
+  if (md === "full") {
+    if (sectionId === "listening") return [{ points: 3, count: 20 }, { points: 4, count: 10 }];
+    return [{ points: 2, count: 20 }, { points: 3, count: 20 }];
+  }
+  const half = Math.max(1, Math.floor(n / 2));
+  if (sectionId === "listening") return [{ points: 9, count: half }, { points: 11, count: n - half }];
+  return [{ points: 8, count: half }, { points: 12, count: n - half }];
+}
+
+/* ───────────── 난이도 곡선 (앞=쉬운 기초 → 뒤=긴 지문·고급 추론) ───────────── */
+export const MOCK_DIFFICULTY_TYPE_WEIGHT = {
+  listening: 0, vocab: 1, blank: 2, order: 3, main: 4, match: 5, writing: 6,
+};
+const SRC_LEVEL_WEIGHT = { beginner: 0, topik1: 0, intermediate: 1, topik2: 2, advanced: 3 };
+
+/** 문항 난이도 점수 — 유형 가중치 + 원문 레벨 + 지문·보기·음성 길이 */
+export function mockDifficultyScore(q) {
+  if (!q) return 0;
+  const typeW = MOCK_DIFFICULTY_TYPE_WEIGHT[q.type] ?? 2;
+  const levelW = SRC_LEVEL_WEIGHT[q.srcLevel || q.level || "beginner"] ?? 0;
+  const passageLen = String(q.passage || "").length;
+  const promptLen = String(q.prompt || "").length;
+  const tokenLen = Array.isArray(q.tokens) ? q.tokens.reduce((s, t) => s + String(t).length, 0) : 0;
+  const audioLen = String(q.audioText || "").length;
+  const lengthW = Math.min(600, passageLen + promptLen + tokenLen * 2 + audioLen);
+  return typeW * 1000 + levelW * 200 + lengthW;
+}
+
+function orderByDifficulty(list) {
+  return (list || [])
+    .map((q, i) => ({ q, i, d: mockDifficultyScore(q) }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .map((x) => ({ ...x.q, difficulty: x.d }));
+}
+
 /* ─────────────────── 읽기 영역 유형별 출제 계획 ─────────────────── */
 // [TOPIK 문제은행에서 뽑을 수, 일반 문제은행에서 변환해 채울 수]
 const READING_PLAN = {
@@ -199,10 +264,10 @@ function listeningRowValid(row) {
   return opts.length === row.options.length && opts.length === 4 && opts.includes(String(row.sentence).trim());
 }
 
-function toListeningQuestion(row) {
+function toListeningQuestion(row, srcLevel = "") {
   const sentence = String(row.sentence).trim();
   const why = `들려준 말: “${sentence}”${row.meaning ? `\n뜻: ${row.meaning}` : ""}`;
-  return makeChoice({
+  const q = makeChoice({
     id: `lk:${row.code}`,
     section: "listening",
     type: "listening",
@@ -213,6 +278,7 @@ function toListeningQuestion(row) {
     audioText: sentence,
     source: `listening:${row.code}`,
   });
+  return q ? { ...q, srcLevel: String(row.level || srcLevel || "") } : q;
 }
 
 function buildListening({ level, mode, rnd, banks }) {
@@ -222,11 +288,12 @@ function buildListening({ level, mode, rnd, banks }) {
   Object.keys(plan).forEach((lv) => {
     const pool = (ls[lv] || []).filter(listeningRowValid);
     sample(pool, plan[lv], rnd).forEach((row) => {
-      const q = toListeningQuestion(row);
+      const q = toListeningQuestion(row, lv);
       if (q) picked.push(q);
     });
   });
-  return shuffle(picked, rnd);
+  // 무작위 섞기 대신 쉬운 기초 → 어려운 고급 순서로 정렬(난이도 곡선)
+  return orderByDifficulty(picked);
 }
 
 /* ─────────────────────────── 읽기 ─────────────────────────── */
@@ -253,9 +320,10 @@ function fromTopikBank(row, rnd) {
       answer: String(row.answer),
       why: String(row.why || ""),
       source: `topik:${row.id}`,
+      srcLevel: String(row.level || ""),
     };
   }
-  return makeChoice({
+  const q = makeChoice({
     id,
     section: "reading",
     type: row.type,
@@ -266,9 +334,10 @@ function fromTopikBank(row, rnd) {
     why: row.why,
     source: `topik:${row.id}`,
   });
+  return q ? { ...q, srcLevel: String(row.level || "") } : q;
 }
 
-function fromFillBlank(row) {
+function fromFillBlank(row, srcLevel = "") {
   const sentence = String(row?.sentence || "");
   const key = String(row?.key || "");
   if (!sentence || !key || !sentence.includes(key)) return null;
@@ -286,7 +355,7 @@ function fromFillBlank(row) {
     why,
     source: `fill_blank:${row.code}`,
   });
-  return q;
+  return q ? { ...q, srcLevel: String(srcLevel || "") } : q;
 }
 
 function orderChipsShuffled(correctOrder, rnd) {
@@ -298,7 +367,7 @@ function orderChipsShuffled(correctOrder, rnd) {
   return [...correctOrder.slice(1), correctOrder[0]];
 }
 
-function fromSentenceOrder(row, rnd) {
+function fromSentenceOrder(row, rnd, srcLevel = "") {
   const correctOrder = Array.isArray(row?.correctOrder) ? row.correctOrder.map((t) => String(t)) : [];
   if (correctOrder.length < 3) return null;
   if (new Set(correctOrder).size !== correctOrder.length) return null;
@@ -315,14 +384,16 @@ function fromSentenceOrder(row, rnd) {
     answer: String(row.answer),
     why: row.meaning ? `뜻: ${row.meaning}` : "",
     source: `sentence_order:${row.code}`,
+    srcLevel: String(srcLevel || ""),
   };
 }
 
 function buildReading({ level, mode, rnd, banks }) {
   const plan = READING_PLAN[level][mode];
   const topikByType = TOPIK_QUESTIONS?.[level] || {};
-  const fillRows = ((banks?.fill_blank || {})[level === "topik1" ? "beginner" : "intermediate"] || []);
-  const orderRows = ((banks?.sentence_order || {})[level === "topik1" ? "beginner" : "intermediate"] || []);
+  const bankLevel = level === "topik1" ? "beginner" : "intermediate";
+  const fillRows = ((banks?.fill_blank || {})[bankLevel] || []);
+  const orderRows = ((banks?.sentence_order || {})[bankLevel] || []);
   const picked = [];
   const usedIds = new Set();
 
@@ -335,19 +406,20 @@ function buildReading({ level, mode, rnd, banks }) {
 
     let need = fromBank;
     if (need > 0 && type === "blank") {
-      const gen = fillRows.map(fromFillBlank).filter(Boolean);
+      const gen = fillRows.map((r) => fromFillBlank(r, bankLevel)).filter(Boolean);
       sample(gen, need, rnd).forEach((q) => {
         if (!usedIds.has(q.id)) { usedIds.add(q.id); picked.push(q); }
       });
     } else if (need > 0 && type === "order") {
-      const gen = orderRows.map((r) => fromSentenceOrder(r, rnd)).filter(Boolean);
+      const gen = orderRows.map((r) => fromSentenceOrder(r, rnd, bankLevel)).filter(Boolean);
       sample(gen, need, rnd).forEach((q) => {
         if (!usedIds.has(q.id)) { usedIds.add(q.id); picked.push(q); }
       });
     }
   });
 
-  return shuffle(picked, rnd);
+  // 무작위 섞기 대신 어휘 → 빈칸 → 순서 → 중심 생각 → 내용 일치(지문 길이 순) 난이도 곡선
+  return orderByDifficulty(picked);
 }
 
 /* ─────────────────────────── 쓰기 (TOPIK II) ─────────────────────────── */
@@ -416,6 +488,15 @@ export function buildMockExam({ level = "topik1", mode = "full", seed = 1, banks
     if (sec.id === "listening") questions = buildListening({ level: lvId, mode: md, rnd, banks });
     else if (sec.id === "reading") questions = buildReading({ level: lvId, mode: md, rnd, banks });
     else if (sec.id === "writing") questions = buildWriting({ mode: md, rnd, writing });
+    // 번호대별 공식 배점 부여(쓰기는 문제 데이터의 points 10·10·30·50 그대로)
+    if (sec.id !== "writing") {
+      questions = questions.map((q, qi) => ({
+        ...q,
+        points: mockItemPoints(lvId, md, sec.id, qi, questions.length),
+      }));
+    } else {
+      questions = questions.map((q) => ({ ...q, difficulty: mockDifficultyScore(q) }));
+    }
     return {
       id: sec.id,
       minutes: sec.minutes,
@@ -598,21 +679,23 @@ export function gradeMock(exam, answers = {}, self = {}) {
           maxChars: q.maxChars,
         });
       } else if (q.kind === "order") {
-        rawMax += 1;
+        const pt = Math.max(1, Number(q.points) || 1);
+        rawMax += pt;
         userAnswer = Array.isArray(answers[q.id])
           ? answers[q.id].map((i) => (q.tokens || [])[Number(i)] || "").join(" ")
           : String(answers[q.id] ?? "");
         correctAnswer = String(q.answer || "");
         ok = isObjectiveCorrect(q, answers[q.id]);
-        if (ok) { correct += 1; raw += 1; }
-        scoreOf = ok ? 1 : 0;
+        if (ok) { correct += 1; raw += pt; }
+        scoreOf = ok ? pt : 0;
       } else {
-        rawMax += 1;
+        const pt = Math.max(1, Number(q.points) || 1);
+        rawMax += pt;
         userAnswer = String(answers[q.id] ?? "");
         correctAnswer = String(q.answer || "");
         ok = isObjectiveCorrect(q, answers[q.id]);
-        if (ok) { correct += 1; raw += 1; }
-        scoreOf = ok ? 1 : 0;
+        if (ok) { correct += 1; raw += pt; }
+        scoreOf = ok ? pt : 0;
       }
 
       const total = sec.questions.length;
@@ -641,6 +724,8 @@ export function gradeMock(exam, answers = {}, self = {}) {
         why: q.why || "",
         isCorrect: ok,
         score: scoreOf,
+        points: q.kind === "writing" ? Number(q.points) || 0 : Math.max(1, Number(q.points) || 1),
+        difficulty: Number(q.difficulty) || 0,
       };
       items.push(item);
 
@@ -661,10 +746,20 @@ export function gradeMock(exam, answers = {}, self = {}) {
           userAnswer,
           correctAnswer,
           why: q.why || "",
+          points: q.kind === "writing" ? Number(q.points) || 0 : Math.max(1, Number(q.points) || 1),
+          difficulty: Number(q.difficulty) || 0,
         });
       }
       void total;
     });
+
+    // 번호대별 배점 묶음 (예: 듣기 3점×20 + 4점×10 = 100점)
+    const bandMap = new Map();
+    (sec.questions || []).forEach((q) => {
+      const pt = q.kind === "writing" ? Number(q.points) || 0 : Math.max(1, Number(q.points) || 1);
+      if (pt > 0) bandMap.set(pt, (bandMap.get(pt) || 0) + 1);
+    });
+    const pointsBands = [...bandMap.entries()].map(([points, count]) => ({ points, count })).sort((a, b) => a.points - b.points);
 
     const maxSec = 100;
     const score = rawMax > 0 ? Math.round((raw / rawMax) * 100) : 0;
@@ -676,6 +771,7 @@ export function gradeMock(exam, answers = {}, self = {}) {
       rawMax,
       score,
       maxScore: maxSec,
+      pointsBands,
       accuracy: sec.questions.length ? Math.round((correct / sec.questions.length) * 100) : 0,
     });
   });
@@ -700,6 +796,58 @@ export function gradeMock(exam, answers = {}, self = {}) {
     wrong,
     writing,
     items,
+  };
+}
+
+/* ─────────────────────────── 실제 응시 제보 보정표 ─────────────────────────── */
+
+export const TOPIK_CALIBRATION_MIN_SAMPLES = 5;
+
+function clampNum(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+/**
+ * 실제 TOPIK 응시 제보(N건)로 모의 점수 보정 추정치 계산 (순수 로직 · ₩0)
+ *   · 같은 급수(TOPIK I 200 / TOPIK II 300) 제보만 사용
+ *   · 표본 N < 5 → ready:false (보정 시작 안 함 · 더미 금지)
+ *   · N ≥ 5 → 평균 차이(실제-모의 환산) + 95% 오차 범위(±)
+ */
+export function computeTopikCalibration(samples, levelId, mockScore) {
+  const lv = normalizeMockLevel(levelId);
+  const max = lv === "topik2" ? 300 : 200;
+  const score = clampNum(Number(mockScore) || 0, 0, max);
+  const rows = (Array.isArray(samples) ? samples : []).filter((s) => {
+    if (!s || normalizeMockLevel(s.actual_level || s.actualLevel) !== lv) return false;
+    const a = Number(s.actual_score ?? s.actualScore);
+    const mm = Number(s.mock_score ?? s.mockScore);
+    const mmMax = Number(s.mock_max ?? s.mockMax) || max;
+    return Number.isFinite(a) && Number.isFinite(mm) && mmMax > 0 && a >= 0 && a <= max;
+  });
+  const n = rows.length;
+  if (!n) return { n: 0, ready: false, estimate: null, low: null, high: null, margin: 0, meanDiff: 0, max };
+  const diffs = rows.map((s) => {
+    const a = clampNum(Number(s.actual_score ?? s.actualScore), 0, max);
+    const mm = Number(s.mock_score ?? s.mockScore);
+    const mmMax = Number(s.mock_max ?? s.mockMax) || max;
+    const scaled = (mm / mmMax) * max;
+    return a - scaled;
+  });
+  const meanDiff = diffs.reduce((a, b) => a + b, 0) / n;
+  const variance = n > 1 ? diffs.reduce((a, b) => a + (b - meanDiff) ** 2, 0) / (n - 1) : 0;
+  const sd = Math.sqrt(Math.max(0, variance));
+  const ready = n >= TOPIK_CALIBRATION_MIN_SAMPLES;
+  const estimate = ready ? Math.round(clampNum(score + meanDiff, 0, max)) : null;
+  const margin = ready ? Math.max(1, Math.round(1.96 * (sd / Math.sqrt(n)))) : 0;
+  return {
+    n,
+    ready,
+    estimate,
+    margin,
+    low: ready ? Math.max(0, estimate - margin) : null,
+    high: ready ? Math.min(max, estimate + margin) : null,
+    meanDiff: Math.round(meanDiff * 10) / 10,
+    max,
   };
 }
 

@@ -16,7 +16,7 @@ function fmtDate(iso) {
   try { return new Date(ms).toLocaleString("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return "—"; }
 }
 
-const EMPTY_JOB = { title: "", company: "", country: "", category: "other", region: "", description: "", apply_url: "", deadline: "", source: "", active: true };
+const EMPTY_JOB = { title: "", company: "", country: "", category: "other", region: "", description: "", apply_url: "", deadline: "", source: "", active: true, manualClosed: false };
 
 /**
  * 💼 말문클릭 취업센터 관리 (관리자 · #/admin?section=career)
@@ -102,6 +102,7 @@ export default function AdminCareerSection() {
       title: job.title || "", company: job.company || "", country: job.country || "", category: job.category || "other",
       region: job.region || "", description: job.description || "", apply_url: job.apply_url || "",
       deadline: job.deadline || "", source: job.source || "", active: job.active !== false,
+      manualClosed: job.manualClosed === true,
     });
     setTab("jobs");
   };
@@ -277,12 +278,25 @@ export default function AdminCareerSection() {
                 {CAREER_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.id}</option>)}
               </select>
               <input data-testid="admin-career-job-region" value={jobForm.region} onChange={(e) => setJobField("region", e.target.value)} placeholder="지역 (예: Seoul)" className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-bold outline-none focus:border-blue-400" />
-              <input data-testid="admin-career-job-deadline" value={jobForm.deadline} onChange={(e) => setJobField("deadline", e.target.value)} placeholder="마감일 (예: 2027-01-31)" className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-bold outline-none focus:border-blue-400" />
+              <label className="block">
+                <span className="text-[11px] font-black text-slate-500">마감일 (YYYY-MM-DD, 선택)</span>
+                <input data-testid="admin-career-job-deadline" value={jobForm.deadline} onChange={(e) => setJobField("deadline", e.target.value)} placeholder="예: 2027-01-31" className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-sm font-bold outline-none focus:border-blue-400" />
+              </label>
               <input data-testid="admin-career-job-apply-url" value={jobForm.apply_url} onChange={(e) => setJobField("apply_url", e.target.value)} placeholder="원본 지원 링크 https://..." className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-bold outline-none focus:border-blue-400 md:col-span-2" />
               <textarea data-testid="admin-career-job-description" value={jobForm.description} onChange={(e) => setJobField("description", e.target.value)} placeholder="공고 설명" rows={2} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold outline-none focus:border-blue-400 md:col-span-2" />
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-1.5 text-xs font-black text-slate-600"><input type="checkbox" checked={jobForm.active !== false} onChange={(e) => setJobField("active", e.target.checked)} /> 공개</label>
+              <button
+                type="button"
+                data-testid="admin-career-job-manual-closed"
+                data-on={jobForm.manualClosed ? "1" : "0"}
+                onClick={() => setJobField("manualClosed", !jobForm.manualClosed)}
+                className={`min-h-[44px] rounded-xl border-2 px-3 text-xs font-black transition ${jobForm.manualClosed ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-slate-300 bg-white text-slate-600 hover:border-rose-300 hover:text-rose-700"}`}
+              >
+                {jobForm.manualClosed ? "🔓 다시 열기" : "⛔ 조기 마감(모집 완료)"}
+              </button>
+              {jobForm.manualClosed ? <span className="text-[11px] font-black text-slate-500">지금 상태: 조기 마감(학생 화면에 모집 완료로 표시)</span> : null}
               <button type="button" data-testid="admin-career-job-save" onClick={saveJob} disabled={busy === "job"} className="min-h-[44px] rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-700 disabled:opacity-50">{editingJobId ? "수정 저장" : "공고 등록"}</button>
               {editingJobId ? <button type="button" onClick={resetJobForm} className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-black text-slate-600">취소</button> : null}
             </div>
@@ -293,9 +307,9 @@ export default function AdminCareerSection() {
           ) : (
             <div className="space-y-2">
               {jobs.map((job) => (
-                <div key={job.id} data-testid="admin-career-job-row" data-id={job.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+                <div key={job.id} data-testid="admin-career-job-row" data-id={job.id} data-manual-closed={job.manualClosed ? "1" : "0"} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-slate-900">{job.title} <span className="text-[10px] font-bold text-slate-400">· {job.category} · {job.country || "—"} · {job.active ? "공개" : "숨김"}</span></p>
+                    <p className="text-sm font-black text-slate-900">{job.title} <span className="text-[10px] font-bold text-slate-400">· {job.category} · {job.country || "—"} · {job.active ? "공개" : "숨김"} · {job.manualClosed ? "조기 마감" : (job.deadline ? `마감일 ${job.deadline}` : "마감일 없음")}</span></p>
                     <p className="mt-0.5 truncate text-[11px] font-bold text-slate-500">{job.company}{job.region ? ` · ${job.region}` : ""} · {job.apply_url ? "링크 있음" : "링크 없음"}</p>
                   </div>
                   <div className="flex gap-1.5">

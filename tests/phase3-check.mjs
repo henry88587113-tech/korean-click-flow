@@ -36,8 +36,12 @@ import {
   filterJobs,
   findContactLeaks,
   hasNoContactLeak,
+  isJobClosed,
+  jobStatusOf,
+  kstTodayString,
   normalizeJob,
   sanitizeCareerProfile,
+  sortJobsForBoard,
   storedProfileToCard,
   stripContactText,
   topikEstimateOf,
@@ -382,6 +386,36 @@ check("취업센터 — TOPIK 예상 급수 · 공고 필터 · 문의 검증", 
   assert.equal(validateInquiry({ company_name: "Seoul School", contact_name: "Kim", contact_phone: "+82 10-0000-0000" }).ok, true);
   assert.equal(validateInquiry({ company_name: "", contact_name: "", contact_email: "" }).ok, false);
   assert.equal(validateInquiry({ company_name: "A", contact_name: "B", contact_email: "bad-email" }).ok, false);
+});
+
+check("취업센터 — 공고 모집 중/모집 완료 자동 판정(KST) · 조기 마감 · 정렬 · 포함 토글", () => {
+  const today = "2026-12-24";
+  assert.equal(kstTodayString(Date.parse("2026-12-24T00:00:00Z")), "2026-12-24"); // 09:00 KST
+  assert.equal(kstTodayString(Date.parse("2026-12-23T15:30:00Z")), "2026-12-24"); // 00:30 KST
+  const openJob = normalizeJob({ title: "Open future", deadline: "2026-12-25", posted_at: "2026-12-20T00:00:00Z", active: true }, "open1");
+  const todayJob = normalizeJob({ title: "Open today", deadline: "2026-12-24", posted_at: "2026-12-19T00:00:00Z", active: true }, "open2");
+  const noDeadline = normalizeJob({ title: "Always open", deadline: "", posted_at: "2026-12-18T00:00:00Z", active: true }, "open3");
+  const expired = normalizeJob({ title: "Expired", deadline: "2026-12-23", posted_at: "2026-12-21T00:00:00Z", active: true }, "closed1");
+  const manual = normalizeJob({ title: "Manual closed", deadline: "2027-01-31", manualClosed: true, posted_at: "2026-12-22T00:00:00Z", active: true }, "closed2");
+  const badDeadline = normalizeJob({ title: "Bad deadline", deadline: "2026/12/01", posted_at: "2026-12-17T00:00:00Z", active: true }, "open4");
+  assert.equal(openJob.manualClosed, false);
+  assert.equal(manual.manualClosed, true);
+  assert.equal(isJobClosed(openJob, today), false);
+  assert.equal(isJobClosed(todayJob, today), false); // 마감일 당일은 모집 중
+  assert.equal(isJobClosed(noDeadline, today), false);
+  assert.equal(isJobClosed(badDeadline, today), false);
+  assert.equal(isJobClosed(expired, today), true); // 마감일 경과 → 자동 모집 완료
+  assert.equal(isJobClosed(manual, today), true); // 조기 마감 토글
+  assert.equal(jobStatusOf(openJob, today), "open");
+  assert.equal(jobStatusOf(expired, today), "closed");
+  const all = [expired, openJob, manual, todayJob, noDeadline, badDeadline];
+  const sorted = sortJobsForBoard(all, today);
+  // 모집 중(4개)이 위, 모집 완료(2개)가 아래
+  assert.deepEqual(sorted.slice(0, 4).map((j) => j.id).sort(), ["open1", "open2", "open3", "open4"].sort());
+  assert.deepEqual(sorted.slice(4).map((j) => j.id).sort(), ["closed1", "closed2"].sort());
+  assert.equal(filterJobs(all, { todayKst: today, includeClosed: true }).length, 6);
+  assert.equal(filterJobs(all, { todayKst: today, includeClosed: false }).length, 4);
+  assert.ok(filterJobs(all, { todayKst: today, includeClosed: false }).every((j) => !isJobClosed(j, today)));
 });
 
 /* ── 7) i18n 10개 언어 ── */

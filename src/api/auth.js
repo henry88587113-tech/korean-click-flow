@@ -18,6 +18,7 @@ import {
   updatePassword,
 } from 'firebase/auth';
 import { auth, isAdminEmail } from '@/lib/firebase';
+import { reportUserBlock } from '@/lib/errorReporter';
 import { createEntityApi } from './db';
 
 let currentUserCache = null;
@@ -76,15 +77,26 @@ export const authApi = {
   },
 
   async loginViaEmailPassword(email, password) {
-    const cred = await signInWithEmailAndPassword(auth, String(email).trim(), String(password));
-    return mapUser(cred.user);
+    try {
+      const cred = await signInWithEmailAndPassword(auth, String(email).trim(), String(password));
+      return mapUser(cred.user);
+    } catch (e) {
+      // 🚨 조용한 로그인 실패 신고 — 개인정보(이메일·비번) 없이 코드만(scrubPii 한 번 더 제거)
+      reportUserBlock({ site: 'korean-click-flow', action: 'login', code: e?.code || 'login-failed', message: e?.message || '이메일 로그인 실패' });
+      throw e;
+    }
   },
 
   async register({ email, password }) {
-    const cred = await createUserWithEmailAndPassword(auth, String(email).trim(), String(password));
-    // Base44 는 OTP 확인 단계가 있었지만 Firebase 는 가입 즉시 세션이 생기므로
-    // requires_otp:false 로 알려 화면이 바로 다음 단계로 넘어가게 한다.
-    return { ok: true, requires_otp: false, access_token: await cred.user.getIdToken(), user: mapUser(cred.user) };
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, String(email).trim(), String(password));
+      // Base44 는 OTP 확인 단계가 있었지만 Firebase 는 가입 즉시 세션이 생기므로
+      // requires_otp:false 로 알려 화면이 바로 다음 단계로 넘어가게 한다.
+      return { ok: true, requires_otp: false, access_token: await cred.user.getIdToken(), user: mapUser(cred.user) };
+    } catch (e) {
+      reportUserBlock({ site: 'korean-click-flow', action: 'signup', code: e?.code || 'signup-failed', message: e?.message || '회원가입 실패' });
+      throw e;
+    }
   },
 
   async verifyOtp({ email }) {
@@ -105,7 +117,13 @@ export const authApi = {
     if (provider !== 'google') throw new Error(`unsupported_provider:${provider}`);
     const prov = new GoogleAuthProvider();
     prov.setCustomParameters({ prompt: 'select_account' });
-    await signInWithPopup(auth, prov);
+    try {
+      await signInWithPopup(auth, prov);
+    } catch (e) {
+      // 🚨 조용한 구글 로그인 실패 신고 — 사용자가 팝업을 닫았으면 코드에 따라 severity:'cancel' 참고 구분
+      reportUserBlock({ site: 'korean-click-flow', action: 'login', code: e?.code || 'google-login-failed', message: e?.message || '구글 로그인 실패' });
+      throw e;
+    }
     const target = returnTo && returnTo.startsWith('/') ? `#${returnTo}` : '#/';
     window.location.replace(`${window.location.pathname}${target}`);
     return { ok: true };

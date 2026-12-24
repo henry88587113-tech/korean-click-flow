@@ -7,6 +7,7 @@ import {
   MOCK_TYPE_LABEL_KEYS,
   formatClock,
 } from "@/lib/topikMock";
+import TopikMockCalibration from "./TopikMockCalibration";
 
 /**
  * 🏛️ TOPIK 모의 시험장 — 결과 리포트
@@ -102,17 +103,33 @@ export default function TopikMockResult({ result, meta = {}, self = {}, onSelfCh
         ) : null}
       </div>
 
+      {/* ── 📊 실제 TOPIK 점수 제보 → 보정표 ── */}
+      <TopikMockCalibration result={result} />
+
+      {/* ── 번호대별 공식 배점 안내 ── */}
+      <div data-testid="topik-scoring-note" className="rounded-2xl bg-indigo-50/60 px-3 py-2 ring-1 ring-indigo-100">
+        <p className="break-keep text-[11.5px] font-black text-indigo-800">🏷️ {t("p17.topikMock.scoringNote")}</p>
+        <p className="mt-0.5 break-keep text-[11px] font-bold text-indigo-600">{t("p17.topikMock.difficultyNote")}</p>
+      </div>
+
       {/* ── 영역별 점수 ── */}
       <div className="rounded-3xl border border-slate-200 bg-white p-4 md:p-5" data-testid="topik-section-score">
         <h2 className="text-base font-black text-slate-800">{t("p17.topikMock.sectionScoreTitle")}</h2>
         <ul className="mt-3 space-y-2.5">
           {result.sections.map((s) => (
-            <li key={s.id} data-testid={`topik-section-${s.id}`} data-score={s.score} data-correct={s.correct} data-total={s.total} className="flex items-center gap-3">
-              <span className="w-24 shrink-0 text-xs font-black text-slate-700 md:w-32">{MOCK_SECTION_EMOJI[s.id]} {t(MOCK_SECTION_LABEL_KEYS[s.id])}</span>
-              <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
-                <div className={`h-full rounded-full ${s.score >= 70 ? "bg-emerald-500" : s.score >= 40 ? "bg-amber-400" : "bg-rose-400"}`} style={{ width: `${Math.max(0, Math.min(100, s.score))}%` }} />
+            <li key={s.id} data-testid={`topik-section-${s.id}`} data-score={s.score} data-correct={s.correct} data-total={s.total} className="space-y-1">
+              <div className="flex items-center gap-3">
+                <span className="w-24 shrink-0 text-xs font-black text-slate-700 md:w-32">{MOCK_SECTION_EMOJI[s.id]} {t(MOCK_SECTION_LABEL_KEYS[s.id])}</span>
+                <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className={`h-full rounded-full ${s.score >= 70 ? "bg-emerald-500" : s.score >= 40 ? "bg-amber-400" : "bg-rose-400"}`} style={{ width: `${Math.max(0, Math.min(100, s.score))}%` }} />
+                </div>
+                <span className="w-24 shrink-0 text-right text-xs font-black text-slate-700">{s.score}/100 · {s.correct}/{s.total}</span>
               </div>
-              <span className="w-24 shrink-0 text-right text-xs font-black text-slate-700">{s.score}/100 · {s.correct}/{s.total}</span>
+              {Array.isArray(s.pointsBands) && s.pointsBands.length ? (
+                <p data-testid={`topik-section-points-${s.id}`} className="pl-0.5 text-[10.5px] font-black text-indigo-600 md:pl-0">
+                  🏷️ {s.pointsBands.map((b) => t("p17.topikMock.pointsTimes", { p: b.points, n: b.count })).join(" + ")}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -148,6 +165,9 @@ export default function TopikMockResult({ result, meta = {}, self = {}, onSelfCh
                     <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-black text-white">✍️ {i + 1}</span>
                     <span data-testid="topik-writing-score" className="text-xs font-black text-indigo-700">
                       {t("p17.topikMock.writingScore", { score: w.score, max: w.max })}
+                    </span>
+                    <span data-testid="topik-writing-points" data-points={w.points || w.max} className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10.5px] font-black text-indigo-700">
+                      {t("p17.topikMock.pointsBadge", { n: w.points || w.max })}
                     </span>
                   </div>
                   <p className="mt-2 whitespace-pre-line break-keep text-[12.5px] font-bold leading-relaxed text-slate-600" dir="auto">{w.prompt}</p>
@@ -249,6 +269,11 @@ export default function TopikMockResult({ result, meta = {}, self = {}, onSelfCh
                   <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-black text-slate-500 ring-1 ring-slate-200">
                     {t(MOCK_TYPE_LABEL_KEYS[w.type] || w.type)}
                   </span>
+                  {w.points ? (
+                    <span data-testid="topik-wrong-points" data-points={w.points} className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10.5px] font-black text-indigo-700">
+                      {t("p17.topikMock.pointsBadge", { n: w.points })}
+                    </span>
+                  ) : null}
                   {w.audioText ? (
                     <button
                       type="button"

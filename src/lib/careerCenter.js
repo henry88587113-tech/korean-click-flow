@@ -222,22 +222,65 @@ export function normalizeJob(raw, id = "") {
     category,
     region: String(raw.region || "").trim().slice(0, 60),
     description: String(raw.description || "").trim().slice(0, 600),
-    apply_url: normalizeVideoUrl(raw.apply_url), // http(s) URL 만 허용(같은 안전 검사)
+    apply_url: normalizeVideoUrl(raw.apply_url), // http(s) URL 만 히용(같은 안전 검사)
     deadline: String(raw.deadline || "").trim().slice(0, 20),
     source: String(raw.source || "").trim().slice(0, 60),
     active: raw.active !== false,
+    manualClosed: raw.manualClosed === true,
     posted_at: String(raw.posted_at || raw.created_at || ""),
     updated_at: String(raw.updated_at || ""),
   };
 }
 
-export function filterJobs(jobs = [], { category = "all", country = "all" } = {}) {
-  return (Array.isArray(jobs) ? jobs : []).filter((j) => {
+/* ── 모집 중 / 모집 완료 자동 판정 (KST 오늘 날짜 기준 · 외부 cron 불필요 · ₩0) ──
+ *   · manualClosed === true → 조기 마감(모집 완료)
+ *   · deadline 이 YYYY-MM-DD 이고 deadline < todayKST → 마감일 경과로 모집 완료
+ *   · deadline 이 오늘이거나 미래이거나 없음 → 모집 중
+ *   · 잘못된 마감일 형식은 무시(마감 없음으로 간주)
+ */
+export function kstTodayString(nowMs = Date.now()) {
+  const kst = new Date(Number(nowMs) + 9 * 3600 * 1000);
+  return kst.toISOString().slice(0, 10);
+}
+
+export function isJobClosed(job, todayKst = kstTodayString()) {
+  if (!job) return true;
+  if (job.manualClosed === true) return true;
+  const dl = String(job.deadline || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dl) && dl < String(todayKst || "")) return true;
+  return false;
+}
+
+export function jobStatusOf(job, todayKst = kstTodayString()) {
+  return isJobClosed(job, todayKst) ? "closed" : "open";
+}
+
+/** 모집 중 공고를 위로, 모집 완료 공고를 아래로 정렬(각각 올린 순) */
+export function sortJobsForBoard(jobs = [], todayKst = kstTodayString()) {
+  const arr = (Array.isArray(jobs) ? jobs : []).map((j, i) => ({
+    j,
+    closed: isJobClosed(j, todayKst),
+    at: String(j?.posted_at || j?.updated_at || ""),
+    i,
+  }));
+  arr.sort((a, b) => {
+    if (a.closed !== b.closed) return a.closed ? 1 : -1;
+    const byDate = b.at.localeCompare(a.at);
+    return byDate || a.i - b.i;
+  });
+  return arr.map((x) => x.j);
+}
+
+export function filterJobs(jobs = [], { category = "all", country = "all", includeClosed = true, todayKst = "" } = {}) {
+  const today = todayKst || kstTodayString();
+  const list = (Array.isArray(jobs) ? jobs : []).filter((j) => {
     if (!j || j.active === false) return false;
     if (category !== "all" && j.category !== category) return false;
     if (country !== "all" && j.country !== country) return false;
+    if (includeClosed === false && isJobClosed(j, today)) return false;
     return true;
   });
+  return sortJobsForBoard(list, today);
 }
 
 export function countryOptions(jobs = []) {

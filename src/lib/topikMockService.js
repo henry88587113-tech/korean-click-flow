@@ -20,14 +20,17 @@ import {
   collection,
   doc,
   getDocs,
+  limit,
+  orderBy,
   query,
   setDoc,
   where,
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, firebaseConfig } from "@/lib/firebase";
 import { normalizeMockLevel, normalizeMockMode } from "./topikMock";
 
 export const TOPIK_MOCK_COLLECTION = "topik_mock_results";
+export const TOPIK_CALIBRATION_COLLECTION = "topik_calibration";
 const DRAFT_KEY = "kcf.topik_mock_draft.v1";
 const LAST_KEY = "kcf.topik_mock_last.v1";
 
@@ -137,6 +140,130 @@ export function readLastMockResult(uid) {
     shortfall: Number(r.shortfall) || 0,
     finishedAt: String(r.finishedAt || ""),
   };
+}
+
+/* ───────────── 실제 TOPIK 점수 제보 누적 보정표 (topik_calibration) ─────────────
+ * · 이메일·이름·비번·토큰은 저장하지 않는다(익명 숫자만).
+ * · 로그인 사용자는 SDK setDoc, 비로그인은 익명 REST 세션(추가 로그인 불필요 · 0원)으로 저장.
+ * · 문서 id = {owner}_timestamp_random · owner_user_id 는 본인 삭제(mine 규칙)용 내부 키일 뿐
+ *   화면에는 노출하지 않는다.
+ */
+
+function restValue(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number" && Number.isFinite(v)) return { integerValue: String(Math.round(v)) };
+  if (v === "__ts__") return { timestampValue: nowIso() };
+  return { stringValue: String(v).slice(0, 200) };
+}
+
+async function writeCalibrationViaAnonRest(payload) {
+  const { apiKey, projectId } = firebaseConfig || {};
+  if (!apiKey || !projectId) return { ok: false, error: "no_config" };
+  try {
+    const authRes = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ returnSecureToken: true }),
+    });
+    if (!authRes.ok) return { ok: false, error: `anon_auth_${authRes.status}` };
+    const authJson = await authRes.json();
+    const token = authJson.idToken || "";
+    const anonUid = String(authJson.localId || "");
+    if (!token || !anonUid) return { ok: false, error: "anon_auth_empty" };
+    const fields = {};
+    Object.entries({ ...payload, owner_user_id: anonUid }).forEach(([k, v]) => {
+      const rv = restValue(v);
+      if (rv) fields[k] = rv;
+    });
+    fields.created_at = { timestampValue: nowIso() };
+    const stamp = nowIso().replace(/[:.]/g, "-");
+    const docId = `${anonUid}_${stamp}_${Math.floor(Math.random() * 1e6)}`;
+    const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${TOPIK_CALIBRATION_COLLECTION}?documentId=${encodeURIComponent(docId)}&key=${apiKey}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ fields }),
+    });
+    if (!res.ok) return { ok: false, error: `rest_${res.status}` };
+    return { ok: true, docId, synced: true };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || "network") };
+  }
+}
+
+/**
+ * 실제 TOPIK 점수 제보 저장 — topik_calibration
+ * @returns {{ok:boolean, docId?:string, error?:string}}
+ */
+export async function saveTopikCalibration(uid, input = {}) {
+  const actualLevel = normalizeMockLevel(input.actualLevel);
+  const actualMax = actualLevel === "topik2" ? 300 : 200;
+  const actualScore = Math.round(Number(input.actualScore));
+  const mockMax = Math.max(1, Number(input.mockMax) || (normalizeMockLevel(input.mockLevel) === "topik2" ? 300 : 200));
+  const mockScore = Math.max(0, Math.min(mockMax, Math.round(Number(input.mockScore) || 0)));
+  if (!Number.isFinite(actualScore) || actualScore < 0 || actualScore > actualMax) {
+    return { ok: false, error: "invalid_score" };
+  }
+  const payload = {
+    mock_level: normalizeMockLevel(input.mockLevel),
+    mock_mode: normalizeMockMode(input.mockMode),
+    mock_score: mockScore,
+    mock_max: mockMax,
+    mock_percent: Math.round((mockScore / mockMax) * 100),
+    actual_level: actualLevel,
+    actual_score: actualScore,
+    actual_max: actualMax,
+    actual_percent: Math.round((actualScore / actualMax) * 100),
+    actual_round: String(input.actualRound || "").trim().slice(0, 40),
+  };
+  if (!uid) return writeCalibrationViaAnonRest(payload);
+  const stamp = nowIso().replace(/[:.]/g, "-");
+  const docId = `${uid}_${stamp}_${Math.floor(Math.random() * 1e6)}`;
+  try {
+    await setDoc(doc(db, TOPIK_CALIBRATION_COLLECTION, docId), {
+      ...payload,
+      owner_user_id: String(uid),
+      created_at: nowIso(),
+    });
+    return { ok: true, docId, synced: true };
+  } catch (e) {
+    return { ok: false, docId, synced: false, error: String(e?.code || e?.message || "save_failed") };
+  }
+}
+
+function normalizeCalRow(id, d) {
+  const r = d || {};
+  return {
+    id,
+    mock_level: normalizeMockLevel(r.mock_level),
+    mock_mode: normalizeMockMode(r.mock_mode),
+    mock_score: Number(r.mock_score) || 0,
+    mock_max: Number(r.mock_max) || 0,
+    mock_percent: Number(r.mock_percent) || 0,
+    actual_level: normalizeMockLevel(r.actual_level),
+    actual_score: Number(r.actual_score) || 0,
+    actual_max: Number(r.actual_max) || 0,
+    actual_percent: Number(r.actual_percent) || 0,
+    actual_round: String(r.actual_round || ""),
+    created_at: String(r.created_at || ""),
+  };
+}
+
+/** 누적 제보 표본 (최신 300건 · 공개 읽기) */
+export async function loadTopikCalibrationSamples() {
+  try {
+    const snap = await getDocs(
+      query(collection(db, TOPIK_CALIBRATION_COLLECTION), orderBy("created_at", "desc"), limit(300))
+    );
+    return snap.docs.map((d) => normalizeCalRow(d.id, d.data()));
+  } catch (e) {
+    try {
+      const snap = await getDocs(query(collection(db, TOPIK_CALIBRATION_COLLECTION), limit(300)));
+      return snap.docs.map((d) => normalizeCalRow(d.id, d.data()));
+    } catch (e2) {
+      return [];
+    }
+  }
 }
 
 /* ───────────── 응시 기록 (Firestore) ───────────── */
