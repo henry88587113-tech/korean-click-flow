@@ -1,7 +1,9 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
-   ⚠️ 2026-12-24 수정 (v1.1.40) — 🔀 도메인 전환(malmoonclick.com) 구 경로 리다이렉트: /korean-click-flow/… 로 들어오면
+   ⚠️ 2026-12-24 수정 (v1.1.41) — 🔀 TOPIK 모의시험·TOPIK 실전 게임 보기 셔플: 문제은행 정답이 늘 ①에 몰리던 문제를 문항마다
+     Fisher–Yates 로 보기를 섞고 정답 위치를 ①~④에 고르게 배치(한 위치 45% 이하 · 같은 번호 5연속 없음 · seed 로 같은 보기 순서 유지 · 즉시 채점·OMR·해설은 정답 문자열 기준)
+   · 2026-12-24 수정 (v1.1.40) — 🔀 도메인 전환(malmoonclick.com) 구 경로 리다이렉트: /korean-click-flow/… 로 들어오면
      앱 로드 전에 루트 '/' 로 이동(해시 화면 경로 유지) — 404.html 상대경로 404 빈 화면 방지 · 구 도메인 SW 캐시(청크 WZMIEYB2 등)와
      새 도메인 자산이 섞여 React 가 두 번 로드되던 useContext 널 크래시(2026-12-24 20:42 KST) 후속 정리
    · 2026-12-24 수정 (v1.1.39) — 🏛️ TOPIK 모의 시험장 정확도 업그레이드: 번호대별 공식 배점(TOPIK I 듣기 3점×20+4점×10 · 읽기 2점×20+3점×20 = 100점 · TOPIK II 듣기·읽기 2점×50 · 쓰기 10·10·30·50 = 100점 · 하프 진단도 200/300점 정확 환산) ·
@@ -38,7 +40,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.40';
+const CACHE = 'malmunclick-v1.1.41';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
