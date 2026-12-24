@@ -52,6 +52,7 @@ import UnifiedHistoryTab from "@/components/student/UnifiedHistoryTab";
 import ClassroomLightPathCard from "@/components/student/ClassroomLightPathCard";
 import ClassroomMilestoneCard from "@/components/student/ClassroomMilestoneCard";
 import UnifiedStudyCard from "@/components/student/UnifiedStudyCard";
+import AutoStudySection from "@/components/student/AutoStudySection";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -182,6 +183,11 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
               className="rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-blue-400 hover:text-blue-600"
             />
           </div>
+        </div>
+
+        <div>
+          {/* 🎓 2027 자동 학습 (1단계) — 주 3회 스케줄 · 오늘의 15분 코스 · 3·6·9·12개월 성장 리포트 (마이페이지 맨 위) */}
+          <AutoStudySection />
         </div>
 
         <div className="mt-6">

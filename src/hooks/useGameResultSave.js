@@ -6,6 +6,8 @@ import { recordGuestGamePlay } from "@/lib/signupAttribution";
 import { trackGameCompleted } from "@/services/attributionService";
 import { recordWrongAnswers } from "@/lib/wrongAnswerNotebook";
 import { recordUnifiedSession } from "@/lib/unifiedHistory";
+import { gameDataToLogEntry } from "@/lib/autoStudy";
+import { appendLearningLog } from "@/lib/autoStudyService";
 
 /**
  * 로그인 회원 게임 결과 저장 훅
@@ -86,6 +88,15 @@ export function useGameResultSave() {
             email: user?.email || "",
           }).catch(() => {});
         } catch (e) { /* 무시 */ }
+        // 🎓 2027 자동 학습 통합 이력(learning_logs) — 개별 게임에서 풀어도 같은 기록에 중복 없이 자동 합산(best-effort)
+        if (result.ok) {
+          try {
+            const logEntry = gameDataToLogEntry(gameData);
+            if (logEntry && logEntry.total > 0) {
+              appendLearningLog(user?.id || "", logEntry).catch(() => {});
+            }
+          } catch (e) { /* 기록 실패는 게임 흐름을 막지 않는다 */ }
+        }
         // 가입 전환 Attribution: 회원 게임 완료 이벤트
         if (result.ok) trackGameCompleted(gameData?.gameType);
       } catch (e) {
@@ -94,7 +105,7 @@ export function useGameResultSave() {
         savingRef.current = false;
       }
     },
-    [isAuthenticated, user?.email]
+    [isAuthenticated, user?.email, user?.id]
   );
 
   const resetSave = useCallback(() => {

@@ -3,6 +3,7 @@ import { ArrowLeft, Clock, Flame, Heart, Star, Target, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import QuestionQuickReport from "@/components/games/QuestionQuickReport";
+import { useI18n } from "@/i18n/I18nContext";
 import {
   DEFAULT_GAME_UI_THEME,
   getGameUiThemeMeta,
@@ -55,6 +56,7 @@ export default function GameStageShell({
   children = null,
   footer = null,
 }) {
+  const { t } = useI18n();
   const [theme, setTheme] = useState(() => {
     if (typeof document !== "undefined") {
       const attr = document.documentElement.getAttribute("data-game-theme");
@@ -124,6 +126,14 @@ export default function GameStageShell({
                 {unitLabel ? <span className="gs-bar__chip gs-bar__chip--soft">{unitLabel}</span> : null}
               </p>
             </div>
+            {/* 🎓 2027 자동 학습 — "말문클릭으로 배우기" (개별 게임 결과도 오늘의 코스 기록에 자동 합산) */}
+            <Link
+              to="/auto-course"
+              data-testid="learn-with-malmun-link"
+              className="ml-1 inline-flex max-w-[46vw] shrink-0 items-center gap-1 truncate rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-900 ring-1 ring-amber-300 transition hover:bg-amber-200 sm:max-w-none"
+            >
+              {t("p15.autoStudy.learnWithMalmun")}
+            </Link>
           </div>
 
           <div className="gs-bar__hud">

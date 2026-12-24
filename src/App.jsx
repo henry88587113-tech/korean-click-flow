@@ -25,6 +25,7 @@ const FillBlankGamePage = lazy(() => import('@/pages/FillBlankGamePage'));
 const GameLearning = lazy(() => import('@/pages/GameLearning'));
 const PracticeBuilder = lazy(() => import('@/pages/PracticeBuilder'));
 const StudentDashboard = lazy(() => import('@/pages/StudentDashboard'));
+const AutoCoursePage = lazy(() => import('@/pages/AutoCoursePage'));
 const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
 const Recruit2027Page = lazy(() => import('@/pages/Recruit2027Page'));
 const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
@@ -236,6 +237,7 @@ const AuthenticatedApp = () => {
       <Route path="/practice" element={<PracticeBuilder />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/my-learning" element={<StudentDashboard />} />
+        <Route path="/auto-course" element={<AutoCoursePage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/korean-exams/:examId/result/:attemptId" element={<KoreanExamResultPage />} />
         <Route path="/level-test" element={<LevelAssessmentIntro />} />

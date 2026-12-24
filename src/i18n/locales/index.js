@@ -23,6 +23,7 @@ import { P11_TRANSLATIONS } from "../p11-classroom-translations";
 import { P12_TRANSLATIONS } from "../p12-recruit2027-translations";
 import { P13_TRANSLATIONS } from "../p13-unified-study-translations";
 import { P14_TRANSLATIONS } from "../p14-sentence-guide-translations";
+import { P15_TRANSLATIONS } from "../p15-auto-study-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -70,14 +71,16 @@ for (const lang of Object.keys(rawLocales)) {
   const p13 = P13_TRANSLATIONS[lang] ? { p13: P13_TRANSLATIONS[lang] } : {};
   // 🧩 문장 연결 웹진 — { p14: { sentenceGuide } } 형태로 병합한다.
   const p14 = P14_TRANSLATIONS[lang] ? { p14: P14_TRANSLATIONS[lang] } : {};
+  // 🎓 2027 자동 학습 (주 3회 스케줄 · 오늘의 15분 코스 · 3·6·9·12개월 성장 리포트) — { p15: { autoStudy, autoCourse } }
+  const p15 = P15_TRANSLATIONS[lang] ? { p15: P15_TRANSLATIONS[lang] } : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
   const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = deepMerge(
-    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(
+    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(
       rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
-    p6), p7), p8), p9), p10), p11), p12), p13), p14), battle), ui
+    p6), p7), p8), p9), p10), p11), p12), p13), p14), p15), battle), ui
   );
 }
 

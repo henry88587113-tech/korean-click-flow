@@ -37,6 +37,7 @@ const menu = [
   { key: "recruit2027", label: "📋 2027 모집현황", icon: ClipboardList },
   { key: "overview", label: "전체 현황", icon: LayoutDashboard },
   { key: "classroom", label: "🎓 교실·불빛길 현황", icon: GraduationCap },
+  { key: "study-progress", label: "🎓 주 3회 자동 학습 신호등", icon: GraduationCap },
   { key: "ai-calls", label: "📞 AI 전화 배정·현황", icon: PhoneCall },
   { key: "members", label: "회원 관리", icon: Users },
   { key: "analytics", label: "학습 분석", icon: GraduationCap },
