@@ -1,7 +1,12 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
-   ⚠️ 2026-12-24 수정 (v1.1.37) — 🏛️ TOPIK 실전 모의 시험장(#/topik-mock): TOPIK I(듣기 30/40분+읽기 40/60분=100분·200점) ·
+   ⚠️ 2026-12-24 수정 (v1.1.38) — 2027 자동 학습 3단계: 2027 정식 승인 잠금(학생증·1년 수료증은 승인 학생만 · 일반/외부 학생 🔒 "2027 정식 학생 전용"+발급 문의) ·
+     1년 수료증(#/my-certificate · 12개월 D+365/관리자 예외 + 시험 60점+ + 주 3회 자동 코스 성실 이행 70% → KC-CERT-2027-XXXX · PNG/인쇄/진위 #/verify/certificate/:code) ·
+     짝꿍 2분 대화(#/buddy-chat · 같은 레벨·비슷한 스케줄 자동 매칭 · AI 연습 짝꿍 민준 쌤 폴백 · 2분 타이머 · 오늘의 3문장 · 완료 시 learning_logs 자동 기록) ·
+     초반 3주 이탈 방지 미접속 1줄 알림 카드(KO/EN 복사 · 관리자 mailto) · 말문클릭 취업센터(#/career-center · 검증 인재 풀·본인 공개 동의 기본 OFF·연락처 비공개·기업 면접 문의 career_inquiries·구인구직 공고 보드·관리자 #/admin?section=career) ·
+     관리자 #/admin?section=student-ids 에 2027 정식 승인 토글·수료증 예외 발급/회수 추가 · 시험(#/level-exam · #/topik-mock)은 누구나 무료 유지 · 10개 언어 i18n
+   · 2026-12-24 수정 (v1.1.37) — 🏛️ TOPIK 실전 모의 시험장(#/topik-mock): TOPIK I(듣기 30/40분+읽기 40/60분=100분·200점) ·
      TOPIK II(듣기 50/60분+읽기 50/70분+쓰기 4/50분=180분·300점) · 하프 진단(환산 추정) · 교시별 카운트다운 ·
      OMR 답안지 점프 · 중간 저장·이어 풀기 · 예상 급수/부족 점수/유형별 약점 그래프/쓰기 자기평가 루브릭 ·
      오답노트·learning_logs(topik:{attemptId}) 자동 합산 · topik_mock_results 저장 · 마이페이지 진입 카드+3단계 따라하기 가이드 · 상단 메뉴 링크
@@ -26,7 +31,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.37';
+const CACHE = 'malmunclick-v1.1.38';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
