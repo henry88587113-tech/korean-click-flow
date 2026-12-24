@@ -1,0 +1,382 @@
+/**
+ * 🏛️ TOPIK 실전 모의 시험장 — 순수 로직 + i18n 10개 언어 검사 (브라우저 없이 node 로 실행)
+ *   node tests/topik-mock-check.mjs
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  MOCK_LEVELS,
+  MOCK_TYPES,
+  MOCK_TYPE_LABEL_KEYS,
+  MOCK_SECTION_LABEL_KEYS,
+  buildMockExam,
+  flattenMock,
+  mockGradeForScore,
+  mockTotalMinutes,
+  mockTotalQuestions,
+  mockSeed,
+  makeMockAttemptId,
+  gradeMock,
+  gradeWritingQuestion,
+  matchedKeywords,
+  countMockAnswered,
+  isObjectiveCorrect,
+  formatClock,
+  LISTEN_PROMPT,
+} from "../src/lib/topikMock.js";
+import { TOPIK_MOCK_WRITING } from "../src/data/topikMockWriting.js";
+import { P17_TRANSLATIONS } from "../src/i18n/p17-topik-mock-translations.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+let pass = 0;
+let fail = 0;
+function check(name, fn) {
+  try {
+    fn();
+    pass += 1;
+    console.log(`PASS  ${name}`);
+  } catch (e) {
+    fail += 1;
+    console.log(`FAIL  ${name} — ${e.message}`);
+  }
+}
+
+const readBank = (key) => JSON.parse(fs.readFileSync(path.join(root, "public/content/kcf-bank", `${key}.json`), "utf8"));
+const banks = {
+  listening: readBank("listening"),
+  fill_blank: readBank("fill_blank"),
+  sentence_order: readBank("sentence_order"),
+};
+
+/* ── 1) 실제 TOPIK과 같은 구성 ── */
+check("TOPIK I 실전 = 듣기 30/40분 + 읽기 40/60분 = 70문항·100분·200점", () => {
+  const ex = buildMockExam({ level: "topik1", mode: "full", seed: 101, banks });
+  assert.equal(ex.sections.length, 2);
+  assert.equal(ex.sections[0].id, "listening");
+  assert.equal(ex.sections[0].questions.length, 30);
+  assert.equal(ex.sections[0].minutes, 40);
+  assert.equal(ex.sections[1].id, "reading");
+  assert.equal(ex.sections[1].questions.length, 40);
+  assert.equal(ex.sections[1].minutes, 60);
+  assert.equal(ex.maxScore, 200);
+  assert.equal(ex.minutes, 100);
+  assert.equal(mockTotalQuestions("topik1", "full"), 70);
+});
+
+check("TOPIK II 실전 = 듣기 50/60분 + 읽기 50/70분 + 쓰기 4/50분 = 104문항·180분·300점", () => {
+  const ex = buildMockExam({ level: "topik2", mode: "full", seed: 202, banks });
+  assert.equal(ex.sections.length, 3);
+  assert.deepEqual(ex.sections.map((s) => [s.id, s.questions.length, s.minutes]), [
+    ["listening", 50, 60],
+    ["reading", 50, 70],
+    ["writing", 4, 50],
+  ]);
+  assert.equal(ex.maxScore, 300);
+  assert.equal(ex.minutes, 180);
+  assert.equal(mockTotalQuestions("topik2", "full"), 104);
+  const wr = ex.sections[2].questions;
+  assert.deepEqual(wr.map((q) => q.points), [10, 10, 30, 50]);
+});
+
+check("하프 진단 = TOPIK I(10+10, 25분) / TOPIK II(10+10+2, 30분)", () => {
+  const a = buildMockExam({ level: "topik1", mode: "half", seed: 1, banks });
+  assert.deepEqual(a.sections.map((s) => [s.id, s.questions.length, s.minutes]), [["listening", 10, 10], ["reading", 10, 15]]);
+  assert.equal(a.minutes, 25);
+  assert.equal(a.maxScore, 200);
+  const b = buildMockExam({ level: "topik2", mode: "half", seed: 1, banks });
+  assert.deepEqual(b.sections.map((s) => [s.id, s.questions.length, s.minutes]), [["listening", 10, 10], ["reading", 10, 12], ["writing", 2, 8]]);
+  assert.equal(b.minutes, 30);
+  assert.equal(b.maxScore, 300);
+});
+
+check("모든 조합(2급수 × 2모드 × 여러 seed) 문항 수 정확 · id 고유 · 정답 1개", () => {
+  for (const lvl of MOCK_LEVELS) {
+    for (const mode of ["full", "half"]) {
+      for (let s = 1; s <= 12; s += 1) {
+        const ex = buildMockExam({ level: lvl.id, mode, seed: s * 7919, banks });
+        const flat = flattenMock(ex);
+        assert.equal(flat.length, mockTotalQuestions(lvl.id, mode), `${lvl.id}/${mode}/${s}`);
+        const ids = new Set(flat.map((q) => q.id));
+        assert.equal(ids.size, flat.length, `id 중복 ${lvl.id}/${mode}/${s}`);
+        flat.forEach((q) => {
+          if (q.kind === "choice") {
+            assert.equal(new Set(q.options).size, q.options.length, `보기 중복 ${q.id}`);
+            assert.equal(q.options.filter((o) => o === q.answer).length, 1, `정답 1개 아님 ${q.id}`);
+            assert.ok(q.why, `해설 없음 ${q.id}`);
+          } else if (q.kind === "order") {
+            assert.ok(q.tokens.length >= 3, `조각 3개 미만 ${q.id}`);
+            assert.notEqual(q.tokens.join(" "), q.correctOrder.join(" "), `이미 정렬됨 ${q.id}`);
+            assert.equal([...q.tokens].sort().join("|"), [...q.correctOrder].sort().join("|"), `토큰 불일치 ${q.id}`);
+            assert.equal(q.correctOrder.join(" "), q.answer, `정답 불일치 ${q.id}`);
+          } else if (q.kind === "writing") {
+            assert.ok(q.modelAnswer && q.keywords.length >= 2 && q.guide.length >= 2, `쓰기 자료 부족 ${q.id}`);
+          } else {
+            assert.fail(`알 수 없는 kind ${q.kind}`);
+          }
+        });
+        // 듣기 문제는 audioText 가 있어야 하고, 보기와 정답이 화면에 그대로 노출될 audioText 와 같다
+        flat.filter((q) => q.section === "listening").forEach((q) => {
+          assert.equal(q.type, "listening");
+          assert.ok(q.audioText && q.answer === q.audioText, `듣기 정답 불일치 ${q.id}`);
+          assert.equal(q.prompt, LISTEN_PROMPT);
+        });
+      }
+    }
+  }
+});
+
+check("고정 더미 아님 — 시도마다(seed 마다) 다른 문제가 나온다", () => {
+  const a = flattenMock(buildMockExam({ level: "topik1", mode: "half", seed: mockSeed("u1", "att-a"), banks }));
+  const b = flattenMock(buildMockExam({ level: "topik1", mode: "half", seed: mockSeed("u1", "att-b"), banks }));
+  assert.notDeepEqual(a.map((q) => q.id), b.map((q) => q.id));
+  // 같은 seed 면 같은 시험(이어 풀기)
+  const c = flattenMock(buildMockExam({ level: "topik1", mode: "half", seed: mockSeed("u1", "att-a"), banks }));
+  assert.deepEqual(a.map((q) => q.id), c.map((q) => q.id));
+  assert.ok(/^tmm/.test(makeMockAttemptId()));
+});
+
+check("토픽 유형(어휘·문법/빈칸/순서 배열/중심 생각/내용 일치)이 실전 읽기에 모두 들어간다", () => {
+  for (const lvl of ["topik1", "topik2"]) {
+    const ex = buildMockExam({ level: lvl, mode: "full", seed: 55, banks });
+    const types = new Set(ex.sections[1].questions.map((q) => q.type));
+    ["vocab", "blank", "order", "main", "match"].forEach((ty) => assert.ok(types.has(ty), `${lvl} ${ty} 없음`));
+  }
+});
+
+/* ── 2) 급수 판정 ── */
+check("TOPIK I 급수: 80+ 1급 · 140+ 2급 · 미만 불합격(부족 점수)", () => {
+  assert.equal(mockGradeForScore("topik1", 79).grade, null);
+  assert.equal(mockGradeForScore("topik1", 79).passed, false);
+  assert.equal(mockGradeForScore("topik1", 79).nextGrade, "1급");
+  assert.equal(mockGradeForScore("topik1", 79).shortfall, 1);
+  assert.equal(mockGradeForScore("topik1", 80).grade, "1급");
+  assert.equal(mockGradeForScore("topik1", 80).nextGrade, "2급");
+  assert.equal(mockGradeForScore("topik1", 80).shortfall, 60);
+  assert.equal(mockGradeForScore("topik1", 139).grade, "1급");
+  assert.equal(mockGradeForScore("topik1", 140).grade, "2급");
+  assert.equal(mockGradeForScore("topik1", 140).nextGrade, null);
+  assert.equal(mockGradeForScore("topik1", 140).shortfall, 0);
+  assert.equal(mockGradeForScore("topik1", 200).grade, "2급");
+});
+
+check("TOPIK II 급수: 120 3급 · 150 4급 · 190 5급 · 230 6급 · 미만 불합격", () => {
+  assert.equal(mockGradeForScore("topik2", 119).passed, false);
+  assert.equal(mockGradeForScore("topik2", 119).nextGrade, "3급");
+  assert.equal(mockGradeForScore("topik2", 119).shortfall, 1);
+  assert.equal(mockGradeForScore("topik2", 120).grade, "3급");
+  assert.equal(mockGradeForScore("topik2", 120).nextGrade, "4급");
+  assert.equal(mockGradeForScore("topik2", 120).shortfall, 30);
+  assert.equal(mockGradeForScore("topik2", 150).grade, "4급");
+  assert.equal(mockGradeForScore("topik2", 189).grade, "4급");
+  assert.equal(mockGradeForScore("topik2", 190).grade, "5급");
+  assert.equal(mockGradeForScore("topik2", 229).grade, "5급");
+  assert.equal(mockGradeForScore("topik2", 230).grade, "6급");
+  assert.equal(mockGradeForScore("topik2", 300).grade, "6급");
+  assert.equal(mockGradeForScore("topik2", 300).nextGrade, null);
+});
+
+/* ── 3) 채점 ── */
+function correctAnswers(exam) {
+  const ans = {};
+  const self = {};
+  flattenMock(exam).forEach((q) => {
+    if (q.kind === "choice") ans[q.id] = q.answer;
+    else if (q.kind === "order") ans[q.id] = q.correctOrder.map((t) => q.tokens.indexOf(t));
+    else if (q.kind === "writing") {
+      ans[q.id] = q.modelAnswer;
+      if (q.writingKind !== "short") self[q.id] = "high";
+    }
+  });
+  return { ans, self };
+}
+
+check("TOPIK I 실전 만점 = 200점 · 2급 · 영역별 100/100", () => {
+  const ex = buildMockExam({ level: "topik1", mode: "full", seed: 333, banks });
+  const { ans, self } = correctAnswers(ex);
+  const r = gradeMock(ex, ans, self);
+  assert.equal(r.totalScore, 200);
+  assert.equal(r.maxScore, 200);
+  assert.equal(r.grade.grade, "2급");
+  assert.equal(r.grade.passed, true);
+  assert.equal(r.grade.nextGrade, null);
+  assert.equal(r.sections.length, 2);
+  r.sections.forEach((s) => assert.equal(s.score, 100));
+  assert.equal(r.wrong.length, 0);
+});
+
+check("TOPIK II 실전 만점 = 300점 · 6급 · 쓰기 100/100", () => {
+  const ex = buildMockExam({ level: "topik2", mode: "full", seed: 444, banks });
+  const { ans, self } = correctAnswers(ex);
+  const r = gradeMock(ex, ans, self);
+  assert.equal(r.totalScore, 300);
+  assert.equal(r.maxScore, 300);
+  assert.equal(r.grade.grade, "6급");
+  assert.equal(r.sections.find((s) => s.id === "writing").score, 100);
+  assert.equal(r.writing.length, 4);
+});
+
+check("전부 비우면 0점 · 불합격 · 오답 목록에 모든 객관식 포함", () => {
+  const ex = buildMockExam({ level: "topik2", mode: "half", seed: 777, banks });
+  const r = gradeMock(ex, {}, {});
+  assert.equal(r.totalScore, 0);
+  assert.equal(r.grade.passed, false);
+  assert.equal(r.grade.nextGrade, "3급");
+  assert.equal(r.grade.shortfall, 120);
+  const objective = flattenMock(ex).filter((q) => q.kind !== "writing").length;
+  assert.equal(r.wrong.length, objective);
+  assert.ok(r.wrong.every((w) => w.userAnswer === ""));
+});
+
+check("하프 진단 만점 = 200/200 (TOPIK I) · 300/300 (TOPIK II) 환산", () => {
+  const a = buildMockExam({ level: "topik1", mode: "half", seed: 11, banks });
+  const ra = gradeMock(a, correctAnswers(a).ans, {});
+  assert.equal(ra.totalScore, 200);
+  assert.equal(ra.grade.grade, "2급");
+  const b = buildMockExam({ level: "topik2", mode: "half", seed: 12, banks });
+  const cb = correctAnswers(b);
+  const rb = gradeMock(b, cb.ans, cb.self);
+  assert.equal(rb.totalScore, 300);
+  assert.equal(rb.grade.grade, "6급");
+  assert.equal(rb.sections.find((s) => s.id === "writing").score, 100);
+});
+
+check("절반만 맞히면 정확히 절반 점수 — 순서 배열·객관식 채점", () => {
+  const ex = buildMockExam({ level: "topik1", mode: "half", seed: 13, banks });
+  const flat = flattenMock(ex);
+  const ans = {};
+  const self = {};
+  flat.forEach((q, i) => {
+    if (q.kind === "choice") ans[q.id] = i % 2 === 0 ? q.answer : "__wrong__";
+    else if (q.kind === "order") ans[q.id] = i % 2 === 0 ? q.correctOrder.map((t) => q.tokens.indexOf(t)) : [...q.correctOrder].reverse().map((t) => q.tokens.indexOf(t));
+  });
+  const r = gradeMock(ex, ans, self);
+  assert.equal(r.totalScore, 100);
+  assert.equal(r.grade.grade, "1급");
+  assert.equal(r.grade.nextGrade, "2급");
+  assert.equal(r.grade.shortfall, 40);
+  // 순서 배열: 배열(인덱스) 정답 판정
+  const orderQ = flat.find((q) => q.kind === "order");
+  assert.equal(isObjectiveCorrect(orderQ, orderQ.correctOrder.map((t) => orderQ.tokens.indexOf(t))), true);
+  assert.equal(isObjectiveCorrect(orderQ, [...orderQ.correctOrder].reverse().map((t) => orderQ.tokens.indexOf(t))), false);
+});
+
+check("쓰기 루브릭 — 단답은 핵심어 비율, 설명문·논설문은 핵심어 50% + 자기평가 50%", () => {
+  const shortQ = TOPIK_MOCK_WRITING.short[0];
+  const w0 = gradeWritingQuestion(shortQ, "", undefined);
+  assert.equal(w0.score, 0);
+  const partial = gradeWritingQuestion(shortQ, "아홉 시에 시작해요", undefined); // 아홉·시작 2/3
+  assert.equal(partial.matched.length, 2);
+  assert.equal(partial.score, Math.round(10 * (2 / 3)));
+  const e53 = TOPIK_MOCK_WRITING.essay53[0];
+  const none = gradeWritingQuestion(e53, "모르겠어요", undefined);
+  assert.equal(none.score, 0);
+  const kwOnly = gradeWritingQuestion(e53, e53.modelAnswer, undefined);
+  assert.equal(kwOnly.matched.length, e53.keywords.length);
+  assert.equal(kwOnly.score, Math.round(30 * 0.5));
+  const high = gradeWritingQuestion(e53, e53.modelAnswer, "high");
+  assert.equal(high.score, 30);
+  const mid = gradeWritingQuestion(e53, e53.modelAnswer, "mid");
+  assert.equal(mid.score, Math.round(30 * (0.5 + 0.6 * 0.5)));
+  const low = gradeWritingQuestion(e53, "", "high");
+  assert.equal(low.score, 0);
+  assert.equal(matchedKeywords("45%로 가장 높았다", ["45%", "가장", "30%"]).length, 2);
+});
+
+check("자기평가를 바꾸면 총점·급수가 바로 바뀐다", () => {
+  const ex = buildMockExam({ level: "topik2", mode: "full", seed: 999, banks });
+  const ans = {};
+  flattenMock(ex).forEach((q) => {
+    if (q.kind === "choice") ans[q.id] = "__wrong__";
+    else if (q.kind === "order") ans[q.id] = [];
+    else if (q.kind === "writing") ans[q.id] = q.modelAnswer;
+  });
+  const before = gradeMock(ex, ans, {});
+  const ids = before.writing.filter((w) => w.writingKind !== "short").map((w) => w.id);
+  const self = {};
+  ids.forEach((id) => { self[id] = "high"; });
+  const after = gradeMock(ex, ans, self);
+  assert.ok(after.totalScore > before.totalScore, `${before.totalScore} → ${after.totalScore}`);
+});
+
+check("유형별 약점 그래프 — MOCK_TYPES 순서 · 정답률 계산", () => {
+  const ex = buildMockExam({ level: "topik2", mode: "full", seed: 2024, banks });
+  const r = gradeMock(ex, {}, {});
+  const types = r.types.map((t) => t.type);
+  assert.deepEqual(types, MOCK_TYPES.filter((ty) => types.includes(ty)));
+  assert.ok(types.includes("listening") && types.includes("vocab") && types.includes("writing"));
+  r.types.forEach((ty) => {
+    assert.equal(ty.total > 0, true);
+    assert.equal(ty.accuracy, Math.round((ty.correct / ty.total) * 100));
+  });
+});
+
+check("응답 수 세기 · 시간 표기", () => {
+  const ex = buildMockExam({ level: "topik1", mode: "half", seed: 5, banks });
+  const flat = flattenMock(ex);
+  const ans = { [flat[0].id]: flat[0].answer };
+  const c = countMockAnswered(ex, ans);
+  assert.equal(c.total, 20);
+  assert.equal(c.answered, 1);
+  assert.equal(c.unanswered, 19);
+  assert.equal(formatClock(6000), "1:40:00");
+  assert.equal(formatClock(595), "9:55");
+  assert.equal(formatClock(0), "0:00");
+});
+
+/* ── 4) i18n 10개 언어 ── */
+const flatKeys = (obj, prefix = "") => Object.entries(obj).flatMap(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? flatKeys(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
+const LANGS = ["ko", "en", "my", "hi", "vi", "id", "th", "es", "ar", "ja"];
+
+check("i18n — 10개 언어 키 구조 완전 일치 · 변수({x}) 일치", () => {
+  const base = flatKeys(P17_TRANSLATIONS.ko.topikMock).sort();
+  LANGS.forEach((l) => {
+    assert.ok(P17_TRANSLATIONS[l], `${l} 없음`);
+    const keys = flatKeys(P17_TRANSLATIONS[l].topikMock).sort();
+    assert.deepEqual(keys, base, `${l} 키 불일치`);
+    base.forEach((k) => {
+      const get = (lang) => k.split(".").reduce((o, p) => o[p], P17_TRANSLATIONS[lang].topikMock);
+      const vars = (s) => ([...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(","));
+      assert.equal(vars(get(l)), vars(get("ko")), `${l} ${k} 변수 불일치`);
+    });
+  });
+});
+
+check("i18n — 한국어를 뺀 9개 언어에 한글 누출 0건", () => {
+  LANGS.filter((l) => l !== "ko").forEach((l) => {
+    const leaks = flatKeys(P17_TRANSLATIONS[l].topikMock).filter((k) => /[가-힣]/.test(String(k.split(".").reduce((o, p) => o[p], P17_TRANSLATIONS[l].topikMock))));
+    assert.equal(leaks.length, 0, `${l}: ${leaks.slice(0, 5).join(", ")}`);
+  });
+});
+
+check("i18n — 소스에서 쓰는 p17.topikMock.* 키가 모두 사전에 있다", () => {
+  const srcFiles = [
+    "src/pages/TopikMockPage.jsx",
+    "src/components/student/TopikMockGuideCard.jsx",
+    "src/components/topik/TopikMockQuestion.jsx",
+    "src/components/topik/TopikMockOmr.jsx",
+    "src/components/topik/TopikMockResult.jsx",
+    "src/components/SiteHeader.jsx",
+    "src/lib/topikMock.js",
+  ];
+  const used = new Set();
+  srcFiles.forEach((f) => {
+    const text = fs.readFileSync(path.join(root, f), "utf8");
+    [...text.matchAll(/p17\.topikMock\.[A-Za-z0-9_]+/g)].forEach((m) => used.add(m[0]));
+  });
+  // 동적으로 만드는 키(grade1~6, type*, sec*)까지 포함
+  const dict = P17_TRANSLATIONS.ko.topikMock;
+  const missing = [...used].filter((k) => {
+    const short = k.replace("p17.topikMock.", "");
+    if (short === "grade") return false; // grade1~6 동적 키
+    return !(short in dict);
+  });
+  assert.equal(missing.length, 0, missing.slice(0, 8).join(", "));
+  Object.values(MOCK_TYPE_LABEL_KEYS).forEach((k) => assert.ok(k.split(".").pop() in dict, k));
+  Object.values(MOCK_SECTION_LABEL_KEYS).forEach((k) => assert.ok(k.split(".").pop() in dict, k));
+  for (let i = 1; i <= 6; i += 1) assert.ok(`grade${i}` in dict);
+});
+
+console.log(`\n결과: ${pass} PASS / ${fail} FAIL`);
+process.exit(fail ? 1 : 0);

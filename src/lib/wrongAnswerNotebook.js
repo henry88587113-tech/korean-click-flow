@@ -27,6 +27,7 @@ export const GAME_DISPLAY_LABELS = {
   word_puzzle: "낱말 퍼즐",
   word_rush: "워드 러시",
   topik_exam: "TOPIK 실전",
+  topik_mock: "TOPIK 모의고사",
   sentence_chain_ai: "문장 연결 AI",
   initial_consonant_ai: "초성 AI",
   // 🔑 방탈출 — 혼자 공부·대결방에서 틀린 모든 문제가 오답노트로 자동 저장된다(2026-12-18 #40086)

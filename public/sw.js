@@ -1,7 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
-   ⚠️ 2026-12-24 수정 (v1.1.36) — 2027 자동 학습 2단계: 레벨별 종합 시험(#/level-exam · 6영역×20문항=120문항 · K1~K6 등급 · 중간 저장·이어 풀기) ·
+   ⚠️ 2026-12-24 수정 (v1.1.37) — 🏛️ TOPIK 실전 모의 시험장(#/topik-mock): TOPIK I(듣기 30/40분+읽기 40/60분=100분·200점) ·
+     TOPIK II(듣기 50/60분+읽기 50/70분+쓰기 4/50분=180분·300점) · 하프 진단(환산 추정) · 교시별 카운트다운 ·
+     OMR 답안지 점프 · 중간 저장·이어 풀기 · 예상 급수/부족 점수/유형별 약점 그래프/쓰기 자기평가 루브릭 ·
+     오답노트·learning_logs(topik:{attemptId}) 자동 합산 · topik_mock_results 저장 · 마이페이지 진입 카드+3단계 따라하기 가이드 · 상단 메뉴 링크
+   · 2026-12-24 수정 (v1.1.36) — 2027 자동 학습 2단계: 레벨별 종합 시험(#/level-exam · 6영역×20문항=120문항 · K1~K6 등급 · 중간 저장·이어 풀기) ·
      학생증 자동 발급(#/my-student-id · 시험 60점 이상 + 최근 7일 코스 완주 3일 → KC-ID-2027-XXXX · 조건 게이지 · PNG/인쇄) ·
      목요일 방탈출(#/thursday-escape · #/thursday-escape/relay 16:9 중계 · 관리자 초급반/중급반 방 [🚀 방탈출 시작]) ·
      마이페이지 2단계 진입 카드 3장 · 오토코스 오답 기록 → 방탈출 출제 연동
@@ -22,7 +26,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.36';
+const CACHE = 'malmunclick-v1.1.37';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

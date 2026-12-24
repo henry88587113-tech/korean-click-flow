@@ -54,6 +54,7 @@ import ClassroomMilestoneCard from "@/components/student/ClassroomMilestoneCard"
 import UnifiedStudyCard from "@/components/student/UnifiedStudyCard";
 import AutoStudySection from "@/components/student/AutoStudySection";
 import Phase2EntryCards from "@/components/student/Phase2EntryCards";
+import TopikMockGuideCard from "@/components/student/TopikMockGuideCard";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
 
@@ -191,6 +192,8 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
           <AutoStudySection />
           {/* 📝🪪🚪 2단계 원스톱 진입 카드 3장 — 레벨 종합 시험 · 내 학생증 · 목요일 방탈출 */}
           <Phase2EntryCards />
+          {/* 🏛️ TOPIK 실전 모의 시험장 — 진입 카드 + 3단계 불빛 순서 가이드 */}
+          <TopikMockGuideCard />
         </div>
 
         <div className="mt-6">

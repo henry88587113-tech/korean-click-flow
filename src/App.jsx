@@ -125,6 +125,7 @@ const VideoDetailPage = lazy(() => import('@/pages/VideoDetailPage'));
 const AdminVideosPage = lazy(() => import('@/pages/admin/AdminVideosPage'));
 // 📝 TOPIK I·II 실전 게임 (게임 학습 → TOPIK 실전)
 const TopikGameIntro = lazy(() => import('@/pages/TopikGameIntro'));
+const TopikMockPage = lazy(() => import('@/pages/TopikMockPage'));
 const TopikGamePage = lazy(() => import('@/pages/TopikGamePage'));
 // Add page imports here
 
@@ -231,6 +232,8 @@ const AuthenticatedApp = () => {
       <Route path="/topik-game/:level" element={<TopikGamePage level="topik1" />} />
       <Route path="/games/topik" element={<Navigate to="/topik-game" replace />} />
       <Route path="/games/topik-game" element={<Navigate to="/topik-game" replace />} />
+      {/* 🏛️ TOPIK 실전 모의 시험장 — 로그인 없이도 응시 가능(로그인 시 topik_mock_results·learning_logs 저장) */}
+      <Route path="/topik-mock" element={<TopikMockPage />} />
       <Route path="/rankings" element={<RankingsPage />} />
       <Route path="/wrong-notebook" element={<WrongNotebookPage />} />
       <Route path="/games" element={<GameLearning />} />

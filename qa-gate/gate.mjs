@@ -391,6 +391,78 @@ console.log('== 9) 보기 위생·언어 혼용 (오타 변형·품는 보기·�
   console.log(`   ${checked}문항`);
 }
 
+console.log('== 9-b) 🏛️ TOPIK 실전 모의 시험장 (출제·채점·급수·i18n)');
+{
+  const tm = await import('../src/lib/topikMock.js');
+  const { P17_TRANSLATIONS } = await import('../src/i18n/p17-topik-mock-translations.js');
+  const rb = (k) => JSON.parse(fs.readFileSync(new URL(`../public/content/kcf-bank/${k}.json`, import.meta.url), 'utf8'));
+  const mockBanks = { listening: rb('listening'), fill_blank: rb('fill_blank'), sentence_order: rb('sentence_order') };
+  let mockChecked = 0;
+  for (const lv of ['topik1', 'topik2']) {
+    for (const md of ['full', 'half']) {
+      const want = tm.mockTotalQuestions(lv, md);
+      for (let s = 1; s <= 4; s += 1) {
+        const ex = tm.buildMockExam({ level: lv, mode: md, seed: s * 104729, banks: mockBanks });
+        const flat = tm.flattenMock(ex);
+        const where = `모의시험 ${lv}/${md}/seed${s}`;
+        if (flat.length !== want) r.fail(where, `문항 수 ${flat.length} ≠ ${want}`);
+        if (new Set(flat.map((q) => q.id)).size !== flat.length) r.fail(where, '문항 id 중복');
+        flat.forEach((q) => {
+          if (q.kind === 'choice') {
+            if (q.options.filter((o) => o === q.answer).length !== 1) r.fail(where, `정답 1개 아님 ${q.id}`);
+            if (new Set(q.options).size !== q.options.length) r.fail(where, `보기 중복 ${q.id}`);
+            if (!q.why) r.fail(where, `해설 없음 ${q.id}`);
+          } else if (q.kind === 'order') {
+            if (q.tokens.length < 3 || q.tokens.join(' ') === q.correctOrder.join(' ')) r.fail(where, `순서 배열 구성 이상 ${q.id}`);
+            if (q.correctOrder.join(' ') !== q.answer) r.fail(where, `순서 배열 정답 불일치 ${q.id}`);
+          } else if (q.kind === 'writing') {
+            if (!q.modelAnswer || !q.keywords?.length || !q.guide?.length) r.fail(where, `쓰기 자료 누락 ${q.id}`);
+          } else {
+            r.fail(where, `알 수 없는 문항 종류 ${q.kind}`);
+          }
+        });
+        const ans = {};
+        const self = {};
+        flat.forEach((q) => {
+          if (q.kind === 'choice') ans[q.id] = q.answer;
+          else if (q.kind === 'order') ans[q.id] = q.correctOrder.map((t) => q.tokens.indexOf(t));
+          else { ans[q.id] = q.modelAnswer; if (q.writingKind !== 'short') self[q.id] = 'high'; }
+        });
+        const full = tm.gradeMock(ex, ans, self);
+        if (full.totalScore !== full.maxScore) r.fail(where, `만점 채점 ${full.totalScore}/${full.maxScore}`);
+        if (!full.grade.passed || full.grade.nextGrade) r.fail(where, `만점 급수 판정 ${JSON.stringify(full.grade)}`);
+        const zero = tm.gradeMock(ex, {}, {});
+        if (zero.totalScore !== 0 || zero.grade.passed || zero.grade.shortfall <= 0) r.fail(where, '0점 판정 이상');
+        mockChecked += 1;
+      }
+    }
+  }
+  // 실제 TOPIK 급수 컷
+  const cuts = [
+    ['topik1', 79, null, '1급', 1], ['topik1', 80, '1급', '2급', 60], ['topik1', 139, '1급', '2급', 1], ['topik1', 140, '2급', null, 0],
+    ['topik2', 119, null, '3급', 1], ['topik2', 120, '3급', '4급', 30], ['topik2', 150, '4급', '5급', 40], ['topik2', 190, '5급', '6급', 40], ['topik2', 230, '6급', null, 0],
+  ];
+  for (const [lv, score, grade, next, short] of cuts) {
+    const g = tm.mockGradeForScore(lv, score);
+    if ((g.grade || null) !== grade || (g.nextGrade || null) !== next || g.shortfall !== short) {
+      r.fail('TOPIK 컷', `${lv} ${score}점 → ${JSON.stringify(g)} (기대 ${grade}/${next}/${short})`);
+    }
+  }
+  // i18n 10개 언어 키 일치 · 한글 누출 0
+  const langs = ['ko', 'en', 'my', 'hi', 'vi', 'id', 'th', 'es', 'ar', 'ja'];
+  const fk = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? fk(v, `${p}${k}.`) : [`${p}${k}`]));
+  const koKeys = fk(P17_TRANSLATIONS.ko.topikMock).sort().join('|');
+  for (const l of langs) {
+    if (!P17_TRANSLATIONS[l]) { r.fail('TOPIK 모의시험 i18n', `${l} 누락`); continue; }
+    if (fk(P17_TRANSLATIONS[l].topikMock).sort().join('|') !== koKeys) r.fail('TOPIK 모의시험 i18n', `${l} 키 불일치`);
+    if (l !== 'ko') {
+      const leaks = fk(P17_TRANSLATIONS[l].topikMock).filter((k) => /[가-힣]/.test(String(k.split('.').reduce((o, p) => o[p], P17_TRANSLATIONS[l].topikMock))));
+      if (leaks.length) r.fail('TOPIK 모의시험 i18n', `${l} 한글 누출 ${leaks.slice(0, 3).join(',')}`);
+    }
+  }
+  console.log(`   ${mockChecked}회 구성·채점 검사 · 급수 컷 ${cuts.length}건 · i18n ${langs.length}개 언어`);
+}
+
 console.log('== 10) 정의되지 않은 변수(ReferenceError) 정적 검사');
 {
   // 2026-12-17 관제탑: 동사 타이핑 시작 시 `level is not defined` 로 게임이 뜨지 않았다.
