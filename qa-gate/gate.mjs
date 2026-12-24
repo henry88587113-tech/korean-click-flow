@@ -447,6 +447,42 @@ console.log('== 9-b) 🏛️ TOPIK 실전 모의 시험장 (출제·채점·급�
       }
     }
   }
+  // 보기 셔플 — 문제은행 정답이 늘 ①에 있으므로, 시험마다 보기를 섞고 정답 위치를 ①~④에 고르게 퍼뜨려야 한다
+  //   (한 위치 45% 초과 금지 · 같은 번호 5연속 금지 · 같은 seed 면 보기 순서까지 같아야 이어 풀기에서 안 바뀐다)
+  {
+    const { answerPositionStats } = await import('../src/lib/choiceSpread.js');
+    const seenPos = new Set();
+    let shuffleChecked = 0;
+    for (const lv of ['topik1', 'topik2']) {
+      for (const md of ['full', 'half']) {
+        for (let s = 1; s <= 6; s += 1) {
+          const ex = tm.buildMockExam({ level: lv, mode: md, seed: s * 9719, banks: mockBanks });
+          const where = `보기 셔플 ${lv}/${md}/seed${s}`;
+          ex.sections.forEach((sec) => {
+            if (sec.id === 'writing') return;
+            const st = answerPositionStats(sec.questions);
+            if (st.total >= 4 && st.maxShare > 0.45) r.fail(where, `${sec.id} 정답 한 위치 쏠림 ${(st.maxShare * 100).toFixed(1)}% (${st.counts.join('/')})`);
+            if (st.total >= 10 && st.maxRun > 4) r.fail(where, `${sec.id} 같은 번호 ${st.maxRun}연속 (${st.counts.join('/')})`);
+            sec.questions.forEach((q) => {
+              if (q.kind !== 'choice') return;
+              const pos = q.options.indexOf(q.answer);
+              if (pos < 0) r.fail(where, `정답이 보기에 없음 ${q.id}`);
+              else seenPos.add(pos);
+            });
+          });
+          shuffleChecked += 1;
+        }
+      }
+    }
+    if (seenPos.size < 4) r.fail('보기 셔플', `쓰인 정답 위치 ${[...seenPos].join(',')} — ①~④ 모두 나와야 함`);
+    // 같은 seed → 같은 보기 순서 (이어 풀기·새로고침 안정)
+    const exA = tm.buildMockExam({ level: 'topik1', mode: 'half', seed: 424242, banks: mockBanks });
+    const exB = tm.buildMockExam({ level: 'topik1', mode: 'half', seed: 424242, banks: mockBanks });
+    if (JSON.stringify(exA.sections.map((s) => s.questions.map((q) => q.options || null))) !== JSON.stringify(exB.sections.map((s) => s.questions.map((q) => q.options || null)))) {
+      r.fail('보기 셔플', '같은 seed 인데 보기 순서가 바뀜');
+    }
+    console.log(`   보기 셔플 ${shuffleChecked}회 — 정답 위치 ${seenPos.size}곳 사용 · 쏠림 0 · 5연속 0 · seed 재현 동일`);
+  }
   // 실제 TOPIK 급수 컷
   const cuts = [
     ['topik1', 79, null, '1급', 1], ['topik1', 80, '1급', '2급', 60], ['topik1', 139, '1급', '2급', 1], ['topik1', 140, '2급', null, 0],

@@ -11,6 +11,7 @@ import {
   TOPIK_TYPE_LABELS,
   TOPIK_TYPES,
 } from "../data/koreanTopikQuestions.js";
+import { spreadChoiceOptions } from "./choiceSpread.js";
 
 export const TOPIK_QUESTIONS_PER_ROUND = 10;
 export const TOPIK_POINTS_PER_QUESTION = 10;
@@ -86,7 +87,10 @@ export function buildTopikRound(levelId, rand = Math.random) {
     });
   }
 
-  return shuffleArray(picked, rand).slice(0, TOPIK_QUESTIONS_PER_ROUND);
+  const round = shuffleArray(picked, rand).slice(0, TOPIK_QUESTIONS_PER_ROUND);
+  // 문제은행은 정답이 늘 ①에 있다 — 문항마다 보기를 Fisher–Yates 로 섞고 정답 위치를 ①~④에 고르게 퍼뜨린다.
+  // 정답 판정은 문자열(q.answer) 비교라 그대로 동작하고, 같은 판(오답 복습 포함) 안에서는 순서가 유지된다.
+  return spreadChoiceOptions(round, rand);
 }
 
 /**
@@ -156,7 +160,7 @@ export function topikTypeLabel(type) {
 /** 오답 복습용 — 틀린 문항을 원래 문항 객체로 되살린다(은행에서 id로 조회). */
 export function buildTopikReviewRound(records = []) {
   const wrongIds = records.filter((r) => !r.isCorrect && r.questionId).map((r) => r.questionId);
-  return wrongIds.map((id) => getTopikQuestionById(id)).filter(Boolean);
+  return spreadChoiceOptions(wrongIds.map((id) => getTopikQuestionById(id)).filter(Boolean), Math.random);
 }
 
 export function formatTopikClock(totalSeconds) {

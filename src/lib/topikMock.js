@@ -22,6 +22,7 @@
 import { TOPIK_QUESTIONS } from "../data/koreanTopikQuestions.js";
 import { TOPIK_MOCK_WRITING } from "../data/topikMockWriting.js";
 import { hashSeed, mulberry32, normalizeAnswerText } from "./autoStudy.js";
+import { spreadChoiceOptions } from "./choiceSpread.js";
 
 /* ─────────────────────────── 시험 구성 ─────────────────────────── */
 
@@ -489,7 +490,10 @@ export function buildMockExam({ level = "topik1", mode = "full", seed = 1, banks
     else if (sec.id === "reading") questions = buildReading({ level: lvId, mode: md, rnd, banks });
     else if (sec.id === "writing") questions = buildWriting({ mode: md, rnd, writing });
     // 번호대별 공식 배점 부여(쓰기는 문제 데이터의 points 10·10·30·50 그대로)
+    // + 객관식 보기 셔플: 문제은행이 정답을 늘 ①에 두므로, 섞되 정답 위치는 ①~④에 고르게 퍼뜨린다.
+    //   같은 seed → 같은 rnd → 같은 보기 순서(새로고침·이어 풀기에서도 보기가 바뀌지 않는다).
     if (sec.id !== "writing") {
+      questions = spreadChoiceOptions(questions, rnd);
       questions = questions.map((q, qi) => ({
         ...q,
         points: mockItemPoints(lvId, md, sec.id, qi, questions.length),

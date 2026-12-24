@@ -31,6 +31,8 @@ import {
   computeTopikCalibration,
 } from "../src/lib/topikMock.js";
 import { TOPIK_MOCK_WRITING } from "../src/data/topikMockWriting.js";
+import { answerPositionStats } from "../src/lib/choiceSpread.js";
+import { buildTopikRound, judgeTopikAnswer } from "../src/lib/topikGameUtils.js";
 import { P17_TRANSLATIONS } from "../src/i18n/p17-topik-mock-translations.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -129,6 +131,74 @@ check("모든 조합(2급수 × 2모드 × 여러 seed) 문항 수 정확 · id 
       }
     }
   }
+});
+
+check("보기 셔플 — 정답이 ①~④에 고르게 퍼진다 (45% 이하 · 5연속 없음)", () => {
+  for (const lvl of ["topik1", "topik2"]) {
+    for (const mode of ["full", "half"]) {
+      for (let s = 1; s <= 6; s += 1) {
+        const ex = buildMockExam({ level: lvl, mode, seed: s * 9719, banks });
+        ex.sections.forEach((sec) => {
+          if (sec.id === "writing") return;
+          const st = answerPositionStats(sec.questions);
+          if (st.total >= 4) assert.ok(st.maxShare <= 0.45, `${lvl}/${mode}/${sec.id}/${s} 쏠림 ${st.counts.join("/")}`);
+          if (st.total >= 10) assert.ok(st.maxRun <= 4, `${lvl}/${mode}/${sec.id}/${s} ${st.maxRun}연속`);
+        });
+      }
+    }
+  }
+});
+
+check("보기 셔플 — 같은 seed 면 보기 순서까지 같다(이어 풀기) · 보기 내용은 그대로", () => {
+  const a = buildMockExam({ level: "topik1", mode: "half", seed: 55555, banks });
+  const b = buildMockExam({ level: "topik1", mode: "half", seed: 55555, banks });
+  const c = buildMockExam({ level: "topik1", mode: "half", seed: 55556, banks });
+  assert.deepEqual(
+    a.sections.map((s) => s.questions.map((q) => q.options || null)),
+    b.sections.map((s) => s.questions.map((q) => q.options || null)),
+  );
+  const optsA = flattenMock(a).filter((q) => q.kind === "choice").map((q) => q.options.join("|"));
+  const optsC = flattenMock(c).filter((q) => q.kind === "choice").map((q) => q.options.join("|"));
+  assert.notDeepEqual(optsA, optsC, "seed 마다 보기 순서가 달라야 함");
+  flattenMock(a).filter((q) => q.kind === "choice").forEach((q) => {
+    assert.equal(new Set(q.options).size, q.options.length, `보기 중복 ${q.id}`);
+    assert.equal(q.options.filter((o) => o === q.answer).length, 1, `정답 1개 아님 ${q.id}`);
+  });
+});
+
+check("TOPIK 실전 게임(#/topik-game) 한 판도 보기 셔플 — 정답 위치 균등", () => {
+  for (const lvl of ["topik1", "topik2"]) {
+    for (let i = 0; i < 6; i += 1) {
+      const round = buildTopikRound(lvl);
+      const st = answerPositionStats(round);
+      assert.ok(st.total >= 6, `${lvl} 객관식 ${st.total}`);
+      assert.ok(st.maxShare <= 0.45, `${lvl} 쏠림 ${st.counts.join("/")}`);
+      assert.ok(st.maxRun <= 4, `${lvl} ${st.maxRun}연속`);
+      round.filter((q) => Array.isArray(q.options)).forEach((q) => {
+        assert.equal(q.options.filter((o) => o === q.answer).length, 1, `정답 1개 아님 ${q.id}`);
+        assert.equal(judgeTopikAnswer(q, q.answer).isCorrect, true, `채점 불일치 ${q.id}`);
+      });
+    }
+  }
+});
+
+check("보기 셔플 — 셔플 뒤에도 채점·해설이 섞인 보기 순서와 100% 맞는다", () => {
+  const ex = buildMockExam({ level: "topik1", mode: "half", seed: 24680, banks });
+  const flat = flattenMock(ex);
+  const ans = {};
+  flat.forEach((q) => {
+    if (q.kind === "choice") ans[q.id] = q.answer;
+    else if (q.kind === "order") ans[q.id] = q.correctOrder.map((t) => q.tokens.indexOf(t));
+  });
+  const r = gradeMock(ex, ans, {});
+  assert.equal(r.totalScore, 200);
+  assert.equal(r.wrong.length, 0);
+  // 보기 텍스트로 채점 — 셔플된 options 안의 정답 위치에서 고른 답이 맞아야 한다
+  const q = flat.find((x) => x.kind === "choice");
+  const shuffledQ = ex.sections.flatMap((s) => s.questions).find((x) => x.id === q.id);
+  const picked = shuffledQ.options[shuffledQ.options.indexOf(shuffledQ.answer)];
+  assert.equal(isObjectiveCorrect(q, picked), true);
+  assert.equal(r.items.find((it) => it.id === q.id).correctAnswer, q.answer);
 });
 
 check("고정 더미 아님 — 시도마다(seed 마다) 다른 문제가 나온다", () => {
