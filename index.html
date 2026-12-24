@@ -40,6 +40,26 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="말문클릭 — 원어민처럼 자연스러운 한국어 회화 학습" />
     <meta name="twitter:description" content="다양한 게임과 상황별 학습으로 원어민처럼 자연스러운 한국어 회화 실력을 키워주는 재미있는 언어 학습 플랫폼." />
+    <!-- 🔀 도메인 전환(2026-12-24 malmoonclick.com) 구 경로 안전 리다이렉트.
+         예전 github.io/korean-click-flow/ 주소나 그 경로의 링크·북마크로 들어오면,
+         GitHub Pages 가 404.html(=이 화면)을 내려 주는데 ./assets 상대경로가 /korean-click-flow/assets 로
+         풀려 전부 404(빈 화면)가 된다. 앱을 불러오기 전에 루트 '/' 로 옮기고 #뒤 화면 경로는 그대로 살린다.
+         예) /korean-click-flow/#/topik-game/topik1 → /#/topik-game/topik1 -->
+    <script>
+      (function () {
+        try {
+          var path = location.pathname;
+          if (path === '/' || path === '/index.html' || path === '/404.html') return;
+          var rest = path.replace(/^\/+|\/+$/g, '');
+          if (rest.indexOf('korean-click-flow') === 0) {
+            rest = rest.slice('korean-click-flow'.length).replace(/^\/+/, '');
+          }
+          if (rest === 'index.html' || rest === '404.html') rest = '';
+          var hash = location.hash || (rest ? '#/' + rest.replace(/\.html$/i, '') : '');
+          location.replace('/' + location.search + hash);
+        } catch (e) { /* noop */ }
+      })();
+    </script>
   </head>
   <body translate="no">
     <script src="./installux.js" defer></script>
