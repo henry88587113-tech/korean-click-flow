@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Play, ArrowRight } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import { base44 } from "@/api/base44Client";
+import { lastPlayEmoji, lastPlayLabel, lastPlayRoute, readLastPlay } from "@/lib/lastPlay";
 
 // 게임 이름은 공식 게임 명칭 키(p2.intro.*.heroTitle), 설명·버튼은 homeLanding.* 키를 사용한다.
 // 게임 key·routing은 절대 변경하지 않는다.
@@ -16,6 +17,10 @@ const GAMES = [
 
 export default function InstantPlaySection() {
   const { t } = useI18n();
+  // 🃏 목록 위에도 [▶ 바로 한 판] 하나 — 마지막으로 친 게임·난이도로 즉시 시작
+  const last = readLastPlay();
+  const quickTo = lastPlayRoute(last);
+  const quickLabel = lastPlayLabel(last, t);
 
   const handleCardClick = (gameCode) => {
     base44.analytics.track({ eventName: "game_card_click", properties: { game: gameCode, source: "instant_play" } });
@@ -25,6 +30,21 @@ export default function InstantPlaySection() {
   return (
     <section id="instant-play" className="scroll-mt-20 bg-white py-14 md:py-20">
       <div className="mx-auto max-w-6xl px-4">
+        <div className="mb-8 flex flex-col items-center">
+          <Link
+            to={quickTo}
+            data-testid="instant-quick-play"
+            onClick={() => handleCardClick(last.gameId)}
+            className="inline-flex min-h-[60px] w-full max-w-md items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 px-7 py-3 text-xl font-black text-slate-900 ring-2 ring-amber-200/80 shadow-[0_0_36px_-4px_rgba(253,224,71,0.95)] transition hover:scale-[1.02] active:scale-[0.99]"
+          >
+            <span aria-hidden="true">{lastPlayEmoji(last)}</span>
+            {t("p20.gostop.quickPlay")}
+            <Play className="h-5 w-5 fill-current" />
+          </Link>
+          <p data-testid="instant-quick-play-label" className="mt-2 text-sm font-bold text-slate-500">
+            {t("p20.gostop.lastPlay", { label: quickLabel })}
+          </p>
+        </div>
         <div className="text-center">
           <h2 className="break-keep text-2xl font-extrabold text-slate-800 md:text-4xl">
             {t("homeLanding.instantTitle")}

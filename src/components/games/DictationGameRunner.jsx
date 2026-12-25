@@ -589,10 +589,12 @@ export default function DictationGameRunner({ config, executionMode = "single", 
             </p>
           </div>
 
+          {/* 듣기 받아쓰기 — 영어 뜻·발음은 답(제출)한 뒤에만 보여 준다.
+              답하기 전에 뜻이 보이면 소리를 듣지 않고도 문장을 맞힐 수 있다(뮤즈 검수 P0). */}
           <MeaningPronunciation
-            meaning={currentQuestion.meaning}
-            pronunciation={currentQuestion.pronunciation}
-            pronunciationSymbol={currentQuestion.pronunciation_symbol}
+            meaning={feedback ? currentQuestion.meaning : ""}
+            pronunciation={feedback ? currentQuestion.pronunciation : ""}
+            pronunciationSymbol={feedback ? currentQuestion.pronunciation_symbol : ""}
             language={language}
           />
 

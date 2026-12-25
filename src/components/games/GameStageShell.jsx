@@ -1,10 +1,12 @@
 import React from "react";
 import { ArrowLeft, Clock, Flame, Heart, Star, Target, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QuestionQuickReport from "@/components/games/QuestionQuickReport";
 import GameTutorialOverlay from "@/components/tutorial/GameTutorialOverlay";
 import { TutorialContext } from "@/components/tutorial/TutorialContext";
+import ScorePop from "@/components/games/ScorePop";
+import { createScorePopState, stepScorePop } from "@/lib/scorePop";
 import { useI18n } from "@/i18n/I18nContext";
 import {
   DEFAULT_GAME_UI_THEME,
@@ -84,6 +86,22 @@ export default function GameStageShell({
   }, []);
 
   const meta = getGameUiThemeMeta(theme);
+  // 🃏 2026-12-26 고스톱 손맛 — 점수·정답 수가 올라가는 순간만 [ +10 · 연속 콤보 ] 팝업 + 탁 붙는 애니메이션
+  const popStateRef = useRef(createScorePopState());
+  const popTimerRef = useRef(null);
+  const [scorePop, setScorePop] = useState(null);
+  useEffect(() => {
+    const { state, pop } = stepScorePop(popStateRef.current, { score, correctCount, wrongCount });
+    popStateRef.current = state;
+    if (!pop) return undefined;
+    setScorePop({ ...pop, id: `${Date.now()}-${Math.random()}` });
+    if (popTimerRef.current) clearTimeout(popTimerRef.current);
+    popTimerRef.current = setTimeout(() => setScorePop(null), 720);
+    return undefined;
+  }, [score, correctCount, wrongCount]);
+  useEffect(() => () => {
+    if (popTimerRef.current) clearTimeout(popTimerRef.current);
+  }, []);
   const hasProgress = Number.isFinite(Number(current)) && Number(total) > 0;
   const safeTotal = Math.max(1, Number(total) || 0);
   const safeCurrent = Math.min(Math.max(0, Number(current) || 0), safeTotal);
@@ -216,9 +234,14 @@ export default function GameStageShell({
         </div>
       )}
 
-      <main className="gs-body" data-theme-label={meta.shortName}>
-        <TutorialContext.Provider value={tutorial}>{children}</TutorialContext.Provider>
-      </main>
+        <div className={`gs-body ${scorePop ? "gs-hit" : ""}`} data-theme-label={meta.shortName}>
+          <TutorialContext.Provider value={tutorial}>{children}</TutorialContext.Provider>
+        </div>
+
+        {/* 🃏 정답 순간 탁 붙는 점수 팝업 (+10 · 연속 콤보) */}
+        {scorePop ? (
+          <ScorePop key={scorePop.id} show points={scorePop.points} combo={scorePop.combo} />
+        ) : null}
 
       {footer ? <footer className="gs-footer">{footer}</footer> : null}
 

@@ -18,6 +18,7 @@ import GameReviewPreview from "@/components/games/GameReviewPreview";
 import UsageGuideButton from "@/components/help/UsageGuide";
 import { useAuth } from "@/lib/AuthContext";
 import { isGuestAllowedGame } from "@/lib/membershipAccess";
+import { lastPlayEmoji, lastPlayLabel, lastPlayRoute, readLastPlay } from "@/lib/lastPlay";
 
 // 카탈로그의 내부 값(한국어 코드)은 필터 비교용으로 그대로 유지하고,
 // 화면에 출력되는 문자열만 t()로 변환한다. game key·URL·available은 변경하지 않는다.
@@ -202,6 +203,10 @@ export default function GameLearning() {
   const isGuest = !isAuthenticated;
   const [levelFilter, setLevelFilter] = useState("전체");
   const [areaFilter, setAreaFilter] = useState("전체");
+  // 🃏 게임 목록 맨 위에서도 [▶ 바로 한 판] — 마지막으로 친 게임·난이도로 즉시 시작
+  const last = readLastPlay();
+  const quickTo = lastPlayRoute(last);
+  const quickLabel = lastPlayLabel(last, t);
 
   const filteredAvailable = useMemo(() => {
     return AVAILABLE_GAMES.filter((g) => {
@@ -225,7 +230,7 @@ export default function GameLearning() {
       <main>
         {/* 헤더 영역 */}
         <section className="bg-gradient-to-b from-blue-50 to-white">
-          <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+          <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <h1 className="break-keep text-3xl font-bold text-slate-800 md:text-4xl">{t("p2.catalog.titleHero")}</h1>
               <UsageGuideButton guideId="games" testId="games-usage-guide" />
@@ -233,6 +238,20 @@ export default function GameLearning() {
             <p className="mt-4 max-w-2xl break-keep text-base leading-relaxed text-slate-600 md:text-lg">
               {t("p2.catalog.titleDesc")}
             </p>
+            {/* 🃏 첫 화면 불빛 1개 — [▶ 바로 한 판] 만 밝게 발광 */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                to={quickTo}
+                data-testid="catalog-quick-play"
+                className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 px-7 py-3 text-lg font-black text-slate-900 ring-2 ring-amber-200/80 shadow-[0_0_32px_-4px_rgba(253,224,71,0.95)] transition hover:scale-[1.02] active:scale-[0.99]"
+              >
+                <span aria-hidden="true">{lastPlayEmoji(last)}</span>
+                {t("p20.gostop.quickPlay")}
+              </Link>
+              <span data-testid="catalog-quick-play-label" className="text-sm font-bold text-slate-500">
+                {t("p20.gostop.lastPlay", { label: quickLabel })}
+              </span>
+            </div>
           </div>
         </section>
 

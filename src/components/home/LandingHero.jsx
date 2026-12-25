@@ -14,6 +14,7 @@ import { useI18n } from "@/i18n/I18nContext";
 import { base44 } from "@/api/base44Client";
 import HeroLearningMockup from "@/components/home/HeroLearningMockup";
 import SiteShareButton from "@/components/SiteShareButton";
+import { lastPlayEmoji, lastPlayLabel, lastPlayRoute, readLastPlay } from "@/lib/lastPlay";
 
 // 히어로는 게임만이 아니라 플랫폼 전체(교재·수업·게임·학습관리)를 설명한다.
 // 모든 UI 문구는 p5.home.* 키로 표시한다. 공식 WhatsApp 배너는 그대로 유지한다.
@@ -31,8 +32,14 @@ export default function LandingHero() {
     base44.analytics.track({ eventName: "landing_view", properties: { section: "hero" } });
   }, []);
 
+  // 🃏 2026-12-26 고스톱식 "탭 = 즉시 시작" — 첫 화면에서 가장 밝은 버튼 하나.
+  //   마지막으로 친 게임·난이도(localStorage kcf.lastPlay.v1) 그대로 바로 시작한다.
+  const last = readLastPlay();
+  const quickTo = lastPlayRoute(last);
+  const quickLabel = lastPlayLabel(last, t);
+
   const handlePlayClick = () => {
-    base44.analytics.track({ eventName: "game_card_click", properties: { game: "typing", source: "hero_cta" } });
+    base44.analytics.track({ eventName: "game_card_click", properties: { game: last.gameId, level: last.level, source: "hero_cta" } });
   };
 
   return (
@@ -74,16 +81,24 @@ export default function LandingHero() {
             {t("p5.home.sub")}
           </p>
 
+          {/* 🃏 첫 화면 불빛 1개 — [▶ 바로 한 판] 만 밝게 발광하고, 나머지는 조용한 보조 버튼 */}
           <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center md:justify-start">
-            <Link to="/games/typing/beginner" onClick={handlePlayClick}>
-              <Button
-                size="lg"
-                className="h-12 w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-7 text-lg font-extrabold text-slate-900 shadow-md shadow-orange-500/25 transition hover:scale-[1.03] hover:from-amber-300 hover:to-orange-400 sm:w-auto"
-              >
-                {t("p5.home.ctaPlay")}
-                <ArrowRight className="ms-2 h-5 w-5" />
-              </Button>
-            </Link>
+            <div className="flex flex-col items-stretch sm:items-start">
+              <Link to={quickTo} onClick={handlePlayClick} data-testid="hero-quick-play">
+                <Button
+                  size="lg"
+                  data-testid="hero-quick-play-btn"
+                  className="h-14 w-full rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 px-8 text-xl font-black text-slate-900 ring-2 ring-amber-200/80 shadow-[0_0_36px_-4px_rgba(253,224,71,0.95)] transition hover:scale-[1.03] hover:from-amber-200 hover:to-yellow-300 sm:w-auto"
+                >
+                  <span aria-hidden="true" className="me-1.5">{lastPlayEmoji(last)}</span>
+                  {t("p20.gostop.quickPlay")}
+                  <ArrowRight className="ms-2 h-5 w-5" />
+                </Button>
+              </Link>
+              <p data-testid="hero-quick-play-label" className="mt-2 text-center text-sm font-bold text-amber-100 sm:text-start">
+                {t("p20.gostop.lastPlay", { label: quickLabel })}
+              </p>
+            </div>
             <Link to="/textbooks">
               <Button
                 size="lg"

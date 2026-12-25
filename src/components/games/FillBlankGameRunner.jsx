@@ -503,14 +503,16 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
           <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl" data-question-prompt data-tutorial="fb-prompt">
             {displayQuestion.prompt}
           </p>
+          {/* 🃏 2026-12-26 고스톱 TOP5 #4 — 영어 뜻(번역)·발음은 답을 고른 뒤에만 공개.
+              답하기 전에 "I sell an item..." 이 보이면 빈칸에 들어갈 단어(팔아요)를 의미만으로 고를 수 있다(뮤즈 검수 P0). */}
           <MeaningPronunciation
-            meaning={displayQuestion.meaning}
-            pronunciation={displayQuestion.pronunciation}
-            pronunciationSymbol={displayQuestion.pronunciation_symbol}
+            meaning={feedback ? displayQuestion.meaning : ""}
+            pronunciation={feedback ? displayQuestion.pronunciation : ""}
+            pronunciationSymbol={feedback ? displayQuestion.pronunciation_symbol : ""}
             language={language}
             speakText={displayQuestion.prompt}
             speakLanguage={language === "english" ? "en-US" : "ko-KR"}
-            hintText={displayQuestion.hint || displayQuestion.meaning || ""}
+            hintText={displayQuestion.hint || ""}
           />
 
           {feedback && feedbackExample?.example && (

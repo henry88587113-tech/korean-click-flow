@@ -42,6 +42,7 @@ const Recruit2027Page = lazy(() => import('@/pages/Recruit2027Page'));
 const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
 const LevelAssessmentRunner = lazy(() => import('@/pages/LevelAssessmentRunner'));
 import ProtectedRoute from '@/components/ProtectedRoute';
+import LastPlayTracker from '@/components/common/LastPlayTracker';
 import AdminRoute from '@/components/AdminRoute';
 import { Navigate } from 'react-router-dom';
 const NoticeListPage = lazy(() => import('@/pages/NoticeListPage'));
@@ -160,6 +161,7 @@ const AuthenticatedApp = () => {
   return (
     <>
     <ScheduledCallWatcher />
+    <LastPlayTracker />
     <VisitorPresenceTracker />
     <SignupAttributionTracker />
     <SignupConsentRecorder />
