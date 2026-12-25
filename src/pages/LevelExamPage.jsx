@@ -157,7 +157,7 @@ export default function LevelExamPage() {
       window.scrollTo?.({ top: 0 });
     } catch (e) {
       setError(t("p16.levelExam.loadError"));
-      reportUserBlock({ site: "korean-click-flow", action: "game_start", code: e?.code || "level-exam-start-failed", message: `[level-exam] ${e?.message || "start_failed"}` });
+      reportUserBlock({ site: "malmun", action: "game_start", code: e?.code || "level-exam-start-failed", message: `[level-exam] ${e?.message || "start_failed"}` });
     } finally {
       setBusy(false);
     }
@@ -181,7 +181,7 @@ export default function LevelExamPage() {
       window.scrollTo?.({ top: 0 });
     } catch (e) {
       setError(t("p16.levelExam.loadError"));
-      reportUserBlock({ site: "korean-click-flow", action: "game_start", code: e?.code || "level-exam-resume-failed", message: `[level-exam] ${e?.message || "resume_failed"}` });
+      reportUserBlock({ site: "malmun", action: "game_start", code: e?.code || "level-exam-resume-failed", message: `[level-exam] ${e?.message || "resume_failed"}` });
     } finally {
       setBusy(false);
     }
@@ -213,7 +213,7 @@ export default function LevelExamPage() {
       // Firestore level_exam_results/{uid}_{timestamp} + learning_logs 자동 합산
       const saved = await saveLevelExamResult(uid, graded, meta);
       if (saved && saved.ok === false) {
-        reportUserBlock({ site: "korean-click-flow", action: "result_save", code: saved.error || "level-exam-save-failed", message: "[level-exam] result save failed" });
+        reportUserBlock({ site: "malmun", action: "result_save", code: saved.error || "level-exam-save-failed", message: "[level-exam] result save failed" });
       }
       const entry = normalizeLogEntry({
         id: `exam:${meta.attemptId}`,
@@ -238,7 +238,7 @@ export default function LevelExamPage() {
       loadMyExamResults(uid).then((list) => setHistory(list || [])).catch(() => {});
     } catch (e) {
       setError(t("p16.levelExam.loadError"));
-      reportUserBlock({ site: "korean-click-flow", action: "result_save", code: e?.code || "level-exam-finish-failed", message: `[level-exam] ${e?.message || "finish_failed"}` });
+      reportUserBlock({ site: "malmun", action: "result_save", code: e?.code || "level-exam-finish-failed", message: `[level-exam] ${e?.message || "finish_failed"}` });
     } finally {
       setBusy(false);
     }

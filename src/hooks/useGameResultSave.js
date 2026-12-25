@@ -64,7 +64,7 @@ export function useGameResultSave() {
         setSaveState(result.ok ? "saved" : "error");
         if (!result.ok) {
           reportUserBlock({
-            site: "korean-click-flow",
+            site: "malmun",
             action: "score_save",
             code: result.error || "save-failed",
             message: `[${gameData?.gameType || "game"}] result not saved`,
@@ -111,7 +111,7 @@ export function useGameResultSave() {
       } catch (e) {
         setSaveState("error");
         reportUserBlock({
-          site: "korean-click-flow",
+          site: "malmun",
           action: "score_save",
           code: e?.code || "save-exception",
           message: `[${gameData?.gameType || "game"}] ${e?.message || "save_failed"}`,

@@ -196,7 +196,7 @@ export default function TopikMockPage() {
       window.scrollTo?.(0, 0);
     } catch (e) {
       setError(t("p17.topikMock.loadError"));
-      reportUserBlock({ site: "korean-click-flow", action: "game_start", code: e?.code || "topik-mock-start-failed", message: `[topik-mock] ${e?.message || "start_failed"}` });
+      reportUserBlock({ site: "malmun", action: "game_start", code: e?.code || "topik-mock-start-failed", message: `[topik-mock] ${e?.message || "start_failed"}` });
     } finally {
       setBusy(false);
     }
@@ -241,7 +241,7 @@ export default function TopikMockPage() {
       window.scrollTo?.(0, 0);
     } catch (e) {
       setError(t("p17.topikMock.loadError"));
-      reportUserBlock({ site: "korean-click-flow", action: "game_start", code: e?.code || "topik-mock-resume-failed", message: `[topik-mock] ${e?.message || "resume_failed"}` });
+      reportUserBlock({ site: "malmun", action: "game_start", code: e?.code || "topik-mock-resume-failed", message: `[topik-mock] ${e?.message || "resume_failed"}` });
     } finally {
       setBusy(false);
     }
@@ -344,7 +344,7 @@ export default function TopikMockPage() {
       if (uid) {
         saved = await saveTopikMockResult(uid, graded, { attemptId, startedAt, finishedAt, durationMs });
         if (saved && saved.ok === false) {
-          reportUserBlock({ site: "korean-click-flow", action: "result_save", code: saved.error || "topik-mock-save-failed", message: "[topik-mock] result save failed" });
+          reportUserBlock({ site: "malmun", action: "result_save", code: saved.error || "topik-mock-save-failed", message: "[topik-mock] result save failed" });
         }
       }
       saveLastMockResult(uid, {
@@ -364,7 +364,7 @@ export default function TopikMockPage() {
       loadMyMockResults(uid).then((list) => setHistory(list && list.length ? list : [])).catch(() => {});
     } catch (e) {
       setError(t("p17.topikMock.loadError"));
-      reportUserBlock({ site: "korean-click-flow", action: "result_save", code: e?.code || "topik-mock-finish-failed", message: `[topik-mock] ${e?.message || "finish_failed"}` });
+      reportUserBlock({ site: "malmun", action: "result_save", code: e?.code || "topik-mock-finish-failed", message: `[topik-mock] ${e?.message || "finish_failed"}` });
     } finally {
       setBusy(false);
     }
@@ -478,7 +478,7 @@ export default function TopikMockPage() {
         .then((saved) => {
           if (saved && saved.ok) setResultMeta((p) => (p ? { ...p, saved: true, docId: saved.docId || p.docId } : p));
           else if (saved && saved.ok === false) {
-            reportUserBlock({ site: "korean-click-flow", action: "result_save", code: saved.error || "topik-mock-regrade-save-failed", message: "[topik-mock] regrade save failed" });
+            reportUserBlock({ site: "malmun", action: "result_save", code: saved.error || "topik-mock-regrade-save-failed", message: "[topik-mock] regrade save failed" });
           }
         })
         .catch(() => null);

@@ -21,6 +21,7 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, setDoc, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { normalizeBattleFlag } from '@/lib/battleFlags.js';
+import { reportUserBlock } from '@/lib/errorReporter';
 
 export const BATTLE_RECORDS = 'escape_rooms';
 export const BATTLE_ENTITY = 'BattleRoom';
@@ -226,10 +227,29 @@ export async function getBattleRoom(code) {
  */
 export async function joinBattleRoom(code, { name, flag } = {}) {
   const clean = normalizeBattleCode(code);
-  if (!clean) return { error: 'not_found' };
   const pid = getBattlePid();
   const playerName = String(name || '').trim().slice(0, 16) || '학생';
   const playerFlag = normalizeBattleFlag(flag);
+  let result;
+  try {
+    result = await joinBattleRoomInner(clean, pid, playerName, playerFlag);
+  } catch (e) {
+    reportUserBlock({ site: 'malmun', action: 'room_join', code: e?.code || 'battle-join-failed', message: e?.message || '대결방 입장 실패' });
+    throw e;
+  }
+  if (result?.error) {
+    // 🚨 대결방 입장 실패도 관제탑 「사용자 실시간 막힘」에 남긴다(없는 방·만원·이미 시작 — 노란 참고)
+    reportUserBlock({
+      site: 'malmun', action: 'room_join',
+      code: result.error === 'not_found' ? 'not-found' : result.error === 'full' ? 'room-full' : result.error === 'already_started' ? 'already-started' : String(result.error),
+      message: '대결방 입장 실패 (' + result.error + ')',
+    });
+  }
+  return result;
+}
+
+async function joinBattleRoomInner(clean, pid, playerName, playerFlag) {
+  if (!clean) return { error: 'not_found' };
   const raw = await readRaw(clean);
   if (!raw) return { error: 'not_found' };
   const room = normalizeRoom(raw);
@@ -323,6 +343,7 @@ export async function submitBattleAnswer(code, pid, { qIndex, correct, score, ch
     }, { merge: true });
     return true;
   } catch (e) {
+    reportUserBlock({ site: 'malmun', action: 'score_save', code: e?.code || 'battle-answer-failed', message: e?.message || '대결방 답안 저장 실패' });
     return false;
   }
 }
@@ -339,6 +360,7 @@ export async function finishBattlePlayer(code, pid) {
     }, { merge: true });
     return true;
   } catch (e) {
+    reportUserBlock({ site: 'malmun', action: 'score_save', code: e?.code || 'battle-finish-failed', message: e?.message || '대결방 완주 저장 실패' });
     return false;
   }
 }

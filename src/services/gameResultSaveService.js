@@ -38,7 +38,7 @@ export async function saveGameResult(gameData) {
   } catch (e) {
     // 🚨 조용한 결과 저장 실패 신고 — 관제탑 「사용자 실시간 막힘」 카드(개인정보 0)
     reportUserBlock({
-      site: "korean-click-flow",
+      site: "malmun",
       action: "score_save",
       code: e?.code || "result-save-failed",
       message: `[${gameData?.gameType || "game"}] ${e?.message || "save_invoke_failed"}`,

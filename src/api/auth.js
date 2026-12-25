@@ -82,7 +82,7 @@ export const authApi = {
       return mapUser(cred.user);
     } catch (e) {
       // 🚨 조용한 로그인 실패 신고 — 개인정보(이메일·비번) 없이 코드만(scrubPii 한 번 더 제거)
-      reportUserBlock({ site: 'korean-click-flow', action: 'login', code: e?.code || 'login-failed', message: e?.message || '이메일 로그인 실패' });
+      reportUserBlock({ site: 'malmun', action: 'login', code: e?.code || 'login-failed', message: e?.message || '이메일 로그인 실패' });
       throw e;
     }
   },
@@ -94,7 +94,7 @@ export const authApi = {
       // requires_otp:false 로 알려 화면이 바로 다음 단계로 넘어가게 한다.
       return { ok: true, requires_otp: false, access_token: await cred.user.getIdToken(), user: mapUser(cred.user) };
     } catch (e) {
-      reportUserBlock({ site: 'korean-click-flow', action: 'signup', code: e?.code || 'signup-failed', message: e?.message || '회원가입 실패' });
+      reportUserBlock({ site: 'malmun', action: 'signup', code: e?.code || 'signup-failed', message: e?.message || '회원가입 실패' });
       throw e;
     }
   },
@@ -121,7 +121,7 @@ export const authApi = {
       await signInWithPopup(auth, prov);
     } catch (e) {
       // 🚨 조용한 구글 로그인 실패 신고 — 사용자가 팝업을 닫았으면 코드에 따라 severity:'cancel' 참고 구분
-      reportUserBlock({ site: 'korean-click-flow', action: 'login', code: e?.code || 'google-login-failed', message: e?.message || '구글 로그인 실패' });
+      reportUserBlock({ site: 'malmun', action: 'login', code: e?.code || 'google-login-failed', message: e?.message || '구글 로그인 실패' });
       throw e;
     }
     const target = returnTo && returnTo.startsWith('/') ? `#${returnTo}` : '#/';
