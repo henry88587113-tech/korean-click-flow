@@ -616,6 +616,95 @@ console.log('== 9-c) 🎓💬💼 2027 3단계 (승인 잠금·1년 수료증·�
   console.log(`   승인·수료증·짝꿍·알림·취업센터 검사 · i18n ${langs.length}개 언어 · 수료증 번호 ${certNo}`);
 }
 
+console.log('== 9-d) ⚡ 첫 화면 로그인 없이 1문제 바로 풀기 (즉시 퀴즈 카드 · i18n)');
+{
+  const {
+    INSTANT_QUIZ_SIZE, buildInstantQuizSet, isInstantAnswerCorrect, instantExplanation,
+    normalizeInstantBank, isValidInstantQuestion, instantSeedFromString, splitInstantPrompt,
+  } = await import('../src/lib/instantQuiz.js');
+  const { buildInstantBank } = await import('../scripts/gen_instant_quiz_bank.mjs');
+  const bankRaw = JSON.parse(fs.readFileSync(new URL('../public/content/kcf-bank/instant_quiz.json', import.meta.url), 'utf8'));
+  const expected = buildInstantBank();
+  if (bankRaw.questions?.length !== expected.questions.length) {
+    r.fail('즉시 퀴즈 문제은행', `문항 수 ${bankRaw.questions?.length} ≠ 원본 ${expected.questions.length}`);
+  }
+  // 원본 fill_blank beginner 와 1:1 동일한지(문항·정답·보기·빈칸·해설) — 문제은행을 몰래 바꾸면 잡는다
+  expected.questions.forEach((eq, i) => {
+    const got = bankRaw.questions?.[i];
+    if (
+      !got || got.id !== eq.id || got.answer !== eq.answer || got.prompt !== eq.prompt ||
+      JSON.stringify(got.options) !== JSON.stringify(eq.options) || got.hintKo !== eq.hintKo || got.hintEn !== eq.hintEn
+    ) {
+      r.fail('즉시 퀴즈 문제은행', `원본과 다름 ${eq.id}`);
+    }
+  });
+  const pool = normalizeInstantBank(bankRaw);
+  if (pool.length !== expected.questions.length) r.fail('즉시 퀴즈 문제은행', `검증 문항 ${pool.length} ≠ ${expected.questions.length}`);
+  pool.forEach((q) => {
+    const where = `즉시 퀴즈 ${q.id}`;
+    if (!isValidInstantQuestion(q)) r.fail(where, '빈칸·보기 4개·정답 1개·해설 조건 위반');
+    if (splitInstantPrompt(q.prompt).length !== 2) r.fail(where, '빈칸(___)이 1개가 아님');
+    if (!instantExplanation(q, 'ko') || !instantExplanation(q, 'en')) r.fail(where, '해설(ko/en) 누락');
+  });
+  // 시드 셔플 — 같은 seed → 같은 세트 · 다른 seed → 다른 세트 · 한 세트 안 정답 위치 겹침 0 · ①~④ 모두 사용
+  const seenPos = new Set();
+  const seenIds = new Set();
+  let setsChecked = 0;
+  for (let s = 1; s <= 40; s += 1) {
+    const seed = instantSeedFromString(`instant-quiz-${s}`);
+    const set = buildInstantQuizSet(pool, { seed, count: INSTANT_QUIZ_SIZE });
+    if (set.length !== INSTANT_QUIZ_SIZE) r.fail('즉시 퀴즈 세트', `세트 길이 ${set.length} ≠ ${INSTANT_QUIZ_SIZE}`);
+    if (new Set(set.map((q) => q.id)).size !== set.length) r.fail('즉시 퀴즈 세트', '한 세트에 같은 문제가 중복');
+    const positions = set.map((q) => q.options.indexOf(q.answer));
+    if (new Set(positions).size !== set.length) r.fail('즉시 퀴즈 보기 위치', `한 세트에 정답 위치가 겹침 seed=${seed} [${positions}]`);
+    positions.forEach((p) => seenPos.add(p));
+    set.forEach((q) => {
+      seenIds.add(q.id);
+      if (!isInstantAnswerCorrect(q, q.answer)) r.fail('즉시 퀴즈 채점', `정답이 오답 처리 ${q.id}`);
+      const wrong = q.options.find((o) => o !== q.answer);
+      if (isInstantAnswerCorrect(q, wrong)) r.fail('즉시 퀴즈 채점', `오답이 정답 처리 ${q.id}`);
+    });
+    const again = buildInstantQuizSet(pool, { seed, count: INSTANT_QUIZ_SIZE });
+    if (JSON.stringify(set) !== JSON.stringify(again)) r.fail('즉시 퀴즈 시드', '같은 seed 인데 세트가 바뀜');
+    setsChecked += 1;
+  }
+  if (seenPos.size < 4) r.fail('즉시 퀴즈 보기 위치', `정답 위치 ${[...seenPos].join(',')} — ①~④ 모두 나와야 함`);
+  if (seenIds.size < 60) r.fail('즉시 퀴즈 랜덤', `40세트에서 나온 문제 ${seenIds.size}개 — 랜덤으로 고르지 않음`);
+
+  // i18n 10개 언어 키 일치 · 한글 누출 0 · 한국어/영문 배지 문구
+  const { P19_TRANSLATIONS } = await import('../src/i18n/p19-instant-quiz-translations.js');
+  const langs = ['ko', 'en', 'my', 'hi', 'vi', 'id', 'th', 'es', 'ar', 'ja'];
+  const fk = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? fk(v, `${p}${k}.`) : [`${p}${k}`]));
+  const koKeys = fk(P19_TRANSLATIONS.ko.instantQuiz).sort().join('|');
+  for (const l of langs) {
+    if (!P19_TRANSLATIONS[l]?.instantQuiz) { r.fail('즉시 퀴즈 i18n', `${l} 누락`); continue; }
+    if (fk(P19_TRANSLATIONS[l].instantQuiz).sort().join('|') !== koKeys) r.fail('즉시 퀴즈 i18n', `${l} 키 불일치`);
+    if (l !== 'ko') {
+      const leaks = fk(P19_TRANSLATIONS[l].instantQuiz).filter((k) => /[가-힣]/.test(String(k.split('.').reduce((o, p) => o[p], P19_TRANSLATIONS[l].instantQuiz))));
+      if (leaks.length) r.fail('즉시 퀴즈 i18n', `${l} 한글 누출 ${leaks.slice(0, 3).join(',')}`);
+    }
+  }
+  if (P19_TRANSLATIONS.ko.instantQuiz.badge !== '로그인 없이 지금 1문제 풀기') r.fail('즉시 퀴즈 i18n', '한국어 배지 문구 불일치');
+  if (P19_TRANSLATIONS.en.instantQuiz.badge !== 'Try 1 Korean Question — No Login!') r.fail('즉시 퀴즈 i18n', '영문 배지 문구 불일치');
+  if (!P19_TRANSLATIONS.ko.instantQuiz.next.includes('다음 문제 계속 풀기')) r.fail('즉시 퀴즈 i18n', '다음 문제 버튼 문구 불일치');
+  if (P19_TRANSLATIONS.ko.instantQuiz.allGames !== '전체 게임 보기' || P19_TRANSLATIONS.ko.instantQuiz.installApp !== '앱 설치하기') {
+    r.fail('즉시 퀴즈 i18n', '전체 게임 보기 / 앱 설치하기 문구 불일치');
+  }
+
+  // 첫 화면 최상단 배치 + liveActivityTracker 기록 호출(정적 검사)
+  const homeSrc = fs.readFileSync(new URL('../src/pages/Home.jsx', import.meta.url), 'utf8');
+  const quizIdx = homeSrc.indexOf('<InstantQuizHero');
+  const heroIdx = homeSrc.indexOf('<LandingHero');
+  if (quizIdx < 0) r.fail('즉시 퀴즈 첫 화면', 'Home.jsx 에 <InstantQuizHero /> 없음');
+  else if (heroIdx >= 0 && quizIdx > heroIdx) r.fail('즉시 퀴즈 첫 화면', '<LandingHero /> 보다 위에 있어야 함');
+  else if (homeSrc.indexOf('<InstantQuizHero') < homeSrc.indexOf('<main>')) r.fail('즉시 퀴즈 첫 화면', '<main> 밖에 있음');
+  const quizSrc = fs.readFileSync(new URL('../src/components/home/InstantQuizHero.jsx', import.meta.url), 'utf8');
+  if (!quizSrc.includes('trackLiveActivity("game_start")') && !quizSrc.includes("trackLiveActivity('game_start')")) r.fail('즉시 퀴즈 추적', 'game_start 기록 없음');
+  if (!quizSrc.includes('trackLiveActivity("game_complete")') && !quizSrc.includes("trackLiveActivity('game_complete')")) r.fail('즉시 퀴즈 추적', 'game_complete 기록 없음');
+  if (!quizSrc.includes('buildInstantQuizSet')) r.fail('즉시 퀴즈', '시드 셔플(buildInstantQuizSet) 미사용');
+  console.log(`   ${pool.length}문항 · ${setsChecked}세트 시드 검사 · 정답 위치 ${seenPos.size}곳 · i18n ${langs.length}개 언어`);
+}
+
 console.log('== 10) 정의되지 않은 변수(ReferenceError) 정적 검사');
 {
   // 2026-12-17 관제탑: 동사 타이핑 시작 시 `level is not defined` 로 게임이 뜨지 않았다.

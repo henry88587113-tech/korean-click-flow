@@ -27,6 +27,7 @@ import { P15_TRANSLATIONS } from "../p15-auto-study-translations";
 import { P16_TRANSLATIONS } from "../p16-phase2-translations";
 import { P17_TRANSLATIONS } from "../p17-topik-mock-translations";
 import { P18_TRANSLATIONS } from "../p18-phase3-translations";
+import { P19_TRANSLATIONS } from "../p19-instant-quiz-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -82,14 +83,16 @@ for (const lang of Object.keys(rawLocales)) {
   const p17 = P17_TRANSLATIONS[lang] ? { p17: P17_TRANSLATIONS[lang] } : {};
   // 🎓💬💼 2027 3단계 (2027 정식 승인 잠금 · 1년 수료증 · 짝꿍 2분 대화 · 미접속 알림 · 취업센터) — { p18: {...} }
   const p18 = P18_TRANSLATIONS[lang] ? { p18: P18_TRANSLATIONS[lang] } : {};
+  // ⚡ 첫 화면 "로그인 없이 1문제 바로 풀기" 즉시 퀴즈 카드 — { p19: { instantQuiz } }
+  const p19 = P19_TRANSLATIONS[lang] ? { p19: P19_TRANSLATIONS[lang] } : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
   const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = deepMerge(
-    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(
+    deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(deepMerge(
       rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}), p5), aboutV2), tv),
-    p6), p7), p8), p9), p10), p11), p12), p13), p14), p15), p16), p17), p18), battle), ui
+    p6), p7), p8), p9), p10), p11), p12), p13), p14), p15), p16), p17), p18), p19), battle), ui
   );
 }
 
