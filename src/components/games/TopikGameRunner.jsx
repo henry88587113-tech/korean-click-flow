@@ -17,6 +17,7 @@ import {
   topikTypeLabel,
 } from "@/lib/topikGameUtils";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial } from "@/hooks/useGameTutorial";
 import { TOPIK_TYPES } from "@/data/koreanTopikQuestions";
 import {
   AlertCircle,
@@ -57,6 +58,8 @@ export default function TopikGameRunner({ level = "topik1" }) {
   useMobileGameViewport();
 
   const [phase, setPhase] = useState("gate"); // gate | playing | result
+  // 🎮 인터랙티브 튜토리얼 — 첫 문제가 뜰 때(phase=playing) 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("topik_exam", { ready: phase === "playing" });
   const [round, setRound] = useState([]);
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState(null);
@@ -195,14 +198,16 @@ export default function TopikGameRunner({ level = "topik1" }) {
   }, [current, feedback, pickedTokens, tokenOrder, pushRecord]);
 
   // 제한 시간 — 오답 복습에서는 시간을 재지 않는다.
+  // 🎮 튜토리얼이 열린 동안에는 문제 타이머를 멈춘다(닫힌 뒤 남은 시간부터).
   useEffect(() => {
     if (phase !== "playing" || feedback || isReview) return undefined;
+    if (tutorial.open) return undefined;
     const id = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
       setTotalElapsed((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(id);
-  }, [phase, index, feedback, isReview, levelMeta.secondsPerQuestion]);
+  }, [phase, index, feedback, isReview, levelMeta.secondsPerQuestion, tutorial.open]);
 
   // 시간 초과 — 자동 오답 처리(해설은 그대로 보여 준다).
   useEffect(() => {
@@ -514,6 +519,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
       gameCode="topik_exam"
       gameName={GAME_DISPLAY_LABELS.topik_exam}
       levelLabel={levelMeta?.shortLabel || ""}
+      tutorial={tutorial}
     >
       <div className="game-mobile-content game-viewport-inner mx-auto flex w-full max-w-2xl flex-col px-3 pb-6">
         {/* 헤더 */}
@@ -538,6 +544,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
           <div className="flex items-center gap-1.5">
             {!isReview && (
               <span
+                data-tutorial="tp-timer"
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black tabular-nums ${
                   urgent ? "bg-red-100 text-red-600" : "bg-slate-200 text-slate-600"
                 }`}
@@ -592,7 +599,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
 
         {/* 문제 */}
         <div className="game-problem-frame mt-3 flex-1 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-          <p className="break-keep text-[15px] font-bold leading-relaxed text-slate-800" dir="auto">
+          <p className="break-keep text-[15px] font-bold leading-relaxed text-slate-800" dir="auto" data-tutorial="tp-question">
             {current.question}
           </p>
           {current.passage && (
@@ -604,7 +611,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
           )}
 
           {isOrder ? (
-            <div className="mt-4">
+            <div className="mt-4" data-tutorial="tp-answer">
               {/* 정답 칸 */}
               <div className="min-h-[56px] rounded-xl border-2 border-dashed border-violet-200 bg-white p-2">
                 {pickedTokens.length === 0 ? (
@@ -670,7 +677,7 @@ export default function TopikGameRunner({ level = "topik1" }) {
               )}
             </div>
           ) : (
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 space-y-2" data-tutorial="tp-answer">
               {(current.options || []).map((option, i) => {
                 const isPicked = selected === option;
                 const isRight = feedback && option === feedback.correctAnswer;

@@ -21,6 +21,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial } from "@/hooks/useGameTutorial";
 
 function formatElapsed(seconds) {
   const s = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -62,6 +63,8 @@ export default function InitialConsonantAIGameRunner() {
 
   // phase: select | loading | playing | result | error
   const [phase, setPhase] = useState("select");
+  // 🎮 인터랙티브 튜토리얼 — 게임이 시작(playing)됐을 때 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("initial_consonant_ai", { ready: phase === "playing" });
   const [difficulty, setDifficulty] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [questions, setQuestions] = useState([]);
@@ -445,13 +448,15 @@ export default function InitialConsonantAIGameRunner() {
   }, [qIndex, phase]);
 
   // ---- 게임 경과시간 타이머: phase=playing 일 때만 1초 단위 증가 ----
+  // 🎮 튜토리얼이 열린 동안에는 멈춘다.
   useEffect(() => {
     if (phase !== "playing") return;
+    if (tutorial.open) return;
     const id = setInterval(() => {
       setElapsed((e) => e + 1);
     }, 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, tutorial.open]);
 
   // ---------- 난이도 선택 화면 (기존 말문클릭 게임 시작 UI 정렬) ----------
   if (phase === "select") {
@@ -729,6 +734,7 @@ export default function InitialConsonantAIGameRunner() {
       gameCode="initial_consonant_ai"
       gameName="초성 AI 스무고개"
       backTo="/games"
+      tutorial={tutorial}
     >
     <div className="icai-shell bg-slate-50 px-4 py-5">
       <div className="icai-inner mx-auto w-full max-w-md">
@@ -764,14 +770,14 @@ export default function InitialConsonantAIGameRunner() {
             <p className="icai-question-label text-xs font-medium text-slate-400">초성 퀴즈</p>
             <p className="icai-question-desc mt-1 text-sm text-slate-500">초성을 보고 단어를 맞혀보세요. AI에게 네/아니오 질문으로 실마리를 얻을 수 있어요.</p>
             <div className="icai-initials-wrap mt-4 flex items-center justify-center gap-3">
-              <span className="icai-initials rounded-2xl bg-violet-50 px-6 py-3 text-5xl font-extrabold tracking-[0.25em] text-violet-700">
+              <span className="icai-initials rounded-2xl bg-violet-50 px-6 py-3 text-5xl font-extrabold tracking-[0.25em] text-violet-700" data-tutorial="ic-consonant">
                 {currentQuestion?.initial_consonants || ""}
               </span>
             </div>
           </div>
 
           {/* 정답 입력 — normal: AI질문 아래(order-4), keyboard: 초성 바로 아래(order-3) */}
-          <div className={`icai-answer ${keyboardOpen ? "order-3" : "order-4"} rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm`}>
+          <div className={`icai-answer ${keyboardOpen ? "order-3" : "order-4"} rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm`} data-tutorial="ic-answer">
             <p className="text-sm font-bold text-slate-700">정답 입력</p>
             <div className="mt-2 flex gap-2">
               <Input
@@ -802,7 +808,7 @@ export default function InitialConsonantAIGameRunner() {
           </div>
 
           {/* AI 질문 — normal: 정답 위(order-3), keyboard: 정답 아래(order-4) */}
-          <div className={`icai-ask ${keyboardOpen ? "order-4" : "order-3"} rounded-2xl border border-slate-200 bg-white p-4 shadow-sm`}>
+          <div className={`icai-ask ${keyboardOpen ? "order-4" : "order-3"} rounded-2xl border border-slate-200 bg-white p-4 shadow-sm`} data-tutorial="ic-ask">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-sm font-bold text-slate-700">
                 <MessageCircleQuestion className="h-4 w-4 text-violet-600" /> AI에게 질문

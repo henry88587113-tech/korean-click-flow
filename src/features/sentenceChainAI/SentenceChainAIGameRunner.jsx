@@ -32,6 +32,7 @@ import {
   MessageCircleQuestion,
 } from "lucide-react";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial } from "@/hooks/useGameTutorial";
 
 const GAME_TURNS = SENTENCE_CHAIN_TURNS_PER_SCENARIO; // 3
 
@@ -77,6 +78,8 @@ export default function SentenceChainAIGameRunner() {
   useMobileGameViewport();
 
   const [phase, setPhase] = useState("select");
+  // 🎮 인터랙티브 튜토리얼 — 게임이 시작(playing)됐을 때 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("sentence_chain_ai", { ready: phase === "playing" });
   const [difficulty, setDifficulty] = useState(null);
   const [selectedDiff, setSelectedDiff] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
@@ -320,6 +323,11 @@ export default function SentenceChainAIGameRunner() {
 
     timerIntervalRef.current = setInterval(() => {
       if (turnResolvedRef.current) return;
+      // 🎮 튜토리얼이 열린 동안 턴 타이머 정지 — 마감 시각을 100ms씩 미뤄 남은 시간 그대로 유지
+      if (tutorial.isOpenRef.current) {
+        turnDeadlineRef.current += 100;
+        return;
+      }
       const remaining = turnDeadlineRef.current - Date.now();
       if (remaining <= 0) {
         setTimerRemaining(0);
@@ -713,6 +721,7 @@ export default function SentenceChainAIGameRunner() {
       gameCode="sentence_chain_ai"
       gameName="문장 연결 AI"
       backTo="/games"
+      tutorial={tutorial}
     >
     <div className="scai-shell bg-slate-50 px-4 py-5">
       <div className="scai-inner mx-auto w-full max-w-md">
@@ -758,7 +767,7 @@ export default function SentenceChainAIGameRunner() {
           </div>
         )}
 
-        <div className="scai-dialogue mt-3 flex-1 space-y-2 overflow-y-auto pr-1" style={{ maxHeight: "44dvh" }}>
+        <div className="scai-dialogue mt-3 flex-1 space-y-2 overflow-y-auto pr-1" style={{ maxHeight: "44dvh" }} data-tutorial="sc-dialogue">
           {dialogue.map((d) => (
             <div key={d.id} className={`flex ${d.speaker === "student" ? "justify-end" : "justify-start"}`}>
               {d.speaker === "ai" && !d.connector && (
@@ -892,7 +901,7 @@ export default function SentenceChainAIGameRunner() {
           )}
         </div>
 
-        <div className="scai-input mt-2">
+        <div className="scai-input mt-2" data-tutorial="sc-input">
           <div className="flex gap-2">
             <Input
               ref={inputRef}

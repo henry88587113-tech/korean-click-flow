@@ -16,6 +16,7 @@ import {
   judgeSentenceTransformAnswer,
 } from "../../../base44/shared/sentenceTransformUtils";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial } from "@/hooks/useGameTutorial";
 import {
   ArrowLeft,
   Volume2,
@@ -64,6 +65,8 @@ export default function SentenceTransformGameRunner({ difficulty = "beginner" })
   useMobileGameViewport();
 
   const [phase, setPhase] = useState("gate"); // gate | loading | blocked | error | playing | result
+  // 🎮 인터랙티브 튜토리얼 — 게임이 시작(playing)됐을 때 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("sentence_transform", { ready: phase === "playing" });
   const [sets, setSets] = useState([]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [feedback, setFeedback] = useState(null);
@@ -375,6 +378,7 @@ export default function SentenceTransformGameRunner({ difficulty = "beginner" })
       gameCode="sentence_transform"
       gameName={GAME_DISPLAY_LABELS.sentence_transform}
       levelLabel={getLevelLabel(difficulty)}
+      tutorial={tutorial}
     >
       <div className="game-mobile-content game-viewport-inner mx-auto flex w-full max-w-2xl flex-col">
         {/* 헤더 */}
@@ -433,6 +437,7 @@ export default function SentenceTransformGameRunner({ difficulty = "beginner" })
               onClick={() => speak(current.ttsText, "ko-KR")}
               disabled={speechLoading || speaking}
               aria-label="다시 듣기"
+              data-tutorial="st-listen"
               className="flex h-16 w-16 items-center justify-center rounded-full bg-violet-600 text-white shadow-lg transition hover:bg-violet-700 disabled:opacity-60"
             >
               {speechLoading || speaking ? (
@@ -457,14 +462,14 @@ export default function SentenceTransformGameRunner({ difficulty = "beginner" })
                 {current.sourceEn}
               </p>
             ) : null}
-            <p className="mt-3 break-keep text-sm font-bold text-violet-600 md:text-base">
+            <p className="mt-3 break-keep text-sm font-bold text-violet-600 md:text-base" data-tutorial="st-target">
               {current.instruction}
             </p>
           </div>
 
           {/* 입력 영역 */}
           {isBeginner ? (
-            <div className="mt-5 space-y-2">
+            <div className="mt-5 space-y-2" data-tutorial="st-answer">
               {options.map((option, i) => {
                 const isSelected = selected === option;
                 const isCorrectOption = feedback && option === feedback.correctAnswer;
@@ -492,7 +497,7 @@ export default function SentenceTransformGameRunner({ difficulty = "beginner" })
               })}
             </div>
           ) : (
-            <form className="game-input-dock mt-5" onSubmit={handleSubmitTyping}>
+            <form className="game-input-dock mt-5" onSubmit={handleSubmitTyping} data-tutorial="st-answer">
               <input
                 ref={inputRef}
                 value={input}

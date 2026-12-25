@@ -14,6 +14,7 @@ import PreviousImageReview from "@/components/games/PreviousImageReview";
 import { preloadImage, runOnIdle } from "@/lib/imagePreload";
 import { generateChoseongHint } from "@/lib/koreanHint";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 // Image Word Typing V2 — Beginner 규칙
 // - 최대 10장 이미지, 이미지 1장 = 1개 큰 문제
@@ -87,6 +88,10 @@ export default function ImageWordTypingGameRunner({ config }) {
   const [imageLoading, setImageLoading] = useState(true);
 
   const startedAtRef = useRef(Date.now());
+  // 🎮 인터랙티브 튜토리얼 — 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("image_word_typing", { ready: phase === "playing" });
+  // 🎮 튜토리얼이 열린 시간은 경과시간(결과의 푼 시간)에서 뺀다
+  usePauseShift(tutorial.open, startedAtRef);
   const questionStartedAtRef = useRef(Date.now());
   const recordsRef = useRef([]);
   const foundWordsRef = useRef([]);
@@ -455,6 +460,7 @@ export default function ImageWordTypingGameRunner({ config }) {
       gameName={t("game.catalog.image_word_typing.name")}
       levelLabel={t(`game.${level}`)}
       backTo="/games/image-word-typing"
+      tutorial={tutorial}
     >
     <div
       className="notranslate game-viewport-shell bg-slate-50"
@@ -491,7 +497,7 @@ export default function ImageWordTypingGameRunner({ config }) {
         </div>
 
         <div className="game-problem-frame mt-3 rounded-2xl border-2 border-slate-200 bg-white">
-          <div className="game-image-stage relative">
+          <div className="game-image-stage relative" data-tutorial="iw-image">
             <UIImage
               src={currentQuestion.image_url}
               alt={t("p2.run.iwImageAlt")}
@@ -534,7 +540,7 @@ export default function ImageWordTypingGameRunner({ config }) {
 
           {/* 힌트 — 목표 단어 4개의 초성(과 영어 뜻이 있으면 함께)을 보여 준다.
               사진에 보이는 다른 사물(가족·과일 등)을 적어 오답이 나는 일을 막는다. */}
-          <div className="game-hint-panel rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+          <div className="game-hint-panel rounded-xl border border-amber-200 bg-amber-50 px-3 py-2" data-tutorial="iw-hint">
             <button
               type="button"
               onClick={() => setHintOpen((v) => !v)}
@@ -588,7 +594,7 @@ export default function ImageWordTypingGameRunner({ config }) {
             </div>
           ) : null}
 
-          <div className="game-input-dock flex items-center gap-2">
+          <div className="game-input-dock flex items-center gap-2" data-tutorial="iw-input">
             <Input
               ref={inputRef}
               value={inputText}

@@ -15,6 +15,7 @@ import { RELAY_EXECUTION_MODE, normalizeRelayGameResult } from "@/lib/relayRunne
 import { useI18n } from "@/i18n/I18nContext";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 const POINTS_PER_QUESTION = 10;
 
@@ -62,6 +63,8 @@ export default function WrongSentenceGameRunner({
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 🎮 인터랙티브 튜토리얼 — 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("wrong_sentence", { ready: phase === "playing" });
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
   const [judging, setJudging] = useState(false);
   const [showPrevReview, setShowPrevReview] = useState(false);
@@ -81,8 +84,10 @@ export default function WrongSentenceGameRunner({
     [current?.question_code]
   );
 
+  usePauseShift(tutorial.open, startedAtRef);
   useEffect(() => {
     if (phase !== "playing") return;
+    if (tutorial.open) return;
     const id = setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
     }, 1000);
@@ -90,7 +95,7 @@ export default function WrongSentenceGameRunner({
       clearInterval(id);
       if (advanceTimerRef.current) { clearTimeout(advanceTimerRef.current); advanceTimerRef.current = null; }
     };
-  }, [phase]);
+  }, [phase, tutorial.open]);
 
   useEffect(() => {
     if (advanceTimerRef.current) { clearTimeout(advanceTimerRef.current); advanceTimerRef.current = null; }
@@ -267,6 +272,7 @@ export default function WrongSentenceGameRunner({
       wrongCount={wrongCount}
       elapsedSeconds={elapsedSeconds}
       backTo="/games"
+      tutorial={tutorial}
     >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-5">
         <div className="game-mobile-meta rounded-2xl border bg-white p-4 shadow-sm">
@@ -290,11 +296,11 @@ export default function WrongSentenceGameRunner({
             current.question_mode === "find_correct"
               ? "bg-emerald-50 text-emerald-700"
               : "bg-red-50 text-red-700"
-          }`}>
+          }`} data-tutorial="ws-instruction">
             {current.instruction}
           </div>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3" data-tutorial="ws-options">
             {options.map((option, optionIndex) => {
               const active = selected === option;
               const correct = feedback?.correctAnswer === option;

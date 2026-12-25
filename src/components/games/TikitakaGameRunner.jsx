@@ -17,6 +17,7 @@ import { useSpeechPlayer } from "@/hooks/useSpeechPlayer";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 const POINTS_PER_QUESTION = POINTS_PER_CORRECT;
 
@@ -80,6 +81,8 @@ export default function TikitakaGameRunner({ config, executionMode = "single", r
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 🎮 인터랙티브 튜토리얼 — 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("tikitaka", { ready: phase === "playing" });
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
 
   const startedAtRef = useRef(Date.now());
@@ -121,21 +124,25 @@ export default function TikitakaGameRunner({ config, executionMode = "single", r
   // 자동재생 실패해도 게임 진행은 막지 않는다(문제 듣기 버튼은 항상 유지).
   useEffect(() => {
     if (phase !== "playing" || !currentQuestion) return;
+    if (tutorial.open) return; // 🎮 튜토리얼을 다 본 뒤에 자동 재생
     const code = currentQuestion.question_code;
     if (!code || spokenCodeRef.current === code) return;
     spokenCodeRef.current = code;
     cancel();
     speak(gaLine, "ko-KR");
-  }, [phase, currentQuestion, gaLine, speak, cancel]);
+  }, [phase, currentQuestion, gaLine, speak, cancel, tutorial.open]);
 
+  // 🎮 튜토리얼이 열린 동안 경과시간 타이머 일시정지
+  usePauseShift(tutorial.open, startedAtRef);
   useEffect(() => {
     if (phase !== "playing") return;
+    if (tutorial.open) return;
     const tick = () =>
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, tutorial.open]);
 
   useEffect(() => {
     return () => {
@@ -378,6 +385,7 @@ export default function TikitakaGameRunner({ config, executionMode = "single", r
       wrongCount={wrongCount}
       elapsedSeconds={elapsedSeconds}
       backTo={backTo}
+      tutorial={tutorial}
     >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-6 md:py-10">
         <div className="game-mobile-meta flex items-center justify-between gap-2">
@@ -408,7 +416,7 @@ export default function TikitakaGameRunner({ config, executionMode = "single", r
             <h2 className="text-base font-bold text-slate-800">{t("p2.run.tikitakaInstruction")}</h2>
           </div>
 
-          <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl">
+          <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl" data-tutorial="tt-prompt">
             {currentQuestion.prompt}
           </p>
           <MeaningPronunciation
@@ -431,7 +439,7 @@ export default function TikitakaGameRunner({ config, executionMode = "single", r
             </div>
           )}
 
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-tutorial="tt-choices">
             {shuffledOptions.map((option) => {
               const isSelected = selectedOption === option;
               const isCorrectOption = feedback && option === feedbackCorrectAnswer;

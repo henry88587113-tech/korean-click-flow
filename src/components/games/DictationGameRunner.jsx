@@ -17,6 +17,7 @@ import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 function generateId(prefix) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -79,6 +80,8 @@ export default function DictationGameRunner({ config, executionMode = "single", 
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 🎮 인터랙티브 튜토리얼 — 게임이 시작(playing)됐을 때 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("listening_dictation", { ready: phase === "playing" });
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
   const [playCount, setPlayCount] = useState(0);
   const [showPrevReview, setShowPrevReview] = useState(false);
@@ -137,6 +140,7 @@ export default function DictationGameRunner({ config, executionMode = "single", 
   useEffect(() => {
     if (phase !== "playing") return;
     if (!currentQuestion) return;
+    if (tutorial.open) return; // 🎮 튜토리얼을 다 본 뒤에 자동 재생
     if (autoPlayedIndexRef.current === currentIndex) return;
     autoPlayedIndexRef.current = currentIndex;
     setPlayCount(1);
@@ -156,7 +160,7 @@ export default function DictationGameRunner({ config, executionMode = "single", 
       clearAutoPlayTimer();
       cancel();
     };
-  }, [phase, currentIndex, currentQuestion, speak, cancel]);
+  }, [phase, currentIndex, currentQuestion, speak, cancel, tutorial.open]);
 
   // 음성 재생 종료 후에도 입력칸 포커스 유지(듣는 중에도 바로 입력 가능) — 단판 전용.
   useEffect(() => {
@@ -167,14 +171,17 @@ export default function DictationGameRunner({ config, executionMode = "single", 
     inputRef.current?.focus();
   }, [isRelay, speaking, phase, currentQuestion, feedback, judging]);
 
+  // 🎮 튜토리얼이 열린 동안 경과시간 타이머 일시정지
+  usePauseShift(tutorial.open, startedAtRef);
   useEffect(() => {
     if (phase !== "playing") return;
+    if (tutorial.open) return;
     const tick = () =>
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, tutorial.open]);
 
   useEffect(() => {
     return () => {
@@ -527,6 +534,7 @@ export default function DictationGameRunner({ config, executionMode = "single", 
       wrongCount={wrongCount}
       elapsedSeconds={elapsedSeconds}
       backTo={backTo}
+      tutorial={tutorial}
     >
       <div className="mx-auto max-w-2xl px-4 py-6 md:py-10">
         <div className="flex items-center justify-between gap-2">
@@ -565,6 +573,7 @@ export default function DictationGameRunner({ config, executionMode = "single", 
             <button
               type="button"
               onClick={handlePlay}
+              data-tutorial="dc-play"
               disabled={!!feedback || judging || speaking || loading || remainingPlays <= 0}
               className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
               aria-label={t("p2.run.playAria")}
@@ -591,6 +600,7 @@ export default function DictationGameRunner({ config, executionMode = "single", 
           <form onSubmit={handleSubmit} className="mt-6">
             <input
               ref={inputRef}
+              data-tutorial="dc-input"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -607,6 +617,7 @@ export default function DictationGameRunner({ config, executionMode = "single", 
             />
             <button
               type="submit"
+              data-tutorial="dc-submit"
               disabled={inputDisabled || !input.trim()}
               className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-4 text-base font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >

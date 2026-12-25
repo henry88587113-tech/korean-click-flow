@@ -15,6 +15,7 @@ import {
 import WordMatchResultScreen from "@/components/games/WordMatchResultScreen";
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Timer, XCircle } from "lucide-react";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial } from "@/hooks/useGameTutorial";
 import { GAME_DISPLAY_LABELS } from "@/lib/wrongAnswerNotebook";
 import { getLevelLabel } from "@/lib/levelLabels";
 
@@ -85,6 +86,8 @@ export default function WordMatchGameRunner({
   const answerKeysPromiseRef = useRef(null); // 문제 완료 시 시작한 정답 key prefetch — UI 전환을 막지 않는다
 
   const current = phase === "playing" ? questions[questionIndex] : null;
+  // 🎮 인터랙티브 튜토리얼 — 첫 라운드가 뜰 때(playing && current) 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("word_match", { ready: phase === "playing" && Boolean(current) });
   const roundSeconds = WORD_MATCH_ROUND_SECONDS[difficulty] || 50;
 
   const stopTimer = useCallback(() => {
@@ -246,6 +249,8 @@ export default function WordMatchGameRunner({
     stopTimer();
     setTimeLeft(roundSeconds);
     timerRef.current = setInterval(() => {
+      // 🎮 튜토리얼이 열린 동안 라운드 타이머 일시정지(남은 시간 그대로 유지)
+      if (tutorial.isOpenRef.current) return;
       setTimeLeft((v) => {
         if (v <= 1) {
           stopTimer();
@@ -254,7 +259,7 @@ export default function WordMatchGameRunner({
         return v - 1;
       });
     }, 1000);
-  }, [roundSeconds, stopTimer]);
+  }, [roundSeconds, stopTimer, tutorial.isOpenRef]);
 
   // 시간 종료 — 미매칭 상태로 라운드 기록
   useEffect(() => {
@@ -620,6 +625,7 @@ export default function WordMatchGameRunner({
         gameName={GAME_DISPLAY_LABELS.word_match}
         levelLabel={getLevelLabel(difficulty)}
         backTo="/games/word-match"
+        tutorial={tutorial}
       >
       <div className="game-viewport-shell flex min-h-screen flex-col bg-white">
         <div className="game-viewport-inner mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-5">
@@ -679,7 +685,7 @@ export default function WordMatchGameRunner({
 
             <div className="mt-4 grid flex-1 grid-cols-2 gap-3 md:gap-5">
               {/* 영어 카드 */}
-              <div className="flex flex-col gap-2 md:gap-3">
+              <div className="flex flex-col gap-2 md:gap-3" data-tutorial="wm-left">
                 {current.left_items.map((item) => {
                   const matched = matchedLeftIds.includes(item.id);
                   const selected = selectedLeftId === item.id;
@@ -710,7 +716,7 @@ export default function WordMatchGameRunner({
               </div>
 
               {/* 한국어 카드 */}
-              <div className="flex flex-col gap-2 md:gap-3">
+              <div className="flex flex-col gap-2 md:gap-3" data-tutorial="wm-right">
                 {current.right_items.map((item) => {
                   const matched = matchedPairs.some(([, r]) => r === item.id);
                   return (

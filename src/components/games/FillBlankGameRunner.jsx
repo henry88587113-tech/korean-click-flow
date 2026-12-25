@@ -18,6 +18,7 @@ import { useSpeechPlayer } from "@/hooks/useSpeechPlayer";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 const POINTS_PER_QUESTION = POINTS_PER_CORRECT;
 // 정답 판정 후 다음 문제로 자동 이동하기까지의 대기 시간(ms)
@@ -84,6 +85,9 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
   const [showPrevReview, setShowPrevReview] = useState(false);
 
+  // 🎮 인터랙티브 튜토리얼 — 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("fill_blank", { ready: phase === "playing" });
+
   const startedAtRef = useRef(
     Date.now() - Math.min(Math.max(0, Math.round(Number(initialSession?.elapsedSeconds) || 0)), 30 * 60) * 1000
   );
@@ -137,19 +141,23 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
   // 단판·릴레이 동일. 자동재생 실패해도 진행은 막지 않음. 수동 문제 듣기 버튼은 유지.
   useEffect(() => {
     if (phase !== "playing" || !displayQuestion) return;
+    if (tutorial.open) return; // 🎮 튜토리얼을 다 본 뒤에 자동 재생
     if (autoPlayedIndexRef.current === currentIndex) return;
     autoPlayedIndexRef.current = currentIndex;
     speak(displayQuestion.prompt);
-  }, [phase, currentIndex, displayQuestion, speak]);
+  }, [phase, currentIndex, displayQuestion, speak, tutorial.open]);
 
+  // 🎮 튜토리얼이 열린 동안 경과시간 타이머 일시정지
+  usePauseShift(tutorial.open, startedAtRef);
   useEffect(() => {
     if (phase !== "playing") return;
+    if (tutorial.open) return;
     const tick = () =>
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, tutorial.open]);
 
   // 진행 상황을 브라우저에 남긴다 — 새로고침(F5)해도 보던 문제·점수에서 이어진다.
   useEffect(() => {
@@ -461,6 +469,7 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
       elapsedSeconds={elapsedSeconds}
       backTo={backTo}
       onExit={() => navigate(backTo)}
+      tutorial={tutorial}
     >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-6 md:py-10">
         <div className="game-mobile-meta flex items-center justify-between gap-2">
@@ -486,12 +495,12 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
           />
         </div>
 
-        <div className={`game-mobile-problem mt-6 rounded-2xl border-2 p-5 md:p-6 ${feedbackBorder}`}>
+        <div className={`game-mobile-problem mt-6 rounded-2xl border-2 p-5 md:p-6 ${feedbackBorder}`} data-tutorial="fb-card">
           <div>
             <h2 className="text-base font-bold text-slate-800">{t("p2.run.fillBlankInstruction")}</h2>
           </div>
 
-          <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl" data-question-prompt>
+          <p className="mt-5 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl" data-question-prompt data-tutorial="fb-prompt">
             {displayQuestion.prompt}
           </p>
           <MeaningPronunciation
@@ -514,7 +523,7 @@ export default function FillBlankGameRunner({ config, executionMode = "single", 
             </div>
           )}
 
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-tutorial="fb-choices">
             {shuffledOptions.map((option) => {
               const isSelected = selectedOption === option;
               const isCorrectOption = feedback && option === feedbackCorrectAnswer;

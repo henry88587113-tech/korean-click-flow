@@ -25,6 +25,7 @@ import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 function generateId(prefix) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -112,17 +113,22 @@ export default function SentenceOrderGameRunner({ config, executionMode = "singl
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
+  // 🎮 인터랙티브 튜토리얼 — 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("sentence_order", { ready: phase === "playing" });
 
   // 실시간 총 진행 시간 — 첫 문제 표시 순간부터 시작, 결과 화면 이동 시 정지.
   // 리렌더링해도 startedAtRef 기준이므로 0으로 초기화되지 않음.
+  // 🎮 튜토리얼이 열린 동안에는 멈춘다(닫힌 뒤 경과시간 보정).
+  usePauseShift(tutorial.open, startedAtRef);
   useEffect(() => {
     if (phase !== "playing") return;
+    if (tutorial.open) return;
     const tick = () =>
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, tutorial.open]);
 
   const averageResponseSeconds = useMemo(() => {
     if (answerRecords.length === 0) return 0;
@@ -377,6 +383,7 @@ export default function SentenceOrderGameRunner({ config, executionMode = "singl
       gameName={t("game.catalog.sentence_order.name")}
       levelLabel={t(`game.${level}`)}
       backTo={backTo}
+      tutorial={tutorial}
     >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-6 md:py-10">
         {/* Header */}
@@ -434,7 +441,7 @@ export default function SentenceOrderGameRunner({ config, executionMode = "singl
           {/* Selected area (아래쪽: 학생이 선택한 순서) */}
           <div className="mt-5">
             <p className="mb-2 text-xs font-medium text-slate-500">{t("p2.run.selectedOrder")}</p>
-            <div className="min-h-[64px] rounded-xl border-2 border-dashed border-slate-300 bg-white p-3">
+            <div className="min-h-[64px] rounded-xl border-2 border-dashed border-slate-300 bg-white p-3" data-tutorial="so-selected">
               {selection.selected.length === 0 ? (
                 <p className="py-3 text-center text-xs text-slate-400">{t("p2.run.selectedOrderEmpty")}</p>
               ) : (
@@ -458,7 +465,7 @@ export default function SentenceOrderGameRunner({ config, executionMode = "singl
           {/* Available area (위쪽: 아직 선택하지 않은 조각) */}
           <div className="mt-4">
             <p className="mb-2 text-xs font-medium text-slate-500">{t("p2.run.availablePieces")}</p>
-            <div className="min-h-[64px] rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="min-h-[64px] rounded-xl border border-slate-200 bg-slate-50 p-3" data-tutorial="so-bank">
               {selection.available.length === 0 ? (
                 <p className="py-3 text-center text-xs text-slate-400">{t("p2.run.allPiecesSelected")}</p>
               ) : (

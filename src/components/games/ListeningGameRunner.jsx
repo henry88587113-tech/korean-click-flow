@@ -17,6 +17,7 @@ import { useMobileGameViewport } from "@/hooks/useMobileGameViewport";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import NextQuestionButton from "@/components/games/NextQuestionButton";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 const POINTS_PER_QUESTION = POINTS_PER_CORRECT;
 
@@ -71,6 +72,8 @@ export default function ListeningGameRunner({ config, executionMode = "single", 
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 🎮 인터랙티브 튜토리얼 — 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("listening", { ready: phase === "playing" });
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
   const [playCount, setPlayCount] = useState(0);
   const [showPrevReview, setShowPrevReview] = useState(false);
@@ -116,19 +119,23 @@ export default function ListeningGameRunner({ config, executionMode = "single", 
   // 브라우저 자동재생이 실패해도 게임 진행은 막지 않는다(수동 듣기 버튼 유지).
   useEffect(() => {
     if (phase !== "playing" || !currentQuestion) return;
+    if (tutorial.open) return; // 🎮 튜토리얼을 다 본 뒤에 자동 재생
     if (autoPlayedIndexRef.current === currentIndex) return;
     autoPlayedIndexRef.current = currentIndex;
     speak(currentQuestion.prompt);
   }, [phase, currentIndex, currentQuestion, speak]);
 
+  // 🎮 튜토리얼이 열린 동안 경과시간 타이머 일시정지
+  usePauseShift(tutorial.open, startedAtRef);
   useEffect(() => {
     if (phase !== "playing") return;
+    if (tutorial.open) return;
     const tick = () =>
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, tutorial.open]);
 
   // 페이지 이탈 / 언마운트 시 음성 재생 취소
   useEffect(() => {
@@ -390,6 +397,7 @@ export default function ListeningGameRunner({ config, executionMode = "single", 
       wrongCount={wrongCount}
       elapsedSeconds={elapsedSeconds}
       backTo={backTo}
+      tutorial={tutorial}
     >
       <div className="game-mobile-content mx-auto max-w-2xl px-4 py-6 md:py-10">
         <div className="game-mobile-meta flex items-center justify-between gap-2">
@@ -428,6 +436,7 @@ export default function ListeningGameRunner({ config, executionMode = "single", 
             <button
               type="button"
               onClick={handlePlay}
+              data-tutorial="ls-play"
               disabled={!!feedback || judging || speaking || loading || remainingPlays <= 0}
               className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
               aria-label={t("p2.run.playAria")}
@@ -452,7 +461,7 @@ export default function ListeningGameRunner({ config, executionMode = "single", 
             language={language}
           />
 
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-tutorial="ls-choices">
             {shuffledOptions.map((option) => {
               const isSelected = selectedOption === option;
               const isCorrectOption = feedback && option === feedbackCorrectAnswer;

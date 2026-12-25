@@ -16,6 +16,7 @@ import {
   WORD_PUZZLE_TOTAL_SECONDS,
 } from "@/services/wordPuzzleService";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial } from "@/hooks/useGameTutorial";
 import WordPuzzleResultScreen from "@/components/games/WordPuzzleResultScreen";
 import {
   AlertCircle,
@@ -167,6 +168,8 @@ export default function WordPuzzleGameRunner({
   const [phase, setPhase] = useState(isRelay ? "loading" : "gate"); // gate | loading | blocked | error | playing | result
   const [errorDetail, setErrorDetail] = useState("");
   const [model, setModel] = useState(null);
+  // 🎮 인터랙티브 튜토리얼 — 퍼즐이 뜨고 있을 때(playing && model) 처음 1번 자동 표시 · [?] 다시보기
+  const tutorial = useGameTutorial("word_puzzle", { ready: phase === "playing" && Boolean(model) });
   const [solvedWordNos, setSolvedWordNos] = useState([]);
   const [revealedLetters, setRevealedLetters] = useState({}); // key "r,c" → 글자
   const [activeWordNo, setActiveWordNo] = useState(null);
@@ -383,6 +386,8 @@ export default function WordPuzzleGameRunner({
       // 전체 타이머 시작
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = setInterval(() => {
+        // 🎮 튜토리얼이 열린 동안 전체 타이머 일시정지(남은 시간 그대로 유지)
+        if (tutorial.isOpenRef.current) return;
         setTimeLeft((v) => {
           if (v <= 1) {
             stopTimer();
@@ -392,7 +397,7 @@ export default function WordPuzzleGameRunner({
         });
       }, 1000);
     },
-    [stopTimer]
+    [stopTimer, tutorial.isOpenRef]
   );
 
   const loadPuzzle = useCallback(async () => {
@@ -1072,6 +1077,7 @@ export default function WordPuzzleGameRunner({
         gameName={GAME_DISPLAY_LABELS.word_puzzle}
         levelLabel={getLevelLabel(difficulty)}
         backTo="/games/word-puzzle"
+        tutorial={tutorial}
       >
       <div
         className={
@@ -1169,6 +1175,7 @@ export default function WordPuzzleGameRunner({
                   className={
                     compactTyping ? "wp-compact-board grid gap-0.5" : "grid w-full gap-0.5"
                   }
+                  data-tutorial="wp-board"
                   style={{
                     gridTemplateColumns: `repeat(${model.gridCols}, minmax(0, 1fr))`,
                     maxWidth: compactTyping ? undefined : 720,
@@ -1184,6 +1191,7 @@ export default function WordPuzzleGameRunner({
                   "game-text-problem max-h-[320px] min-w-0 flex-col overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 p-2 lg:max-h-[720px] lg:w-[260px] lg:shrink-0 " +
                   (compactTyping ? "hidden" : "flex")
                 }
+                data-tutorial="wp-clue"
               >
                 {model.words.map((w) => {
                   const solved = solvedWordNos.includes(w.word_no);
@@ -1237,7 +1245,7 @@ export default function WordPuzzleGameRunner({
 
             {/* 모바일 집중 입력 모드 — 전체 힌트 목록 대신 현재 문제 카드 1개 */}
             {compactTyping && activeWord && (
-              <div className="wp-compact-clue mt-3 rounded-xl border border-blue-200 bg-blue-50 p-2">
+              <div className="wp-compact-clue mt-3 rounded-xl border border-blue-200 bg-blue-50 p-2" data-tutorial="wp-clue">
                 <div className="flex items-center justify-between gap-2">
                   <p className="min-w-0 text-sm font-bold text-slate-800">
                     <span className="text-blue-700">{activeWord.word_no}</span>
@@ -1275,7 +1283,7 @@ export default function WordPuzzleGameRunner({
 
             {/* 입력 영역 */}
             {isBeginner ? (
-              <div className="game-input-dock mt-3">
+              <div className="game-input-dock mt-3" data-tutorial="wp-input">
                 {/* 글자 조각 */}
                 {activeWord &&
                 !solvedWordNos.includes(activeWord.word_no) &&
@@ -1336,7 +1344,7 @@ export default function WordPuzzleGameRunner({
                 ) : null}
               </div>
             ) : (
-              <div className={"game-input-dock mt-3" + (compactTyping ? " wp-compact-input" : "")}>
+              <div className={"game-input-dock mt-3" + (compactTyping ? " wp-compact-input" : "")} data-tutorial="wp-input">
                 <form
                   className="flex gap-2"
                   onSubmit={(e) => {

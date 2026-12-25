@@ -30,6 +30,7 @@ import MeaningPronunciation from "@/components/games/MeaningPronunciation";
 import WrongAnswerPractice from "@/components/games/WrongAnswerPractice";
 import GameBottomActionBar from "@/components/games/GameBottomActionBar";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial } from "@/hooks/useGameTutorial";
 import { useI18n } from "@/i18n/I18nContext";
 import { loadGameSession, saveGameSession, clearGameSession } from "@/lib/gameSession";
 import ResultCelebration from "@/components/games/ResultCelebration";
@@ -217,10 +218,14 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     resumeSession ? `이어서 계속합니다 · ${Math.max(1, Number(resumeSession.currentIndex) + 1)}번째 문제부터` : ""
   );
 
+  // 🎮 인터랙티브 튜토리얼 — 첫 문제가 실제로 뜰 때(gameState=playing) 처음 1번 자동 표시
+  const tutorial = useGameTutorial("typing", { ready: gameState === "playing" });
+
   // Timer countdown — setInterval 1개로 관리. retry·null일 때 계속 실행, 최종 정답·오답·시간종료 시 정지
   useEffect(() => {
     if (gameState !== "playing") return;
     if (showQuitConfirm) return;
+    if (tutorial.open) return; // 🎮 튜토리얼이 열린 동안 문제 타이머 일시정지
 
     const isFinalFeedback =
       feedback === "correct" ||
@@ -241,7 +246,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
     return () => {
       clearInterval(intervalId);
     };
-  }, [gameState, showQuitConfirm, feedback]);
+  }, [gameState, showQuitConfirm, feedback, tutorial.open]);
 
   // Timeout handler — 문제당 1회
   useEffect(() => {
@@ -929,6 +934,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
       gameName={title}
       levelLabel={t(`game.${level}`)}
       backTo="/games/typing"
+      tutorial={tutorial}
     >
       <div className="game-mobile-content game-viewport-inner mx-auto max-w-2xl px-4 py-6 md:py-10">
         {/* Game info bar */}
@@ -982,7 +988,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
         {/* Problem area */}
         <div className="game-mobile-problem game-problem-frame game-text-problem mt-6 rounded-2xl border-2 border-slate-200 bg-slate-50 p-6 md:p-8">
           <p className="text-sm font-medium text-slate-500">{t("p2.game.typeInstruction")}</p>
-          <p className="mt-4 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl">
+          <p className="mt-4 break-keep text-2xl font-bold leading-relaxed text-slate-800 md:text-3xl" data-tutorial="typing-prompt">
             {target}
           </p>
           <MeaningPronunciation
@@ -1000,6 +1006,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
         <div className="game-mobile-input game-input-dock mt-6">
           <input
             ref={inputRef}
+            data-tutorial="typing-input"
             type="text"
             value={userInput}
             onChange={(e) => {
@@ -1069,6 +1076,7 @@ export default function TypingGameRunner({ config, executionMode = "single", rel
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Button
               onClick={handleSubmit}
+              data-tutorial="typing-submit"
               disabled={isSubmitting || inputDisabled}
               className={`w-full rounded-xl py-3 text-base disabled:opacity-50 sm:w-auto sm:px-8 ${theme.primaryBtn}`}
             >

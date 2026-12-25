@@ -3,6 +3,8 @@ import { ArrowLeft, Clock, Flame, Heart, Star, Target, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import QuestionQuickReport from "@/components/games/QuestionQuickReport";
+import GameTutorialOverlay from "@/components/tutorial/GameTutorialOverlay";
+import { TutorialContext } from "@/components/tutorial/TutorialContext";
 import { useI18n } from "@/i18n/I18nContext";
 import {
   DEFAULT_GAME_UI_THEME,
@@ -55,6 +57,9 @@ export default function GameStageShell({
   className = "",
   children = null,
   footer = null,
+  // 🎮 인터랙티브 튜토리얼 — useGameTutorial(gameKey) 반환값을 그대로 넘긴다.
+  //    넘기면 상단 HUD 에 [?] 다시보기 버튼과 단계별 오버레이가 붙는다.
+  tutorial = null,
 }) {
   const { t } = useI18n();
   const [theme, setTheme] = useState(() => {
@@ -182,6 +187,18 @@ export default function GameStageShell({
                 ))}
               </span>
             )}
+            {tutorial?.hasTutorial ? (
+              <button
+                type="button"
+                data-testid="tutorial-help-btn"
+                onClick={tutorial.openTutorial}
+                aria-label={tutorial.helpLabel}
+                title={tutorial.helpLabel}
+                className="gs-help"
+              >
+                ?
+              </button>
+            ) : null}
             {showExit && exitButton}
             {variant === "full" && <QuestionQuickReport gameCode={gameCode} gameName={gameName} />}
           </div>
@@ -200,10 +217,19 @@ export default function GameStageShell({
       )}
 
       <main className="gs-body" data-theme-label={meta.shortName}>
-        {children}
+        <TutorialContext.Provider value={tutorial}>{children}</TutorialContext.Provider>
       </main>
 
       {footer ? <footer className="gs-footer">{footer}</footer> : null}
+
+      {/* 🎮 단계별 인터랙티브 튜토리얼 오버레이 */}
+      {tutorial?.hasTutorial ? (
+        <GameTutorialOverlay
+          gameKey={tutorial.gameKey}
+          open={tutorial.open}
+          onClose={tutorial.closeTutorial}
+        />
+      ) : null}
     </div>
   );
 }

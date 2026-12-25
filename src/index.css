@@ -1170,6 +1170,33 @@ html[lang="my"] body *:not(.kcf-flag),
   transition: filter 0.15s ease, transform 0.15s ease;
 }
 
+/* 🎮 2026-12-26 인터랙티브 튜토리얼 [?] 다시보기 버튼 — 게임 상단 HUD 안 */
+.gs-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid #f59e0b;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.gs-help:hover {
+  filter: brightness(0.97);
+}
+
+.gs-help:active {
+  transform: translateY(1px);
+}
+
 .gs-exit:hover {
   filter: brightness(0.96);
 }
@@ -1281,6 +1308,12 @@ html[lang="my"] body *:not(.kcf-flag),
     height: 26px;
     padding: 0 8px;
     border-radius: 9px;
+  }
+
+  .gs-help {
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
   }
 
   .gs-progress {

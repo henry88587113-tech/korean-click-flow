@@ -25,6 +25,7 @@ import { RELAY_EXECUTION_MODE, normalizeRelayGameResult } from "@/lib/relayRunne
 import { useI18n } from "@/i18n/I18nContext";
 import PreviousQuestionReview from "@/components/games/PreviousQuestionReview";
 import GameStageShell from "@/components/games/GameStageShell";
+import { useGameTutorial, usePauseShift } from "@/hooks/useGameTutorial";
 
 const TIME_LIMIT = 30;
 const GAME_TYPE = "verb_typing";
@@ -133,6 +134,8 @@ export default function VerbTypingGameRunner({
   const [wrongCount, setWrongCount] = useState(0);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // 🎮 인터랙티브 튜토리얼 — 게임이 시작(playing)됐을 때 처음 1번 자동 표시
+  const tutorial = useGameTutorial("verb_typing", { ready: gameState === "playing" });
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0);
   const [userInput, setUserInput] = useState("");
   const [feedback, setFeedback] = useState(null);
@@ -152,14 +155,17 @@ export default function VerbTypingGameRunner({
   }, [answerRecords]);
 
   // 타이머: playing 중 1초마다 timeLeft/elapsedSeconds 감소·증가.
+  // 🎮 튜토리얼이 열린 동안에는 멈춘다(닫힌 뒤 남은 시간부터 이어서).
+  usePauseShift(tutorial.open, startedAtRef);
   useEffect(() => {
     if (gameState !== "playing") return;
+    if (tutorial.open) return;
     const id = setInterval(() => {
       setTimeLeft((p) => (p <= 1 ? 0 : p - 1));
       setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
     }, 1000);
     return () => clearInterval(id);
-  }, [gameState]);
+  }, [gameState, tutorial.open]);
 
   // 시간 초과 처리(1회).
   useEffect(() => {
@@ -527,6 +533,7 @@ export default function VerbTypingGameRunner({
       gameName={t("game.catalog.verb_typing.name")}
       levelLabel={t(`game.${gameDifficulty}`)}
       backTo="/games/verb-typing"
+      tutorial={tutorial}
     >
     <div
       className="game-viewport-shell bg-white"
@@ -551,7 +558,7 @@ export default function VerbTypingGameRunner({
         <div className="game-problem-frame mt-3 rounded-2xl border-2 border-slate-200 bg-slate-50">
           <div className="game-text-problem">
             <p className="text-sm font-medium text-slate-500">{t("p2.run.verbInstruction")}</p>
-            <p className="mt-2 break-keep text-2xl font-bold leading-snug text-slate-800 md:text-4xl" dir="auto">
+            <p className="mt-2 break-keep text-2xl font-bold leading-snug text-slate-800 md:text-4xl" dir="auto" data-tutorial="verb-prompt">
               {englishMeaning || t("p2.run.verbNoMeaning")}
             </p>
             <MeaningPronunciation
@@ -567,6 +574,7 @@ export default function VerbTypingGameRunner({
           <div className="game-input-dock">
             <input
               ref={inputRef}
+              data-tutorial="verb-input"
               type="text"
               value={userInput}
               onChange={handleInputChange}
@@ -603,7 +611,7 @@ export default function VerbTypingGameRunner({
               </div>
             )}
             <div className="mt-3 flex gap-2">
-              <Button onClick={handleSubmit} disabled={isSubmitting || inputDisabled} className="flex-1 rounded-xl bg-blue-600 py-3 text-base hover:bg-blue-700 disabled:opacity-50">{t("p2.run.verbSubmit")}</Button>
+              <Button onClick={handleSubmit} data-tutorial="verb-submit" disabled={isSubmitting || inputDisabled} className="flex-1 rounded-xl bg-blue-600 py-3 text-base hover:bg-blue-700 disabled:opacity-50">{t("p2.run.verbSubmit")}</Button>
               {(feedback === "wrong" || feedback === "timeout") && (
                 <Button onClick={goToNext} className="flex-1 rounded-xl bg-blue-600 py-3 text-base hover:bg-blue-700">{t("p2.run.verbNext")}</Button>
               )}
