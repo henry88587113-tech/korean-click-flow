@@ -514,6 +514,23 @@ console.log('== 9-b) 🏛️ TOPIK 실전 모의 시험장 (출제·채점·급�
     const c5 = tm.computeTopikCalibration([...s4, { actual_level: 'topik1', actual_score: 165, mock_score: 160, mock_max: 200 }], 'topik1', 160);
     if (!c5.ready || c5.n !== 5 || c5.estimate !== 165 || !(c5.margin >= 1)) r.fail('TOPIK 보정표', `N≥5 보정 이상 ${JSON.stringify(c5)}`);
   }
+  // 2026-12-26 난이도 정렬 — TOPIK II 모의시험에 초급(beginner) 문항이 한 문제라도 섞이면 배포 차단
+  {
+    let bandChecked = 0;
+    for (let s = 1; s <= 12; s += 1) {
+      for (const md of ['full', 'half']) {
+        const ex = tm.buildMockExam({ level: 'topik2', mode: md, seed: s * 7919, banks: mockBanks });
+        tm.flattenMock(ex).forEach((q) => {
+          if (q.section !== 'reading') return;
+          const band = tm.mockQuestionBand(q);
+          if (band === 'beginner' || q.srcLevel === 'beginner' || q.band === 'beginner') r.fail('TOPIK II 난이도', `초급 문항 혼입 ${q.id}`);
+          if (band !== 'intermediate' && band !== 'advanced') r.fail('TOPIK II 난이도', `허용 구간 밖 ${band} ${q.id}`);
+          bandChecked += 1;
+        });
+      }
+    }
+    console.log(`   TOPIK II 난이도 필터 ${bandChecked}문항 검사 — 초급 혼입 0`);
+  }
   console.log(`   ${mockChecked}회 구성·채점 검사 · 급수 컷 ${cuts.length}건 · i18n ${langs.length}개 언어`);
 }
 

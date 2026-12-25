@@ -5,9 +5,17 @@ import {
   MOCK_SECTION_EMOJI,
   MOCK_SECTION_LABEL_KEYS,
   MOCK_TYPE_LABEL_KEYS,
+  buildWeakPracticeLinks,
   formatClock,
+  mockPracticeLink,
 } from "@/lib/topikMock";
 import TopikMockCalibration from "./TopikMockCalibration";
+
+const PRACTICE_DIFF_LABEL_KEYS = {
+  beginner: "p17.topikMock.practiceDiffBeginner",
+  intermediate: "p17.topikMock.practiceDiffIntermediate",
+  advanced: "p17.topikMock.practiceDiffAdvanced",
+};
 
 /**
  * 🏛️ TOPIK 모의 시험장 — 결과 리포트
@@ -44,6 +52,11 @@ export default function TopikMockResult({ result, meta = {}, self = {}, onSelfCh
 
   const typeColor = (acc) => (acc >= 70 ? "bg-emerald-500" : acc >= 40 ? "bg-amber-400" : "bg-rose-400");
   const typeText = (acc) => (acc >= 70 ? "text-emerald-700" : acc >= 40 ? "text-amber-700" : "text-rose-700");
+  // 약한 유형 TOP 3 → 맞춤 연습 게임 바로가기 (₩0 · 실제 라우트만)
+  const weakLinks = buildWeakPracticeLinks(result, 3);
+  const gameLevelLabel = (w) => (String(w.route || "").startsWith("/topik-game")
+    ? (String(w.route).endsWith("topik2") ? "TOPIK II" : "TOPIK I")
+    : t(PRACTICE_DIFF_LABEL_KEYS[w.difficulty] || PRACTICE_DIFF_LABEL_KEYS.intermediate));
 
   return (
     <div
@@ -110,6 +123,10 @@ export default function TopikMockResult({ result, meta = {}, self = {}, onSelfCh
       <div data-testid="topik-scoring-note" className="rounded-2xl bg-indigo-50/60 px-3 py-2 ring-1 ring-indigo-100">
         <p className="break-keep text-[11.5px] font-black text-indigo-800">🏷️ {t("p17.topikMock.scoringNote")}</p>
         <p className="mt-0.5 break-keep text-[11px] font-bold text-indigo-600">{t("p17.topikMock.difficultyNote")}</p>
+        <p data-testid="topik-result-level-guide" className="mt-1 break-keep rounded-lg bg-white/70 px-2 py-1 text-[11px] font-black text-indigo-700 ring-1 ring-indigo-100">
+          📏 {t(result.level === "topik1" ? "p17.topikMock.level1Guide" : "p17.topikMock.level2Guide")}
+        </p>
+        <p className="mt-0.5 break-keep text-[10.5px] font-bold text-slate-500">{t("p17.topikMock.levelGuideNote")}</p>
       </div>
 
       {/* ── 영역별 점수 ── */}
@@ -135,22 +152,69 @@ export default function TopikMockResult({ result, meta = {}, self = {}, onSelfCh
         </ul>
       </div>
 
-      {/* ── 유형별 약점 그래프 ── */}
+      {/* ── 유형별 약점 그래프 + 약한 유형 1탭 연습 바로가기 ── */}
       <div className="rounded-3xl border border-slate-200 bg-white p-4 md:p-5" data-testid="topik-weak-chart">
         <h2 className="text-base font-black text-slate-800">{t("p17.topikMock.weakTitle")}</h2>
         <p className="mt-0.5 text-[11.5px] font-bold text-slate-500">{t("p17.topikMock.weakHint")}</p>
         <ul className="mt-3 space-y-2.5">
-          {[...result.types].sort((a, b) => a.accuracy - b.accuracy).map((ty) => (
-            <li key={ty.type} data-testid="topik-weak-row" data-type={ty.type} data-accuracy={ty.accuracy} data-correct={ty.correct} data-total={ty.total} className="flex items-center gap-3">
-              <span className="w-24 shrink-0 text-xs font-black text-slate-700 md:w-32">{t(MOCK_TYPE_LABEL_KEYS[ty.type] || ty.type)}</span>
-              <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
-                <div className={`h-full rounded-full ${typeColor(ty.accuracy)}`} style={{ width: `${ty.accuracy}%` }} />
-              </div>
-              <span className={`w-20 shrink-0 text-right text-xs font-black ${typeText(ty.accuracy)}`}>{ty.correct}/{ty.total} · {ty.accuracy}%</span>
-            </li>
-          ))}
+          {[...result.types].sort((a, b) => a.accuracy - b.accuracy).map((ty) => {
+            const link = mockPracticeLink(ty.type, result.level, ty.accuracy);
+            return (
+              <li key={ty.type} data-testid="topik-weak-row" data-type={ty.type} data-accuracy={ty.accuracy} data-correct={ty.correct} data-total={ty.total} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="w-[68px] shrink-0 text-[11.5px] font-black text-slate-700 md:w-32 md:text-xs">{t(MOCK_TYPE_LABEL_KEYS[ty.type] || ty.type)}</span>
+                <div className="h-3 min-w-[40px] flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className={`h-full rounded-full ${typeColor(ty.accuracy)}`} style={{ width: `${ty.accuracy}%` }} />
+                </div>
+                <span className={`w-[74px] shrink-0 text-right text-[11px] font-black md:text-xs ${typeText(ty.accuracy)}`}>{ty.correct}/{ty.total} · {ty.accuracy}%</span>
+                {link ? (
+                  <Link
+                    to={link.route}
+                    data-testid={`topik-weak-practice-${ty.type}`}
+                    data-route={link.route}
+                    data-difficulty={link.difficulty}
+                    className="inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-indigo-600 px-2.5 text-[10.5px] font-black text-white shadow-sm hover:bg-indigo-700"
+                  >
+                    {t("p17.topikMock.practiceRowBtn")}
+                  </Link>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       </div>
+
+      {/* ── 🎯 약한 유형 맞춤 연습 TOP 3 → 바로가기 ── */}
+      {weakLinks.length ? (
+        <div className="rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-4 shadow-sm md:p-5" data-testid="topik-practice-box">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-black text-slate-900">{t("p17.topikMock.practiceTitle")}</h2>
+            <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10.5px] font-black text-white">{t("p17.topikMock.practiceTop3Label")}</span>
+          </div>
+          <p className="mt-0.5 break-keep text-[11.5px] font-bold text-slate-500">{t("p17.topikMock.practiceHint")}</p>
+          <ul className="mt-3 space-y-2">
+            {weakLinks.map((w, i) => (
+              <li key={w.type} data-testid="topik-practice-item" data-type={w.type} data-route={w.route} data-difficulty={w.difficulty}>
+                <Link
+                  to={w.route}
+                  className="flex min-h-[60px] items-center gap-3 rounded-2xl border-2 border-indigo-200 bg-white px-3 py-2 shadow-sm transition hover:border-indigo-400 hover:bg-indigo-50"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-black text-white">{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13.5px] font-black text-slate-900">
+                      {t(MOCK_TYPE_LABEL_KEYS[w.type] || w.type)} · <span className={typeText(w.accuracy)}>{w.accuracy}%</span>
+                      <span className="ml-1 text-[11px] font-bold text-slate-400">({w.correct}/{w.total})</span>
+                    </span>
+                    <span className="mt-0.5 block break-keep text-[11.5px] font-bold text-indigo-700">
+                      {t(w.gameKey)} · {gameLevelLabel(w)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-emerald-500 px-3 py-1.5 text-[11.5px] font-black text-white">▶ {t("p17.topikMock.practiceGo")}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {/* ── 쓰기 답안 · 모범답안 비교 + 자기평가 루브릭 ── */}
       {result.writing && result.writing.length ? (

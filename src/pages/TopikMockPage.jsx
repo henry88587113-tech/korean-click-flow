@@ -667,6 +667,14 @@ export default function TopikMockPage() {
                 })}
               </div>
 
+              {/* 수준 참고 한 줄 — 공식 인증·기출 사칭 금지, '참고 수준' 명시 */}
+              <div data-testid="mock-level-guide" data-level={level} className="mt-2 rounded-xl bg-indigo-50 px-3 py-2 ring-1 ring-indigo-100">
+                <p className="break-keep text-[11.5px] font-black text-indigo-800">
+                  📏 {t(level === "topik1" ? "p17.topikMock.level1Guide" : "p17.topikMock.level2Guide")}
+                </p>
+                <p className="mt-0.5 break-keep text-[10.5px] font-bold text-slate-500">{t("p17.topikMock.levelGuideNote")}</p>
+              </div>
+
               {/* ② 모드 */}
               <p className="mt-4 text-xs font-black text-slate-600">{t("p17.topikMock.modeLabel")}</p>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">

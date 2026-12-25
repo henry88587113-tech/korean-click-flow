@@ -29,7 +29,15 @@ import {
   mockPointBands,
   mockDifficultyScore,
   computeTopikCalibration,
+  mockQuestionBand,
+  isBandAllowedForMock,
+  MOCK_TOPIK2_BANDS,
+  MOCK_PRACTICE_GAMES,
+  recommendPracticeDifficulty,
+  mockPracticeLink,
+  buildWeakPracticeLinks,
 } from "../src/lib/topikMock.js";
+import { TOPIK_QUESTIONS } from "../src/data/koreanTopikQuestions.js";
 import { TOPIK_MOCK_WRITING } from "../src/data/topikMockWriting.js";
 import { answerPositionStats } from "../src/lib/choiceSpread.js";
 import { buildTopikRound, judgeTopikAnswer } from "../src/lib/topikGameUtils.js";
@@ -501,6 +509,121 @@ check("응답 수 세기 · 시간 표기", () => {
   assert.equal(formatClock(6000), "1:40:00");
   assert.equal(formatClock(595), "9:55");
   assert.equal(formatClock(0), "0:00");
+});
+
+/* ── 3-c) 2026-12-26 난이도 정렬 (TOPIK II 초급 혼입 0) ── */
+check("TOPIK II 100회 시드 샘플링 — 초급(beginner) 문항 혼입 0건 · 일반 게임 은행 0건", () => {
+  let readingTotal = 0;
+  let advanced = 0;
+  const seen = new Set();
+  for (let s = 1; s <= 100; s += 1) {
+    for (const mode of ["full", "half"]) {
+      const ex = buildMockExam({ level: "topik2", mode, seed: s * 7919, banks });
+      const flat = flattenMock(ex);
+      flat.forEach((q) => {
+        if (q.section !== "reading") return;
+        readingTotal += 1;
+        const band = mockQuestionBand(q);
+        assert.notEqual(band, "beginner", `초급 문항 혼입 ${q.id}`);
+        assert.ok(MOCK_TOPIK2_BANDS.includes(band), `허용 구간 밖 ${band} ${q.id}`);
+        assert.ok(q.band !== "beginner" && q.srcLevel !== "beginner", `srcLevel 초급 ${q.id}`);
+        assert.ok(!String(q.source || "").startsWith("fill_blank:") && !String(q.source || "").startsWith("sentence_order:"), `일반 게임 은행 문항 혼입 ${q.id}`);
+        assert.equal(isBandAllowedForMock(band, "topik2"), true, `필터 통과 못 함 ${q.id}`);
+        if (band === "advanced") advanced += 1;
+        seen.add(q.refId || q.id);
+        if (q.kind === "choice") {
+          assert.equal(new Set(q.options).size, q.options.length, `보기 중복 ${q.id}`);
+          assert.equal(q.options.filter((o) => o === q.answer).length, 1, `정답 1개 아님 ${q.id}`);
+        }
+      });
+    }
+  }
+  assert.ok(readingTotal >= 5000, `읽기 표본 ${readingTotal}`);
+  assert.ok(seen.size >= 60, `TOPIK II 읽기 문항 종류 ${seen.size} — 60종 이상 다양해야 함`);
+  const advShare = advanced / readingTotal;
+  assert.ok(advShare >= 0.2, `고급(advanced) 비중 ${(advShare * 100).toFixed(1)}% — 20% 이상이어야 함`);
+});
+
+check("TOPIK II 문제은행 — 후보 풀이 출제 수보다 넉넉하다(반복 출제 방지) · 초급 band 문항은 출제에서 제외", () => {
+  const plans = { vocab: 10, blank: 12, order: 11, main: 8, match: 9 };
+  Object.entries(plans).forEach(([type, need]) => {
+    const pool = (TOPIK_QUESTIONS.topik2[type] || []).filter((q) => isBandAllowedForMock(mockQuestionBand(q), "topik2"));
+    assert.ok(pool.length >= need, `TOPIK II ${type} 후보 ${pool.length} < ${need}`);
+    assert.ok(pool.every((q) => q.band !== "beginner"), `TOPIK II ${type} 후보에 초급 혼입`);
+  });
+  // 기존에 TOPIK II 치고 너무 쉬운 문항은 초급 band 로 표시되어 있다(은행은 보존)
+  assert.equal(TOPIK_QUESTIONS.topik2.vocab.filter((q) => q.band === "beginner").length, 2);
+});
+
+check("TOPIK I — 1단어 매칭 몰림 완화 (초급 어휘 16문항 — 문장 맥락 없는 단어 문제 50% 미만 · 문장 속 어휘·문법 8문항 이상)", () => {
+  const pool = TOPIK_QUESTIONS.topik1.vocab;
+  const singleWord = pool.filter((q) => !q.passage && !q.question.includes("( )"));
+  const context = pool.filter((q) => q.question.includes("( )"));
+  assert.ok(singleWord.length / pool.length < 0.5, `단어 나열형 ${singleWord.length}/${pool.length}`);
+  assert.ok(context.length >= 8, `문맥형 어휘 ${context.length}`);
+  const ex = buildMockExam({ level: "topik1", mode: "full", seed: 4242, banks });
+  assert.ok(ex.sections[1].questions.filter((q) => q.type === "vocab").every((q) => mockQuestionBand(q) === "beginner"), "TOPIK I 어휘는 모두 초급 band");
+});
+
+check("결과 화면 — 약한 유형 TOP 3 맞춤 연습 링크: 난이도 범위 · 실존 라우트 · 10가지 유형 매핑", () => {
+  // App.jsx 에 실제로 등록된 라우트만 쓴다 (:param 은 값 1개로 치환해 비교)
+  const appSrc = fs.readFileSync(path.join(root, "src/App.jsx"), "utf8");
+  const routes = new Set();
+  [...appSrc.matchAll(/<Route\s+path="([^"]+)"/g)].forEach((m) => {
+    routes.add(m[1].replace(/:([A-Za-z0-9_]+)/g, "x"));
+  });
+  const exists = (route) => routes.has(String(route).replace(/:[A-Za-z0-9_]+/g, "x"));
+  MOCK_TYPES.forEach((type) => {
+    assert.ok(MOCK_PRACTICE_GAMES[type], `${type} 매핑 없음`);
+  });
+  for (const lv of ["topik1", "topik2"]) {
+    for (const acc of [0, 39, 59, 60, 77, 100]) {
+      const diff = recommendPracticeDifficulty(lv, acc);
+      const allowed = lv === "topik2" ? ["intermediate", "advanced"] : ["beginner", "intermediate"];
+      assert.ok(allowed.includes(diff), `${lv} ${acc}% → ${diff}`);
+      MOCK_TYPES.forEach((type) => {
+        const link = mockPracticeLink(type, lv, acc);
+        assert.ok(link && link.route, `${type} 링크 없음`);
+        assert.ok(exists(link.route), `${type} 라우트가 App.jsx 에 없음: ${link.route}`);
+        assert.ok(link.route.startsWith("/"), `라우트 형식 ${link.route}`);
+      });
+    }
+  }
+  // 실제 제보 점수 모양(듣기 100%·빈칸 77%·어휘 80%·순서 80%)으로 TOP 3 뽑기
+  const res = {
+    level: "topik1",
+    types: [
+      { type: "listening", correct: 30, total: 30, accuracy: 100 },
+      { type: "vocab", correct: 8, total: 10, accuracy: 80 },
+      { type: "blank", correct: 10, total: 13, accuracy: 77 },
+      { type: "order", correct: 8, total: 10, accuracy: 80 },
+      { type: "main", correct: 3, total: 3, accuracy: 100 },
+      { type: "match", correct: 4, total: 4, accuracy: 100 },
+    ],
+  };
+  const links = buildWeakPracticeLinks(res, 3);
+  assert.deepEqual(links.map((l) => l.type), ["blank", "vocab", "order"]);
+  assert.equal(links[0].route, "/games/fill-blank/intermediate");
+  assert.equal(links[1].route, "/topik-game/topik1");
+  assert.equal(links[2].route, "/games/sentence-order/intermediate");
+  links.forEach((l) => assert.ok(exists(l.route), l.route));
+  // 어휘·문법/중심 생각/내용 일치 → 같은 급수 TOPIK 실전 게임(topik1 | topik2)
+  ["vocab", "main", "match"].forEach((type) => {
+    assert.equal(mockPracticeLink(type, "topik1", 30).route, "/topik-game/topik1");
+    assert.equal(mockPracticeLink(type, "topik2", 30).route, "/topik-game/topik2");
+    assert.equal(mockPracticeLink(type, "topik2", 90).route, "/topik-game/topik2");
+  });
+  // 난이도 추천 — 60% 미만은 한 단계 아래
+  assert.equal(recommendPracticeDifficulty("topik1", 59), "beginner");
+  assert.equal(recommendPracticeDifficulty("topik1", 60), "intermediate");
+  assert.equal(recommendPracticeDifficulty("topik2", 59), "intermediate");
+  assert.equal(recommendPracticeDifficulty("topik2", 60), "advanced");
+  // 100% 뿐이면 추천 없음
+  assert.equal(buildWeakPracticeLinks({ level: "topik1", types: [{ type: "vocab", correct: 10, total: 10, accuracy: 100 }] }, 3).length, 0);
+  // TOPIK II 쓰기 → 듣기 받아쓰기
+  const t2 = buildWeakPracticeLinks({ level: "topik2", types: [{ type: "writing", correct: 1, total: 4, accuracy: 25 }, { type: "listening", correct: 20, total: 50, accuracy: 40 }] }, 3);
+  assert.equal(t2[0].route, "/games/listening-dictation/intermediate");
+  assert.equal(t2[1].route, "/games/listening/intermediate");
 });
 
 /* ── 4) i18n 10개 언어 ── */

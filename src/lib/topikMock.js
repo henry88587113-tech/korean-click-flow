@@ -190,13 +190,16 @@ function orderByDifficulty(list) {
 
 /* ─────────────────── 읽기 영역 유형별 출제 계획 ─────────────────── */
 // [TOPIK 문제은행에서 뽑을 수, 일반 문제은행에서 변환해 채울 수]
+//   · TOPIK II 는 50문항 전부 검수된 TOPIK II 문제은행(중급·고급 band)에서만 뽑는다 —
+//     초급 일반 게임 은행 문항(짧은 3조각 문장·쉬운 빈칸)이 섞이지 않는다(2026-12-26 난이도 정렬).
+//   · TOPIK I 은 초급 문제은행 + 일반 게임 은행(초급)에서 채운다.
 const READING_PLAN = {
   topik1: {
     full: { vocab: [10, 0], blank: [5, 8], order: [4, 6], main: [3, 0], match: [4, 0] },
     half: { vocab: [2, 0], blank: [3, 0], order: [3, 0], main: [1, 0], match: [1, 0] },
   },
   topik2: {
-    full: { vocab: [10, 0], blank: [10, 2], order: [8, 3], main: [8, 0], match: [9, 0] },
+    full: { vocab: [10, 0], blank: [12, 0], order: [11, 0], main: [8, 0], match: [9, 0] },
     half: { vocab: [2, 0], blank: [2, 0], order: [2, 0], main: [2, 0], match: [2, 0] },
   },
 };
@@ -302,8 +305,30 @@ function buildListening({ level, mode, rnd, banks }) {
 export const BLANK_PROMPT = "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.";
 export const ORDER_PROMPT = "다음 문장 조각을 올바른 순서로 배열하십시오.";
 
+/** 문항의 실제 난이도 구간(band) — beginner(1~2급) · intermediate(3~4급) · advanced(5~6급) */
+export const MOCK_BANDS = ["beginner", "intermediate", "advanced"];
+/** TOPIK II 모의시험 출제 허용 구간 — 초급(beginner) 절대 불가 */
+export const MOCK_TOPIK2_BANDS = ["intermediate", "advanced"];
+
+export function mockQuestionBand(q) {
+  const b = String(q?.band || "").trim();
+  if (b) return b;
+  const lv = String(q?.level || q?.srcLevel || "");
+  if (lv === "topik1" || lv === "beginner") return "beginner";
+  if (lv === "advanced") return "advanced";
+  return "intermediate";
+}
+
+/** 이 급수 모의시험에 이 문항을 넣어도 되는가 — TOPIK II 에는 초급 문항을 넣지 않는다 */
+export function isBandAllowedForMock(band, levelId) {
+  const lv = normalizeMockLevel(levelId);
+  if (lv === "topik2") return MOCK_TOPIK2_BANDS.includes(String(band || ""));
+  return String(band || "") === "beginner";
+}
+
 function fromTopikBank(row, rnd) {
   const id = `tm:${row.id}`;
+  const srcLevel = mockQuestionBand(row);
   if (row.type === "order") {
     const correctOrder = Array.isArray(row.tokens) ? row.tokens.map((t) => String(t)) : [];
     if (correctOrder.length < 3) return null;
@@ -321,7 +346,9 @@ function fromTopikBank(row, rnd) {
       answer: String(row.answer),
       why: String(row.why || ""),
       source: `topik:${row.id}`,
-      srcLevel: String(row.level || ""),
+      srcLevel,
+      band: srcLevel,
+      refId: String(row.id),
     };
   }
   const q = makeChoice({
@@ -335,7 +362,7 @@ function fromTopikBank(row, rnd) {
     why: row.why,
     source: `topik:${row.id}`,
   });
-  return q ? { ...q, srcLevel: String(row.level || "") } : q;
+  return q ? { ...q, srcLevel, band: srcLevel, refId: String(row.id) } : q;
 }
 
 function fromFillBlank(row, srcLevel = "") {
@@ -356,7 +383,7 @@ function fromFillBlank(row, srcLevel = "") {
     why,
     source: `fill_blank:${row.code}`,
   });
-  return q ? { ...q, srcLevel: String(srcLevel || "") } : q;
+  return q ? { ...q, srcLevel: String(srcLevel || ""), band: String(srcLevel || "") } : q;
 }
 
 function orderChipsShuffled(correctOrder, rnd) {
@@ -386,6 +413,7 @@ function fromSentenceOrder(row, rnd, srcLevel = "") {
     why: row.meaning ? `뜻: ${row.meaning}` : "",
     source: `sentence_order:${row.code}`,
     srcLevel: String(srcLevel || ""),
+    band: String(srcLevel || ""),
   };
 }
 
@@ -393,6 +421,7 @@ function buildReading({ level, mode, rnd, banks }) {
   const plan = READING_PLAN[level][mode];
   const topikByType = TOPIK_QUESTIONS?.[level] || {};
   const bankLevel = level === "topik1" ? "beginner" : "intermediate";
+  // 난이도 필터 — TOPIK II 에는 초급(beginner) 문항이 한 문제도 들어가지 않는다.
   const fillRows = ((banks?.fill_blank || {})[bankLevel] || []);
   const orderRows = ((banks?.sentence_order || {})[bankLevel] || []);
   const picked = [];
@@ -400,7 +429,10 @@ function buildReading({ level, mode, rnd, banks }) {
 
   Object.keys(plan).forEach((type) => {
     const [fromTopik, fromBank] = plan[type];
-    const topikPool = (topikByType[type] || []).map((row) => fromTopikBank(row, rnd)).filter(Boolean);
+    const topikPool = (topikByType[type] || [])
+      .filter((row) => isBandAllowedForMock(mockQuestionBand(row), level))
+      .map((row) => fromTopikBank(row, rnd))
+      .filter(Boolean);
     sample(topikPool, fromTopik, rnd).forEach((q) => {
       if (!usedIds.has(q.id)) { usedIds.add(q.id); picked.push(q); }
     });
@@ -869,3 +901,84 @@ export function formatClock(totalSeconds) {
 
 /** 하프 진단 점수를 실제 점수처럼 보여 줄 때의 안내 — 항상 '환산 추정치'임을 함께 표시 */
 export const HALF_SCORE_NOTE_KEY = "p17.topikMock.halfNoteResult";
+
+/* ─────────────── 결과 → 약한 유형 맞춤 연습 게임 바로가기 (₩0 · 실존 라우트만) ───────────────
+ * 결과 화면의 유형별 약점 그래프에서 약한 유형을 한 번 누르면 바로 그 유형의 말문클릭
+ * 학습 게임으로 간다. 목적지는 App.jsx 에 실제로 등록된 해시 라우트만 쓴다.
+ *   blank   → #/games/fill-blank/<난이도>
+ *   order   → #/games/sentence-order/<난이도>
+ *   listening → #/games/listening/<난이도>
+ *   writing → #/games/listening-dictation/<난이도>
+ *   vocab(어휘·문법) · main(중심 생각) · match(내용 일치) → #/topik-game/topik1 | topik2
+ * 추천 난이도: TOPIK I → beginner/intermediate · TOPIK II → intermediate/advanced
+ *   (정답률 60% 미만이면 한 단계 아래, 60% 이상이면 위 단계)
+ */
+export const MOCK_PRACTICE_THRESHOLD = 60;
+
+export const MOCK_PRACTICE_GAMES = {
+  listening: {
+    gameKey: "p17.topikMock.practiceGameListening",
+    routes: { beginner: "/games/listening/beginner", intermediate: "/games/listening/intermediate", advanced: "/games/listening/advanced" },
+  },
+  vocab: {
+    gameKey: "p17.topikMock.practiceGameTopik",
+    byLevel: { topik1: "/topik-game/topik1", topik2: "/topik-game/topik2" },
+  },
+  blank: {
+    gameKey: "p17.topikMock.practiceGameBlank",
+    routes: { beginner: "/games/fill-blank/beginner", intermediate: "/games/fill-blank/intermediate", advanced: "/games/fill-blank/advanced" },
+  },
+  order: {
+    gameKey: "p17.topikMock.practiceGameOrder",
+    routes: { beginner: "/games/sentence-order/beginner", intermediate: "/games/sentence-order/intermediate", advanced: "/games/sentence-order/advanced" },
+  },
+  main: {
+    gameKey: "p17.topikMock.practiceGameTopik",
+    byLevel: { topik1: "/topik-game/topik1", topik2: "/topik-game/topik2" },
+  },
+  match: {
+    gameKey: "p17.topikMock.practiceGameTopik",
+    byLevel: { topik1: "/topik-game/topik1", topik2: "/topik-game/topik2" },
+  },
+  writing: {
+    gameKey: "p17.topikMock.practiceGameWriting",
+    routes: { beginner: "/games/listening-dictation/beginner", intermediate: "/games/listening-dictation/intermediate", advanced: "/games/listening-dictation/advanced" },
+  },
+};
+
+/** 추천 난이도 — TOPIK I 은 beginner/intermediate, TOPIK II 는 intermediate/advanced 안에서만 고른다 */
+export function recommendPracticeDifficulty(levelId, accuracy) {
+  const acc = Number(accuracy);
+  const low = Number.isFinite(acc) ? acc < MOCK_PRACTICE_THRESHOLD : false;
+  if (normalizeMockLevel(levelId) === "topik2") return low ? "intermediate" : "advanced";
+  return low ? "beginner" : "intermediate";
+}
+
+/** 유형 1개 → 맞춤 연습 바로가기 링크 */
+export function mockPracticeLink(type, levelId, accuracy) {
+  const game = MOCK_PRACTICE_GAMES[type];
+  if (!game) return null;
+  const lv = normalizeMockLevel(levelId);
+  const difficulty = recommendPracticeDifficulty(lv, accuracy);
+  // 어휘·문법/중심 생각/내용 일치 → 같은 급수의 TOPIK 실전 게임(topik1 | topik2)
+  // 나머지는 추천 난이도의 게임 라우트
+  const route = game.byLevel ? game.byLevel[lv] : (game.routes[difficulty] || game.routes.beginner);
+  return { type, difficulty, route, gameKey: game.gameKey };
+}
+
+/** 결과의 약한 유형 TOP N (정답률 낮은 순 · 100% 인 유형은 제외) → 맞춤 연습 링크 */
+export function buildWeakPracticeLinks(result, limit = 3) {
+  const lv = normalizeMockLevel(result?.level);
+  const rows = (result?.types || []).filter(
+    (ty) => ty && Number(ty.total) > 0 && Number(ty.accuracy) < 100 && MOCK_PRACTICE_GAMES[ty.type]
+  );
+  const sorted = [...rows].sort((a, b) =>
+    a.accuracy - b.accuracy ||
+    (b.total - b.correct) - (a.total - a.correct) ||
+    MOCK_TYPES.indexOf(a.type) - MOCK_TYPES.indexOf(b.type)
+  );
+  return sorted.slice(0, Math.max(0, Number(limit) || 3)).map((ty) => {
+    const link = mockPracticeLink(ty.type, lv, ty.accuracy);
+    return { ...link, accuracy: ty.accuracy, correct: ty.correct, total: ty.total };
+  });
+}

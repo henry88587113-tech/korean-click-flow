@@ -7,7 +7,7 @@
  * · 정답·해설은 클라이언트에서만 계산한다(서버 비용 0원).
  *
  * 문항 형식
- *   공통        { id, level, type, question, why }
+ *   공통        { id, level, type, band, question, why }
  *   선택형      { options: [4], answer }            answer는 options 안의 문자열과 정확히 같아야 한다.
  *   지문형      { passage }                          문제 위에 지문을 보여 준다.
  *   순서 배열   { tokens: [n], answer }              tokens를 이어 붙인 문장이 answer와 같아야 한다.
@@ -22,6 +22,14 @@
  * level 값
  *   topik1 — TOPIK I (초급, 1~2급)
  *   topik2 — TOPIK II (중·고급, 3~6급)
+ *
+ * band 값 — 실제 난이도 구간 (2026-12-26 난이도 정렬: 세종학당 성취도 평가·실제 TOPIK 수준 참고)
+ *   beginner     — 초급(1~2급). TOPIK I 모의시험 전용
+ *   intermediate — 중급(3~4급). TOPIK II 모의시험
+ *   advanced     — 고급(5~6급). TOPIK II 모의시험 (긴 지문·문맥 추론·관용 표현)
+ *   · TOPIK II 모의시험은 band 가 beginner 인 문항을 절대 뽑지 않는다(topikMock.js).
+ *   · level="topik2" 인데 band="beginner" 인 문항은 TOPIK II 치고 너무 쉬운 기존 문항이다 —
+ *     은행에는 그대로 보존하되(문항 손상 0) 모의시험 출제에서는 뺀다.
  */
 
 export const TOPIK_LEVELS = [
@@ -45,6 +53,11 @@ export const TOPIK_LEVELS = [
 
 export const TOPIK_TYPES = ["vocab", "blank", "order", "main", "match"];
 
+/** 난이도 구간 — beginner(1~2급) · intermediate(3~4급) · advanced(5~6급) */
+export const TOPIK_BANDS = ["beginner", "intermediate", "advanced"];
+/*** TOPIK II 모의시험에 쓸 수 있는 난이도 구간 (초급 제외) */
+export const TOPIK2_EXAM_BANDS = ["intermediate", "advanced"];
+
 export const TOPIK_TYPE_LABELS = {
   vocab: "어휘·문법",
   blank: "빈칸",
@@ -56,80 +69,122 @@ export const TOPIK_TYPE_LABELS = {
 /* ────────────────────────────── TOPIK I (초급) ────────────────────────────── */
 const TOPIK1_VOCAB = [
   {
-    id: "t1_v01", level: "topik1", type: "vocab",
+    id: "t1_v01", level: "topik1", type: "vocab", band: "beginner",
     question: "다음은 무엇에 대한 설명입니까? 물건을 사고 돈을 내는 곳입니다.",
     options: ["가게", "병원", "도서관", "은행"],
     answer: "가게",
     why: "물건을 파는 곳은 '가게'예요. 병원은 아플 때, 도서관은 책을 빌릴 때, 은행은 돈을 찾을 때 갑니다.",
   },
   {
-    id: "t1_v02", level: "topik1", type: "vocab",
+    id: "t1_v02", level: "topik1", type: "vocab", band: "beginner",
     question: "'길다'의 반대말로 알맞은 것을 고르십시오.",
     options: ["짧다", "좁다", "얕다", "가볍다"],
     answer: "짧다",
     why: "길다의 반대말은 짧다예요. 좁다의 반대는 넓다, 얕다의 반대는 깊다입니다.",
   },
   {
-    id: "t1_v03", level: "topik1", type: "vocab",
+    id: "t1_v03", level: "topik1", type: "vocab", band: "beginner",
     question: "몸이 아플 때 가는 곳을 고르십시오.",
     options: ["병원", "미용실", "운동장", "우체국"],
     answer: "병원",
     why: "몸이 아프면 병원에 가서 의사 선생님께 진찰을 받습니다.",
   },
   {
-    id: "t1_v04", level: "topik1", type: "vocab",
+    id: "t1_v04", level: "topik1", type: "vocab", band: "beginner",
     question: "다음 중 날씨와 관계있는 말을 고르십시오.",
     options: ["비", "책", "밥", "신발"],
     answer: "비",
     why: "비는 날씨를 나타내는 말이에요. '오늘은 비가 옵니다'처럼 씁니다.",
   },
   {
-    id: "t1_v05", level: "topik1", type: "vocab",
+    id: "t1_v05", level: "topik1", type: "vocab", band: "beginner",
     question: "'숙제를 ( )'에 들어갈 말로 알맞은 것을 고르십시오.",
     options: ["해요", "와요", "사요", "자요"],
     answer: "해요",
     why: "숙제는 '하다'를 써서 '숙제를 해요'라고 합니다. 시험도 '시험을 봐요'처럼 동사를 함께 익혀 두세요.",
   },
   {
-    id: "t1_v06", level: "topik1", type: "vocab",
+    id: "t1_v06", level: "topik1", type: "vocab", band: "beginner",
     question: "지갑 안에 넣고 다니는 것으로 알맞은 것을 고르십시오.",
     options: ["돈", "우산", "책상", "냉장고"],
     answer: "돈",
     why: "지갑은 돈이나 카드를 넣고 다니는 물건이에요.",
   },
   {
-    id: "t1_v07", level: "topik1", type: "vocab",
+    id: "t1_v07", level: "topik1", type: "vocab", band: "beginner",
     question: "저는 아침마다 우유( ) 마셔요. 빈칸에 알맞은 것을 고르십시오.",
     options: ["를", "가", "에", "와"],
     answer: "를",
     why: "'우유'처럼 받침이 없는 명사 뒤에서 목적어를 나타내는 조사는 '를'입니다.",
   },
   {
-    id: "t1_v08", level: "topik1", type: "vocab",
+    id: "t1_v08", level: "topik1", type: "vocab", band: "beginner",
     question: "동생은 키가 크( ) 형은 키가 작아요. 빈칸에 알맞은 것을 고르십시오.",
     options: ["지만", "고", "어서", "면"],
     answer: "지만",
     why: "앞의 내용과 반대되는 내용을 이어 줄 때는 '-지만'을 씁니다. 크다와 작다는 반대말이지요.",
   },
   {
-    id: "t1_v09", level: "topik1", type: "vocab",
+    id: "t1_v09", level: "topik1", type: "vocab", band: "beginner",
     question: "가: 어디에 가요? 나: 도서관( ) 가요. 빈칸에 알맞은 것을 고르십시오.",
     options: ["에", "를", "이", "와"],
     answer: "에",
     why: "장소를 나타내는 명사 뒤에 '가다'가 오면 '도서관에 가요'처럼 조사 '에'를 씁니다.",
   },
   {
-    id: "t1_v10", level: "topik1", type: "vocab",
+    id: "t1_v10", level: "topik1", type: "vocab", band: "beginner",
     question: "'빠르다'의 반대말로 알맞은 것을 고르십시오.",
     options: ["느리다", "무겁다", "조용하다", "어둡다"],
     answer: "느리다",
     why: "속도가 빠르다의 반대말은 느리다예요. 무겁다의 반대는 가볍다입니다.",
   },
+  {
+    id: "t1_v11", level: "topik1", type: "vocab", band: "beginner",
+    question: "동생은 주말마다 친구( ) 축구를 해요. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["와", "을", "이", "에"],
+    answer: "와",
+    why: "둘이 함께 한다는 뜻으로 사람 뒤에는 '와'를 씁니다. '친구와 축구를 해요'가 맞아요.",
+  },
+  {
+    id: "t1_v12", level: "topik1", type: "vocab", band: "beginner",
+    question: "우리 집은 학교에서 아주 ( ). 걸어서 십 분쯤 걸려요. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["가까워요", "멀어요", "높아요", "작아요"],
+    answer: "가까워요",
+    why: "걸어서 십 분이면 가까운 거리예요. '가깝다'는 '가까워요'로 씁니다.",
+  },
+  {
+    id: "t1_v13", level: "topik1", type: "vocab", band: "beginner",
+    question: "가: 오늘 날씨가 어때요? 나: 눈이 ( ) 아주 추워요. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["와서", "타서", "자서", "끓어서"],
+    answer: "와서",
+    why: "눈이 내린다는 뜻은 '눈이 오다'라고 해요. '눈이 와서 추워요'가 맞습니다.",
+  },
+  {
+    id: "t1_v14", level: "topik1", type: "vocab", band: "beginner",
+    question: "가: 수미 씨는 지금 뭐 해요? 나: 도서관에서 책을 ( ). 빈칸에 알맞은 것을 고르십시오.",
+    options: ["읽어요", "팔아요", "입어요", "먹어요"],
+    answer: "읽어요",
+    why: "도서관에서 책을 하는 일은 '읽다'예요. '책을 읽어요'가 맞습니다.",
+  },
+  {
+    id: "t1_v15", level: "topik1", type: "vocab", band: "beginner",
+    question: "저는 커피 대신에 주스를 ( ). 빈칸에 알맞은 것을 고르십시오.",
+    options: ["마셔요", "입어요", "읽어요", "씻어요"],
+    answer: "마셔요",
+    why: "주스처럼 마시는 것은 '마시다'예요. '마시다'는 '마셔요'로 씁니다.",
+  },
+  {
+    id: "t1_v16", level: "topik1", type: "vocab", band: "beginner",
+    question: "가: 어제 뭐 했어요? 나: 친구( ) 영화를 봤어요. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["하고", "에서", "으로", "까지"],
+    answer: "하고",
+    why: "누구와 함께했는지 말할 때는 사람 뒤에 '하고'를 씁니다. '친구하고 영화를 봤어요'가 맞아요.",
+  },
 ];
 
 const TOPIK1_BLANK = [
   {
-    id: "t1_b01", level: "topik1", type: "blank",
+    id: "t1_b01", level: "topik1", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "가: 이 옷은 얼마예요?\n나: 삼만 원이에요.\n가: 조금 ( ) 다른 옷을 볼게요.",
     options: ["비싸서", "싸서", "예뻐서", "비싸요"],
@@ -137,7 +192,7 @@ const TOPIK1_BLANK = [
     why: "값이 부담이 되어 다른 옷을 보겠다고 했으니 '비싸서'가 알맞습니다. 싸면 다른 옷을 볼 이유가 없지요.",
   },
   {
-    id: "t1_b02", level: "topik1", type: "blank",
+    id: "t1_b02", level: "topik1", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "가: 감기에 걸렸어요.\n나: 그럼 오늘은 집에서 ( ) 쉬세요.",
     options: ["푹", "읽어", "먹어", "씻어"],
@@ -145,7 +200,7 @@ const TOPIK1_BLANK = [
     why: "몸이 아플 때 충분히 쉬라는 뜻으로는 '푹 쉬세요'라고 합니다. '푹'은 충분히, 마음껏의 뜻이에요.",
   },
   {
-    id: "t1_b03", level: "topik1", type: "blank",
+    id: "t1_b03", level: "topik1", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "봄에는 꽃이 ( ) 사람들이 공원에 많이 갑니다.",
     options: ["피어서", "져서", "내려서", "얼어서"],
@@ -153,7 +208,7 @@ const TOPIK1_BLANK = [
     why: "봄에 꽃이 피면 사람들이 꽃을 보러 공원에 갑니다. 꽃이 지는 것은 봄이 지나갈 때예요.",
   },
   {
-    id: "t1_b04", level: "topik1", type: "blank",
+    id: "t1_b04", level: "topik1", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "가: 표가 두 장 남았어요.\n나: 그럼 저는 ( ) 장 주세요.",
     options: ["두", "세", "한", "네"],
@@ -161,7 +216,7 @@ const TOPIK1_BLANK = [
     why: "남은 표가 두 장이므로 '두 장 주세요'라고 합니다. 수를 셀 때는 '한, 두, 세, 네'를 씁니다.",
   },
   {
-    id: "t1_b05", level: "topik1", type: "blank",
+    id: "t1_b05", level: "topik1", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "저는 매일 버스를 ( ) 학교에 갑니다.",
     options: ["타고", "타서", "타면", "타지만"],
@@ -172,28 +227,28 @@ const TOPIK1_BLANK = [
 
 const TOPIK1_ORDER = [
   {
-    id: "t1_o01", level: "topik1", type: "order",
+    id: "t1_o01", level: "topik1", type: "order", band: "beginner",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["저는", "아침을", "먹고", "학교에", "갑니다"],
     answer: "저는 아침을 먹고 학교에 갑니다",
     why: "'먹다'에 '-고'를 붙여 두 동작을 이으면 '아침을 먹고 학교에 갑니다'가 됩니다.",
   },
   {
-    id: "t1_o02", level: "topik1", type: "order",
+    id: "t1_o02", level: "topik1", type: "order", band: "beginner",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["동생은", "노래를", "좋아하지만", "잘", "부르지", "못합니다"],
     answer: "동생은 노래를 좋아하지만 잘 부르지 못합니다",
     why: "좋아하는 것과 잘하는 것은 다를 수 있지요. '못'은 할 수 없다는 뜻으로 동사 앞에 씁니다.",
   },
   {
-    id: "t1_o03", level: "topik1", type: "order",
+    id: "t1_o03", level: "topik1", type: "order", band: "beginner",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["비가", "와서", "우산을", "가지고", "나갔습니다"],
     answer: "비가 와서 우산을 가지고 나갔습니다",
     why: "비가 오는 것이 우산을 가지고 나간 이유이므로 '-아서/어서'로 이유를 이어 줍니다.",
   },
   {
-    id: "t1_o04", level: "topik1", type: "order",
+    id: "t1_o04", level: "topik1", type: "order", band: "beginner",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["이", "가게는", "값도", "싸고", "음식도", "맛있습니다"],
     answer: "이 가게는 값도 싸고 음식도 맛있습니다",
@@ -203,7 +258,7 @@ const TOPIK1_ORDER = [
 
 const TOPIK1_MATCH = [
   {
-    id: "t1_c01", level: "topik1", type: "match",
+    id: "t1_c01", level: "topik1", type: "match", band: "beginner",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "저는 매일 아침 일곱 시에 일어납니다. 그리고 삼십 분 동안 운동을 합니다. 운동을 한 후에 아침을 먹습니다.",
     options: [
@@ -216,7 +271,7 @@ const TOPIK1_MATCH = [
     why: "글에 '운동을 한 후에 아침을 먹습니다'라고 했으니, 아침을 먹기 전에 운동을 하는 것이 맞습니다.",
   },
   {
-    id: "t1_c02", level: "topik1", type: "match",
+    id: "t1_c02", level: "topik1", type: "match", band: "beginner",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "수미 씨는 도서관에서 책을 빌렸습니다. 그 책은 한국 역사에 대한 책이었습니다. 수미 씨는 그 책을 일주일 만에 다 읽었습니다.",
     options: [
@@ -229,7 +284,7 @@ const TOPIK1_MATCH = [
     why: "빌린 책이 한국 역사에 대한 책이었다고 했습니다. 일주일은 책을 다 읽는 데 걸린 시간이에요.",
   },
   {
-    id: "t1_c03", level: "topik1", type: "match",
+    id: "t1_c03", level: "topik1", type: "match", band: "beginner",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "이번 주말에 우리 반 친구들과 등산을 갑니다. 아침 여덟 시에 학교 앞에서 만납니다. 비가 오면 등산을 하지 않고 영화를 볼 겁니다.",
     options: [
@@ -242,7 +297,7 @@ const TOPIK1_MATCH = [
     why: "만나는 시간과 장소가 여덟 시, 학교 앞이라고 했습니다. 비가 오면 등산 대신 영화를 봅니다.",
   },
   {
-    id: "t1_c04", level: "topik1", type: "match",
+    id: "t1_c04", level: "topik1", type: "match", band: "beginner",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "저는 커피를 좋아하지만 동생은 커피를 좋아하지 않습니다. 동생은 주로 차를 마십니다. 그래서 우리 집에는 커피와 차가 다 있습니다.",
     options: [
@@ -258,7 +313,7 @@ const TOPIK1_MATCH = [
 
 const TOPIK1_MAIN = [
   {
-    id: "t1_m01", level: "topik1", type: "main",
+    id: "t1_m01", level: "topik1", type: "main", band: "beginner",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "한국 사람들은 식사할 때 밥과 국을 함께 먹습니다. 그리고 반찬을 여러 가지 준비합니다. 반찬은 조금씩 여러 종류를 먹기 때문에 영양이 좋습니다.",
     options: [
@@ -271,7 +326,7 @@ const TOPIK1_MAIN = [
     why: "여러 가지 반찬을 조금씩 먹어서 영양이 좋다는 점이 글의 중심입니다.",
   },
   {
-    id: "t1_m02", level: "topik1", type: "main",
+    id: "t1_m02", level: "topik1", type: "main", band: "beginner",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "저는 아침에 일찍 일어나서 하루를 시작합니다. 아침에 시간이 많으면 운동도 하고 책도 읽습니다. 아침 시간을 잘 쓰면 하루가 길게 느껴집니다.",
     options: [
@@ -284,7 +339,7 @@ const TOPIK1_MAIN = [
     why: "아침을 어떻게 보내느냐에 따라 하루가 길고 알차게 느껴진다는 것이 중심 생각입니다.",
   },
   {
-    id: "t1_m03", level: "topik1", type: "main",
+    id: "t1_m03", level: "topik1", type: "main", band: "beginner",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "우리는 날마다 같은 길로 회사에 갑니다. 그런데 가끔 다른 길로 가면 새로운 가게와 나무를 볼 수 있습니다. 조금 멀어도 새로운 것을 만나는 즐거움이 있습니다.",
     options: [
@@ -301,80 +356,164 @@ const TOPIK1_MAIN = [
 /* ───────────────────────────── TOPIK II (중·고급) ───────────────────────────── */
 const TOPIK2_VOCAB = [
   {
-    id: "t2_v01", level: "topik2", type: "vocab",
+    id: "t2_v01", level: "topik2", type: "vocab", band: "intermediate",
     question: "가: 이 식당은 주차장이 있습니까? 나: 아니요, 주차장이 ( ) 근처 공영 주차장을 이용하십시오. 빈칸에 알맞은 것을 고르십시오.",
     options: ["없으니까", "있으니까", "없다고", "없어도"],
     answer: "없으니까",
     why: "주차장이 없다는 사실이 '공영 주차장을 이용하라'는 말의 이유가 되므로 '-으니까'를 씁니다.",
   },
   {
-    id: "t2_v02", level: "topik2", type: "vocab",
+    id: "t2_v02", level: "topik2", type: "vocab", band: "intermediate",
     question: "아무리 바쁘( ) 식사는 거르지 마십시오. 빈칸에 알맞은 것을 고르십시오.",
     options: ["더라도", "는데도", "기 때문에", "는 바람에"],
     answer: "더라도",
     why: "'아무리'와 함께 쓰여 어떤 조건에서도 뜻이 변하지 않음을 나타낼 때는 '-더라도'를 씁니다.",
   },
   {
-    id: "t2_v03", level: "topik2", type: "vocab",
+    id: "t2_v03", level: "topik2", type: "vocab", band: "intermediate",
     question: "그는 회사에서 인정을 받( ) 늘 겸손하게 행동한다. 빈칸에 알맞은 것을 고르십시오.",
     options: ["았는데도", "았기 때문에", "았더라도", "았는지"],
     answer: "았는데도",
     why: "인정을 받았다는 사실과 겸손하다는 태도가 예상과 다르게 이어지므로 '-았는데도'가 알맞습니다.",
   },
   {
-    id: "t2_v04", level: "topik2", type: "vocab",
+    id: "t2_v04", level: "topik2", type: "vocab", band: "intermediate",
     question: "이번 행사는 예상보다 참가자가 적었( ) 준비한 물품이 많이 남았다. 빈칸에 알맞은 것을 고르십시오.",
     options: ["기 때문에", "는데도", "더라도", "는 대신에"],
     answer: "기 때문에",
     why: "참가자가 적은 것이 물품이 남은 이유이므로 이유를 나타내는 '-기 때문에'를 씁니다.",
   },
   {
-    id: "t2_v05", level: "topik2", type: "vocab",
+    id: "t2_v05", level: "topik2", type: "vocab", band: "advanced",
     question: "그는 어려운 부탁도 흔쾌히 들어준다. 밑줄 친 '흔쾌히'와 의미가 가장 비슷한 것을 고르십시오.",
     options: ["기꺼이", "마지못해", "겨우", "간신히"],
     answer: "기꺼이",
     why: "흔쾌히는 기쁘게, 좋은 마음으로 한다는 뜻이므로 '기꺼이'와 가깝습니다. 마지못해는 하기 싫지만 어쩔 수 없이 한다는 뜻이에요.",
   },
   {
-    id: "t2_v06", level: "topik2", type: "vocab",
+    id: "t2_v06", level: "topik2", type: "vocab", band: "intermediate",
     question: "이번 결정은 신중하게 내려야 한다. 밑줄 친 '신중하게'와 의미가 가장 비슷한 것을 고르십시오.",
     options: ["조심스럽게", "급하게", "대충", "가볍게"],
     answer: "조심스럽게",
     why: "신중하다는 충분히 생각하고 조심하는 태도를 말하므로 '조심스럽게'와 바꿔 쓸 수 있습니다.",
   },
   {
-    id: "t2_v07", level: "topik2", type: "vocab",
+    id: "t2_v07", level: "topik2", type: "vocab", band: "intermediate",
     question: "그 배우는 데뷔 이후 꾸준히 인기를 누려 왔다. 밑줄 친 '꾸준히'와 의미가 가장 비슷한 것을 고르십시오.",
     options: ["끊임없이", "잠깐씩", "어쩌다", "드물게"],
     answer: "끊임없이",
     why: "꾸준히는 한결같이 계속한다는 뜻이므로 '끊임없이'가 가장 가깝습니다.",
   },
   {
-    id: "t2_v08", level: "topik2", type: "vocab",
+    id: "t2_v08", level: "topik2", type: "vocab", band: "intermediate",
     question: "가: 두 분은 어떻게 아세요? 나: 대학 때 같은 동아리에서 ( ) 지금까지 20년 넘게 친구로 지냈어요. 빈칸에 알맞은 것을 고르십시오.",
     options: ["알게 되었어요", "헤어졌어요", "잊어버렸어요", "그만두었어요"],
     answer: "알게 되었어요",
     why: "20년 넘게 친구로 지냈다는 뒤의 내용과 이어지려면 '알게 되었어요'가 자연스럽습니다.",
   },
   {
-    id: "t2_v09", level: "topik2", type: "vocab",
+    id: "t2_v09", level: "topik2", type: "vocab", band: "beginner",
     question: "가: 지금 출발하면 늦지 않을까요? 나: 택시를 타( ) 시간 안에 도착할 수 있을 거예요. 빈칸에 알맞은 것을 고르십시오.",
     options: ["면", "도", "려고", "지만"],
     answer: "면",
     why: "'택시를 타면'은 조건을 나타냅니다. 조건이 이루어지면 시간 안에 도착한다는 뜻이 됩니다.",
   },
   {
-    id: "t2_v10", level: "topik2", type: "vocab",
+    id: "t2_v10", level: "topik2", type: "vocab", band: "beginner",
     question: "가: 이 옷을 교환할 수 있을까요? 나: 영수증( ) 교환이 가능합니다. 빈칸에 알맞은 것을 고르십시오.",
     options: ["만 있으면", "만 없으면", "는 있지만", "도 없고"],
     answer: "만 있으면",
     why: "'-만 있으면'은 그것 하나로 충분하다는 뜻입니다. 교환에는 영수증만 있으면 된다는 말이지요.",
   },
+  {
+    id: "t2_v11", level: "topik2", type: "vocab", band: "intermediate",
+    question: "가: 약속 시간에 늦었네요. 나: 버스가 막히( ) 지하철을 타고 왔어요. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["는 바람에", "는 대신에", "더라도", "기 위해서"],
+    answer: "는 바람에",
+    why: "앞의 일 때문에 뒤의 좋지 않은 일이 생겼을 때는 '-는 바람에'를 써요. 버스가 막힌 것이 지하철을 탄 이유가 되었어요.",
+  },
+  {
+    id: "t2_v12", level: "topik2", type: "vocab", band: "intermediate",
+    question: "겨울이 되면 산이 하얀 눈으로 ( ). 빈칸에 알맞은 것을 고르십시오.",
+    options: ["덮인다", "덮는다", "덮게 한다", "덮으러 간다"],
+    answer: "덮인다",
+    why: "산이 눈으로 하얗게 되는 것은 저절로 되는 일이므로 피동사 '덮이다'를 써서 '덮인다'라고 해요.",
+  },
+  {
+    id: "t2_v13", level: "topik2", type: "vocab", band: "intermediate",
+    question: "어머니께서는 식사 전에 아이의 손을 ( ). 빈칸에 알맞은 것을 고르십시오.",
+    options: ["씻기셨다", "씻으셨다", "씻어지셨다", "씻었다"],
+    answer: "씻기셨다",
+    why: "어머니가 아이의 손을 씻게 한 것이므로 사동사 '씻기다'에 높임 '-시-'를 붙인 '씻기셨다'가 알맞아요.",
+  },
+  {
+    id: "t2_v14", level: "topik2", type: "vocab", band: "intermediate",
+    question: "어제는 날씨가 아주 추웠( ) 오늘은 따뜻해졌어요. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["더니", "어서", "으면", "거나"],
+    answer: "더니",
+    why: "어제 겪어 본 사실을 말하고, 그 결과 오늘은 달라졌다는 것을 이어 말할 때 '-더니'를 써요.",
+  },
+  {
+    id: "t2_v15", level: "topik2", type: "vocab", band: "intermediate",
+    question: "집에 가( ) 우연히 옛 친구를 만났어요. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["는 길에", "는 통에", "기 때문에", "는 한"],
+    answer: "는 길에",
+    why: "'가는 길에'는 가는 도중에라는 뜻이에요. 지나가는 중에 우연히 친구를 만났다는 문맥에 알맞아요.",
+  },
+  {
+    id: "t2_v16", level: "topik2", type: "vocab", band: "advanced",
+    question: "그는 화를 낼 줄 알았는데 도리어 웃으며 사과했다. 밑줄 친 '도리어'와 의미가 가장 비슷한 것을 고르십시오.",
+    options: ["오히려", "마침내", "게다가", "여전히"],
+    answer: "오히려",
+    why: "도리어는 예상과 반대로라는 뜻이므로 '오히려'와 바꿔 쓸 수 있어요.",
+  },
+  {
+    id: "t2_v17", level: "topik2", type: "vocab", band: "intermediate",
+    question: "그는 어려운 환경( ) 끝내 꿈을 이루었다. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["에도 불구하고", "에 비해서", "에 따라", "에 의해"],
+    answer: "에도 불구하고",
+    why: "앞의 어려움이 뒤의 결과를 막지 못했다는 뜻이므로 '-에도 불구하고'를 써요.",
+  },
+  {
+    id: "t2_v18", level: "topik2", type: "vocab", band: "advanced",
+    question: "동네 문제를 해결하려고 주민들이 발 벗고 나섰다. 밑줄 친 '발 벗고 나서다'와 의미가 가장 비슷한 것을 고르십시오.",
+    options: ["앞장서서 적극적으로 나섰다", "손을 놓고 물러났다", "눈을 감고 모르는 척했다", "귀를 기울이지 않았다"],
+    answer: "앞장서서 적극적으로 나섰다",
+    why: "'발 벗고 나서다'는 앞장서서 적극적으로 돕는다는 뜻의 관용 표현이에요.",
+  },
+  {
+    id: "t2_v19", level: "topik2", type: "vocab", band: "advanced",
+    question: "가령 배가 고플 때는 아무것도 생각나지 않는다. 밑줄 친 '가령'과 의미가 가장 비슷한 것을 고르십시오.",
+    options: ["예를 들어", "그런데", "한편으로", "게다가"],
+    answer: "예를 들어",
+    why: "가령은 보기를 들어 말할 때 쓰는 말로 '예를 들어'와 뜻이 같아요.",
+  },
+  {
+    id: "t2_v20", level: "topik2", type: "vocab", band: "advanced",
+    question: "요컨대 이번 사업의 핵심은 비용을 줄이는 것이다. 밑줄 친 '요컨대'와 의미가 가장 비슷한 것을 고르십시오.",
+    options: ["간단히 말하면", "거꾸로 말하면", "미리 말하면", "곁들여 말하면"],
+    answer: "간단히 말하면",
+    why: "요컨대는 앞의 내용을 짧게 정리해 말할 때 쓰는 말로 '간단히 말하면'과 가깝습니다.",
+  },
+  {
+    id: "t2_v21", level: "topik2", type: "vocab", band: "advanced",
+    question: "면접에서는 기본 예절을 ( ) 두어야 한다. 빈칸에 알맞은 것을 고르십시오.",
+    options: ["염두에", "눈치에", "고비에", "한창에"],
+    answer: "염두에",
+    why: "'염두에 두다'는 마음속에 늘 생각해 두고 잊지 않는다는 뜻이에요. 면접 예절을 잊지 말라는 문맥에 알맞습니다.",
+  },
+  {
+    id: "t2_v22", level: "topik2", type: "vocab", band: "intermediate",
+    question: "가: 내일까지 끝낼 수 있어요? 나: 도와주는 사람이 없으니 혼자 ( ). 빈칸에 알맞은 것을 고르십시오.",
+    options: ["할 수밖에 없어요", "할까 봐요", "하는 편이에요", "할 리가 없어요"],
+    answer: "할 수밖에 없어요",
+    why: "'-을 수밖에 없다'는 다른 방법이 없어 어쩔 수 없이 그렇게 해야 한다는 뜻이에요.",
+  },
 ];
 
 const TOPIK2_BLANK = [
   {
-    id: "t2_b01", level: "topik2", type: "blank",
+    id: "t2_b01", level: "topik2", type: "blank", band: "intermediate",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "최근 1인 가구가 늘면서 작은 포장의 식품이 인기를 끌고 있다. 혼자 사는 사람들은 남은 음식을 버리는 일이 잦았는데, 소포장 제품은 ( ) 부담이 적다.",
     options: ["먹는 양이 적어", "보관 기간이 짧아서", "가격이 비싸서", "종류가 다양해서"],
@@ -382,7 +521,7 @@ const TOPIK2_BLANK = [
     why: "1인 가구는 남은 음식을 버리는 일이 잦았다는 앞의 내용과 이어지므로, 양이 적어 부담이 적다는 흐름이 자연스럽습니다.",
   },
   {
-    id: "t2_b02", level: "topik2", type: "blank",
+    id: "t2_b02", level: "topik2", type: "blank", band: "intermediate",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "이 제품은 값이 저렴한 ( ) 성능도 뛰어납니다.",
     options: ["데다가", "탓에", "대신에", "바람에"],
@@ -390,7 +529,7 @@ const TOPIK2_BLANK = [
     why: "값이 싸다는 것에 성능이 좋다는 것을 더하므로 '-ㄴ 데다가'를 씁니다. '탓에'와 '바람에'는 좋지 않은 결과의 이유를 말할 때 씁니다.",
   },
   {
-    id: "t2_b03", level: "topik2", type: "blank",
+    id: "t2_b03", level: "topik2", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "가: 미안하지만 창문 좀 닫아 줄 수 있어요?\n나: 네, ( ). 그런데 좀 덥지 않아요?",
     options: ["그럴게요", "그랬어요", "그럴까요", "그래서요"],
@@ -398,7 +537,7 @@ const TOPIK2_BLANK = [
     why: "부탁을 받아들여 '내가 그렇게 하겠다'는 뜻을 나타낼 때는 '그럴게요'라고 합니다.",
   },
   {
-    id: "t2_b04", level: "topik2", type: "blank",
+    id: "t2_b04", level: "topik2", type: "blank", band: "intermediate",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "아이들은 놀이를 통해 세상을 배웁니다. 놀이는 재미있을 뿐만 아니라 ( ) 규칙을 익히는 과정이기도 합니다.",
     options: ["친구와 어울리며", "혼자서만 지내며", "어른의 지시만 받으며", "시험을 준비하며"],
@@ -406,7 +545,7 @@ const TOPIK2_BLANK = [
     why: "놀이 속에서 자연스럽게 배우는 것을 말하고 있으므로 '친구와 어울리며 규칙을 익힌다'가 알맞습니다.",
   },
   {
-    id: "t2_b05", level: "topik2", type: "blank",
+    id: "t2_b05", level: "topik2", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "가: 이번 행사에 참석할 수 있어요?\n나: 그날 다른 약속이 ( ) 참석하기 어려울 것 같습니다.",
     options: ["있어서", "없어서", "없으면", "없지만"],
@@ -414,7 +553,7 @@ const TOPIK2_BLANK = [
     why: "참석하기 어렵다는 결과가 되려면 약속이 있다는 내용이 앞에 와야 합니다.",
   },
   {
-    id: "t2_b06", level: "topik2", type: "blank",
+    id: "t2_b06", level: "topik2", type: "blank", band: "intermediate",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "건강을 위해서는 규칙적인 운동이 필요합니다. 그러나 갑자기 무리하게 운동하면 ( ) 오히려 몸에 해가 될 수 있습니다.",
     options: ["부상을 입거나", "살이 빠지거나", "기분이 좋아지거나", "잠이 오거나"],
@@ -422,7 +561,7 @@ const TOPIK2_BLANK = [
     why: "몸에 해가 될 수 있다는 내용과 이어지므로 부상처럼 좋지 않은 결과가 와야 합니다.",
   },
   {
-    id: "t2_b07", level: "topik2", type: "blank",
+    id: "t2_b07", level: "topik2", type: "blank", band: "beginner",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "가: 이 책은 어때요?\n나: 내용은 좋은데 글씨가 ( ) 읽기가 조금 불편해요.",
     options: ["작아서", "넓어서", "밝아서", "짧아서"],
@@ -430,7 +569,7 @@ const TOPIK2_BLANK = [
     why: "읽기 불편하다는 말과 이어지려면 글씨가 작다는 내용이 알맞습니다.",
   },
   {
-    id: "t2_b08", level: "topik2", type: "blank",
+    id: "t2_b08", level: "topik2", type: "blank", band: "intermediate",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "이번 축제에는 외국인 관광객도 많이 찾아옵니다. 그래서 안내 책자를 여러 나라 말로 ( ) 준비했습니다.",
     options: ["번역해서", "낭독해서", "외워서", "감춰서"],
@@ -438,7 +577,7 @@ const TOPIK2_BLANK = [
     why: "여러 나라 말로 안내 책자를 만들려면 번역이 필요합니다. '번역해서 준비했습니다'가 자연스럽습니다.",
   },
   {
-    id: "t2_b09", level: "topik2", type: "blank",
+    id: "t2_b09", level: "topik2", type: "blank", band: "intermediate",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "가: 회의 시간을 오후로 바꿀 수 있을까요?\n나: 다른 팀원들과 ( ) 정하겠습니다.",
     options: ["상의해서", "발표해서", "신청해서", "소개해서"],
@@ -446,77 +585,273 @@ const TOPIK2_BLANK = [
     why: "여러 사람의 의견을 모아 결정한다는 뜻이므로 '상의해서'가 알맞습니다.",
   },
   {
-    id: "t2_b10", level: "topik2", type: "blank",
+    id: "t2_b10", level: "topik2", type: "blank", band: "intermediate",
     question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
     passage: "버스 안에서 큰 소리로 음악을 들으면 다른 승객에게 ( ) 됩니다. 이어폰을 사용하고 소리를 줄이는 것이 좋습니다.",
     options: ["방해가", "도움이", "관심이", "인기가"],
     answer: "방해가",
     why: "다른 승객에게 좋지 않은 영향을 준다는 흐름이므로 '방해가 됩니다'가 알맞습니다.",
   },
+  {
+    id: "t2_b11", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "가: 이번 주말에 시간 있어요?\n나: 글쎄요. ( ) 가족과 함께 부모님 댁에 가기로 했어요.",
+    options: ["아쉽지만", "다행히", "기 쉬어서", "불구하고"],
+    answer: "아쉽지만",
+    why: "약속을 거절할 때는 상대에게 미안한 마음을 담아 '아쉽지만'이라고 말해요.",
+  },
+  {
+    id: "t2_b12", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "가: 어제 왜 약속에 못 갔어요?\n나: 갑자기 감기가 ( ) 도저히 움직일 수가 없었어요.",
+    options: ["걸리는 바람에", "걸리기 위해서", "걸리더라도", "걸리는 대신에"],
+    answer: "걸리는 바람에",
+    why: "감기에 걸린 것이 약속에 못 간 이유이므로 '-는 바람에'를 씁니다.",
+  },
+  {
+    id: "t2_b13", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "아이들이 책을 멀리하는 이유는 여러 가지다. 그러나 어른들이 먼저 즐겁게 책을 읽는 ( ) 아이들도 자연스럽게 책을 가까이하게 된다.",
+    options: ["모습을 보이면", "모습을 보여도", "모습을 보였더라도", "모습을 보이기 전에"],
+    answer: "모습을 보이면",
+    why: "어른이 책을 읽는 모습을 보이는 것이 조건이 되어 아이가 책을 가까이한다는 흐름이므로 '-면'이 알맞아요.",
+  },
+  {
+    id: "t2_b14", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "직접 써 보지 않고 남의 말만 듣고 결정하면 나중에 ( ). 어떤 물건이든 내 손으로 한번 써 보고 사는 습관을 기르자.",
+    options: ["후회하기 마련이다", "후회하지 않을 수 있다", "후회하기 쉽지 않다", "후회할까 봐 안심이다"],
+    answer: "후회하기 마련이다",
+    why: "'-기 마련이다'는 어쩔 수 없이 그렇게 된다는 뜻이에요. 남의 말만 듣고 결정하면 후회하게 된다는 내용이에요.",
+  },
+  {
+    id: "t2_b15", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "현대 사회에서는 혼자 밥을 먹는 사람이 늘고 있다. 혼밥을 부정적으로 보는 시각도 있지만, ( ) 시간을 아끼고 원하는 음식을 자유롭게 고를 수 있다는 장점도 있다.",
+    options: ["오히려", "그다지", "좀처럼", "별로"],
+    answer: "오히려",
+    why: "부정적인 시각과 반대로 긍정적인 면을 말하고 있으므로 '오히려'가 알맞아요.",
+  },
+  {
+    id: "t2_b16", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "가: 이 식당은 예약을 해야 해요?\n나: 주말에는 사람이 많아서 예약을 ( ) 자리가 없을 수도 있어요.",
+    options: ["하지 않으면", "하고 나면", "하는 대신에", "했더니"],
+    answer: "하지 않으면",
+    why: "예약을 안 했을 때 자리가 없을 수 있다는 조건의 뜻이므로 '-지 않으면'이 알맞아요.",
+  },
+  {
+    id: "t2_b17", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "신제품을 출시하기 전에 소비자의 의견을 ( ) 더 좋은 제품을 만들 수 있다. 아무리 좋은 아이디어도 사용해 본 사람들의 말을 들어 보면 부족한 점이 보이기 때문이다.",
+    options: ["충분히 듣고 나서", "충분히 듣는 탓에", "충분히 듣더라도", "충분히 듣기에는"],
+    answer: "충분히 듣고 나서",
+    why: "의견을 듣는 일이 먼저 있고 그다음에 더 좋은 제품을 만든다는 순서이므로 '-고 나서'를 써요.",
+  },
+  {
+    id: "t2_b18", level: "topik2", type: "blank", band: "advanced",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "최근 기업들은 직원의 업무 시간을 줄여 주고 있다. 짧은 시간에 집중해서 일하면 일의 효율이 높아질 뿐만 아니라 ( ). 실제로 하루에 네 시간만 일하는 회사의 매출이 오히려 늘었다는 연구 결과도 있다. 직원들이 일에 집중할 시간이 늘면 일의 질도 높아진다.",
+    options: ["개인의 삶도 더 풍요로워진다", "업무 시간이 길수록 능률이 오른다", "직원들의 불만도 커지기 마련이다", "회사의 매출은 줄어들 수밖에 없다"],
+    answer: "개인의 삶도 더 풍요로워진다",
+    why: "'-뿐만 아니라' 뒤에는 앞의 내용에 더해지는 긍정적인 내용이 와야 해요. 뒤에 나오는 매출이 늘었다는 결과와도 이어집니다.",
+  },
+  {
+    id: "t2_b19", level: "topik2", type: "blank", band: "advanced",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "아무리 좋은 계획이라도 주변 사람들의 동의를 얻지 못하면 실행에 옮기기 어렵다. 설득이 되지 않는 계획은 아무리 훌륭해도 오래 가지 못한다. 주변 사람을 설득하려면 먼저 그들의 입장에서 생각해 보아야 한다. 따라서 새로운 일을 시작하기 전에는 ( ).",
+    options: ["충분히 설명해 이해를 구하는 것이 좋다", "혼자 힘으로 밀어붙이는 것이 좋다", "결과가 나올 때까지 숨기는 것이 좋다", "다른 사람의 의견은 듣지 않는 것이 좋다"],
+    answer: "충분히 설명해 이해를 구하는 것이 좋다",
+    why: "동의를 얻으려면 먼저 충분히 설명하는 것이 필요하다는 흐름이므로 첫 번째 보기가 알맞아요.",
+  },
+  {
+    id: "t2_b20", level: "topik2", type: "blank", band: "advanced",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "오래된 습관을 바꾸는 일은 생각보다 어렵다. 며칠 새 결심을 해도 ( ) 예전 행동으로 돌아가기 쉽다. 결심한 첫날부터 완벽하게 하려다 보면 오히려 더 빨리 지치고 만다. 그럴수록 작은 목표부터 하나씩 실천하는 것이 중요하다.",
+    options: ["작심삼일로 끝나기 일쑤고", "큰 성과를 내기 마련이고", "오히려 좋은 결과를 낳고", "단번에 성공하게 되고"],
+    answer: "작심삼일로 끝나기 일쑤고",
+    why: "'작심삼일'은 결심이 사흘을 넘기지 못한다는 뜻이고 '-기 일쑤다'는 안 좋은 일이 자주 생긴다는 뜻이에요.",
+  },
+  {
+    id: "t2_b21", level: "topik2", type: "blank", band: "advanced",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "도시에 사는 사람들이 늘면서 주차장을 구하기가 하늘의 별 따기가 되었다. 그래서 요즘에는 차를 사기보다 필요할 때만 빌려 쓰는 ( ) 늘고 있다. 주차 공간이 부족한 도시일수록 이런 서비스가 빠르게 퍼지고 있다.",
+    options: ["사람이", "회사가", "도시가", "차가"],
+    answer: "사람이",
+    why: "차를 빌려 쓰는 주체는 사람이므로 '빌려 쓰는 사람이 늘고 있다'가 자연스러워요. 앞의 '도시에 사는 사람들이'와도 이어집니다.",
+  },
+  {
+    id: "t2_b22", level: "topik2", type: "blank", band: "intermediate",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "가: 이번 발표는 누가 준비해요?\n나: 제가 ( ) 걱정하지 마세요. 오늘 밤을 새워서라도 끝내 놓을게요.",
+    options: ["맡았으니까", "맡았더라도", "맡는 바람에", "맡았는데도"],
+    answer: "맡았으니까",
+    why: "내가 맡은 것이 뒤의 말에 대한 이유나 근거가 되므로 '-았으니까'가 알맞아요.",
+  },
+  {
+    id: "t2_b23", level: "topik2", type: "blank", band: "advanced",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "아이의 잘못을 나무라기만 하면 아이는 점점 자신감을 잃게 된다. 잘못을 지적할 때는 ( ) 그 행동을 고칠 수 있도록 도와주어야 한다. 아이가 왜 그런 행동을 했는지 먼저 들어 보는 것도 그 방법 중의 하나다.",
+    options: ["단지 혼내는 데서 그치지 말고", "무조건 크게 혼내야 하고", "다른 사람 앞에서 혼내는 것이 좋고", "아이의 말은 듣지 말고"],
+    answer: "단지 혼내는 데서 그치지 말고",
+    why: "'-는 데서 그치지 말고'는 거기에서 멈추지 말고 더 나아가라는 뜻이에요. 아이를 도와주어야 한다는 뒤의 내용과 이어집니다.",
+  },
+  {
+    id: "t2_b24", level: "topik2", type: "blank", band: "advanced",
+    question: "빈칸에 들어갈 말로 가장 알맞은 것을 고르십시오.",
+    passage: "한 나라의 문화를 이해하려면 그 나라의 언어를 배우는 것이 가장 빠른 길이다. 언어에는 그 민족의 생각과 생활 방식이 ( ) 담겨 있기 때문이다. 그래서 외국어를 배울 때는 단어만 외우기보다 그 안에 담긴 생활 문화를 함께 살펴보는 것이 좋다.",
+    options: ["고스란히", "언뜻", "그다지", "좀처럼"],
+    answer: "고스란히",
+    why: "'고스란히'는 있는 그대로 온전히 남아 있다는 뜻이에요. '담겨 있다'와 자연스럽게 어울립니다.",
+  },
 ];
 
 const TOPIK2_ORDER = [
   {
-    id: "t2_o01", level: "topik2", type: "order",
+    id: "t2_o01", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["날씨가", "추워진", "데다가", "바람까지", "불어서", "외출하기가", "싫었다"],
     answer: "날씨가 추워진 데다가 바람까지 불어서 외출하기가 싫었다",
     why: "두 가지 이유를 더할 때 '-ㄴ 데다가'와 '까지'를 씁니다. 이유가 되는 두 내용이 앞에 오고 결론이 뒤에 옵니다.",
   },
   {
-    id: "t2_o02", level: "topik2", type: "order",
+    id: "t2_o02", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["그는", "실패를", "거듭했지만", "포기하지", "않고", "다시", "도전했다"],
     answer: "그는 실패를 거듭했지만 포기하지 않고 다시 도전했다",
     why: "실패를 거듭한 일이 먼저 오고, 그와 반대되는 태도인 '포기하지 않고'가 뒤에 이어집니다.",
   },
   {
-    id: "t2_o03", level: "topik2", type: "order",
+    id: "t2_o03", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["아무리", "바빠도", "가족과", "함께하는", "시간은", "꼭", "만들어야", "한다"],
     answer: "아무리 바빠도 가족과 함께하는 시간은 꼭 만들어야 한다",
     why: "'아무리'는 '-아도/어도'와 짝을 이룹니다. 조건이 앞에 오고 주장하는 내용이 뒤에 옵니다.",
   },
   {
-    id: "t2_o04", level: "topik2", type: "order",
+    id: "t2_o04", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["이", "문제는", "생각보다", "복잡해서", "시간을", "두고", "천천히", "해결해야", "한다"],
     answer: "이 문제는 생각보다 복잡해서 시간을 두고 천천히 해결해야 한다",
     why: "복잡하다는 이유가 앞에 오고, 그에 따른 방법인 '시간을 두고 천천히 해결해야 한다'가 뒤에 이어집니다.",
   },
   {
-    id: "t2_o05", level: "topik2", type: "order",
+    id: "t2_o05", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["요즘", "학생들은", "스마트폰으로", "강의를", "듣는", "경우가", "많아졌다"],
     answer: "요즘 학생들은 스마트폰으로 강의를 듣는 경우가 많아졌다",
     why: "'학생들은' 뒤에 방법(스마트폰으로), 대상(강의를), 동작(듣는)이 차례로 옵니다.",
   },
   {
-    id: "t2_o06", level: "topik2", type: "order",
+    id: "t2_o06", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["환경을", "보호하기", "위해서는", "작은", "습관부터", "바꾸는", "노력이", "필요하다"],
     answer: "환경을 보호하기 위해서는 작은 습관부터 바꾸는 노력이 필요하다",
     why: "목적을 나타내는 '-기 위해서는'이 앞에 오고, 필요한 것이 뒤에 옵니다.",
   },
   {
-    id: "t2_o07", level: "topik2", type: "order",
+    id: "t2_o07", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["그", "회사는", "직원들의", "의견을", "모아", "새로운", "제도를", "만들었다"],
     answer: "그 회사는 직원들의 의견을 모아 새로운 제도를 만들었다",
     why: "의견을 모은 행동이 먼저 오고, 그 결과로 제도를 만들었다는 내용이 뒤에 옵니다.",
   },
   {
-    id: "t2_o08", level: "topik2", type: "order",
+    id: "t2_o08", level: "topik2", type: "order", band: "intermediate",
     question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
     tokens: ["그녀는", "어려운", "상황에서도", "웃음을", "잃지", "않아", "주변", "사람들에게", "힘을", "준다"],
     answer: "그녀는 어려운 상황에서도 웃음을 잃지 않아 주변 사람들에게 힘을 준다",
     why: "상황을 먼저 말하고, 그런 속에서도 지킨 태도와 그 영향이 이어집니다.",
   },
+  {
+    id: "t2_o09", level: "topik2", type: "order", band: "intermediate",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["도서관에서 책을 빌릴 때는", "정해진 기간 안에", "반납해야 하므로", "빌린 날짜를", "달력에 적어 두는 것이 좋다"],
+    answer: "도서관에서 책을 빌릴 때는 정해진 기간 안에 반납해야 하므로 빌린 날짜를 달력에 적어 두는 것이 좋다",
+    why: "책을 빌린 뒤에 확인해야 할 것과 까닭을 먼저 말하고, 그다음에 해야 할 일이 옵니다.",
+  },
+  {
+    id: "t2_o10", level: "topik2", type: "order", band: "intermediate",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["친구에게 비밀을", "털어놓고 나면", "마음이 훨씬", "가벼워진다"],
+    answer: "친구에게 비밀을 털어놓고 나면 마음이 훨씬 가벼워진다",
+    why: "'-고 나면'이 붙은 행동이 먼저 오고, 그 뒤에 달라지는 마음 상태가 옵니다.",
+  },
+  {
+    id: "t2_o11", level: "topik2", type: "order", band: "intermediate",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["아무리 바쁘더라도", "하루에 세 번", "식사는 거르지 말고", "제때에 챙겨 먹어야", "건강을 지킬 수 있다"],
+    answer: "아무리 바쁘더라도 하루에 세 번 식사는 거르지 말고 제때에 챙겨 먹어야 건강을 지킬 수 있다",
+    why: "'아무리'로 시작하는 양보의 조건이 먼저 오고, 해야 할 일과 그 결과가 뒤에 옵니다.",
+  },
+  {
+    id: "t2_o12", level: "topik2", type: "order", band: "intermediate",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["이 약은", "식사 후에", "물과 함께", "복용하는 것이", "좋습니다"],
+    answer: "이 약은 식사 후에 물과 함께 복용하는 것이 좋습니다",
+    why: "무엇에 대한 설명인지 밝히고, 언제 어떻게 먹는지, 그래서 무엇이 좋은지 순서대로 이어집니다.",
+  },
+  {
+    id: "t2_o13", level: "topik2", type: "order", band: "intermediate",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["지난주에 산 화분에", "물을 너무 자주 주는 바람에", "뿌리가 썩어서", "결국 시들고 말았다"],
+    answer: "지난주에 산 화분에 물을 너무 자주 주는 바람에 뿌리가 썩어서 결국 시들고 말았다",
+    why: "원인이 된 행동이 먼저 오고, 그 결과로 생긴 일이 뒤에 이어집니다.",
+  },
+  {
+    id: "t2_o14", level: "topik2", type: "order", band: "intermediate",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["외국에 가서 살아 보면", "내가 얼마나", "한국의 음식을", "그리워하는지", "알게 될 것이다"],
+    answer: "외국에 가서 살아 보면 내가 얼마나 한국의 음식을 그리워하는지 알게 될 것이다",
+    why: "조건이 되는 경험이 먼저 오고, 그때 알게 되는 내용이 뒤에 옵니다.",
+  },
+  {
+    id: "t2_o15", level: "topik2", type: "order", band: "advanced",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["아무리 좋은 아이디어라도", "주변 사람들과", "충분히 상의하지 않으면", "실제로 실천에 옮기기가", "어려울 수 있다"],
+    answer: "아무리 좋은 아이디어라도 주변 사람들과 충분히 상의하지 않으면 실제로 실천에 옮기기가 어려울 수 있다",
+    why: "양보의 조건 다음에 '상의하지 않으면'이라는 조건이 이어지고, 그 결과가 마지막에 옵니다.",
+  },
+  {
+    id: "t2_o16", level: "topik2", type: "order", band: "advanced",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["경제가 성장하면서", "사람들의 생활 수준이 높아진 데다가", "의료 기술까지 발달하여", "평균 수명이", "크게 늘어났다"],
+    answer: "경제가 성장하면서 사람들의 생활 수준이 높아진 데다가 의료 기술까지 발달하여 평균 수명이 크게 늘어났다",
+    why: "원인이 되는 변화들이 '-면서·-데다가·-하여'로 이어지고, 그 결과가 마지막에 옵니다.",
+  },
+  {
+    id: "t2_o17", level: "topik2", type: "order", band: "advanced",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["그는 실패를 거듭했음에도 불구하고", "주변 사람들의 만류를 뿌리치고", "끝내 자신의 꿈을", "이루어 냈다"],
+    answer: "그는 실패를 거듭했음에도 불구하고 주변 사람들의 만류를 뿌리치고 끝내 자신의 꿈을 이루어 냈다",
+    why: "어려운 상황을 먼저 말하고, 그런데도 해낸 행동과 결과가 뒤에 옵니다.",
+  },
+  {
+    id: "t2_o18", level: "topik2", type: "order", band: "advanced",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["이번 행사는", "예상했던 것보다", "참가 신청자가 훨씬 많이 몰려서", "준비했던 상품이", "일찍 동이 나고 말았다"],
+    answer: "이번 행사는 예상했던 것보다 참가 신청자가 훨씬 많이 몰려서 준비했던 상품이 일찍 동이 나고 말았다",
+    why: "행사의 상황을 먼저 말하고, 그 때문에 생긴 결과가 뒤에 옵니다.",
+  },
+  {
+    id: "t2_o19", level: "topik2", type: "order", band: "advanced",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["기후 변화가 심해질수록", "각국은 환경 문제를", "경제 성장의 걸림돌로만 보지 않고", "미래를 위한 공동 과제로", "인식해야 한다"],
+    answer: "기후 변화가 심해질수록 각국은 환경 문제를 경제 성장의 걸림돌로만 보지 않고 미래를 위한 공동 과제로 인식해야 한다",
+    why: "'-을수록'의 조건 다음에 주어와 목적어가 오고, '보지 않고' 뒤에 이어지는 생각이 마지막에 옵니다.",
+  },
+  {
+    id: "t2_o20", level: "topik2", type: "order", band: "advanced",
+    question: "단어를 순서에 맞게 배열하여 문장을 완성하십시오.",
+    tokens: ["그 작가는", "첫 소설이 세상에 나온 뒤 오랜 시간이 지나서야", "사람들에게 잊히지 않는", "명작으로", "다시 주목받기 시작했다"],
+    answer: "그 작가는 첫 소설이 세상에 나온 뒤 오랜 시간이 지나서야 사람들에게 잊히지 않는 명작으로 다시 주목받기 시작했다",
+    why: "주어 다음에 시간의 흐름이 오고, 그 뒤에 어떤 평가를 받게 되었는지가 이어집니다.",
+  },
 ];
 
 const TOPIK2_MAIN = [
   {
-    id: "t2_m01", level: "topik2", type: "main",
+    id: "t2_m01", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "요즘 많은 사람이 바쁘게 살아가느라 이웃과 인사조차 나누지 못한다. 그러나 작은 인사 한마디가 하루의 기분을 바꾸기도 한다. 이웃과의 관계는 특별한 노력보다 매일의 작은 관심에서 시작된다.",
     options: [
@@ -529,7 +864,7 @@ const TOPIK2_MAIN = [
     why: "글의 마지막 문장이 중심 생각을 담고 있습니다. '특별한 노력보다 매일의 작은 관심'이라는 부분이 핵심입니다.",
   },
   {
-    id: "t2_m02", level: "topik2", type: "main",
+    id: "t2_m02", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "기술이 빠르게 발전하면서 새로운 기기가 계속 나오고 있다. 하지만 기기를 많이 갖는 것이 삶의 질을 높여 주는 것은 아니다. 중요한 것은 내게 필요한 기능을 골라 잘 활용하는 능력이다.",
     options: [
@@ -542,7 +877,7 @@ const TOPIK2_MAIN = [
     why: "'하지만' 뒤에 글쓴이의 주장이 나옵니다. 기기를 많이 갖는 것이 아니라 잘 활용하는 능력이 중요하다는 뜻입니다.",
   },
   {
-    id: "t2_m03", level: "topik2", type: "main",
+    id: "t2_m03", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "실수는 누구나 한다. 중요한 것은 실수한 뒤에 어떻게 행동하느냐이다. 실수를 인정하고 고치려는 사람은 같은 실수를 되풀이하지 않는다.",
     options: [
@@ -555,7 +890,7 @@ const TOPIK2_MAIN = [
     why: "실수 자체보다 실수 뒤의 행동이 중요하다는 것이 글의 중심입니다.",
   },
   {
-    id: "t2_m04", level: "topik2", type: "main",
+    id: "t2_m04", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "우리는 보통 결과만 보고 성공과 실패를 나누기 쉽다. 그러나 결과보다 과정에서 무엇을 배웠는지가 더 중요할 때가 많다. 과정을 돌아보는 사람만이 다음 단계로 나아갈 힘을 얻는다.",
     options: [
@@ -568,7 +903,7 @@ const TOPIK2_MAIN = [
     why: "결과보다 과정에서 배운 점이 중요하다는 주장이 '그러나' 뒤에 이어집니다.",
   },
   {
-    id: "t2_m05", level: "topik2", type: "main",
+    id: "t2_m05", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "물을 아끼는 일은 거창하지 않다. 양치할 때 수도꼭지를 잠그는 작은 행동이 하루에 수십 리터의 물을 아낀다. 이런 습관이 모이면 큰 변화를 만든다.",
     options: [
@@ -581,7 +916,7 @@ const TOPIK2_MAIN = [
     why: "작은 행동도 모이면 큰 차이를 만든다는 점을 강조하고 있습니다.",
   },
   {
-    id: "t2_m06", level: "topik2", type: "main",
+    id: "t2_m06", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "책을 읽으면 다른 사람의 생각을 만날 수 있다. 내가 경험하지 못한 삶을 간접적으로 살아 보는 것이다. 그래서 독서는 세상을 보는 눈을 넓혀 준다.",
     options: [
@@ -594,7 +929,7 @@ const TOPIK2_MAIN = [
     why: "'그래서' 뒤의 문장이 글의 결론입니다. 독서가 세상을 보는 눈을 넓혀 준다는 내용입니다.",
   },
   {
-    id: "t2_m07", level: "topik2", type: "main",
+    id: "t2_m07", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "회사에서 회의가 길어지는 이유는 말하는 사람이 많기 때문이 아니라 정리하는 사람이 없기 때문이다. 회의의 목적을 분명히 하고 결론을 정리하는 역할이 필요하다.",
     options: [
@@ -607,7 +942,7 @@ const TOPIK2_MAIN = [
     why: "회의가 길어지는 원인을 지적하고, 정리하는 역할이 필요하다고 주장하고 있습니다.",
   },
   {
-    id: "t2_m08", level: "topik2", type: "main",
+    id: "t2_m08", level: "topik2", type: "main", band: "intermediate",
     question: "이 글의 중심 생각을 고르십시오.",
     passage: "여행을 가면 계획대로 되지 않는 일이 생긴다. 그런데 오히려 그런 순간들이 오래 기억에 남는다. 그래서 때로는 계획을 비우는 것도 좋다.",
     options: [
@@ -619,11 +954,115 @@ const TOPIK2_MAIN = [
     answer: "때로는 계획을 비우는 것도 좋다.",
     why: "계획에 없던 순간이 오래 기억에 남는다는 내용에 이어, 계획을 비워 두는 것도 좋다고 말합니다.",
   },
+  {
+    id: "t2_m09", level: "topik2", type: "main", band: "intermediate",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "많은 사람이 새로운 장소에서만 특별한 경험을 할 수 있다고 생각한다. 하지만 매일 지나가는 길에서도 계절이 바뀌는 모습이나 작은 가게의 변화를 발견할 수 있다. 여행은 멀리 떠나는 데서만 시작되는 것이 아니다.",
+    options: [
+      "여행은 멀리 가지 않아도 가까운 곳에서 시작될 수 있다.",
+      "특별한 경험은 새로운 장소에서만 할 수 있다.",
+      "계절의 변화는 멀리 떨어진 곳에서만 느낄 수 있다.",
+      "매일 가는 길에는 아무런 변화도 없다.",
+    ],
+    answer: "여행은 멀리 가지 않아도 가까운 곳에서 시작될 수 있다.",
+    why: "새로운 장소뿐 아니라 매일 지나는 길에서도 특별한 경험을 찾을 수 있다고 했으므로, 여행이 멀리 떠나는 데서만 시작되는 것은 아닙니다.",
+  },
+  {
+    id: "t2_m10", level: "topik2", type: "main", band: "intermediate",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "아이에게 실패를 가르치지 않으려는 부모가 많다. 그러나 아이는 실패를 통해 스스로 문제를 해결하는 방법을 배운다. 작은 실패를 겪어 본 아이가 오히려 새로운 도전 앞에서 덜 두려워한다.",
+    options: [
+      "아이는 작은 실패를 겪으며 성장할 수 있다.",
+      "부모는 아이의 실패를 모두 막아 주어야 한다.",
+      "실패를 많이 겪은 아이는 도전을 두려워한다.",
+      "아이는 성공 경험만으로 문제를 해결할 수 있다.",
+    ],
+    answer: "아이는 작은 실패를 겪으며 성장할 수 있다.",
+    why: "실패를 통해 문제를 해결하는 방법을 배우고, 작은 실패를 겪은 아이가 오히려 도전을 덜 두려워한다고 했습니다.",
+  },
+  {
+    id: "t2_m11", level: "topik2", type: "main", band: "intermediate",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "기술이 발달하면서 사람들은 이웃과 얼굴을 마주하고 이야기할 시간이 줄었다. 스마트폰으로는 언제든 연락할 수 있지만, 바로 옆집에 사는 사람의 이름조차 모르는 경우가 많다. 편리함만 쫓다 보면 소중한 관계를 잃을 수도 있다.",
+    options: [
+      "편리함을 쫓다가 이웃과의 관계를 잃을 수 있다.",
+      "스마트폰이 있으면 이웃과의 관계가 더 깊어진다.",
+      "기술이 발달할수록 이웃과의 만남이 늘어난다.",
+      "옆집 사람의 이름을 아는 것은 중요하지 않다.",
+    ],
+    answer: "편리함을 쫓다가 이웃과의 관계를 잃을 수 있다.",
+    why: "기술이 발달할수록 이웃과 얼굴을 마주할 시간이 줄고, 편리함만 쫓으면 소중한 관계를 잃을 수 있다고 말합니다.",
+  },
+  {
+    id: "t2_m12", level: "topik2", type: "main", band: "advanced",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "우리는 보통 실수를 하지 않는 사람을 능력 있는 사람으로 생각한다. 그러나 실수를 두려워해 아무것도 도전하지 않는 사람은 아무것도 배울 수 없다. 실수를 잘 처리하는 능력이야말로 진정한 실력이며, 그 경험들이 쌓여 사람을 성장시킨다. 실수한 경험이야말로 다음번에 더 나은 선택을 하게 하는 밑천이 된다.",
+    options: [
+      "실수를 두려워하지 않고 도전하는 것이 사람을 성장시킨다.",
+      "실수를 하지 않는 사람이 가장 능력 있는 사람이다.",
+      "도전하지 않아야 실수를 줄일 수 있다.",
+      "실수는 처리하는 방법과 관계없이 문제가 된다.",
+    ],
+    answer: "실수를 두려워하지 않고 도전하는 것이 사람을 성장시킨다.",
+    why: "실수를 두려워해 도전하지 않으면 아무것도 배울 수 없고, 실수를 잘 처리한 경험이 사람을 성장시킨다고 했습니다.",
+  },
+  {
+    id: "t2_m13", level: "topik2", type: "main", band: "advanced",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "사람들은 흔히 빠른 결정이 더 좋은 결정이라고 믿는다. 그러나 중요한 문제일수록 충분히 생각할 시간을 가져야 한다. 시간을 두고 여러 사람의 의견을 들어보는 과정에서 처음에는 보이지 않던 해결 방법이 드러나기도 한다. 결정이 늦어진다고 해서 기회를 잃는 것은 아니다. 서두른 결정이 오히려 더 큰 대가를 치르게 할 때가 많다.",
+    options: [
+      "중요한 문제일수록 충분히 생각하고 의견을 들어야 한다.",
+      "빠른 결정일수록 좋은 결과를 가져온다.",
+      "결정을 미루면 해결 방법이 사라진다.",
+      "다른 사람의 의견은 결정에 도움이 되지 않는다.",
+    ],
+    answer: "중요한 문제일수록 충분히 생각하고 의견을 들어야 한다.",
+    why: "빠른 결정이 늘 좋은 것은 아니며, 중요한 문제일수록 시간을 두고 여러 사람의 의견을 들어야 한다고 말합니다.",
+  },
+  {
+    id: "t2_m14", level: "topik2", type: "main", band: "advanced",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "도시를 다시 살기 좋은 곳으로 만들기 위해서는 거대한 공사보다 작은 변화가 필요하다. 골목에 나무 한 그루를 심고, 걷기 편한 길을 만드는 일이 사람들의 일상을 바꾼다. 도시의 문제는 결국 그곳을 오가는 사람들의 생활 속에서 해결의 실마리를 찾을 수 있다. 큰 예산을 들여 도로를 넓히더라도 사람들이 걸을 마음이 들지 않으면 달라지는 것이 없다.",
+    options: [
+      "도시의 문제는 일상 속 작은 변화부터 해결해 나가야 한다.",
+      "도시를 바꾸려면 대규모 공사가 먼저 필요하다.",
+      "나무를 심는 일은 도시와 아무런 관계가 없다.",
+      "도시 문제의 해결 방법은 시민이 아닌 전문가만 찾을 수 있다.",
+    ],
+    answer: "도시의 문제는 일상 속 작은 변화부터 해결해 나가야 한다.",
+    why: "거대한 공사보다 골목의 작은 변화가 일상을 바꾸고, 해결의 실마리는 사람들의 생활 속에 있다고 했습니다.",
+  },
+  {
+    id: "t2_m15", level: "topik2", type: "main", band: "advanced",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "독서는 단순히 글자를 읽는 행위가 아니라 다른 사람의 생각을 내 것으로 만드는 과정이다. 같은 책을 읽어도 사람마다 받아들이는 내용이 다른 이유는 각자의 경험이 다르기 때문이다. 같은 문장이라도 내 경험에 비추어 다른 의미로 다가오기 때문이다. 그래서 책을 읽고 나면 누군가와 이야기를 나누어 보는 것이 좋다.",
+    options: [
+      "책을 읽고 다른 사람과 이야기하면 더 깊이 이해할 수 있다.",
+      "같은 책을 읽으면 누구나 같은 내용을 이해한다.",
+      "독서는 글자를 읽는 행위 그 이상의 의미가 없다.",
+      "경험이 많지 않으면 책을 이해할 수 없다.",
+    ],
+    answer: "책을 읽고 다른 사람과 이야기하면 더 깊이 이해할 수 있다.",
+    why: "사람마다 경험이 달라 같은 책도 받아들이는 내용이 다르므로, 읽은 뒤 누군가와 이야기 나누는 것이 좋다고 말합니다.",
+  },
+  {
+    id: "t2_m16", level: "topik2", type: "main", band: "advanced",
+    question: "이 글의 중심 생각을 고르십시오.",
+    passage: "돈이 많으면 행복할 것이라고 생각하기 쉽다. 그러나 일정 수준을 넘으면 돈이 늘어도 행복은 그만큼 커지지 않는다. 오히려 가족이나 친구와 보내는 시간이 행복을 더 크게 느끼게 한다는 연구도 있다. 돈을 더 버느라 가족과의 저녁 시간을 포기하는 것은 바람직하지 않다. 진정한 부는 통장의 숫자가 아니라 함께 웃는 시간에서 나온다.",
+    options: [
+      "행복은 돈의 양보다 소중한 사람과의 시간에서 더 커진다.",
+      "돈이 많을수록 행복도 끝없이 커진다.",
+      "일정 수준을 넘으면 돈은 행복과 아무 관련이 없다.",
+      "가족과 보내는 시간은 행복에 영향을 주지 않는다.",
+    ],
+    answer: "행복은 돈의 양보다 소중한 사람과의 시간에서 더 커진다.",
+    why: "일정 수준을 넘으면 돈이 늘어도 행복은 커지지 않고, 오히려 가족이나 친구와 보내는 시간이 행복을 더 크게 한다고 했습니다.",
+  },
 ];
 
 const TOPIK2_MATCH = [
   {
-    id: "t2_c01", level: "topik2", type: "match",
+    id: "t2_c01", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "한국에서는 예전부터 집을 지을 때 방향을 중요하게 생각했다. 겨울에는 따뜻한 햇빛이 잘 들어오고 여름에는 해가 오래 들지 않도록 집을 앉히는 것이다. 지금도 전통 가옥에서는 이런 지혜를 찾아볼 수 있다.",
     options: [
@@ -636,7 +1075,7 @@ const TOPIK2_MATCH = [
     why: "겨울과 여름의 햇빛을 고려해 집을 지었다는 내용이 지금도 전통 가옥에 남아 있다고 했습니다.",
   },
   {
-    id: "t2_c02", level: "topik2", type: "match",
+    id: "t2_c02", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "도시 곳곳에 작은 공원이 생기고 있다. 이 공원은 운동 시설보다 쉼터로 꾸며져 어르신과 아이들이 함께 머무르기 좋다. 주민들은 공원이 생긴 뒤로 이웃과 인사를 나누는 일이 늘었다고 말한다.",
     options: [
@@ -649,7 +1088,7 @@ const TOPIK2_MATCH = [
     why: "공원이 생긴 뒤로 이웃과 인사를 나누는 일이 늘었다고 했으니 이웃 간 교류가 늘어난 것입니다.",
   },
   {
-    id: "t2_c03", level: "topik2", type: "match",
+    id: "t2_c03", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "기업들이 신입 사원을 뽑을 때 전공보다 태도를 중요하게 보는 경우가 늘고 있다. 함께 일해 본 경험이 없는 신입 사원은 배우려는 자세를 가장 중요하게 보기 때문이다.",
     options: [
@@ -662,7 +1101,7 @@ const TOPIK2_MATCH = [
     why: "신입 사원에게 배우려는 자세를 가장 중요하게 본다는 기업이 늘고 있다고 했습니다.",
   },
   {
-    id: "t2_c04", level: "topik2", type: "match",
+    id: "t2_c04", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "밤에 스마트폰을 오래 보면 잠들기가 어려워진다. 화면의 밝은 빛이 잠을 돕는 호르몬의 분비를 줄이기 때문이다. 잠들기 한 시간 전에는 화면을 보지 않는 것이 좋다.",
     options: [
@@ -675,7 +1114,7 @@ const TOPIK2_MATCH = [
     why: "밝은 빛이 호르몬 분비를 줄여 잠을 방해하므로, 잠들기 한 시간 전에는 화면을 보지 말라고 했습니다.",
   },
   {
-    id: "t2_c05", level: "topik2", type: "match",
+    id: "t2_c05", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "국립 공원에서 쓰레기를 함부로 버리면 과태료를 내야 한다. 최근에는 자원봉사자들이 직접 쓰레기를 줍는 활동도 늘고 있다. 공원 측은 방문객의 작은 실천이 공원을 지키는 가장 좋은 방법이라고 밝혔다.",
     options: [
@@ -688,7 +1127,7 @@ const TOPIK2_MATCH = [
     why: "최근 자원봉사자들이 직접 쓰레기를 줍는 활동이 늘고 있다는 내용이 글에 있습니다.",
   },
   {
-    id: "t2_c06", level: "topik2", type: "match",
+    id: "t2_c06", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "옛날에는 편지를 쓰는 데 며칠이 걸렸지만 지금은 메일을 보내면 바로 도착한다. 편리해진 만큼 우리는 짧고 빠르게 쓰는 데 익숙해졌다. 그러나 마음을 전하는 데는 여전히 천천히 쓴 글이 더 좋다는 사람도 많다.",
     options: [
@@ -701,7 +1140,7 @@ const TOPIK2_MATCH = [
     why: "짧고 빠른 글에 익숙해졌지만 천천히 쓴 글이 더 좋다는 사람도 많다고 했습니다.",
   },
   {
-    id: "t2_c07", level: "topik2", type: "match",
+    id: "t2_c07", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "직장에서 회의 시간을 줄이려면 안건을 미리 나누어 주는 것이 좋다. 참석자가 미리 내용을 읽고 오면 회의 시간을 절반으로 줄일 수 있다.",
     options: [
@@ -714,7 +1153,7 @@ const TOPIK2_MATCH = [
     why: "안건을 미리 나누고 참석자가 읽고 오면 회의 시간을 절반으로 줄일 수 있다고 했습니다.",
   },
   {
-    id: "t2_c08", level: "topik2", type: "match",
+    id: "t2_c08", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "한 지역의 시장이 온라인 판매를 시작하면서 젊은 손님이 늘었다. 시장 상인들은 처음에는 어려워했지만, 배송과 포장을 함께 준비하면서 매출이 오르기 시작했다.",
     options: [
@@ -727,7 +1166,7 @@ const TOPIK2_MATCH = [
     why: "온라인 판매를 시작하면서 젊은 손님이 늘었다고 했습니다. 처음에는 어려워했다는 점도 기억해 두세요.",
   },
   {
-    id: "t2_c09", level: "topik2", type: "match",
+    id: "t2_c09", level: "topik2", type: "match", band: "intermediate",
     question: "윗글의 내용과 같은 것을 고르십시오.",
     passage: "우리나라는 사계절이 뚜렷해서 계절마다 다른 음식을 즐길 수 있다. 봄에는 나물, 여름에는 냉면처럼 그 계절에 맞는 재료를 쓴 음식을 먹는다.",
     options: [
@@ -738,6 +1177,136 @@ const TOPIK2_MATCH = [
     ],
     answer: "계절에 따라 즐기는 음식이 다르다.",
     why: "봄에는 나물, 여름에는 냉면처럼 계절에 맞는 음식을 먹는다고 했으므로 계절마다 음식이 다릅니다.",
+  },
+  {
+    id: "t2_c10", level: "topik2", type: "match", band: "intermediate",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "한국에서는 음식을 먹기 전에 '잘 먹겠습니다', 먹은 뒤에는 '잘 먹었습니다'라고 인사한다. 이 말은 음식을 만든 사람에 대한 고마움을 표현하는 것이다. 가정뿐 아니라 식당에서도 이런 인사를 하는 사람이 많다.",
+    options: [
+      "식사 전후에 고마움을 표현하는 인사를 한다.",
+      "한국에서는 식당에서 인사를 하지 않는다.",
+      "'잘 먹겠습니다'는 식사를 마친 뒤에 하는 말이다.",
+      "음식을 만든 사람에게는 고마움을 표현하지 않는다.",
+    ],
+    answer: "식사 전후에 고마움을 표현하는 인사를 한다.",
+    why: "먹기 전에는 '잘 먹겠습니다', 먹은 뒤에는 '잘 먹었습니다'라고 인사하며 이는 음식을 만든 사람에 대한 고마움을 표현하는 말입니다.",
+  },
+  {
+    id: "t2_c11", level: "topik2", type: "match", band: "intermediate",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "한 설문 조사에 따르면 직장인들이 가장 스트레스를 받는 순간은 '갑자기 일정이 바뀔 때'였다. 이어서 '회의가 예정보다 길어질 때'가 두 번째로 많았다. 전문가들은 일정의 우선순위를 정해 두면 이런 스트레스를 줄일 수 있다고 말한다.",
+    options: [
+      "직장인들은 일정이 갑자기 바뀔 때 가장 스트레스를 받는다.",
+      "직장인들은 회의가 짧을 때 스트레스를 받는다.",
+      "일정의 우선순위를 정하면 스트레스가 늘어난다.",
+      "설문 조사에서 일정 변경은 스트레스와 관계없다고 나왔다.",
+    ],
+    answer: "직장인들은 일정이 갑자기 바뀔 때 가장 스트레스를 받는다.",
+    why: "가장 스트레스를 받는 순간은 '갑자기 일정이 바뀔 때'라고 했고, 회의가 길어질 때가 두 번째로 많았습니다.",
+  },
+  {
+    id: "t2_c12", level: "topik2", type: "match", band: "intermediate",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "서울의 한 도서관에서는 밤 열 시까지 문을 여는 '달빛 도서관'을 운영한다. 낮에 일하는 직장인과 시험을 준비하는 학생들이 주로 찾는다. 도서관 측은 앞으로 이용자가 많은 요일에는 운영 시간을 더 늘릴 계획이라고 밝혔다.",
+    options: [
+      "도서관은 이용자가 많은 요일에 운영 시간을 늘릴 계획이다.",
+      "달빛 도서관은 아침 일찍 문을 연다.",
+      "달빛 도서관은 주말에만 문을 연다.",
+      "직장인들은 도서관을 이용하지 않는다.",
+    ],
+    answer: "도서관은 이용자가 많은 요일에 운영 시간을 늘릴 계획이다.",
+    why: "도서관 측이 이용자가 많은 요일에는 운영 시간을 더 늘릴 계획이라고 밝혔다고 했습니다.",
+  },
+  {
+    id: "t2_c13", level: "topik2", type: "match", band: "intermediate",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "많은 부모가 아이의 장래를 걱정한다. 그러나 전문가들은 아이가 스스로 결정하고 실패해 보는 경험이 중요하다고 말한다. 부모가 모든 것을 대신 정해 주면 아이는 스스로 생각하는 힘을 기르기 어렵다.",
+    options: [
+      "부모가 모든 것을 대신 정해 주면 아이가 스스로 생각하는 힘을 기르기 어렵다.",
+      "부모가 모든 것을 대신 정해 주어야 아이가 잘 자란다.",
+      "전문가들은 아이가 실패하는 경험을 피해야 한다고 말한다.",
+      "아이는 스스로 결정하지 않는 것이 좋다.",
+    ],
+    answer: "부모가 모든 것을 대신 정해 주면 아이가 스스로 생각하는 힘을 기르기 어렵다.",
+    why: "부모가 모든 것을 대신 정해 주면 아이가 스스로 생각하는 힘을 기르기 어렵다고 했습니다.",
+  },
+  {
+    id: "t2_c14", level: "topik2", type: "match", band: "advanced",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "최근 농촌 지역에 젊은 귀농인이 늘고 있다. 이들은 도시에서 쌓은 경험을 살려 온라인 판매나 체험 프로그램을 펼치며 새로운 소득을 만들고 있다. 특히 어렵게 일자리를 찾은 젊은이들이 농촌에 새 삶의 터전을 마련하고 있다. 전문가들은 이런 변화가 농촌에 활기를 불어넣고 있지만, 안정된 정착을 돕는 지원이 더 필요하다고 지적한다.",
+    options: [
+      "젊은 귀농인들이 새로운 방식으로 농촌에 활기를 불어넣고 있다.",
+      "농촌에는 젊은 귀농인이 거의 없다.",
+      "귀농인들은 도시 경험을 활용하지 않는다.",
+      "전문가들은 농촌 지원이 이미 충분하다고 본다.",
+    ],
+    answer: "젊은 귀농인들이 새로운 방식으로 농촌에 활기를 불어넣고 있다.",
+    why: "젊은 귀농인들이 온라인 판매나 체험 프로그램으로 새로운 소득을 만들며 농촌에 활기를 불어넣고 있다고 했습니다.",
+  },
+  {
+    id: "t2_c15", level: "topik2", type: "match", band: "advanced",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "기업들이 재택근무를 늘리면서 출퇴근하는 사람이 줄었다. 그 덕분에 대중교통이 덜 붐비고, 출근 시간에 쓰이던 에너지도 절약된다는 장점이 있다. 다만 동료와 얼굴을 보며 일하는 것의 장점도 있어, 기업들은 재택과 출근을 섞은 방식을 선호한다. 출근하는 날에는 동료와 얼굴을 보며 빠르게 해결하는 일이 많기 때문이다.",
+    options: [
+      "기업들은 재택과 출근을 섞은 근무 방식을 선호한다.",
+      "재택근무가 늘면서 대중교통이 더 붐빈다.",
+      "재택근무는 에너지를 더 많이 쓰게 한다.",
+      "모든 기업이 완전한 재택근무를 도입했다.",
+    ],
+    answer: "기업들은 재택과 출근을 섞은 근무 방식을 선호한다.",
+    why: "동료와 얼굴을 보며 일하는 장점도 있어 기업들이 재택과 출근을 섞은 방식을 선호한다고 했습니다.",
+  },
+  {
+    id: "t2_c16", level: "topik2", type: "match", band: "advanced",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "서울시가 버스 정류장에 미세 먼지를 줄이는 숨 쉬는 정류장을 설치한 뒤, 이용자의 70%가 만족한다고 답했다. 특히 어린이나 노약자가 많은 곳에서 효과가 크다는 평가다. 버스를 기다리는 동안 미세 먼지를 피할 수 있다는 점도 시민들이 반기는 이유다. 다만 설치 비용이 많이 들어 시 전체로 늘리기에는 시간이 걸릴 것으로 보인다.",
+    options: [
+      "숨 쉬는 정류장은 만족도가 높지만 설치 비용이 많이 든다.",
+      "숨 쉬는 정류장은 이용자의 70%가 불만을 나타냈다.",
+      "설치 비용이 적어 빠르게 확대할 수 있다.",
+      "어린이와 노약자가 많은 곳에서는 효과가 작다.",
+    ],
+    answer: "숨 쉬는 정류장은 만족도가 높지만 설치 비용이 많이 든다.",
+    why: "이용자의 70%가 만족했지만 설치 비용이 많이 들어 시 전체로 늘리는 데는 시간이 걸린다고 했습니다.",
+  },
+  {
+    id: "t2_c17", level: "topik2", type: "match", band: "advanced",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "요즘 많은 회사가 직원의 개인 시간을 지켜 주는 제도를 도입하고 있다. 퇴근 뒤에 업무 메시지를 보내지 않거나, 점심시간을 자유롭게 쓰게 하는 것이다. 이런 회사는 직원이 오래 다니고 일의 성과도 높아지는 경향이 있다. 직원들은 일과 후의 삶이 보장될 때 회사에 대한 믿음이 커진다고 말한다.",
+    options: [
+      "직원의 개인 시간을 지켜 주는 회사는 직원이 오래 다니고 성과도 높다.",
+      "퇴근 뒤에 업무 메시지를 보내는 회사가 더 좋은 성과를 낸다.",
+      "점심시간을 자유롭게 쓰게 하면 회사가 어려워진다.",
+      "개인 시간을 지켜 주는 제도는 직원과 관계가 없다.",
+    ],
+    answer: "직원의 개인 시간을 지켜 주는 회사는 직원이 오래 다니고 성과도 높다.",
+    why: "개인 시간을 지켜 주는 제도를 도입한 회사는 직원이 오래 다니고 일의 성과도 높아지는 경향이 있다고 했습니다.",
+  },
+  {
+    id: "t2_c18", level: "topik2", type: "match", band: "advanced",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "박물관의 유물은 대부분 유리 상자 안에 놓여 있어 가까이 보기 어렵다. 최근에는 유물을 삼차원으로 촬영해 온라인에서 누구나 자세히 볼 수 있게 하는 박물관이 늘고 있다. 이는 직접 가지 못하는 사람들에게도 문화를 즐길 기회를 넓혀 준다는 점에서 의미가 있다. 이런 박물관은 장애가 있는 사람이나 해외에 사는 사람들에게도 인기가 높다.",
+    options: [
+      "유물을 온라인으로 보여 주면 더 많은 사람이 문화를 즐길 수 있다.",
+      "박물관 유물은 온라인으로 볼 수 없다.",
+      "유물을 가까이 보기 어려운 것은 유리 상자와 관계없다.",
+      "온라인 박물관은 직접 가지 못하는 사람에게 도움이 되지 않는다.",
+    ],
+    answer: "유물을 온라인으로 보여 주면 더 많은 사람이 문화를 즐길 수 있다.",
+    why: "유물을 온라인에서 볼 수 있게 하면 직접 가지 못하는 사람들에게도 문화를 즐길 기회를 넓혀 준다고 했습니다.",
+  },
+  {
+    id: "t2_c19", level: "topik2", type: "match", band: "advanced",
+    question: "윗글의 내용과 같은 것을 고르십시오.",
+    passage: "음식을 남기지 않고 먹는 '제로 웨이스트' 식당이 생겨나고 있다. 손님이 먹을 만큼만 주문하고, 남으면 포장해 가도록 안내한다. 음식물 쓰레기 처리 비용이 줄어드는 동시에 환경도 지킬 수 있어 작은 식당에서도 실천하는 곳이 늘고 있다. 손님들도 음식을 남기지 않으려는 노력에 동참하며 자신의 접시를 비우고 갈 때가 많다.",
+    options: [
+      "음식을 남기지 않는 식당이 늘고 있다.",
+      "제로 웨이스트 식당은 음식을 많이 주문하도록 권한다.",
+      "음식물 쓰레기가 줄면 처리 비용이 늘어난다.",
+      "작은 식당은 제로 웨이스트를 실천하기 어렵다.",
+    ],
+    answer: "음식을 남기지 않는 식당이 늘고 있다.",
+    why: "음식을 남기지 않는 식당이 생겨나고 있고, 작은 식당에서도 실천하는 곳이 늘고 있다고 했습니다.",
   },
 ];
 
@@ -772,4 +1341,16 @@ export const TOPIK_TYPE_COUNTS = Object.fromEntries(
     level,
     Object.fromEntries(TOPIK_TYPES.map((type) => [type, (byType[type] || []).length])),
   ])
+);
+
+/** 급수 × 난이도 구간(band) 문항 수 — 모의시험 출제 풀 점검·안내에 쓴다. */
+export const TOPIK_BAND_COUNTS = Object.fromEntries(
+  Object.entries(TOPIK_QUESTIONS).map(([level, byType]) => {
+    const counts = Object.fromEntries(TOPIK_BANDS.map((b) => [b, 0]));
+    Object.values(byType).forEach((list) => list.forEach((q) => {
+      const b = String(q.band || (level === "topik1" ? "beginner" : "intermediate"));
+      counts[b] = (counts[b] || 0) + 1;
+    }));
+    return [level, counts];
+  })
 );
