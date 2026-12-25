@@ -1,6 +1,9 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-26 수정 (v1.1.45) — 🎮 인터랙티브 튜토리얼(15게임): 학사모 병아리 캐릭터 + 크림색 말풍선 + 노란 발광 스포트라이트·화살표(클릭/입력/확인)
+     · 게임 종류마다 맞춤 2~3단계(타이핑·동사타이핑·빈칸·문장나열·맞는문장·티키타카·듣기·받아쓰기·이미지단어·초성AI·문장변신·단어매칭·낱말퍼즐·TOPIK·문장연결AI)
+     · 처음 1번만 자동 표시(localStorage kcf.tutorial.v1.{game}) · 게임 상단 [?] 버튼으로 언제든 다시보기 · 튜토리얼 동안 타이머 일시정지 · 10개 언어 자동
    ⚠️ 2026-12-25 수정 (v1.1.43) — 🚨 user_block 신고 사이트 이름 수리: reportUserBlock 가 site:'korean-click-flow' 로 보내
      관제탑의 사이트별 배포 기준(deployBaseline)·구경로 필터가 안 걸리던 것을 'malmun' 18곳으로 통일 · 대결방 입장/답안/완주 저장 실패 신고 추가
    ⚠️ 2026-12-25 수정 (v1.1.42) — ⚡ 첫 화면 최상단 "로그인 없이 1문제 바로 풀기" 즉시 퀴즈 카드: 관제탑 실사용 분석에서
@@ -46,7 +49,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.44';
+const CACHE = 'malmunclick-v1.1.45';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
