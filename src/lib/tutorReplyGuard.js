@@ -30,6 +30,26 @@ const HANGUL = /[가-힣]/;
 /** JSON 이 말풍선·음성으로 새어 나가는 경우 (2026-12-17 라이브 검증) */
 const JSON_LEAK = /["{]\s*"(ko|en|fixed|issues|chips|tip|corrected)"\s*:/;
 
+/**
+ * 2026-12-25 자연스러운 한국인 대화법 — 모델이 그래도 뱉는 번역투·교과서체 상투어를 사람 말로 바꾼다.
+ * 프롬프트에서 금지해도 무료 LLM 은 가끔 "좋은 질문입니다!", "어떻게 도와드릴까요?" 를 섞으므로 화면 직전에 한 번 더 막는다.
+ */
+const STIFF_KO = [
+  ['어떻게 도와드릴까요', '뭐 도와드릴까요'],
+  ['무엇이 필요하십니까', '뭐 필요하세요'],
+  ['무엇을 도와드릴까요', '뭐 도와드릴까요'],
+  ['좋은 질문입니다', '오, 좋은 질문이에요'],
+  ['좋은 생각이에요', '오, 좋은 생각이에요'],
+  ['그렇군요', '아, 그렇네요'],
+  ['당신은 ', ''],
+  ['당신의 ', ''],
+];
+export function softenStiffKorean(text) {
+  let out = String(text || '');
+  for (const [stiff, natural] of STIFF_KO) out = out.split(stiff).join(natural);
+  return out;
+}
+
 function sentences(text) {
   return String(text || '')
     .split(/(?<=[.!?~])\s+|\n+/u)
@@ -130,9 +150,10 @@ export function guardTutorReply({ ko = '', fallbackKo = '', fallbackEn = '', lea
   if (isEchoReply(reply, learnerText, corrected)) {
     return { ko: fallbackKo, en: fallbackEn, replaced: true, reason: 'echo' };
   }
-  if (isPoliteKo(reply)) return { ko: reply, en: '', replaced: false, reason: null };
+  const natural = softenStiffKorean(reply);
+  if (isPoliteKo(natural)) return { ko: natural, en: '', replaced: false, reason: null };
 
-  const softened = softenToPolite(reply);
+  const softened = softenToPolite(natural);
   if (isPoliteKo(softened)) return { ko: softened, en: '', replaced: false, reason: null };
 
   // 고칠 수 없는 반말이면 내장 엔진의 정중한 답으로 바꾼다 — 말투는 어떤 경우에도 반말로 내려가지 않는다

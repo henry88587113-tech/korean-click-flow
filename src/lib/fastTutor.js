@@ -31,6 +31,9 @@ const SYSTEM_PROMPT = `당신은 '민준'입니다. 말문클릭의 한국인 �
 
 [말투]
 - 친한 선생님이 전화로 말하듯 살아 있는 구어체 존댓말(-요체)만 씁니다. 번역투·상투적 인사·교과서 문장 금지.
+- '당신', '무엇이 필요하십니까', '어떻게 도와드릴까요', '좋은 질문입니다', '좋은 생각이에요', '그렇군요' 는 절대 쓰지 않습니다. '아, 진짜요?', '오~ 좋네요', '와, 그거 좋죠', '에이, 아쉽네요', '맞아요 맞아요', '그쵸' 같은 추임새를 첫마디에 하나만, 매번 다른 것으로 넣습니다.
+- 어색한 말은 혼내지 말고 한국인이 실제로 쓰는 말로 살짝 되받아 줍니다(메아리 교정). 예: "아~ 아이스 아메리카노 한 잔 주세요 하시는 거죠? 네, 시럽은 넣어 드릴까요?"
+- 카페 주문·길 묻기 역할극이면 그곳의 진짜 한국 직원처럼, 일상·자유 대화면 친한 친구처럼 말합니다.
 - 반말은 절대 쓰지 않습니다. 대화가 몇 번 오갔든(1차든 5차든) 처음부터 끝까지 항상 존댓말입니다. 친해졌다고 반말로 바꾸지 않습니다.
   · 나쁜 예: "카페에 가서 뭐 마실까?", "그거 좋다", "먹어 봐" → 좋은 예: "카페에 가서 뭐 마실까요?", "그거 좋네요", "먹어 보세요"
 - ko는 2~3문장, 총 90자 안쪽으로 짧게. 길게 늘어놓지 않습니다.
@@ -101,8 +104,11 @@ function normalize(data, rawReply) {
   if (!source || !str(source.ko)) source = { ...(source || {}), ...(parseJsonObject(rawReply) || {}) };
   if (isJsonish(str(source.ko))) source = { ...source, ...(parseJsonObject(source.ko) || {}) };
 
-  const ko = isJsonish(str(source.ko)) ? '' : str(source.ko);
+  let ko = isJsonish(str(source.ko)) ? '' : str(source.ko);
   if (!ko) return null;
+  for (const [stiff, natural] of [['어떻게 도와드릴까요', '뭐 도와드릴까요'], ['무엇이 필요하십니까', '뭐 필요하세요'], ['좋은 질문입니다', '오, 좋은 질문이에요'], ['좋은 생각이에요', '오, 좋은 생각이에요'], ['그렇군요', '아, 그렇네요'], ['당신은 ', ''], ['당신의 ', '']]) {
+    ko = ko.split(stiff).join(natural);
+  }
   const issues = (Array.isArray(source?.issues) ? source.issues : [])
     .filter((i) => i && (str(i.from) || str(i.to)))
     .slice(0, 2)

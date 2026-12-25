@@ -496,9 +496,9 @@ export function analyzeKorean(input, options = {}) {
 
 /** 칭찬 문구 */
 export function praiseFor(issues) {
-  if (!issues.length) return '완벽해요! 아주 자연스러운 한국어였어요. / Perfect — that sounded natural!';
-  if (issues.length === 1) return '좋아요! 작은 것 하나만 고치면 돼요. / Good! Just one small fix.';
-  return '잘했어요! 몇 가지만 같이 다듬어 봐요. / Nice try! Let us polish a few things together.';
+  if (!issues.length) return '와, 방금 진짜 자연스러웠어요! / Wow, that sounded so natural!';
+  if (issues.length === 1) return '좋아요, 한 군데만 고치면 돼요! / Nice — just one small fix.';
+  return '잘했어요! 같이 조금만 다듬어 봐요. / Good try! Let us polish it together.';
 }
 
 /* ─────────────────────────── 3. 선생님 응답 생성 ─────────────────────────── */
@@ -561,7 +561,7 @@ const TOPIC_LEADS = [
   {
     id: 'weather',
     test: /(날씨|비|눈|더워|더우|추워|추우|흐려|맑아|바람)/,
-    reactions: [['와, 진짜요?', 'Oh, really?'], ['아, 그렇군요!', 'Oh, I see!'], ['에이, 아쉽네요!', 'Oh, what a shame!']],
+    reactions: [['와, 진짜요?', 'Oh, really?'], ['아, 그렇네요!', 'Oh, I see!'], ['에이, 아쉽네요!', 'Oh, what a shame!']],
     shares: [['저는 이런 날엔 산책을 해요.', 'On days like this I take a walk.'], ['저도 오늘 우산을 챙겼어요.', 'I brought an umbrella today too.']],
     questions: [['오늘 그쪽은 어때요?', 'How is it there today?'], ['내일은 어때요?', 'What about tomorrow?']],
   },
@@ -714,6 +714,15 @@ function chip(ko, en) {
   return { ko, en };
 }
 
+/** 한국어 목적격 조사 자동 선택 — '축구' → '축구를', '음악' → '음악을' (2026-12-25: '(를)' 표기 제거) */
+export function objectParticle(word) {
+  const w = String(word || '').trim();
+  if (!w) return '를';
+  const code = w.charCodeAt(w.length - 1);
+  const hasB = code >= HANGUL_START && code <= HANGUL_END && (code - HANGUL_START) % 28 !== 0;
+  return hasB ? '을' : '를';
+}
+
 /* ── 자기소개 ── */
 
 function respondIntro(text, turn) {
@@ -752,7 +761,7 @@ function respondIntro(text, turn) {
   if (hobbyKey) {
     const [koHobby, enHobby] = HOBBY_WORDS[hobbyKey];
     return {
-      ko: `${koHobby}을(를) 좋아하시는군요, 멋진 취미예요! 얼마나 자주 하세요?`,
+      ko: `${koHobby}${objectParticle(koHobby)} 좋아하시는군요, 멋진 취미예요! 얼마나 자주 하세요?`,
       en: `You like ${enHobby} — what a nice hobby! How often do you do it?`,
       chips: [chip('일주일에 두 번 해요.', 'I do it twice a week.'), chip('거의 매일 해요.', 'Almost every day.'), chip('주말에만 해요.', 'Only on weekends.')],
     };
@@ -765,9 +774,9 @@ function respondIntro(text, turn) {
     };
   }
   const fallback = [
-    { ko: '좋아요! 조금 더 이야기해 볼까요? 한국에서 가장 좋아하는 곳은 어디예요?', en: 'Good! Tell me more. What is your favorite place in Korea?', chips: [chip('서울이 좋아요.', 'I like Seoul.'), chip('바다가 있는 곳이 좋아요.', 'I like places with the sea.'), chip('아직 잘 몰라요.', 'I do not know yet.')] },
-    { ko: '그렇군요! 한국 음식 중에 가장 좋아하는 것은 뭐예요?', en: 'I see! What Korean food do you like the most?', chips: [chip('김치를 좋아해요.', 'I like kimchi.'), chip('떡볶이를 좋아해요.', 'I like tteokbokki.'), chip('매운 음식을 잘 못 먹어요.', 'I cannot eat spicy food well.')] },
-    { ko: '재미있어요! 이번 주말에는 무엇을 할 거예요?', en: 'Interesting! What will you do this weekend?', chips: [chip('친구를 만날 거예요.', 'I will meet a friend.'), chip('집에서 쉴 거예요.', 'I will rest at home.'), chip('한국어를 공부할 거예요.', 'I will study Korean.')] },
+    { ko: '오, 그렇구나! 한국에서 제일 좋아하는 곳은 어디예요?', en: 'Oh, I see! What is your favorite place in Korea?', chips: [chip('서울이 좋아요.', 'I like Seoul.'), chip('바다가 있는 곳이 좋아요.', 'I like places with the sea.'), chip('아직 잘 몰라요.', 'I do not know yet.')] },
+    { ko: '아, 그렇구나! 한국 음식 중에서는 뭐가 제일 맛있어요?', en: 'Oh, I see! Which Korean food do you like the most?', chips: [chip('김치를 좋아해요.', 'I like kimchi.'), chip('떡볶이를 좋아해요.', 'I like tteokbokki.'), chip('매운 음식을 잘 못 먹어요.', 'I cannot eat spicy food well.')] },
+    { ko: '오, 좋겠어요! 이번 주말엔 뭐 할 거예요?', en: 'Oh, that sounds fun! What are you doing this weekend?', chips: [chip('친구를 만날 거예요.', 'I will meet a friend.'), chip('집에서 쉴 거예요.', 'I will rest at home.'), chip('한국어를 공부할 거예요.', 'I will study Korean.')] },
   ];
   return pick(fallback, turn);
 }
@@ -790,21 +799,21 @@ function respondCafe(text, turn) {
   if (size) {
     const sizeKo = { 작은: '작은', 스몰: '작은', 보통: '보통', 미디엄: '보통', 레귤러: '보통', 큰: '큰', 라지: '큰' }[size[1]] || '보통';
     return {
-      ko: `${sizeKo} 사이즈로 준비할게요. 드시고 가세요, 포장해 드릴까요?`,
+      ko: `네, ${sizeKo} 사이즈요. 드시고 가세요, 아니면 포장해 드릴까요?`,
       en: `I will prepare a ${sizeKo === '큰' ? 'large' : sizeKo === '작은' ? 'small' : 'medium'} size. Is it for here or to go?`,
       chips: [chip('매장에서 마실게요.', 'I will drink it here.'), chip('포장해 주세요.', 'To go, please.'), chip('가지고 갈게요.', 'I will take it out.')],
     };
   }
   if (/(매장|여기서|마실|포장|가지고|테이크아웃|to go)/i.test(text)) {
     return {
-      ko: '네, 알겠습니다. 결제는 어떻게 하시겠어요?',
+      ko: '네, 알겠어요. 결제는 카드로 하실 거예요?',
       en: 'Okay. How would you like to pay?',
       chips: [chip('카드로 할게요.', 'By card, please.'), chip('현금으로 낼게요.', 'I will pay in cash.'), chip('삼성페이로 할게요.', 'With Samsung Pay.')],
     };
   }
   if (/(카드|현금|페이|결제|pay)/i.test(text)) {
     return {
-      ko: '결제됐습니다. 주문하신 분 성함이 어떻게 되세요?',
+      ko: '네, 결제됐어요. 주문하실 때 성함이 어떻게 되세요?',
       en: 'Payment is done. What name should I put on the order?',
       chips: [chip('마리예요.', 'It is Marie.'), chip('제 이름은 김민수예요.', 'My name is Minsu Kim.'), chip('그냥 “M”이라고 써 주세요.', 'Just write “M”, please.')],
     };
@@ -814,13 +823,13 @@ function respondCafe(text, turn) {
     const temp = hasIce ? '아이스' : hasHot ? '따뜻한' : '';
     if (temp) {
       return {
-        ko: `${temp} ${koDrink} 한 잔이요? 좋은 선택이에요. 사이즈는 어떻게 해 드릴까요? 작은 것, 보통, 큰 것 중에 고르세요.`,
+        ko: `아, ${temp} ${koDrink} 한 잔이요? 좋아요. 사이즈는 작은 거, 보통, 큰 거 중에 뭘로 드릴까요?`,
         en: `One ${temp === '아이스' ? 'iced' : 'warm'} ${enDrink}? Good choice. What size — small, medium or large?`,
         chips: [chip('보통 사이즈로 주세요.', 'Medium, please.'), chip('큰 걸로 주세요.', 'Large, please.'), chip('작은 걸로 주세요.', 'Small, please.')],
       };
     }
     return {
-      ko: `${koDrink} 드릴게요. 따뜻하게 드릴까요, 아이스로 드릴까요?`,
+      ko: `네, ${koDrink}요. 따뜻하게 드릴까요, 아이스로 드릴까요?`,
       en: `${enDrink}, coming up. Would you like it hot or iced?`,
       chips: [chip('아이스로 주세요.', 'Iced, please.'), chip('따뜻하게 주세요.', 'Hot, please.'), chip('아무거나 괜찮아요.', 'Either is fine.')],
     };
@@ -833,7 +842,7 @@ function respondCafe(text, turn) {
     };
   }
   const fallback = [
-    { ko: '네! 따뜻한 음료와 아이스 음료가 모두 있어요. 어떤 걸 좋아하세요?', en: 'Sure! We have both hot and iced drinks. Which do you prefer?', chips: [chip('아이스 음료를 좋아해요.', 'I like iced drinks.'), chip('따뜻한 차를 좋아해요.', 'I like warm tea.'), chip('커피를 좋아해요.', 'I like coffee.')] },
+    { ko: '네, 따뜻한 음료랑 아이스 음료가 다 있어요. 어떤 걸 좋아하세요?', en: 'Sure! We have both hot and iced drinks. Which do you prefer?', chips: [chip('아이스 음료를 좋아해요.', 'I like iced drinks.'), chip('따뜻한 차를 좋아해요.', 'I like warm tea.'), chip('커피를 좋아해요.', 'I like coffee.')] },
     { ko: '좋아요. 디저트도 드릴까요? 케이크와 쿠키가 있어요.', en: 'Good. Would you like a dessert too? We have cake and cookies.', chips: [chip('케이크 하나 주세요.', 'One cake, please.'), chip('아니요, 괜찮아요.', 'No, thank you.'), chip('쿠키 두 개 주세요.', 'Two cookies, please.')] },
     { ko: '감사합니다! 영수증 여기 있습니다. 맛있게 드세요!', en: 'Thank you! Here is your receipt. Enjoy your drink!', chips: [chip('감사합니다.', 'Thank you.'), chip('화장실이 어디예요?', 'Where is the restroom?'), chip('와이파이 비밀번호가 뭐예요?', 'What is the Wi-Fi password?')] },
   ];
@@ -885,7 +894,7 @@ function respondDirection(text, turn) {
   const fallback = [
     { ko: '네, 말씀하세요. 어디에 가고 싶으세요? 지하철역, 버스 정류장, 편의점 중에 어디예요?', en: 'Sure, tell me. Where do you want to go — subway station, bus stop or convenience store?', chips: [chip('지하철역에 가고 싶어요.', 'I want to go to the subway station.'), chip('편의점을 찾고 있어요.', 'I am looking for a convenience store.'), chip('버스 정류장이 어디예요?', 'Where is the bus stop?')] },
     { ko: '여기서 멀지 않아요. 걸어서 갈 수 있어요. 지도를 보여 드릴까요?', en: 'It is not far from here. You can walk. Shall I show you on the map?', chips: [chip('네, 보여 주세요.', 'Yes, please show me.'), chip('괜찮아요, 걸어갈게요.', 'It is okay, I will walk.'), chip('감사합니다.', 'Thank you.')] },
-    { ko: '잘 가세요! 길을 잃으면 다시 물어보세요. 저는 여기 있을게요.', en: 'Have a safe trip! If you get lost, ask me again. I will be here.', chips: [chip('감사합니다!', 'Thank you!'), chip('안녕히 계세요.', 'Goodbye.'), chip('또 만나요.', 'See you again.')] },
+    { ko: '네, 조심히 가세요! 길 잃으면 다시 물어보세요.', en: 'Have a safe trip! If you get lost, ask me again. I will be here.', chips: [chip('감사합니다!', 'Thank you!'), chip('안녕히 계세요.', 'Goodbye.'), chip('또 만나요.', 'See you again.')] },
   ];
   return pick(fallback, turn);
 }
@@ -931,50 +940,50 @@ function respondTopik(text, turn, analysis) {
 function respondDaily(text, turn) {
   if (/(날씨|비|눈|더워|추워|맑|흐려)/.test(text)) {
     return {
-      ko: '오늘 날씨 이야기를 해 주셨네요! 그럼 이런 날에는 보통 무엇을 하세요?',
+      ko: '아, 오늘 날씨 얘기군요! 이런 날엔 보통 뭐 하세요?',
       en: 'You talked about the weather! What do you usually do on a day like this?',
       chips: [chip('집에서 영화를 봐요.', 'I watch movies at home.'), chip('친구와 산책을 해요.', 'I take a walk with a friend.'), chip('카페에서 책을 읽어요.', 'I read a book at a cafe.')],
     };
   }
   if (/(피곤|졸려|힘들|바빠)/.test(text)) {
     return {
-      ko: '많이 피곤하시군요. 오늘은 푹 쉬세요. 어제 몇 시에 잤어요?',
+      ko: '아이고, 많이 피곤하시겠어요. 어젠 몇 시에 잤어요?',
       en: 'You must be tired. Get good rest today. What time did you go to bed last night?',
       chips: [chip('열두 시에 잤어요.', 'I went to bed at twelve.'), chip('너무 늦게 잤어요.', 'I went to bed too late.'), chip('잠을 잘 못 잤어요.', 'I did not sleep well.')],
     };
   }
   if (/(주말|토요일|일요일|쉬는 날)/.test(text)) {
     return {
-      ko: '주말 계획이 있으시군요! 누구와 함께 하세요?',
+      ko: '오, 주말 계획이 있으시군요! 누구랑 같이 해요?',
       en: 'You have weekend plans! Who are you going with?',
       chips: [chip('혼자 할 거예요.', 'I will do it alone.'), chip('친구와 함께 할 거예요.', 'I will do it with a friend.'), chip('가족과 함께 할 거예요.', 'I will do it with my family.')],
     };
   }
   if (/(먹|음식|점심|저녁|배고|맛있)/.test(text)) {
     return {
-      ko: '맛있는 이야기네요! 오늘 무엇을 먹었어요?',
+      ko: '와, 맛있는 얘기네요! 오늘 뭐 먹었어요?',
       en: 'That sounds delicious! What did you eat today?',
       chips: [chip('김치찌개를 먹었어요.', 'I ate kimchi stew.'), chip('빵과 커피를 먹었어요.', 'I had bread and coffee.'), chip('아직 안 먹었어요.', 'I have not eaten yet.')],
     };
   }
   if (/(운동|걷|달리|헬스|요가)/.test(text)) {
     return {
-      ko: '운동을 하시는군요, 정말 좋아요! 일주일에 몇 번 운동하세요?',
+      ko: '오, 운동하시는군요! 일주일에 몇 번쯤 해요?',
       en: 'You exercise — that is great! How many times a week do you exercise?',
       chips: [chip('일주일에 세 번 해요.', 'Three times a week.'), chip('매일 조금씩 해요.', 'A little every day.'), chip('요즘은 못 했어요.', 'I could not do it lately.')],
     };
   }
   if (/(좋아|행복|기뻐|즐거|신나)/.test(text)) {
     return {
-      ko: '기분이 좋으시군요! 오늘 좋았던 일을 하나 더 말해 주세요.',
+      ko: '와, 기분 좋으시구나! 오늘 좋았던 일 하나만 더 얘기해 주세요.',
       en: 'You are in a good mood! Tell me one more good thing about today.',
       chips: [chip('친구에게 좋은 소식을 들었어요.', 'I heard good news from a friend.'), chip('맛있는 점심을 먹었어요.', 'I had a delicious lunch.'), chip('날씨가 좋아서 기분이 좋아요.', 'The weather is nice, so I feel good.')],
     };
   }
   const fallback = [
-    { ko: '그렇군요! 오늘 하루 중에 가장 기억에 남는 일은 뭐예요?', en: 'I see! What was the most memorable thing about today?', chips: [chip('친구를 만난 일이에요.', 'Meeting a friend.'), chip('맛있는 음식을 먹은 일이에요.', 'Eating good food.'), chip('특별한 일이 없었어요.', 'Nothing special happened.')] },
-    { ko: '좋아요. 이번 주말에는 무엇을 하고 싶어요?', en: 'Good. What do you want to do this weekend?', chips: [chip('여행을 가고 싶어요.', 'I want to go on a trip.'), chip('집에서 푹 쉬고 싶어요.', 'I want to rest at home.'), chip('친구를 만나고 싶어요.', 'I want to meet a friend.')] },
-    { ko: '재미있어요! 한국 생활에서 가장 좋은 점은 뭐예요?', en: 'Interesting! What is the best thing about living in Korea?', chips: [chip('사람들이 친절해요.', 'People are kind.'), chip('교통이 편리해요.', 'Transportation is convenient.'), chip('음식이 맛있어요.', 'The food is delicious.')] },
+    { ko: '아, 그렇구나! 오늘 하루 중에 제일 기억에 남는 일은 뭐예요?', en: 'I see! What was the most memorable thing about today?', chips: [chip('친구를 만난 일이에요.', 'Meeting a friend.'), chip('맛있는 음식을 먹은 일이에요.', 'Eating good food.'), chip('특별한 일이 없었어요.', 'Nothing special happened.')] },
+    { ko: '그럼 이번 주말엔 뭐 하고 싶어요?', en: 'Good. What do you want to do this weekend?', chips: [chip('여행을 가고 싶어요.', 'I want to go on a trip.'), chip('집에서 푹 쉬고 싶어요.', 'I want to rest at home.'), chip('친구를 만나고 싶어요.', 'I want to meet a friend.')] },
+    { ko: '오, 재밌네요! 한국 생활에서 제일 좋은 점은 뭐예요?', en: 'Interesting! What is the best thing about living in Korea?', chips: [chip('사람들이 친절해요.', 'People are kind.'), chip('교통이 편리해요.', 'Transportation is convenient.'), chip('음식이 맛있어요.', 'The food is delicious.')] },
   ];
   return pick(fallback, turn);
 }
@@ -984,14 +993,14 @@ function respondDaily(text, turn) {
 function respondFree(text, turn) {
   if (/(드라마|영화|netflix|넷플릭스|예능)/i.test(text)) {
     return {
-      ko: '어떤 드라마를 보고 있어요? 스토리도 궁금해요. / Tell me more about the story.',
+      ko: '오, 무슨 드라마 보고 있어요? 이야기도 궁금해요.',
       en: 'What drama are you watching? I am curious about the story.',
       chips: [chip('로맨스 드라마를 보고 있어요.', 'I am watching a romance drama.'), chip('요즘 아주 인기 있는 드라마예요.', 'It is a very popular drama these days.'), chip('한국어 공부에 도움이 돼요.', 'It helps me study Korean.')],
     };
   }
   if (/(운동|헬스|산책|달리기)/.test(text)) {
     return {
-      ko: '운동을 시작하셨군요! 시작하게 된 이유가 있어요?',
+      ko: '오, 운동 시작하셨군요! 왜 시작하게 됐어요?',
       en: 'You started exercising! What made you start?',
       chips: [chip('건강을 위해서 시작했어요.', 'I started for my health.'), chip('스트레스를 풀고 싶어서요.', 'I wanted to relieve stress.'), chip('친구가 같이 하자고 했어요.', 'A friend asked me to join.')],
     };
@@ -1012,15 +1021,15 @@ function respondFree(text, turn) {
   }
   if (/(일|회사|직장|공부하는|대학)/.test(text)) {
     return {
-      ko: '바쁘게 지내시는군요. 그럼에도 한국어 공부를 계속하는 이유는 뭐예요?',
+      ko: '바쁘신데도 한국어 공부를 계속하시네요. 왜 계속하고 싶어요?',
       en: 'You sound busy. What keeps you studying Korean anyway?',
       chips: [chip('한국에서 더 잘 살고 싶어서요.', 'I want to live better in Korea.'), chip('꿈이 있어서 꾸준히 공부해요.', 'I study steadily for my dream.'), chip('한국 친구와 이야기하고 싶어서요.', 'I want to talk with Korean friends.')],
     };
   }
   const fallback = [
-    { ko: '흥미롭네요! 왜 그렇게 생각해요?', en: 'Interesting! Why do you think so?', chips: [chip('재미있어서요.', 'Because it is fun.'), chip('제 생활에 도움이 돼서요.', 'Because it helps my life.'), chip('잘 모르겠지만 좋아요.', 'I am not sure, but I like it.')] },
+    { ko: '오, 흥미롭네요! 왜 그렇게 생각해요?', en: 'Interesting! Why do you think so?', chips: [chip('재미있어서요.', 'Because it is fun.'), chip('제 생활에 도움이 돼서요.', 'Because it helps my life.'), chip('잘 모르겠지만 좋아요.', 'I am not sure, but I like it.')] },
     { ko: '조금 더 말해 주세요. 그 일이 언제 있었어요?', en: 'Tell me more. When did that happen?', chips: [chip('지난주에 있었어요.', 'It happened last week.'), chip('어제 있었어요.', 'It happened yesterday.'), chip('오래전 일이에요.', 'It was a long time ago.')] },
-    { ko: '좋은 생각이에요. 그걸 조금 더 긴 문장으로 말해 볼까요?', en: 'Good thought. Can you say that in a longer sentence?', chips: [chip('저는 그것이 중요하다고 생각해요. 왜냐하면 삶을 풍요롭게 하기 때문이에요.', 'I think it is important because it enriches life.'), chip('제 생각에는 그것이 좋은 선택이에요.', 'In my opinion, that is a good choice.'), chip('다시 말해 볼게요.', 'Let me say it again.')] },
+    { ko: '오, 좋은 생각이에요. 그걸 조금 더 길게 말해 볼까요?', en: 'Good thought. Can you say that in a longer sentence?', chips: [chip('저는 그것이 중요하다고 생각해요. 왜냐하면 삶을 풍요롭게 하기 때문이에요.', 'I think it is important because it enriches life.'), chip('제 생각에는 그것이 좋은 선택이에요.', 'In my opinion, that is a good choice.'), chip('다시 말해 볼게요.', 'Let me say it again.')] },
   ];
   return pick(fallback, turn);
 }
@@ -1067,9 +1076,19 @@ export function buildTutorTurn({ scenarioId = 'intro', turnIndex = 0, userText =
   });
 
   const tip = analysis?.tips?.[0] || null;
+
+  // 메아리 교정(recast) — 어색한 문장도 혼내지 않고, 한국인이 실제로 쓰는 말로 살짝 되받아 준다.
+  // 예) "아, 아이스 아메리카노 한 잔 주세요 하시는 거죠? 네, 사이즈는 뭘로 드릴까요?"
+  let ko = led.ko;
+  const fixed = String(analysis?.corrected || '').trim();
+  if (analysis?.hasIssues && fixed && scenario.id !== 'topik' && fixed.length <= 48 && !ko.includes(fixed.replace(/\.$/, ''))) {
+    const recast = `아, '${fixed.replace(/\.$/, '')}' 이렇게 말하시는 거죠? `;
+    if (recast.length + ko.length <= 120) ko = recast + ko;
+  }
+  const en = led.en;
   return {
-    ko: led.ko,
-    en: led.en,
+    ko,
+    en,
     chips: reply.chips,
     praise: praiseFor(analysis?.issues || []),
     tip,
