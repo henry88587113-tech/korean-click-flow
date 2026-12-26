@@ -14,6 +14,7 @@
  *  3) 교정 결과에 맞춘 선생님의 다음 한국어 질문 + 추천 답변 칩(한국어 + 영어 뜻)
  *  4) 한국어를 못 알아들었을 때(영어 입력·짧은 대답) 이어 가는 안내
  */
+import { isDateQuestion, buildDateReply } from './kstTime.js';
 
 /* ────────────────────────────── 1. 시나리오 ────────────────────────────── */
 
@@ -1049,6 +1050,17 @@ const RESPONDERS = {
  */
 export function buildTutorTurn({ scenarioId = 'intro', turnIndex = 0, userText = '', analysis = null }) {
   const scenario = getScenario(scenarioId);
+
+  // 오늘/내일/어제 날짜·요일·시각 질문 — LLM 실패로 내장 엔진까지 왔을 때도 정확히 답한다 (2026-12-26)
+  if (isDateQuestion(userText)) {
+    return {
+      ko: buildDateReply(userText, 'ko'),
+      en: buildDateReply(userText, 'en'),
+      chips: scenario.chips,
+      praise: '',
+      tip: '한국 시간(Asia/Seoul) 기준 오늘이에요. / That is today in Korea time (Asia/Seoul).',
+    };
+  }
 
   if (analysis?.isEnglish) {
     return {

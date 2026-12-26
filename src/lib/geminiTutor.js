@@ -12,6 +12,7 @@
 
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { kstPromptBlock } from './kstTime.js';
 
 const CONFIG_COLLECTION = 'app_settings';
 const CONFIG_ID = 'gemini_tutor';
@@ -266,7 +267,7 @@ export async function askGeminiTutor({ scenarioTitle = '자유 대화', level = 
   if (!bypassLimit && trialBefore.remaining <= 0) return { ok: false, reason: 'limit_reached', trial: trialBefore };
   if (!String(userText || '').trim()) return { ok: false, reason: 'empty', trial: trialBefore };
 
-  const system = SYSTEM_PROMPT.replace('{scenario}', scenarioTitle).replace('{level}', level);
+  const system = SYSTEM_PROMPT.replace('{scenario}', scenarioTitle).replace('{level}', level) + '\n\n' + kstPromptBlock();
   const url = `${cfg.endpoint}/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
   const body = {
     systemInstruction: { parts: [{ text: system }] },
