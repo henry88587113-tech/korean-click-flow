@@ -1,6 +1,8 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-26 수정 (v1.1.48) — 📅 AI 대화·AI 안내 도우미·AI 선생님: 현재 한국 시각(Asia/Seoul) 날짜·요일 자동 반영 —
+     "오늘 무슨 요일이야?"에 날짜·요일을 모른다고 답하던 문제 수리: Gemini 지시문에 [CURRENT TIME] 블록 + 날짜·요일 질문은 내장 엔진·안내 도우미에서 로컬 즉답(LLM 실패에도 정확)
    ⚠️ 2026-12-26 수정 (v1.1.47) — 🏛️ TOPIK 모의시험장 난이도 정렬 + 약한 유형 맞춤 연습 바로가기:
      TOPIK II 읽기 50문항을 전부 중급·고급 band 문제은행(101문항 · 출제 풀 96문항)에서만 출제 — 초급(beginner) 문항·일반 게임 은행 혼입 0
      · 신규 검수 문항 TOPIK II 55문항(어휘·문법 12 · 빈칸 14 · 순서 배열 12 · 중심 생각 8 · 내용 일치 10) + TOPIK I 어휘 6문항 · 시험 선택·결과 화면에 "세종학당 초급/중급 1-1~2-2 수준 참고(공식 기출 아님)" 한 줄 안내
@@ -55,7 +57,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.47';
+const CACHE = 'malmunclick-v1.1.48';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
