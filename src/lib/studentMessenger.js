@@ -825,7 +825,7 @@ export function getReportMetrics(report) {
     if (r.recent7 > 0) rows.push({ key: 'recent7', value: String(r.recent7) });
     if (num(r.studyDays) > 0) rows.push({ key: 'studyDays', value: String(num(r.studyDays)) });
     if (num(r.streak) > 1) rows.push({ key: 'streak', value: String(num(r.streak)) });
-    if (r.topGame) rows.push({ key: 'topGame', value: gameNameKo(r.topGame) });
+    if (r.topGame) rows.push({ key: 'topGame', value: gameNameKo(r.topGame), code: r.topGame });
   }
   if (num(r.stamps) > 0) rows.push({ key: 'stamps', value: r.stampAccuracy != null ? `${r.stamps} · ${r.stampAccuracy}%` : String(num(r.stamps)) });
   if (num(r.speaking) > 0) rows.push({ key: 'speaking', value: String(num(r.speaking)) });

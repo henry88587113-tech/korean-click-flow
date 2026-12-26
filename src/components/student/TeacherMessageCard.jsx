@@ -13,6 +13,18 @@ import {
   formatDueLabel,
 } from '@/lib/studentMessenger';
 import { markMessageConfirmed, sendStudentReply } from '@/lib/studentMessengerService';
+import { getGameNameKey } from '@/lib/gameDisplayNames';
+
+function metricValue(row, t) {
+  if (row.key === 'topGame' && row.code) {
+    const key = getGameNameKey(row.code);
+    if (key) {
+      const v = t(key);
+      if (v && v !== key) return v;
+    }
+  }
+  return row.value;
+}
 
 function langEnglishName(code) {
   const hit = MESSENGER_LANGUAGES.find((l) => l.code === normalizeLangCode(code));
@@ -183,7 +195,7 @@ export default function TeacherMessageCard({ message, replies = [], onChanged })
                   <div key={row.key} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                     <div className="text-[11px] font-bold text-slate-500">{t(`p21.msg.m.${row.key}`)}</div>
                     <div className="mt-0.5 break-words text-[15px] font-extrabold text-slate-800 tabular-nums">
-                      {row.value}
+                      {metricValue(row, t)}
                       {row.sub ? <span className="ml-1 text-[11px] font-bold text-indigo-600">{row.sub}</span> : null}
                     </div>
                   </div>
