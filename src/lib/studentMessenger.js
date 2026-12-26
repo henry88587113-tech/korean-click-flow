@@ -679,8 +679,11 @@ export function buildLearningReport(uid, sources = {}, opts = {}) {
 
   const dayOf = (s) => toKstYmd(s.ended_at || s.played_at || s.started_at || s.created_date);
 
-  const questions = sessions.reduce((a, s) => a + num(s.total_questions ?? s.answered_count), 0);
-  const correct = sessions.reduce((a, s) => a + num(s.correct_count), 0);
+  // 단어 매칭(word_match)처럼 answered_count/correct_count 가 total_questions 보다 큰 게임이 있다
+  // (1세션에서 50쌍을 맞혀도 total_questions=10) → 문항 수는 셋 중 최댓값으로 잡아 정답률이 100% 를 넘지 않게 한다.
+  const qOf = (s) => Math.max(num(s.total_questions), num(s.answered_count), num(s.correct_count));
+  const questions = sessions.reduce((a, s) => a + qOf(s), 0);
+  const correct = sessions.reduce((a, s) => a + Math.min(num(s.correct_count), qOf(s)), 0);
   const accuracy = questions > 0 ? Math.round((correct / questions) * 100) : null;
 
   const days = new Set();
@@ -692,11 +695,11 @@ export function buildLearningReport(uid, sources = {}, opts = {}) {
     days.add(d);
     if (d >= recentStart) {
       recent7 += 1;
-      rQ += num(s.total_questions ?? s.answered_count);
-      rC += num(s.correct_count);
+      rQ += qOf(s);
+      rC += Math.min(num(s.correct_count), qOf(s));
     } else if (d >= prevStart && d <= prevEnd) {
-      pQ += num(s.total_questions ?? s.answered_count);
-      pC += num(s.correct_count);
+      pQ += qOf(s);
+      pC += Math.min(num(s.correct_count), qOf(s));
     }
   }
   const recentAccuracy = rQ > 0 ? Math.round((rC / rQ) * 100) : null;
@@ -822,7 +825,7 @@ export function getReportMetrics(report) {
     if (r.recent7 > 0) rows.push({ key: 'recent7', value: String(r.recent7) });
     if (num(r.studyDays) > 0) rows.push({ key: 'studyDays', value: String(num(r.studyDays)) });
     if (num(r.streak) > 1) rows.push({ key: 'streak', value: String(num(r.streak)) });
-    if (r.topGame) rows.push({ key: 'topGame', value: r.topGame });
+    if (r.topGame) rows.push({ key: 'topGame', value: gameNameKo(r.topGame) });
   }
   if (num(r.stamps) > 0) rows.push({ key: 'stamps', value: r.stampAccuracy != null ? `${r.stamps} · ${r.stampAccuracy}%` : String(num(r.stamps)) });
   if (num(r.speaking) > 0) rows.push({ key: 'speaking', value: String(num(r.speaking)) });

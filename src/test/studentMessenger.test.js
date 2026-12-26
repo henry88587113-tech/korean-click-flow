@@ -236,6 +236,7 @@ describe('학습 리포트 — 실제 기록만', () => {
     expect(rows.find((x) => x.key === 'accuracy').value).toBe('73%');
     expect(rows.find((x) => x.key === 'recent7').value).toBe('3');
     expect(rows.find((x) => x.key === 'stamps').value).toBe('2 · 90%');
+    expect(rows.find((x) => x.key === 'topGame').value).toBe('타이핑 게임');
     expect(rows.find((x) => x.key === 'speakingTrend').value).toBe('100% → 0%');
     const summary = reportSummaryKo(r);
     expect(summary).toContain('학습 세션 4회');
@@ -252,6 +253,22 @@ describe('학습 리포트 — 실제 기록만', () => {
     expect(getReportMetrics(r)).toEqual([]);
     expect(reportSummaryKo(r)).toBe('기록 없음');
     expect(reportImprovement(r).dir).toBe('none');
+  });
+
+  it('단어 매칭처럼 answered_count·correct_count 가 total_questions 보다 커도 정답률 ≤ 100%', () => {
+    const r = buildLearningReport('u_w', {
+      learningSessions: [
+        { _id: 'w1', owner_user_id: 'u_w', completion_status: 'completed', total_questions: 10, answered_count: 50, correct_count: 50, ended_at: '2026-12-26T03:00:00Z', game_type: 'word_match' },
+        { _id: 'w2', owner_user_id: 'u_w', completion_status: 'completed', total_questions: 10, answered_count: 10, correct_count: 2, ended_at: '2026-12-20T03:00:00Z', game_type: 'wrong_sentence' },
+      ],
+    }, { now });
+    expect(r.questions).toBe(60);
+    expect(r.correct).toBe(52);
+    expect(r.accuracy).toBe(87);
+    expect(r.accuracy).toBeLessThanOrEqual(100);
+    expect(r.recentAccuracy).toBe(100);
+    expect(r.prev7Accuracy).toBe(20);
+    expect(r.accuracyDelta).toBe(80);
   });
 
   it('다른 학생(uid) 기록은 섞이지 않는다', () => {
