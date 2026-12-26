@@ -99,12 +99,12 @@ export default function TeacherMessagesPage() {
             </div>
             <ol className="mt-3 space-y-2">
               {[
-                { icon: '①', title: t('p21.msg.t1Title'), desc: t('p21.msg.t1Desc'), tid: 'tutorial-step-1' },
-                { icon: '②', title: t('p21.msg.t2Title'), desc: t('p21.msg.t2Desc'), tid: 'tutorial-step-2' },
-                { icon: '③', title: t('p21.msg.t3Title'), desc: t('p21.msg.t3Desc'), tid: 'tutorial-step-3' },
+                { title: t('p21.msg.t1Title').replace(/^[①②③]\s*/, ''), desc: t('p21.msg.t1Desc'), tid: 'tutorial-step-1' },
+                { title: t('p21.msg.t2Title').replace(/^[①②③]\s*/, ''), desc: t('p21.msg.t2Desc'), tid: 'tutorial-step-2' },
+                { title: t('p21.msg.t3Title').replace(/^[①②③]\s*/, ''), desc: t('p21.msg.t3Desc'), tid: 'tutorial-step-3' },
               ].map((s) => (
                 <li key={s.tid} data-testid={s.tid} className="flex items-start gap-2.5 rounded-xl bg-indigo-50/60 px-3 py-2">
-                  <span className="mt-0.5 text-lg" aria-hidden="true">{s.icon}</span>
+                  <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-extrabold text-white" aria-hidden="true">{s.tid.slice(-1)}</span>
                   <div className="min-w-0">
                     <div className="text-sm font-extrabold text-slate-800">{s.title}</div>
                     <div className="mt-0.5 break-keep text-xs leading-relaxed text-slate-600">{s.desc}</div>
