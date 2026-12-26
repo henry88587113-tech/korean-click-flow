@@ -286,3 +286,17 @@ git push -f https://github.com/henry88587113-tech/korean-click-flow.git gh-pages
 | 공지 | 5건 목록·상세, 조회수 표시 |
 | 듣고 따라 말하기 | 교재 2종·20스텝 (공식 교재는 로그인 후) |
 | 관리자 | `<관리자 이메일>` 로그인 → 관리자 대시보드·교재/시험/공지/영상 관리 화면 로드 |
+
+## 6. 한영 입트임 이력 (2026-12-26 · v1.1.49 · 관리자)
+
+- 관리자 `#/admin?section=koen-speak` (**🎙️ 한영 입트임 이력**) — 사이드바 `🎙️ 한영 입트임 이력`.
+- 학생 앱 `한영 입트임 · KO·EN Speak` (`drive-tikitaka`, https://henry88587113-tech.github.io/drive-tikitaka/) 에서 **구글 로그인 → 이름·소속**을 넣고 말하면,
+  `korean-click-flow` Firebase 의 전용 컬렉션에 **텍스트만** 저장된다(음성·영상 파일 없음 · 무료 Spark).
+  - `ko_en_speak_users/{uid}` — 이름·소속·이메일 (`owner_user_id` = uid)
+  - `ko_en_speak_logs/{autoId}` — 날짜(Asia/Seoul)·언어 모드·원문·교정문·diffParts·hasError·짧은 팁
+  - 기존 Firestore 규칙(읽기 공개 · 로그인 사용자 본인 쓰기) 그대로 동작 → **규칙 변경 없음**.
+- 관리자 화면은 **읽기 전용** — 열 때 1번, [새로고침]을 누를 때만 다시 Firestore REST 2번 GET(실시간 구독 없음 → 읽기 요금 ₩0).
+  - 소속 필터(전체 / 코리언클릭 / 개인 …) · 이름·이메일 검색
+  - 학생별 총 연습 횟수 · 최근 연습일 · 오답률 변화(이전 절반 vs 최근 절반 → `↑ 향상` / `↓ 보완 필요` / `→ 유지`) · 오답률
+  - 학생을 누르면 최근 20건의 교정 문장을 **교정 전 빨간색(틀린 단어) → 교정 후 초록색**으로 표시
+- 순수 로직 `src/lib/koenSpeak.js` · 섹션 `src/components/admin/KoenSpeakSection.jsx` · 테스트 `src/test/koenSpeak.test.js`, `src/test/koenSpeakSection.test.jsx`

@@ -37,8 +37,10 @@ import AdminThursdayEscapeSection from "@/components/admin/AdminThursdayEscapeSe
 import AdminStudentIdsSection from "@/components/admin/AdminStudentIdsSection";
 import AdminCareerSection from "@/components/admin/AdminCareerSection";
 import Recruit2027Section from "@/components/admin/Recruit2027Section";
+import KoenSpeakSection from "@/components/admin/KoenSpeakSection";
 
 const sectionMap = {
+  "koen-speak": KoenSpeakSection,
   recruit2027: Recruit2027Section,
   classroom: ClassroomTrafficLightSection,
   "study-progress": AdminStudyProgressSection,
@@ -80,6 +82,7 @@ const titleMap = {
   "thu-escape": "🚪 목요일 방탈출 — 초급반 / 중급반 방 시작",
   "student-ids": "🪪 2027 정식 승인 · 학생증 · 1년 수료증",
   career: "💼 말문클릭 취업센터 (문의 · 인재 풀 · 공고)",
+  "koen-speak": "🎙️ 한영 입트임 이력 (교정 · 오답률 향상 추이)",
   "ai-calls": "📞 AI 전화 배정·실시간 현황",
   "game-theme": "🎨 게임 UI 테마 (A/B/C)",
   members: "회원 관리",
@@ -111,6 +114,7 @@ const titleMap = {
 
 const VALID_ADMIN_SECTIONS = new Set([
   "overview",
+  "koen-speak",
   "recruit2027",
   "classroom",
   "study-progress",
