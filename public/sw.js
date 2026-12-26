@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-27 수정 (v1.1.50) — 📨 학생 전달함(선생님 ↔ 학생 양방향 자동 번역 · ₩0):
+     · 관리자 #/admin?section=messenger — 한 줄 자연어 지시(대상·기한·고정 추출) · 템플릿 7종(📊 학습이력 보내기 포함) · 🎤 음성 입력(ko-KR)
+       · 학생별 번역 미리보기 확인 카드 → [보내기] · 대상/확인/답장 통계 · [안 읽은 학생만 다시 알림] · 📌 고정 · [카톡·왓츠앱 복사] · 학생별 스레드(한국어 자동 번역 + 빠른 답장)
+     · 학생 #/teacher-messages — 첫 진입 3단계 '어떻게 하는지' 안내 카드 · 내 언어 번역 메시지 · 📊 내 학습 리포트 카드(실제 기록만) · 🔊 읽어주기(Web Speech) · [✅ 확인했어요] · 내 언어로 답장(🎤)
+     · 새 컬렉션 student_messages · student_message_replies (기존 규칙 그대로 — 읽기 공개 · 로그인 쓰기 · owner_user_id 본인/관리자 갱신) · 유료 API 0원 · 무제한 구독 없음
    ⚠️ 2026-12-26 수정 (v1.1.49) — 🎙️ 관리자 [한영 입트임 이력] 탭 (#/admin?section=koen-speak):
      drive-tikitaka(한영 입트임 · KO·EN Speak)에서 구글 로그인(이름·소속)한 학생의 연습 기록(ko_en_speak_users · ko_en_speak_logs · 텍스트만 · ₩0)을
      소속/이름·이메일로 찾아 총 연습·최근 연습일·오답률 변화(↑ 향상 / ↓ 보완 필요)·최근 교정 문장(빨간→초록)으로 보여 준다 · 새로고침 시에만 Firestore REST 2회 GET
@@ -60,7 +65,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.49';
+const CACHE = 'malmunclick-v1.1.50';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

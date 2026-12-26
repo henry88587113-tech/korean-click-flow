@@ -22,6 +22,7 @@ import {
 import { useAuth } from "@/lib/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
 import NotificationBell from "@/components/notifications/NotificationBell";
+import TeacherMessagesBellLink from "@/components/notifications/TeacherMessagesBellLink";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
 import I18nProfileSyncBridge from "@/components/i18n/I18nProfileSyncBridge";
@@ -342,6 +343,7 @@ export default function SiteHeader() {
           {showAuthMenu ? (
             <>
               <NotificationBell />
+              <TeacherMessagesBellLink />
               {isAdmin && (
                 <Link
                   to="/admin"

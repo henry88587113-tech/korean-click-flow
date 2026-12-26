@@ -45,6 +45,7 @@ const menu = [
   { key: "student-ids", label: "🪪 2027 승인·학생증·수료증", icon: IdCard },
   { key: "career", label: "💼 말문클릭 취업센터", icon: Briefcase },
   { key: "ai-calls", label: "📞 AI 전화 배정·현황", icon: PhoneCall },
+  { key: "messenger", label: "📨 학생 전달함", icon: Send },
   { key: "koen-speak", label: "🎙️ 한영 입트임 이력", icon: Mic },
   { key: "members", label: "회원 관리", icon: Users },
   { key: "analytics", label: "학습 분석", icon: GraduationCap },

@@ -11,7 +11,7 @@
 //  ⑧ [?] 튜토리얼 다시 보기 버튼 — GameStageShell + TutorialContext
 //  ⑨ [다음 >] 단계 진행 · 마지막 [시작!] 종료 · 건너뛰기 상태
 // ⑩ 스포트라이트·말풍선·화살표 자리 계산이 화면 밖으로 나가지 않는다
-// ⑪ SW_VERSION = malmunclick-v1.1.49
+// ⑪ SW_VERSION = malmunclick-v1.1.50
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -443,9 +443,9 @@ test("⑩ 스포트라이트·말풍선·화살표 자리 — 화면 밖으로 �
 });
 
 /* ── ⑪ SW_VERSION ──────────────────────────────────────────────── */
-test("⑪ SW 캐시 버전 = malmunclick-v1.1.49 (인터랙티브 튜토리얼 15게임 보존)", () => {
+test("⑪ SW 캐시 버전 = malmunclick-v1.1.50 (인터랙티브 튜토리얼 15게임 보존)", () => {
   const sw = rootFile("public/sw.js");
-  assert.match(sw, /const CACHE = 'malmunclick-v1\.1\.49';/);
+  assert.match(sw, /const CACHE = 'malmunclick-v1\.1\.50';/);
   assert.match(sw, /인터랙티브 튜토리얼\(15게임\)/);
 });
 

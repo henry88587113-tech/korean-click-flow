@@ -24,6 +24,7 @@ import RelayAnswerReview from "@/components/student/RelayAnswerReview";
 import MyRankingSection from "@/components/student/MyRankingSection";
 import MyReviewsSection from "@/components/student/MyReviewsSection";
 import MyLearningTabBar, { MY_LEARNING_TABS } from "@/components/student/MyLearningTabBar";
+import TeacherMessagesEntryCard from "@/components/student/TeacherMessagesEntryCard";
 import MyTextbooksSection from "@/components/student/textbooks/MyTextbooksSection";
 import ListenRepeatMySection from "@/components/student/ListenRepeatMySection";
 import ExamRecordsSection from "@/components/student/ExamRecordsSection";
@@ -190,6 +191,8 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
         </div>
 
         <div>
+          {/* 📬 선생님 메시지 — 선생님이 보낸 알림·학습 리포트(양방향 자동 번역) + 안 읽은 빨간 배지 */}
+          <TeacherMessagesEntryCard />
           {/* 🎓 2027 자동 학습 (1단계) — 주 3회 스케줄 · 오늘의 15분 코스 · 3·6·9·12개월 성장 리포트 (마이페이지 맨 위) */}
           <AutoStudySection />
           {/* 🔔 초반 3주 이탈 방지 — 미접속 1줄 알림 (약속 요일을 놓쳤을 때만) */}

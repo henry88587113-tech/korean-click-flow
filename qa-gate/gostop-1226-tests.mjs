@@ -6,7 +6,7 @@
 //  ③ 탭=즉시 시작 — 마지막 게임·난이도(localStorage kcf.lastPlay.v1) 기억 · 첫 화면 [▶ 바로 한 판]
 //  ④ 정답 손맛 — 점수 팝업(+10 · 연속 콤보) 계산 · GameStageShell 연결 · 탁 붙는 애니메이션 CSS
 //  ⑤ 새 문구 10개 언어(ko/en/my/hi/vi/id/th/es/ar/ja) 키 누락 0 · 비한국어 한글 누출 0
-//  ⑥ SW_VERSION = malmunclick-v1.1.49
+//  ⑥ SW_VERSION = malmunclick-v1.1.50 (학생 전달함 v1.1.50 이후에도 보존 확인)
 //  ⑦ 회귀 금지 보존 마커 — 인터랙티브 튜토리얼 15게임 · 유료 잠금
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -300,13 +300,13 @@ test("⑤ 새 문구 10개 언어 — 키 누락 0 · 비한국어 한글 누출
   assert.match(P20_TRANSLATIONS.ko.gostop.lastPlay, /\{label\}/);
   assert.match(src("i18n/locales/index.js"), /P20_TRANSLATIONS/);
   assert.match(src("i18n/locales/index.js"), /const p20 = P20_TRANSLATIONS\[lang\]/);
-  assert.match(src("i18n/locales/index.js"), /p19, p20, battle, ui/);
+  assert.match(src("i18n/locales/index.js"), /p19, p20, p21, battle, ui/);
 });
 
 /* ── ⑥ SW_VERSION ───────────────────────────────────────────── */
-test("⑥ SW 캐시 버전 = malmunclick-v1.1.49 (고스톱 UX P0 보존)", () => {
+test("⑥ SW 캐시 버전 = malmunclick-v1.1.50 (고스톱 UX P0 보존)", () => {
   const sw = rootFile("public/sw.js");
-  assert.match(sw, /const CACHE = 'malmunclick-v1\.1\.49';/);
+  assert.match(sw, /const CACHE = 'malmunclick-v1\.1\.50';/);
   assert.match(sw, /고스톱 UX P0/);
 });
 

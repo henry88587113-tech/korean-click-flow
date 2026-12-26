@@ -38,8 +38,10 @@ import AdminStudentIdsSection from "@/components/admin/AdminStudentIdsSection";
 import AdminCareerSection from "@/components/admin/AdminCareerSection";
 import Recruit2027Section from "@/components/admin/Recruit2027Section";
 import KoenSpeakSection from "@/components/admin/KoenSpeakSection";
+import StudentMessengerSection from "@/components/admin/StudentMessengerSection";
 
 const sectionMap = {
+  messenger: StudentMessengerSection,
   "koen-speak": KoenSpeakSection,
   recruit2027: Recruit2027Section,
   classroom: ClassroomTrafficLightSection,
@@ -79,6 +81,7 @@ const titleMap = {
   recruit2027: "📋 2027 모집현황 (코리언클릭 국제교육원)",
   classroom: "🎓 교실·불빛길 신호등 현황",
   "study-progress": "🎓 주 3회 자동 학습 이행 현황 (신호등 · 3·6·9·12개월 변화)",
+  messenger: "📨 학생 전달함 (선생님 ↔ 학생 양방향 자동 번역 · ₩0)",
   "thu-escape": "🚪 목요일 방탈출 — 초급반 / 중급반 방 시작",
   "student-ids": "🪪 2027 정식 승인 · 학생증 · 1년 수료증",
   career: "💼 말문클릭 취업센터 (문의 · 인재 풀 · 공고)",
@@ -114,6 +117,7 @@ const titleMap = {
 
 const VALID_ADMIN_SECTIONS = new Set([
   "overview",
+  "messenger",
   "koen-speak",
   "recruit2027",
   "classroom",
