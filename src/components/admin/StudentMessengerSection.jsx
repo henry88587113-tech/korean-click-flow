@@ -507,6 +507,7 @@ export default function StudentMessengerSection() {
 
   const threadStudent = rosterByUid.get(threadUid);
   const threadLatestMessage = threadMessages[threadMessages.length - 1] || null;
+  const threadLang = (threadLatestMessage && normalizeLangCode(threadLatestMessage.student_lang)) || normalizeLangCode(threadStudent?.language) || 'en';
 
   const threadMic = useSpeechInput({
     lang: 'ko',
@@ -1013,7 +1014,7 @@ export default function StudentMessengerSection() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-base font-extrabold text-indigo-900">💬 {threadStudent.name}님과의 대화</span>
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">{threadStudent.classLabel}</span>
-            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-bold text-indigo-700">{langLabel(threadStudent.language)}</span>
+            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-bold text-indigo-700">{langLabel(threadLang)}</span>
             <button type="button" onClick={() => setThreadUid('')} data-testid="thread-close" className="ml-auto rounded-lg px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100">
               <X className="mr-0.5 inline h-3.5 w-3.5" />닫기
             </button>
@@ -1093,7 +1094,7 @@ export default function StudentMessengerSection() {
                 onChange={(e) => setThreadText(e.target.value)}
                 rows={2}
                 maxLength={600}
-                placeholder={`${threadStudent.name}님에게 보낼 답장 (한국어 → ${langLabel(threadStudent.language)} 자동 번역)`}
+                placeholder={`${threadStudent.name}님에게 보낼 답장 (한국어 → ${langLabel(threadLang)} 자동 번역)`}
                 className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <button
