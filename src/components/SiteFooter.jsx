@@ -114,6 +114,17 @@ export default function SiteFooter() {
                   {t("auth.privacyAgree")}
                 </Link>
               </li>
+              {/* 2026-12-28 오픈 리서치(익명 통계 데이터 개방) — 연구자용 안내 정적 페이지 ./research/ */}
+              <li>
+                <a
+                  href="./research/"
+                  data-no-i18n
+                  translate="no"
+                  className="rounded text-sm text-slate-500 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+                >
+                  For Researchers
+                </a>
+              </li>
             </ul>
           </div>
         </div>
