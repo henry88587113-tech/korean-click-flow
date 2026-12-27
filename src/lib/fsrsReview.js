@@ -13,6 +13,7 @@
  * 카드 계산·저장이 어떤 이유로 실패해도 게임·오답노트 화면은 그대로 동작한다.
  */
 import { createEmptyCard, fsrs, generatorParameters, Rating, State } from "ts-fsrs";
+import { recordReviewComplete } from "./rewards.js";
 
 export const FSRS_STORE_KEY = "kcf.fsrs.v1";
 const STORE_VERSION = 1;
@@ -212,6 +213,13 @@ export function rateReviewItem(itemId, rating, now = new Date()) {
     const next = rec[value].card;
     store.cards[itemId] = fromCard(next);
     persist(store);
+    // 🏆 학습 보상 — 오답노트 복습 1문항 완료(+8 XP · +2★ · 하루 상한 있음 · 실패해도 복습을 막지 않는다)
+    try {
+      const atMs = now instanceof Date ? now.getTime() : Date.now();
+      recordReviewComplete(atMs);
+    } catch (e) {
+      /* 보상 적립 실패는 복습 흐름을 막지 않는다 */
+    }
     return { card: next, due: next.due, label: formatNextDue(next.due, now) };
   } catch {
     return { card, due: card.due, label: formatNextDue(card.due, now) };

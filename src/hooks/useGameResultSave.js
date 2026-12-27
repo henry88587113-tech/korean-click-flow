@@ -9,6 +9,7 @@ import { recordUnifiedSession } from "@/lib/unifiedHistory";
 import { gameDataToLogEntry } from "@/lib/autoStudy";
 import { appendLearningLog } from "@/lib/autoStudyService";
 import { reportUserBlock } from "@/lib/errorReporter";
+import { recordGameComplete } from "@/lib/rewards";
 
 /**
  * 로그인 회원 게임 결과 저장 훅
@@ -28,6 +29,21 @@ export function useGameResultSave() {
         recordWrongAnswers(gameData?.answerRecords, { gameType: gameData?.gameType });
       } catch {
         /* 저장 실패는 게임 진행에 영향을 주지 않는다 */
+      }
+      // 🏆 학습 보상 — 게임을 끝까지 마치면 불꽃·별·XP 적립(이 기기 · 회원·비회원 모두 · 실패해도 게임 흐름을 막지 않는다)
+      //   같은 완료 신호가 30초 안에 두 번 들어오면 rewards.js 가 한 번만 센다.
+      try {
+        const rwRecords = Array.isArray(gameData?.answerRecords) ? gameData.answerRecords : [];
+        const rwTotal = rwRecords.length || (Number(gameData?.correctCount) || 0) + (Number(gameData?.wrongCount) || 0);
+        const rwCorrect = rwRecords.length
+          ? rwRecords.filter((r) => r?.isCorrect).length
+          : Number(gameData?.correctCount) || 0;
+        recordGameComplete({
+          gameType: gameData?.gameType || "game",
+          accuracy: rwTotal > 0 ? Math.round((rwCorrect / rwTotal) * 100) : 0,
+        });
+      } catch (e) {
+        /* 보상 적립 실패는 게임 흐름을 막지 않는다 */
       }
       // 비회원: DB 저장 없이 클라이언트 체험 횟수만 차감(완료 중복 차감 방지).
       // 모든 게임 러너가 이 훅을 사용하므로 여기서 중앙 집중 처리한다.

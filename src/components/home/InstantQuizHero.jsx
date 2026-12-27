@@ -4,6 +4,7 @@ import { ArrowRight, Check, X, Zap } from "lucide-react";
 import { useI18n } from "@/i18n/I18nContext";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
 import { trackLiveActivity } from "@/lib/liveActivityTracker";
+import { recordGameComplete } from "@/lib/rewards";
 import { celebrateHighScore, celebrateRecord } from "@/lib/confetti";
 import {
   INSTANT_QUIZ_SIZE,
@@ -108,6 +109,17 @@ export default function InstantQuizHero() {
           trackLiveActivity("game_complete").catch(() => {});
         } catch (e) {
           /* 무시 */
+        }
+        // 🏆 학습 보상 — 로그인 없이 3문제를 끝까지 풀어도 불꽃·별·XP 적립(이 기기)
+        try {
+          const rwTotal = nextResults.length || questions.length;
+          const rwCorrect = nextResults.filter(Boolean).length;
+          recordGameComplete({
+            gameType: "instant_quiz",
+            accuracy: rwTotal > 0 ? Math.round((rwCorrect / rwTotal) * 100) : 0,
+          });
+        } catch (e) {
+          /* 보상 적립 실패는 퀴즈를 막지 않는다 */
         }
       }
     }

@@ -745,4 +745,21 @@ console.log('== 10) 정의되지 않은 변수(ReferenceError) 정적 검사');
   }
 }
 
+console.log('== 11) 🏆 학습 보상(스트릭·별·꾸미기·리그·30일 완주) 회귀 테스트');
+{
+  // 2026-12-28 신규 — rewards.js 순수 로직 + i18n 10개 언어 + 배선 정적 검사(qa-gate/rewards-tests.mjs)
+  const run = spawnSync(process.execPath, ['qa-gate/rewards-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🏆 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗/.test(l)).slice(0, 8);
+    r.fail('학습 보상', `회귀 테스트 실패 — ${lines.join(' / ') || 'rewards-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

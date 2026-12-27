@@ -53,6 +53,7 @@ const NAV_GROUPS = [
       { to: "/classroom", tKey: "p11.classroom.navLabel" },
       { to: "/sentence-guide", tKey: "p14.sentenceGuide.navLabel" },
       { to: "/games", tKey: "nav.games" },
+      { to: "/rewards", tKey: "p22.rewards.navLabel" },
       { to: "/battle", tKey: "battle.nav" },
       { to: "/topik-game", tKey: "p5.navGroups.topikGame" },
       { to: "/topik-mock", tKey: "p17.topikMock.entryTitle" },
@@ -100,6 +101,7 @@ const GROUP_ACTIVE_PREFIXES = {
     "/classroom",
     "/sentence-guide",
     "/games",
+    "/rewards",
     "/battle",
     "/topik-game",
     "/topik-mock",
@@ -332,6 +334,20 @@ export default function SiteHeader() {
           <div className="hidden sm:block">
             <LanguageSelector variant="desktop" />
           </div>
+          {/* 🏆 학습 보상 — 불꽃·별·꾸미기·주간 리그 (2026-12-28) */}
+          <Link
+            to="/rewards"
+            onClick={closeAll}
+            aria-label={t("p22.rewards.headerAria")}
+            title={t("p22.rewards.navLabel")}
+            data-testid="header-rewards-link"
+            className={
+              "inline-flex h-8 w-8 items-center justify-center rounded-full text-base transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:h-9 xl:w-9 " +
+              (location.pathname === "/rewards" ? "bg-white/15 text-white" : "text-slate-300 hover:bg-white/10 hover:text-white")
+            }
+          >
+            🏆
+          </Link>
           <Link
             to="/support"
             onClick={closeAll}
@@ -423,6 +439,15 @@ export default function SiteHeader() {
               className="mb-2 flex items-center justify-between rounded-xl bg-amber-400 px-3 py-2.5 text-sm font-black text-slate-900 shadow"
             >
               <span>{t("p12.recruit.navLabel")}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+            <Link
+              to="/rewards"
+              onClick={closeAll}
+              data-testid="mobile-rewards-cta"
+              className="mb-2 flex items-center justify-between rounded-xl bg-amber-100 px-3 py-2.5 text-sm font-black text-amber-900 shadow"
+            >
+              <span>🏆 {t("p22.rewards.navLabel")}</span>
               <span aria-hidden="true">→</span>
             </Link>
             {NAV_GROUPS.map((group) => {
