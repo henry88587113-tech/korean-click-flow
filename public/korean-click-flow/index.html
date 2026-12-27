@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>말문클릭으로 이동</title>
+    <!-- 🔀 구 경로 /korean-click-flow/… → 루트 '/' (해시 화면 경로·검색어 유지). 2026-12-28
+         전에는 이 경로가 GitHub Pages 전역 404.html(상태 404)로 서빙되어 브라우저 콘솔에 404 가 남고
+         서비스워커 캐시에도 404 문서가 섞일 수 있었다. 실제 디렉터리 + 이 문서로 항상 HTTP 200 리다이렉트. -->
+    <script>
+      (function () {
+        try {
+          var rest = location.pathname.replace(/^\/+|\/+$/g, '');
+          if (rest.indexOf('korean-click-flow') === 0) {
+            rest = rest.slice('korean-click-flow'.length).replace(/^\/+/, '');
+          }
+          if (rest === 'index.html' || rest === '404.html') rest = '';
+          var hash = location.hash || (rest ? '#/' + rest.replace(/\.html$/i, '') : '#/');
+          location.replace('/' + location.search + hash);
+        } catch (e) {
+          try { location.replace('/'); } catch (e2) { /* noop */ }
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript><a href="/">말문클릭 홈으로 이동</a></noscript>
+  </body>
+</html>

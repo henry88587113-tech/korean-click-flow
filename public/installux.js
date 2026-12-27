@@ -10,6 +10,20 @@
 (function () {
   if (typeof window === 'undefined' || window.InstallUX) return;
 
+  /* 🔀 구 도메인(henry88587113-tech.github.io/korean-click-flow) 잔여 서비스워커 캐시 정리 (2026-12-28)
+     구 도메인 SW 캐시에 남은 옛 index/청크와 301 로 넘어온 새 도메인(malmoonclick.com) 자산이 섞이면
+     같은 React 청크가 두 URL(github.io 캐시 + malmoonclick.com)로 두 번 로드되어
+     useContext/useState 널 크래시가 났다. 이 파일은 해시가 없어 구 도메인 페이지에서도
+     네트워크로 새 버전을 받으므로, 여기서 곧바로 새 도메인 루트로 보내 깨끗하게 복구한다. */
+  try {
+    var __host = location.hostname;
+    var __path = location.pathname;
+    if (/(^|\.)github\.io$/i.test(__host) || (__host === 'malmoonclick.com' && __path.indexOf('/korean-click-flow') === 0)) {
+      location.replace('https://malmoonclick.com/' + location.search + location.hash);
+      return;
+    }
+  } catch (__e) { /* noop */ }
+
   /* ---------------- 문구 ---------------- */
   var STR = {
     ko: {

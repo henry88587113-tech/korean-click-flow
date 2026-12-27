@@ -1,6 +1,12 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-28 수정 (v1.1.51) — 🚨 구 도메인(github.io/korean-click-flow) 잔여 SW 캐시 × 새 도메인 자산 혼합 크래시 근본 차단:
+     · gh-pages 에 쌓여 있던 구빌드 해시 자산(약 9,650개 JS)을 새 도메인 루트로 보내는 리다이렉트 스텁으로 치환
+       (deploy-gh-pages.sh 가 scripts/neutralize-stale-assets.mjs 로 매 배포마다 자동 처리)
+     · 구 도메인 페이지에서도 네트워크로 받는 해시 없는 installux.js 에서 hostname/path 가드로 즉시 https://malmoonclick.com/ 루트 이동
+     · 이로써 같은 React 청크(chunk-WZMIEYB2 등)가 github.io 캐시 URL 과 malmoonclick.com URL 두 벌로 로드되어
+       useContext/useState 널 크래시(12/25~12/27 실사용 4건: iPad/Android 구 경로)가 나던 경로를 없앤다 · 유료 API 0원 · 기존 기능 변경 없음
    ⚠️ 2026-12-27 수정 (v1.1.50) — 📨 학생 전달함(선생님 ↔ 학생 양방향 자동 번역 · ₩0):
      · 관리자 #/admin?section=messenger — 한 줄 자연어 지시(대상·기한·고정 추출) · 템플릿 7종(📊 학습이력 보내기 포함) · 🎤 음성 입력(ko-KR)
        · 학생별 번역 미리보기 확인 카드 → [보내기] · 대상/확인/답장 통계 · [안 읽은 학생만 다시 알림] · 📌 고정 · [카톡·왓츠앱 복사] · 학생별 스레드(한국어 자동 번역 + 빠른 답장)
@@ -65,7 +71,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.50';
+const CACHE = 'malmunclick-v1.1.51';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

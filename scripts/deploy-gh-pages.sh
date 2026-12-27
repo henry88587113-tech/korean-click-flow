@@ -57,6 +57,22 @@ if git fetch -q --depth=1 origin gh-pages 2>/dev/null; then
   git reset -q --hard FETCH_HEAD
 fi
 cp -r "$OLDPWD/dist/." .   # 이전 배포 자산은 유지하고 새 빌드만 덮어쓴다
+
+# 🧹 구빌드 해시 자산(.js) 정리 — gh-pages 에 쌓인 옛 청크는 구 도메인 SW 캐시와 섞여
+#    React 이중 로드(useContext/useState 널 크래시)를 일으키므로, 이번 빌드에 없는 옛 JS 는
+#    새 도메인 루트로 이동하는 스텁으로 치환한다(scripts/neutralize-stale-assets.mjs 참고).
+NEUTRAL_NODE="$(command -v node || true)"
+if [ -z "$NEUTRAL_NODE" ]; then
+  for c in /workspace/tools/node-v22.14.0-linux-x64/bin/node /workspace/.local/node-v22.12.0-linux-x64/bin/node; do
+    [ -x "$c" ] && NEUTRAL_NODE="$c" && break
+  done
+fi
+if [ -n "$NEUTRAL_NODE" ] && [ -f "$OLDPWD/scripts/neutralize-stale-assets.mjs" ]; then
+  "$NEUTRAL_NODE" "$OLDPWD/scripts/neutralize-stale-assets.mjs" "$TMP" "$OLDPWD/dist/assets"
+else
+  echo "⚠️  neutralize-stale-assets.mjs 를 건너뜁니다(node 없음 또는 스크립트 없음)." >&2
+fi
+
 git add -A
 git -c user.name="henry88587113-tech" -c user.email="henry88587113@gmail.com" commit -qm "${DEPLOY_MSG:-deploy} · $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 git push origin gh-pages
