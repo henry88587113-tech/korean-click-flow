@@ -24,7 +24,7 @@ import {
   mergeLevelTests,
   normalizeConsent,
 } from "./kc2027Growth.js";
-import { normalizeClassId, recruitClassIdOf } from "./kc2027LevelTest.js";
+import { KC2027_STAGES, normalizeClassId, recruitClassIdOf } from "./kc2027LevelTest.js";
 
 /** 화면이 쓰는 내 통합 이력 키 — 저장된 키(이메일 해시 e_… 또는 학습 코드 c_…) 유지, 없으면 로그인 이메일로 자동 연결 */
 export function resolveStudentKey(email) {
@@ -149,6 +149,50 @@ export async function submitResearchConsent({ uid, email, agree } = {}) {
     })
     : { ok: false, skipped: true, reason: "not-email-key" };
   return { ok: !!histRes.ok, key, agree: on, at: nowIso, version: KC2027_CONSENT_VERSION, histRes, mirror };
+}
+
+/**
+ * 접수판 미러 자가 보정 — 학생이 '동의/레벨테스트 → 지원서 제출' 순서로 했거나 이전 미러가 실패했을 때,
+ * 지원서를 불러오는 김에 student_history 쪽 2027 필드(동의·레벨테스트·배정)를 접수판에 한 번 채워 맞춘다.
+ * (다른 게 없으면 쓰지 않음 · 이메일 키 학생만 · 소유자일 때만 · 실패해도 throw 안 함)
+ */
+export async function syncResearchMirror({ uid, email } = {}) {
+  try {
+    const key = resolveStudentKey(email);
+    const mail = cleanEmail(email);
+    if (!key || !mail) return { ok: false, skipped: true };
+    if (key !== emailToKey(mail)) return { ok: false, skipped: true, reason: "not-email-key" };
+    const h = await loadStudentResearch(key);
+    if (!h || !h.ok) return { ok: false, skipped: true, reason: "no-history" };
+    const app = await loadMyRecruitApplication(uid, mail);
+    if (!app || !app.id) return { ok: false, skipped: true, reason: "no-application" };
+    if (app.owner_user_id && uid && app.owner_user_id !== uid) return { ok: false, skipped: true, reason: "not-owner" };
+    const patch = {};
+    if ((app.research_consent === true) !== (h.research_consent === true)) {
+      patch.research_consent = h.research_consent === true;
+      patch.research_consent_at = h.research_consent_at || new Date().toISOString();
+      patch.research_consent_version = h.research_consent_version || KC2027_CONSENT_VERSION;
+    }
+    const appTests = (app.level_tests && typeof app.level_tests === "object") ? app.level_tests : {};
+    for (const st of KC2027_STAGES) {
+      if (h.level_tests && h.level_tests[st] && !appTests[st]) patch[`level_tests.${st}`] = h.level_tests[st];
+    }
+    const pre = h.level_tests && h.level_tests.pre;
+    if (pre && (app.level_test_score == null || app.level_test_score === "")) {
+      patch.level_test_score = Math.max(0, Math.min(100, Math.round(Number(pre.accuracy) || 0)));
+    }
+    const hp = h.placement;
+    if (hp && hp.class_id && !app.placement && !app.class_id) {
+      patch.placement = hp;
+      const cid = recruitClassIdOf(hp.class_id);
+      if (cid) patch.class_id = cid;
+    }
+    if (!Object.keys(patch).length) return { ok: true, unchanged: true };
+    await updateDoc(doc(db, RECRUIT_APPLICATIONS_COLLECTION, app.id), patch);
+    return { ok: true, synced: true, keys: Object.keys(patch) };
+  } catch (e) {
+    return { ok: false, error: String((e && e.code) || (e && e.message) || e) };
+  }
 }
 
 /** 관리자가 접수판에서 반을 바꿀 때 함께 저장할 placement 패치 (최종 반배정은 관리자 변경 가능) */

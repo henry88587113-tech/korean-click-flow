@@ -264,6 +264,7 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
   ok("⑥ 관리자 접수판: 레벨테스트 단계 칩 · 연구 동의 배지 · 반 변경 시 placement 기록", admin.includes("recruit-leveltests-") && admin.includes("recruit-consent-badge-") && admin.includes("buildAdminPlacementPatch") && admin.includes("changeClass(row"));
   const svc = read("src/lib/kc2027ResearchService.js");
   ok("⑥ 서비스: student_history 저장 + 접수판 미러(소유자만) · 동의 미러는 이메일 키만", svc.includes("saveLevelTest") && svc.includes("mirrorToApp") && svc.includes("isEmailKey") && svc.includes("updateDoc("));
+  ok("⑥ 미러 자가 보정 syncResearchMirror + 모집 페이지에서 제출/기존 확인 때 호출", svc.includes("export async function syncResearchMirror") && rec.includes("syncResearchMirror") && (rec.match(/syncResearchMirror\(/g) || []).length >= 2);
   const sw = read("public/sw.js");
   ok("⑥ SW 캐시 malmunclick-v1.1.65 · writer 안내", sw.includes("const CACHE = 'malmunclick-v1.1.65'") && sw.includes("kc2027-writer.html"));
   const guide = read("src/lib/recruit2027.js");

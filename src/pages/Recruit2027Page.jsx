@@ -20,6 +20,7 @@ import {
   pad2,
 } from "@/lib/recruit2027";
 import { loadMyRecruitApplication, submitRecruitApplication } from "@/lib/recruit2027Service";
+import { syncResearchMirror } from "@/lib/kc2027ResearchService";
 
 const DRAFT_KEY = "kcf.recruit2027.draft.v1";
 
@@ -272,6 +273,8 @@ export default function Recruit2027Page() {
       try {
         const app = await loadMyRecruitApplication(uid, userEmail);
         if (alive) setExisting(app || null);
+        // 2027 연구 미러 자가 보정 — 동의·레벨테스트를 먼저 했거나 미러가 빠졌으면 지금 한 번 맞춘다.
+        if (app) syncResearchMirror({ uid, email: userEmail }).catch(() => {});
       } catch (e) {
         /* 무시 */
       } finally {
@@ -334,6 +337,8 @@ export default function Recruit2027Page() {
       });
       clearDraft();
       setConfirmed(app);
+      // 지원서 제출 직후 — 제출 전에 저장해 둔 연구 동의·레벨테스트가 있으면 접수판에 한 번 맞춘다.
+      if (uid) syncResearchMirror({ uid, email: userEmail }).catch(() => {});
       requestAnimationFrame(() => scrollTo(confirmRef));
     } catch (err) {
       const code = String((err && err.code) || "");
