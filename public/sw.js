@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-28 수정 (malmunclick-v1.1.59) — 🎤 AI 회화 올바른 문장 자동 읽기·쉬운 교정 카드 (주은 양 피드백):
+     · 교정 카드 맨 위에 ❌ 내가 말한 것 / ✅ 이렇게 말해요: 올바른 문장 1줄(크게) / 💡 쉬운 이유 1줄(문법 용어 0개 · 어려운 용어는 쉬운 문장으로 자동 대체)
+     · 교정이 있으면 "이렇게 말하면 더 자연스러워요." + 올바른 문장을 성우(ko-KR-SunHiNeural)로 1번 읊고 → 이어서 민준 선생님 본문 답변 (겹치지 않게 순차 재생)
+     · [🔊 다시 듣기] · [🐢 천천히(0.75x)] 버튼(1탭 즉시 재생) · AI 교정이 내장 규칙보다 우선 표시 · 예: "나는 책상을 먹어요" → "저는 사과를 먹어요."
+     · /api/tutor·Gemini 프롬프트에 few-shot 추가 · 유료 API 0원 · 기존 기능 변경 없음
    ⚠️ 2026-12-28 수정 (v1.1.54) — 📊 통합 학습 보상 합계 (unified_rewards) — 읽기클릭·영고·말문클릭 한 아이디 합산:
      · #/rewards 3초 요약(불꽃·별·이번 주 XP)에 다른 앱(unified_rewards/{emailKey})의 기록을 합산 표시 (로그인 시)
      · 새 카드 「📊 통합 학습 합계」 — 읽기클릭·영고 별·XP·연속·이번 주 XP 행 (unifiedRewards.js · 클라우드 합계, ₩0)
@@ -89,7 +94,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.58';
+const CACHE = 'malmunclick-v1.1.59';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

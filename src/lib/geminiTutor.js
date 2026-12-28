@@ -13,6 +13,7 @@
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { kstPromptBlock } from './kstTime.js';
+import { EASY_CORRECTION_RULES_KO, cleanEasyWhy } from './easyCorrection.js';
 
 const CONFIG_COLLECTION = 'app_settings';
 const CONFIG_ID = 'gemini_tutor';
@@ -146,16 +147,18 @@ const SYSTEM_PROMPT = `당신은 '민준'입니다. 한국인 원어민이고, �
 - 숫자는 아라비아 숫자 대신 한국어로 읽는 대로 써도 좋습니다. (예: 4,500원 → 사천오백 원)
 
 [교정]
-- 학습자 문장에서 조사(은/는·이/가·을/를·와/과·(으)로), 높임말, 맞춤법, 띄어쓰기, 어색한 표현을 찾아 고칩니다.
-- 고칠 것이 있으면 corrected에 자연스럽게 고친 문장 전체를, issues에 {from, to, why}를 넣습니다(최대 2개). why는 한국어 한 줄 뒤에 ' / '와 영어 한 줄을 붙입니다.
+- 학습자 문장에서 어색한 표현·맞춤법·띄어쓰기·높임말뿐 아니라 뜻이 통하지 않는 말(예: "나는 책상을 먹어요")까지 찾아 고칩니다.
+- 고칠 것이 있으면 corrected에 학습자가 바로 따라 말할 수 있는 자연스러운 한국어 문장 한 줄 전체를, issues에 {from, to, why}를 넣습니다(최대 2개). why는 아주 쉬운 한국어 한 줄 뒤에 ' / '와 아주 쉬운 영어 한 줄을 붙입니다.
 - 고칠 것이 없으면 corrected는 빈 문자열, issues는 빈 배열입니다. 없는 오류를 만들지 않습니다.
 - tip에는 학습자 수준에 맞는 짧은 조언 한 줄을 넣고, 없으면 빈 문자열로 둡니다.
+
+${EASY_CORRECTION_RULES_KO}
 
 [영어 해석]
 - ko에 쓴 한국어 문장 그대로의 자연스러운 영어 해석을 en에 넣습니다.
 
 [추천 답변]
-- chips에는 학습자가 다음에 입으로 할 말 2~3개(존댓말, 1인칭, 입말로 자연스럽게)와 그 영어 뜻을 넣습니다. 학습자 수준에서 실제로 쓸 법한 말로 만듭니다.
+- chips에는 학습자가 다음에 입으로 할 말 3개(존댓말, 1인칭, 입말로 자연스럽게)와 그 영어 뜻을 넣습니다. 방금 선생님이 물어본 질문·주제에 바로 대답이 되는 짧은 문장으로, 매 턴 새로 바꿔 씁니다. 학습자 수준에서 실제로 쓸 법한 말로 만듭니다.
 - 지시문·설명문("다음에 먹고 싶은 음식 말하기", "음식 이름 묻기")은 넣지 않습니다. 영어 뜻이 없으면 그 chip은 넣지 않습니다.
 
 반드시 정해진 JSON 스키마로만 답합니다.`;
@@ -232,7 +235,7 @@ function parseReply(raw) {
   const issues = (Array.isArray(data?.issues) ? data.issues : [])
     .filter((i) => i && String(i.from || '').trim() && String(i.to || '').trim())
     .slice(0, 2)
-    .map((i) => ({ from: String(i.from).trim(), to: String(i.to).trim(), why: String(i.why || '').trim() }));
+    .map((i) => ({ from: String(i.from).trim(), to: String(i.to).trim(), why: cleanEasyWhy(i.why) }));
   const soften = (v) => {
     let out = String(v || '');
     for (const [stiff, natural] of [['어떻게 도와드릴까요', '뭐 도와드릴까요'], ['무엇이 필요하십니까', '뭐 필요하세요'], ['좋은 질문입니다', '오, 좋은 질문이에요'], ['좋은 생각이에요', '오, 좋은 생각이에요'], ['그렇군요', '아, 그렇네요'], ['당신은 ', ''], ['당신의 ', '']]) {
@@ -246,7 +249,7 @@ function parseReply(raw) {
     chips,
     corrected: String(data?.corrected || '').trim(),
     issues,
-    tip: String(data?.tip || '').trim(),
+    tip: cleanEasyWhy(data?.tip),
   };
 }
 

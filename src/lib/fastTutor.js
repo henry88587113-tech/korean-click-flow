@@ -12,6 +12,8 @@
  *  답의 모양은 기존 Gemini 응답과 같게 맞춰 두어 화면 코드가 그대로 받는다.
  */
 
+import { EASY_CORRECTION_RULES_KO, cleanEasyWhy } from './easyCorrection.js';
+
 export const TUTOR_API_URL = 'https://younggo-voice-api.vercel.app/api/tutor';
 
 /** 통화 체감 한도 — 이 시간을 넘으면 기다리지 않고 다음 경로(기존 Gemini)로 넘어간다 */
@@ -43,11 +45,13 @@ const SYSTEM_PROMPT = `당신은 '민준'입니다. 말문클릭의 한국인 �
 
 [출력]
 다른 설명 없이 아래 JSON 객체 하나만 답합니다.
-{"ko":"말할 한국어(리액션 + 선생님 한마디 + 쉬운 질문, 2~3문장, 반드시 존댓말)","en":"ko의 자연스러운 영어 해석","fixed":"학습자 문장에서 조사·높임말·맞춤법·어색한 표현을 고친 전체 문장(고칠 게 없으면 빈 문자열)","issues":[{"from":"틀린 부분","to":"고친 부분","why":"짧은 한국어 설명 한 줄"}],"tip":"짧은 조언 한 줄(없으면 빈 문자열)","chips":[{"ko":"학습자가 다음에 할 말(존댓말, 15자 안쪽)","en":"그 말의 영어 뜻"}]}
+{"ko":"말할 한국어(리액션 + 선생님 한마디 + 쉬운 질문, 2~3문장, 반드시 존댓말)","en":"ko의 자연스러운 영어 해석","fixed":"학습자 문장에서 어색한 표현을 고친 자연스러운 한국어 문장 한 줄(고칠 게 없으면 빈 문자열)","issues":[{"from":"틀린 부분","to":"고친 부분","why":"초등학생도 아는 아주 쉬운 이유 (한국어 한 줄 / 쉬운 영어 한 줄)"}],"tip":"짧은 조언 한 줄(없으면 빈 문자열)","chips":[{"ko":"학습자가 다음에 할 말(존댓말, 15자 안쪽)","en":"그 말의 영어 뜻"}]}
 issues 는 정말 틀린 것이 있을 때만 최대 1개. 없으면 빈 배열입니다.
 
+${EASY_CORRECTION_RULES_KO}
+
 [chips]
-- chips는 학습자가 다음에 입으로 할 말 2개입니다. 반드시 학습자(1인칭)가 실제로 말할 문장(존댓말)으로 씁니다.
+- chips는 학습자가 다음에 입으로 할 말 3개입니다. 방금 선생님이 물어본 질문·주제에 바로 대답이 되는 짧은 문장으로, 매 턴 새로 바꿔 씁니다(고정된 예시 금지). 반드시 학습자(1인칭)가 실제로 말할 문장(존댓말)으로 씁니다.
   · 나쁜 예: "다음에 먹고 싶은 음식 말하기", "음식 이름 묻기" (지시문·설명문)
   · 좋은 예: {"ko":"불고기를 먹어 봤어요.","en":"I have tried bulgogi."}
 - ko와 en을 항상 짝으로 넣습니다. 영어 뜻을 모르면 그 chip은 넣지 않습니다.`;
@@ -112,7 +116,7 @@ function normalize(data, rawReply) {
   const issues = (Array.isArray(source?.issues) ? source.issues : [])
     .filter((i) => i && (str(i.from) || str(i.to)))
     .slice(0, 2)
-    .map((i) => ({ from: str(i.from), to: str(i.to), why: str(i.why) }));
+    .map((i) => ({ from: str(i.from), to: str(i.to), why: cleanEasyWhy(i.why) }));
   const chips = (Array.isArray(source?.chips) ? source.chips : [])
     .map((c) => (typeof c === 'string' ? { ko: c, en: '' } : { ko: str(c?.ko) || str(c?.text), en: str(c?.en) }))
     .filter((c) => c.ko)

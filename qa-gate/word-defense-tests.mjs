@@ -6,7 +6,7 @@
 //  ③ 게임 규칙(순수 엔진): 문제 섞기 · 뜻 보기 섞기(정답 위치 0·1·2 모두 나옴) · 점수·속도·스폰·하트·읽어주기 언어
 //  ④ i18n 10개 언어: 키 일치 · 빈 값 0 · 비한국어 한글 누출 0 · 보간 변수 {n} 일치 · 카탈로그 이름/설명
 //  ⑤ 배선: #/games/word-defense 라우트 · #/defense 별칭 · 게임 목록 카드 · 상단 NEW 배너 · 3단계 안내 · 힌트 · 소리 토글
-//  ⑥ 유료 API 0원: 화면·엔진에 fetch/http/AI/결제 호출 없음 · speechSynthesis 만 · SW malmunclick-v1.1.58
+//  ⑥ 유료 API 0원: 화면·엔진에 fetch/http/AI/결제 호출 없음 · speechSynthesis 만 · SW malmunclick-v1.1.59
 //  ⑦ 정답 정확히 1개 정적 검사: 모든 문항의 정답·오답이 겹치지 않고 한 문항에 정답은 하나뿐
 
 import assert from "node:assert/strict";
@@ -337,9 +337,9 @@ ok("⑤ 엔진 lib — 유료 API·네트워크 없음 · speechSynthesis·local
     assert.ok(!/\/api\//.test(code), `${name}: API 경로 있음`);
   }
 });
-ok("⑤ 서비스워커 캐시 버전 = malmunclick-v1.1.58 (새 캐시 반영)", () => {
+ok("⑤ 서비스워커 캐시 버전 = malmunclick-v1.1.59 (새 캐시 반영)", () => {
   const sw = rootFile("public/sw.js");
-  assert.ok(sw.includes("const CACHE = 'malmunclick-v1.1.58';"), "SW 버전 불일치");
+  assert.ok(sw.includes("const CACHE = 'malmunclick-v1.1.59';"), "SW 버전 불일치");
   assert.ok(sw.includes("몬스터 단어 막기"), "SW 변경 이력에 단어 막기 없음");
 });
 
