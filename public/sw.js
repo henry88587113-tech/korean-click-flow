@@ -1,6 +1,12 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-28 수정 (v1.1.66) — 🎡 한글 소리 룰렛 (가나다 휠) 정식 탑재 (#/games/hangul-roulette):
+     · public/games/hangul-roulette.html (같은 출처 iframe · 140개 원어민 Edge-TTS MP3 base64 내장 · ₩0 · 외부 요청 0)
+     · 3모드 — 🔊 자유 돌리기(14자음×10모음=140음절 · 드래그 스침) · 🎯 소리 퀴즈(10문제) · 🎤 따라하기(무료 SpeechRecognition ko-KR · 마이크 미지원 시 친절 안내 + '직접 체크' 대체 버튼)
+     · ⭐ 140칸 마스터 도장(14×10 도장판) — localStorage + Firestore student_history/{key}.hangul_stamps 동기화(kc2027-writer.html 허용 필드에 hangul_stamps 추가)
+     · 퀴즈 10문제 / 따라하기 세션 완료 → 학습 보상(recordGameComplete) · 통합 이력(site:'malmun' · game:'hangul_roulette') · 2027 자동 학습(learning_logs) 합산 · 비로그인 무료
+     · 자체 합성 BGM(0.36 · MP3 덕킹 0.06 · 마이크 0 · 🎵 토글) · 게임 목록 입문자 NEW 카드 · 10개 언어(p27.roulette.*) · 기존 기능 변경 없음 · 유료 API 0원
    ⚠️ 2026-12-28 수정 (v1.1.65 · Wave 3-B) — 📈 나의 향상 그래프 · 🎓 2027 입학 레벨테스트(Pre/Mid4/Mid8/Post12) · 🔬 익명 연구 동의:
      · 마이페이지 「나의 향상 그래프」 카드(주차별 정확도·풀이량 SVG · 5대 앱 합산 · Pre→Mid→Post 배지 · 추천 반배정) + 「익명 연구 활용 동의」 체크박스(기본 false · 철회 가능)
      · 신규 /kc2027-level-test — KC2027-STD-V1 표준 시험지 30문항(어휘·빈칸·듣기·나열) 자동 채점 → student_history.level_tests[pre|mid4|mid8|post12] · placement · recruit_applications_2027 미러
@@ -112,7 +118,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.65';
+const CACHE = 'malmunclick-v1.1.66';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

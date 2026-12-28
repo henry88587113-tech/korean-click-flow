@@ -830,4 +830,21 @@ console.log('== 15) 📈🎓 2027 Wave 3-B (레벨테스트 Pre/Mid/Post · 반�
   }
 }
 
+console.log('== 16) 🎡 한글 소리 룰렛 (가나다 휠) 정식 탑재 회귀 테스트');
+{
+  // 2026-12-28 신규 — 게임 HTML(MP3 140개 base64) · 3모드(자유/퀴즈/따라하기) · 140칸 도장판 · Firestore 동기화 · BGM · i18n 10개 언어 · SW v1.1.66+
+  const run = spawnSync(process.execPath, ['qa-gate/hangul-roulette-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🎡 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗/.test(l)).slice(0, 8);
+    r.fail('한글 소리 룰렛', `회귀 테스트 실패 — ${lines.join(' / ') || 'hangul-roulette-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

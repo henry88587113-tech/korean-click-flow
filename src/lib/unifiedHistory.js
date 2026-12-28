@@ -66,6 +66,7 @@ const GAME_LABELS = {
   word_match: '단어 매칭', word_puzzle: '낱말 퍼즐', word_rush: '워드 러시', topik_exam: 'TOPIK 실전',
   sentence_chain_ai: '문장 연결 AI', initial_consonant_ai: '초성 AI',
   lingo_match: '링고 매치', word_rain: '링고 클릭: 워드 레인', word_defense: '몬스터 단어 막기',
+  hangul_roulette: '한글 소리 룰렛',
   // PLAY ON 3D 미니게임
   run100: '100m 달리기', hurdle: '장애물 달리기', relay: '계주 달리기', gourd: '박 터뜨리기',
   cooking: '요리하기', convenience: '편의점 계산', basketball: '농구 슛', soccer: '축구 슛',

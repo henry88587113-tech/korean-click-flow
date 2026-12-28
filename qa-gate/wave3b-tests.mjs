@@ -183,7 +183,7 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
 /* ④ 연구 저장 모듈 · writer */
 {
   ok("④ 동의 문구 버전 2027-v1", RS.KC2027_CONSENT_VERSION === "2027-v1");
-  ok("④ patch 필드 화이트리스트", RS.KC2027_PATCH_FIELDS.join(",") === "research_consent,research_consent_at,research_consent_version,placement,level_tests,updated_at", RS.KC2027_PATCH_FIELDS.join(","));
+  ok("④ patch 필드 화이트리스트", RS.KC2027_PATCH_FIELDS.join(",") === "research_consent,research_consent_at,research_consent_version,placement,level_tests,hangul_stamps,updated_at", RS.KC2027_PATCH_FIELDS.join(","));
   ok("④ 저장 API 3종 + patchStudentDoc export", typeof RS.patchStudentDoc === "function" && typeof RS.saveLevelTest === "function" && typeof RS.savePlacement === "function" && typeof RS.setResearchConsent === "function" && typeof RS.loadStudentResearch === "function");
   const r1 = await RS.patchStudentDoc("e_" + "0".repeat(32), () => ({ research_consent: true }), ["research_consent"]);
   ok("④ Node(브라우저 밖)에서도 throw 없이 {ok:false} 반환", r1 && r1.ok === false, JSON.stringify(r1));
@@ -238,7 +238,7 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
   const missing = [...used].filter((k) => get(P26_TRANSLATIONS.ko, k.replace(/^p26\./, "")) === undefined || get(P26_TRANSLATIONS.en, k.replace(/^p26\./, "")) === undefined);
   ok("⑤ 쓰는 키 전부 ko/en 존재(누락 0)", missing.length === 0, missing.slice(0, 8).join(","));
   const idx = read("src/i18n/locales/index.js");
-  ok("⑤ locales/index.js 에 P26 병합", idx.includes("P26_TRANSLATIONS") && idx.includes("p25, p26, battle"));
+  ok("⑤ locales/index.js 에 P26 병합", idx.includes("P26_TRANSLATIONS") && /p25, p26(, p27)?, battle/.test(idx));
   // 새 화면에 하드코딩 한글 라벨 0 (MyGrowthSection · Kc2027LevelTestPage 는 t() 만 사용)
   for (const f of ["src/components/student/MyGrowthSection.jsx", "src/pages/Kc2027LevelTestPage.jsx"]) {
     const s = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -269,7 +269,7 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
   ok("⑥ 서비스: student_history 저장 + 접수판 미러(소유자만) · 동의 미러는 이메일 키만", svc.includes("saveLevelTest") && svc.includes("mirrorToApp") && svc.includes("isEmailKey") && svc.includes("updateDoc("));
   ok("⑥ 미러 자가 보정 syncResearchMirror + 모집 페이지에서 제출/기존 확인 때 호출", svc.includes("export async function syncResearchMirror") && rec.includes("syncResearchMirror") && (rec.match(/syncResearchMirror\(/g) || []).length >= 2);
   const sw = read("public/sw.js");
-  ok("⑥ SW 캐시 malmunclick-v1.1.65 · writer 안내", sw.includes("const CACHE = 'malmunclick-v1.1.65'") && sw.includes("kc2027-writer.html"));
+  ok("⑥ SW 캐시 malmunclick-v1.1.65+ · writer 안내", /const CACHE = 'malmunclick-v1\.1\.(6[5-9]|[7-9]\d)'/.test(sw) && sw.includes("kc2027-writer.html"));
   const guide = read("src/lib/recruit2027.js");
   ok("⑥ 안내 문구 레벨테스트 링크 → #/kc2027-level-test", guide.includes("#/kc2027-level-test"));
 }

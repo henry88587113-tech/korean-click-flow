@@ -31,10 +31,11 @@ const TOKEN_TTL = 50 * 60 * 1000;
 const WRITER_URL = "https://henry88587113-tech.github.io/malmun-3d-town/kc2027-writer.html";
 const WRITER_ORIGIN = "https://henry88587113-tech.github.io";
 
-/** student_history 에 우리가 쓸 수 있는 필드 (그 밖의 필드는 건드리지 않는다) */
+/** student_history 에 우리가 쓸 수 있는 필드 (그 밖의 필드는 건드리지 않는다)
+ *  2026-12-28 — hangul_stamps(⭐ 한글 소리 룰렛 140칸 마스터 도장 · hangulStamps.js) 추가 */
 export const KC2027_PATCH_FIELDS = [
   "research_consent", "research_consent_at", "research_consent_version",
-  "placement", "level_tests", "updated_at",
+  "placement", "level_tests", "hangul_stamps", "updated_at",
 ];
 const KEY_RE = /^(e_[0-9a-f]{32}|c_[a-z0-9][a-z0-9_-]{1,19})$/i;
 
