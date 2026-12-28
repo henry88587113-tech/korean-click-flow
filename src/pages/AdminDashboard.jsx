@@ -39,8 +39,10 @@ import AdminCareerSection from "@/components/admin/AdminCareerSection";
 import Recruit2027Section from "@/components/admin/Recruit2027Section";
 import KoenSpeakSection from "@/components/admin/KoenSpeakSection";
 import StudentMessengerSection from "@/components/admin/StudentMessengerSection";
+import UnifiedHistorySection from "@/components/admin/UnifiedHistorySection";
 
 const sectionMap = {
+  "unified-history": UnifiedHistorySection,
   messenger: StudentMessengerSection,
   "koen-speak": KoenSpeakSection,
   recruit2027: Recruit2027Section,
@@ -78,6 +80,7 @@ const sectionMap = {
 
 const titleMap = {
   overview: "전체 현황",
+  "unified-history": "📊 전체 학생 통합 이력 (5대 앱 합산)",
   recruit2027: "📋 2027 모집현황 (코리언클릭 국제교육원)",
   classroom: "🎓 교실·불빛길 신호등 현황",
   "study-progress": "🎓 주 3회 자동 학습 이행 현황 (신호등 · 3·6·9·12개월 변화)",
@@ -117,6 +120,7 @@ const titleMap = {
 
 const VALID_ADMIN_SECTIONS = new Set([
   "overview",
+  "unified-history",
   "messenger",
   "koen-speak",
   "recruit2027",

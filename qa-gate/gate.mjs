@@ -847,4 +847,22 @@ console.log('== 16) 🎡 한글 소리 룰렛 (가나다 휠) 정식 탑재 회�
   }
 }
 
+console.log('== 17) 📊 관리자 「전체 학생 통합 이력 (5대 앱 합산)」 회귀 테스트');
+{
+  // 2026-12-29 신규 — 학생별 합산 · 5대 앱 미니 칸 · 한글 도장 N/140 · Pre/Mid/Post + 향상폭 · 연구 동의 · 경고 단계
+  //                  · 필터 6종 · 정렬 4종 · CSV(UTF-8 BOM) · 읽기 전용(쓰기 0) · 배선(#/admin?section=unified-history) · SW v1.1.67
+  const run = spawnSync(process.execPath, ['qa-gate/unified-history-admin-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^📊 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗/.test(l)).slice(0, 8);
+    r.fail('전체 학생 통합 이력 (5대 앱 합산)', `회귀 테스트 실패 — ${lines.join(' / ') || 'unified-history-admin-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

@@ -22,7 +22,7 @@
  *   recordUnifiedSession({ site: 'battlelingo', game: 'typing', minutes: 2, score: 120, total: 10, accuracy: 80, wrongItems: [...] });
  *   const inst = mountUnifiedHistory(el, { site: 'battlelingo', email, seed, lang, theme: 'dark' });
  */
-import { writeUnifiedViaWriter } from "./unifiedHistoryWriter";
+import { writeUnifiedViaWriter } from "./unifiedHistoryWriter.js";
 
 
 const FB = {

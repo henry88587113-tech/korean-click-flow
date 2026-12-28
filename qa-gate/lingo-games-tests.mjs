@@ -218,7 +218,7 @@ ok("⑦ 통합 이력 라벨 — lingo_match '링고 매치' · word_rain '워�
 ok("⑦ 통합 이력 직접 쓰기 실패(커스텀 도메인 403) → github.io lingo-writer.html 대신 쓰기 폴백", () => {
   const uh = src("lib/unifiedHistory.js");
   const wr = src("lib/unifiedHistoryWriter.js");
-  assert.ok(uh.includes('from "./unifiedHistoryWriter"'), "writer import 없음");
+  assert.ok(/from "\.\/unifiedHistoryWriter(\.js)?"/.test(uh), "writer import 없음");
   assert.ok(uh.includes("writeUnifiedViaWriter(key,"), "recordUnifiedSession 폴백 없음");
   assert.ok(wr.includes("LINGO_HISTORY_WRITE") && wr.includes("LINGO_HISTORY_WRITE_RESULT"), "postMessage 프로토콜 없음");
   assert.ok(wr.includes("henry88587113-tech.github.io"), "writer origin 없음");

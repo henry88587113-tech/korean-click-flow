@@ -1,6 +1,12 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-29 수정 (v1.1.67) — 📊 관리자 「전체 학생 통합 이력 (5대 앱 합산)」 탭 (#/admin?section=unified-history):
+     · playon-academy student_history 읽기 전용(₩0) — 학생별 한 줄: 총 판수 · 총 문항 · 평균 정확도 · 총 학습 분 · 5대 앱 미니 칸 · 한글 소리 룰렛 도장 N/140
+     · Pre→Mid4→Mid8→Post12 점수 변화 + 향상폭(%p) · 연구 동의 배지 · 경고 단계(kct_penalties 읽기 전용 · 없으면 생략)
+     · 상단 요약 5칸 · 정렬 4종 · 필터(전체·2027 정식/지원자·연구 동의자만·초급·중급·3일 이상 미접속) · 검색 · 상세 펼침(최근 20세션)
+     · [📥 엑셀 CSV 저장] UTF-8 BOM · 기존 기능 변경 없음 · 쓰기 0건(보안 규칙 변경 없음)
+
    ⚠️ 2026-12-28 수정 (v1.1.66) — 🎡 한글 소리 룰렛 (가나다 휠) 정식 탑재 (#/games/hangul-roulette):
      · public/games/hangul-roulette.html (같은 출처 iframe · 140개 원어민 Edge-TTS MP3 base64 내장 · ₩0 · 외부 요청 0)
      · 3모드 — 🔊 자유 돌리기(14자음×10모음=140음절 · 드래그 스침) · 🎯 소리 퀴즈(10문제) · 🎤 따라하기(무료 SpeechRecognition ko-KR · 마이크 미지원 시 친절 안내 + '직접 체크' 대체 버튼)
@@ -118,7 +124,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.66';
+const CACHE = 'malmunclick-v1.1.67';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
