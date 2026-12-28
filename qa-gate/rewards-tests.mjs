@@ -518,8 +518,8 @@ ok("RewardsPage: 3단계 안내 · 도장 버튼 · 상점 · 리그 · 30일 �
   assert.ok(page.includes("p22.rewards."));
   assert.ok(page.includes("loadMyLearningLog"));
 });
-ok("서비스워커 캐시 버전 = malmunclick-v1.1.53 (v1.1.52 보상 기능 유지 · 12/28 단어 막기 탑재로 한 단계 올림)", () => {
-  assert.ok(rootFile("public/sw.js").includes("const CACHE = 'malmunclick-v1.1.53';"));
+ok("서비스워커 캐시 버전 = malmunclick-v1.1.54 (통합 학습 보상 합계 탑재로 한 단계 올림)", () => {
+  assert.ok(rootFile("public/sw.js").includes("const CACHE = 'malmunclick-v1.1.54';"));
 });
 
 console.log(`\n🏆 학습 보상 회귀 테스트: ${passed.length}건 통과${process.exitCode ? " (실패 있음)" : " · 실패 0"}`);

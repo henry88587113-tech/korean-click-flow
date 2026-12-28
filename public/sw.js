@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-28 수정 (v1.1.54) — 📊 통합 학습 보상 합계 (unified_rewards) — 읽기클릭·영고·말문클릭 한 아이디 합산:
+     · #/rewards 3초 요약(불꽃·별·이번 주 XP)에 다른 앱(unified_rewards/{emailKey})의 기록을 합산 표시 (로그인 시)
+     · 새 카드 「📊 통합 학습 합계」 — 읽기클릭·영고 별·XP·연속·이번 주 XP 행 (unifiedRewards.js · 클라우드 합계, ₩0)
+     · 읽기클릭 #/my-history(마이페이지) 통합 이력에 readclick 세션·라벨 추가 · 실패해도 이 기기 기록으로 그대로 동작
+     · 기존 몬스터 단어 막기·학습 보상·게임·다국어·PWA 변경 없음 · 유료 API 0원
    ⚠️ 2026-12-28 수정 (v1.1.53) — 👾 몬스터 단어 막기 (Word Defense) 정식 탑재 (#/games/word-defense · #/defense 별칭):
      · 캔버스 몬스터 타워 디펜스 — 몬스터가 머리에 쓴 문제를 읽고 3색 대포(과거·현재·미래 또는 뜻 3지선다)로 정답을 쏜다
      · 문제은행 111문항: 시제 45(과거·현재·미래 각 15) + 영어 낱말·표현 뜻 66 — 모두 정답 정확히 1개 · 보기 3개 섞기
@@ -84,7 +89,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.53';
+const CACHE = 'malmunclick-v1.1.54';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

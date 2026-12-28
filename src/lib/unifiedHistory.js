@@ -42,6 +42,7 @@ export const SITE_META = {
   battlelingo: { name: '배틀링고', en: 'BattleLingo', emoji: '⚔️', color: '#2563eb' },
   younggo: { name: '영고', en: 'YoungGo', emoji: '🎓', color: '#16a34a' },
   malmun: { name: '말문클릭', en: 'Malmun Click', emoji: '💬', color: '#d97706' },
+  readclick: { name: '읽기클릭', en: 'ReadClick', emoji: '📖', color: '#5b5bd6' },
   playon3d: { name: 'PLAY ON 3D', en: 'PLAY ON 3D', emoji: '🎮', color: '#7c3aed' },
   animalhunter: { name: 'AI 동물 헌터 3D', en: 'AI Animal Hunter 3D', emoji: '🐾', color: '#0d9488' },
 };
@@ -64,6 +65,8 @@ const GAME_LABELS = {
   run100: '100m 달리기', hurdle: '장애물 달리기', relay: '계주 달리기', gourd: '박 터뜨리기',
   cooking: '요리하기', convenience: '편의점 계산', basketball: '농구 슛', soccer: '축구 슛',
   swimming: '수영 레이스', bowling: '볼링', climb: '계단 오르기', gate: '문 통과',
+  // 읽기클릭
+  reading: '읽기 훈련',
   // 동물 헌터
   animal_hunt: '동물 찾기',
 };
