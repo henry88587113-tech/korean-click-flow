@@ -52,7 +52,7 @@ function GrowthChart({ series, t }) {
   const area = n > 1 ? `${linePts} L${xOf(n - 1).toFixed(1)},${base} L${xOf(0).toFixed(1)},${base} Z` : "";
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t("p26.growth.chartAria")} data-testid="growth-chart">
+    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block w-full max-w-[460px]" role="img" aria-label={t("p26.growth.chartAria")} data-testid="growth-chart">
       {/* 정확도 격자 */}
       {[100, 50, 0].map((g) => (
         <g key={g}>
@@ -185,6 +185,7 @@ export default function MyGrowthSection() {
   };
 
   const curStageInfo = plan.stages.find((s) => s.id === plan.current) || plan.stages[0];
+  const curStageNeedsTest = curStageInfo.state === "current";
 
   return (
     <section className="mt-4 space-y-4" data-testid="my-growth-section">
@@ -295,8 +296,8 @@ export default function MyGrowthSection() {
                   {t("p26.growth.placementLabel")}:{" "}
                   {hasPlacement ? t(CLASS_NAME_KEY[placementClass]) : t("p26.growth.classNone")}
                 </span>
-                {plan.current === "pre" ? (
-                  <span className="text-indigo-700">{t("p26.growth.testNextNow", { stage: t(STAGE_LABEL_KEY.pre) })}</span>
+                {curStageNeedsTest ? (
+                  <span className="text-indigo-700">{t("p26.growth.testNextNow", { stage: t(STAGE_LABEL_KEY[plan.current]) })}</span>
                 ) : plan.nextStage ? (
                   <span className="text-slate-600">
                     {t("p26.growth.testNextIn", { stage: t(STAGE_LABEL_KEY[plan.nextStage]), days: plan.daysToNextStage ?? 0 })}

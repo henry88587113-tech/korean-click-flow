@@ -276,6 +276,27 @@ export function recruitClassIdOf(classId) {
   return c === "INTERMEDIATE" ? "intermediate" : c === "BEGINNER" ? "beginner" : "";
 }
 
+/**
+ * 관리자가 접수판에서 반을 바꿀 때 함께 저장할 placement 패치 (최종 반배정은 관리자 변경 가능).
+ *  · 반 선택을 비우면 class_id만 비운다(placement 는 건드리지 않음).
+ *  · 반을 고르면 class_id(기존 접수판) + placement(assigned_by: admin · basis: admin_manual) 를 함께 기록해
+ *    이후 학생이 Pre 를 다시 봐도 자동 배정(level_test_auto)이 관리자 배정을 덮어쓰지 않는다.
+ */
+export function adminPlacementPatch(classId, assignedBy = "admin", nowIso = new Date().toISOString()) {
+  const value = String(classId || "");
+  if (!value) return { class_id: "" };
+  const cid = normalizeClassId(value);
+  return {
+    class_id: value,
+    placement: {
+      class_id: cid || String(value).toUpperCase(),
+      assigned_at: nowIso,
+      assigned_by: String(assignedBy || "admin"),
+      basis: "admin_manual",
+    },
+  };
+}
+
 const DAY_MS = 86400000;
 
 /**

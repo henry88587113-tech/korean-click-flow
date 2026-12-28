@@ -24,7 +24,7 @@ import {
   mergeLevelTests,
   normalizeConsent,
 } from "./kc2027Growth.js";
-import { KC2027_STAGES, normalizeClassId, recruitClassIdOf } from "./kc2027LevelTest.js";
+import { KC2027_STAGES, adminPlacementPatch, normalizeClassId, recruitClassIdOf } from "./kc2027LevelTest.js";
 
 /** 화면이 쓰는 내 통합 이력 키 — 저장된 키(이메일 해시 e_… 또는 학습 코드 c_…) 유지, 없으면 로그인 이메일로 자동 연결 */
 export function resolveStudentKey(email) {
@@ -195,18 +195,7 @@ export async function syncResearchMirror({ uid, email } = {}) {
   }
 }
 
-/** 관리자가 접수판에서 반을 바꿀 때 함께 저장할 placement 패치 (최종 반배정은 관리자 변경 가능) */
+/** 관리자가 접수판에서 반을 바꿀 때 함께 저장할 placement 패치 (순수 로직은 kc2027LevelTest.js) */
 export function buildAdminPlacementPatch(classId, assignedBy = "admin", nowIso = new Date().toISOString()) {
-  const value = String(classId || "");
-  if (!value) return { class_id: "" };
-  const cid = normalizeClassId(value);
-  return {
-    class_id: value,
-    placement: {
-      class_id: cid || String(value).toUpperCase(),
-      assigned_at: nowIso,
-      assigned_by: String(assignedBy || "admin"),
-      basis: "admin_manual",
-    },
-  };
+  return adminPlacementPatch(classId, assignedBy, nowIso);
 }

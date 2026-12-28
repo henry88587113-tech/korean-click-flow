@@ -87,6 +87,9 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
   ok("② 추천 반: 56.7 → BEGINNER · 60 → INTERMEDIATE · 63.3 → INTERMEDIATE", LT.recommendPlacement(56.7) === "BEGINNER" && LT.recommendPlacement(60) === "INTERMEDIATE" && LT.recommendPlacement(63.3) === "INTERMEDIATE");
   ok("② normalizeClassId beginner/중급 → 표준 대문자", LT.normalizeClassId("beginner") === "BEGINNER" && LT.normalizeClassId("중급반") === "INTERMEDIATE" && LT.normalizeClassId("x") === "");
   ok("② recruitClassIdOf INTERMEDIATE → intermediate", LT.recruitClassIdOf("INTERMEDIATE") === "intermediate" && LT.recruitClassIdOf("BEGINNER") === "beginner");
+  const adm = LT.adminPlacementPatch("intermediate", "admin", "2027-01-06T00:00:00.000Z");
+  ok("② 관리자 반 변경 패치: placement.assign_admin · admin_manual · INTERMEDIATE", adm.class_id === "intermediate" && adm.placement.class_id === "INTERMEDIATE" && adm.placement.assigned_by === "admin" && adm.placement.basis === "admin_manual" && adm.placement.assigned_at === "2027-01-06T00:00:00.000Z", JSON.stringify(adm));
+  ok("② 관리자 반 비우기 → class_id만 '' (placement 없음)", JSON.stringify(LT.adminPlacementPatch("")) === JSON.stringify({ class_id: "" }));
   // 단계 판정
   const pre = PRE_ISO;
   ok("② Pre 없음 → pre", LT.stageForNow(null, at(0)).stage === "pre");
