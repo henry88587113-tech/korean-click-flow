@@ -17,7 +17,7 @@ export const HIDDEN_PREFIXES = [
   "/games/",
   "/topik-game", "/topik-mock",
   "/korean-exams/", // 시험 상세·안내·체험 — 체험(/trial)은 하단 답안 바가 있다
-  "/level-test", "/level-exam", "/korean-level-test",
+  "/level-test", "/level-exam", "/korean-level-test", "/kc2027-level-test",
   "/escape", "/thursday-escape",
   "/battle/s/", "/battle/j/",
   "/preview/",

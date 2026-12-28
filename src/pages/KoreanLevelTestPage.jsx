@@ -198,6 +198,14 @@ export default function KoreanLevelTestPage() {
         <p className="mt-2 text-sm text-slate-600 md:text-base">
           웹진 문제지를 보면서 답을 고르면 서버가 자동 채점합니다. 결과는 최초·최근 진단 비교와 추천 교재에 사용됩니다.
         </p>
+        {/* 📝 2027 입학 레벨테스트(Pre · 30문항 · KC2027-STD-V1) 새 화면 안내 — 기존 진단 세트 흐름은 그대로 */}
+        <Link
+          to="/kc2027-level-test"
+          data-testid="legacy-to-kc2027-leveltest"
+          className="mt-3 block rounded-2xl border-2 border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-black text-indigo-800 transition hover:border-indigo-400 hover:bg-indigo-100"
+        >
+          {t("p26.levelTest.legacyBanner")}
+        </Link>
 
         {loading ? (
           <div className="flex justify-center py-16">

@@ -34,6 +34,7 @@ import { P22_TRANSLATIONS } from "../p22-rewards-translations";
 import { P23_TRANSLATIONS } from "../p23-word-defense-translations";
 import { P24_TRANSLATIONS } from "../p24-lingo-translations";
 import { P25_TRANSLATIONS } from "../p25-learning-nav-translations";
+import { P26_TRANSLATIONS } from "../p26-research-growth-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -107,13 +108,15 @@ for (const lang of Object.keys(rawLocales)) {
     : {};
   // 🧭 2027 학생 마이페이지 '학습 내비게이션' — { p25: { learningNav } }
   const p25 = P25_TRANSLATIONS[lang] ? { p25: P25_TRANSLATIONS[lang] } : {};
+  // 📈🎓 2027 Wave 3-B — 나의 향상 그래프 · 익명 연구 동의 · 입학 레벨테스트 — { p26: { growth, research, levelTest } }
+  const p26 = P26_TRANSLATIONS[lang] ? { p26: P26_TRANSLATIONS[lang] } : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
   const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = [
     rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}, p5, aboutV2, tv,
-    p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, battle, ui,
+    p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26, battle, ui,
   ].reduce((acc, part) => deepMerge(acc, part), {});
 }
 

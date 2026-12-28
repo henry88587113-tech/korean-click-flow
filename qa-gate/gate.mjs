@@ -813,4 +813,21 @@ console.log('== 14) 🧭 2027 Wave 2 (학습 내비게이션 · 플로팅 가림
   }
 }
 
+console.log('== 15) 📈🎓 2027 Wave 3-B (레벨테스트 Pre/Mid/Post · 반배정 · 연구 동의 · 나의 향상 그래프) 회귀 테스트');
+{
+  // 2026-12-28 신규 — KC2027-STD-V1 시험지 · 채점 · 단계 · 향상그래프 집계 · 연구 저장 writer · i18n p26 · 배선 정적 검사
+  const run = spawnSync(process.execPath, ['qa-gate/wave3b-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^📈🎓 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗/.test(l)).slice(0, 8);
+    r.fail('2027 Wave 3-B', `회귀 테스트 실패 — ${lines.join(' / ') || 'wave3b-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

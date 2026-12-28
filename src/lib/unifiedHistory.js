@@ -47,6 +47,8 @@ export const SITE_META = {
   readclick: { name: '읽기클릭', en: 'ReadClick', emoji: '📖', color: '#5b5bd6' },
   playon3d: { name: 'PLAY ON 3D', en: 'PLAY ON 3D', emoji: '🎮', color: '#7c3aed' },
   animalhunter: { name: 'AI 동물 헌터 3D', en: 'AI Animal Hunter 3D', emoji: '🐾', color: '#0d9488' },
+  // 2027 Wave 3-B — 한영 입트임(drive-tikitaka v13) 5대 앱 통합 이력 합류 라벨
+  drive_tikitaka: { name: '한영 입트임', en: 'KO·EN Speak', emoji: '🎙️', color: '#e11d48' },
 };
 
 const GAME_LABELS = {
@@ -72,6 +74,8 @@ const GAME_LABELS = {
   reading: '읽기 훈련',
   // 동물 헌터
   animal_hunt: '동물 찾기',
+  // 한영 입트임 (drive-tikitaka v13) — 한 판 = 시작→정지 말하기 세션
+  speaking: '말하기 세션',
 };
 
 export function gameLabelOf(game) {

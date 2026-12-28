@@ -39,6 +39,7 @@ const BuddyChatPage = lazy(() => import('@/pages/BuddyChatPage'));
 const CareerCenterPage = lazy(() => import('@/pages/CareerCenterPage'));
 const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
 const Recruit2027Page = lazy(() => import('@/pages/Recruit2027Page'));
+const Kc2027LevelTestPage = lazy(() => import('@/pages/Kc2027LevelTestPage'));
 const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
 const LevelAssessmentRunner = lazy(() => import('@/pages/LevelAssessmentRunner'));
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -337,6 +338,8 @@ const AuthenticatedApp = () => {
       <Route path="/korean-exams/:examId/intro" element={<ExamIntroPage />} />
       <Route path="/korean-exams/:examId/trial" element={<ExamTrialPage />} />
       <Route path="/korean-level-test" element={<KoreanLevelTestPage />} />
+      {/* 📝 2027 입학 레벨테스트(Pre) · 4주(Mid4) · 8주(Mid8) · 12주(Post12) — KC2027-STD-V1 (동일 난이도 · 향상 그래프 · 연구 동의 연동) */}
+      <Route path="/kc2027-level-test" element={<Kc2027LevelTestPage />} />
       <Route path="/listen-repeat-books" element={<ListenRepeatBooksPage />} />
       <Route path="/listen-repeat-books/:id" element={<ListenRepeatBookDetailPage />} />
       <Route path="/survey/:slug" element={<SurveyErrorBoundary><SurveyPage /></SurveyErrorBoundary>} />

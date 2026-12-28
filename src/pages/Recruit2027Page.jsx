@@ -434,7 +434,7 @@ export default function Recruit2027Page() {
                 {t("p12.recruit.ctaApply")}
               </button>
               <Link
-                to="/korean-level-test"
+                to="/kc2027-level-test"
                 data-testid="recruit-hero-leveltest-cta"
                 className="rounded-2xl border-2 border-white/70 px-5 py-3 text-sm font-black text-white transition hover:bg-white/10"
               >
@@ -522,6 +522,27 @@ export default function Recruit2027Page() {
           </div>
         </section>
 
+        {/* 📝 2027 입학 레벨테스트 (Pre · 30문항 · KC2027-STD-V1) — 같은 시험지로 4·8·12주 비교 · 결과는 나의 향상 그래프에 자동 저장 */}
+        <section id="recruit-level-test-2027" className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-leveltest-2027">
+          <div className="rounded-3xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-5 md:p-6">
+            <h2 className="text-lg font-black text-slate-900 md:text-xl">{t("p26.levelTest.recruitTitle")}</h2>
+            <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{t("p26.levelTest.recruitDesc")}</p>
+            <ul className="mt-3 space-y-1 text-xs font-bold text-indigo-800">
+              <li>· {t("p26.levelTest.recruitPoint1")}</li>
+              <li>· {t("p26.levelTest.recruitPoint2")}</li>
+              <li>· {t("p26.levelTest.recruitPoint3")}</li>
+            </ul>
+            <Link
+              to="/kc2027-level-test"
+              data-testid="recruit-leveltest-2027-go"
+              className="mt-3 inline-flex items-center justify-center rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-indigo-700"
+            >
+              {t("p26.levelTest.recruitCta")}
+            </Link>
+            <p className="mt-2 break-keep text-[11px] font-bold text-slate-500">{t("p26.levelTest.recruitNote")}</p>
+          </div>
+        </section>
+
         {/* 앱 설치 · 푸시 알림 안내 */}
         <section id="app-install" ref={installRef} className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-app-install">
           <div className="rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 md:p-6">
@@ -557,7 +578,7 @@ export default function Recruit2027Page() {
                 <h3 className="mt-5 text-sm font-black text-slate-800">{t("p12.recruit.confirmNextTitle")}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
                   <Link
-                    to="/korean-level-test"
+                    to="/kc2027-level-test"
                     data-testid="recruit-confirm-level"
                     className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600"
                   >
@@ -580,6 +601,7 @@ export default function Recruit2027Page() {
                   </button>
                 </div>
                 <p className="mt-3 break-keep text-xs font-semibold text-slate-500">{t("p12.recruit.confirmNote")}</p>
+                <p className="mt-1 break-keep text-[11px] font-bold text-indigo-600">{t("p26.levelTest.recruitLinkNote")}</p>
                 <div className="mt-4">
                   <Link to="/" className="text-xs font-black text-slate-500 hover:text-slate-700">{t("p12.recruit.confirmBtnHome")}</Link>
                 </div>
@@ -629,7 +651,7 @@ export default function Recruit2027Page() {
                 ) : null}
                 <p className="mt-3 text-sm font-semibold text-slate-600">{t("p12.recruit.alreadyNext")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  <Link to="/korean-level-test" data-testid="recruit-existing-level" className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600">
+                  <Link to="/kc2027-level-test" data-testid="recruit-existing-level" className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600">
                     {t("p12.recruit.confirmBtnLevel")}
                   </Link>
                   <Link to="/register" className="rounded-xl bg-indigo-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-indigo-600">

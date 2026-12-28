@@ -22,6 +22,10 @@ import {
   adminLoadRecruitApplications,
   adminUpdateRecruitApplication,
 } from "@/lib/recruit2027Service";
+import { buildAdminPlacementPatch } from "@/lib/kc2027ResearchService";
+
+const KC2027_LT_STAGES = ["pre", "mid4", "mid8", "post12"];
+const KC2027_LT_LABELS = { pre: "Pre", mid4: "Mid4", mid8: "Mid8", post12: "Post12" };
 
 function fmtDate(iso) {
   const ms = Date.parse(iso || "");
@@ -160,6 +164,12 @@ export default function Recruit2027Section() {
     if ((row.level_test_score ?? null) === value) return;
     const ok = await patchRow(row.id, { level_test_score: value });
     if (ok) flash(row.id, "✓ 점수 저장됨");
+  };
+
+  /** 반 배정 변경 — 최종 반배정은 관리자 변경 가능 → placement 도 함께 기록(assigned_by: admin · basis: admin_manual) */
+  const changeClass = async (row, value) => {
+    const ok = await patchRow(row.id, buildAdminPlacementPatch(value, "admin"));
+    if (ok) flash(row.id, "✓ 반 배정 저장됨");
   };
 
   const setGrowthField = (id, m, field, value) => {
@@ -357,6 +367,17 @@ export default function Recruit2027Section() {
                       >
                         🗓️ 2026 참여: {participationLabel(row.participation_2026)}
                       </span>
+                      <span
+                        data-testid={`recruit-consent-badge-${row.id}`}
+                        data-consent={row.research_consent === true ? "1" : "0"}
+                        className={
+                          row.research_consent === true
+                            ? "rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-black text-emerald-800 ring-1 ring-emerald-200"
+                            : "rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-400"
+                        }
+                      >
+                        🔬 연구 {row.research_consent === true ? "동의" : "미동의"}
+                      </span>
                     </div>
                     <p className="mt-1 break-keep text-xs font-semibold text-slate-500">
                       🌍 {row.country || "—"}{row.timezone ? ` (${row.timezone})` : ""} · ✉️ {row.email || "—"}{row.contact ? ` · 💬 ${row.contact}` : ""} · 🕒 {fmtDate(row.created_date)}
@@ -364,6 +385,28 @@ export default function Recruit2027Section() {
                     {row.korean_level || row.goal ? (
                       <p className="mt-0.5 break-keep text-xs font-semibold text-slate-500">
                         🗣️ {row.korean_level || "—"}{row.goal ? ` · 🎯 ${row.goal}` : ""}
+                      </p>
+                    ) : null}
+                    <p className="mt-1 flex flex-wrap items-center gap-1 text-[10.5px] font-black" data-testid={`recruit-leveltests-${row.id}`}>
+                      <span className="text-slate-500">📝 레벨테스트</span>
+                      {KC2027_LT_STAGES.map((st) => {
+                        const rec = row.level_tests && row.level_tests[st];
+                        const hasRec = rec && (rec.total != null || rec.accuracy != null);
+                        const acc = hasRec ? Math.round(Number(rec.accuracy != null ? rec.accuracy : (Number(rec.total) ? (Number(rec.score) / Number(rec.total)) * 100 : 0)) || 0) : 0;
+                        return (
+                          <span
+                            key={st}
+                            data-testid={`recruit-lt-${st}-${row.id}`}
+                            className={hasRec ? "rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800 ring-1 ring-indigo-200" : "rounded-full bg-slate-100 px-2 py-0.5 text-slate-400"}
+                          >
+                            {KC2027_LT_LABELS[st]}: {hasRec ? `${Math.round(Number(rec.score) || 0)}/${Math.round(Number(rec.total) || 0)} (${acc}%)` : "—"}
+                          </span>
+                        );
+                      })}
+                    </p>
+                    {row.placement && row.placement.class_id ? (
+                      <p className="mt-1 break-keep text-[10.5px] font-bold text-slate-400" data-testid={`recruit-placement-${row.id}`}>
+                        🎯 배정: {classLabel(String(row.placement.class_id || "").toLowerCase())} · {row.placement.basis || "—"} · {row.placement.assigned_by || "—"}{row.placement.assigned_at ? ` · ${fmtDate(row.placement.assigned_at)}` : ""}
                       </p>
                     ) : null}
                     <p className="mt-1 break-keep text-[11px] font-bold text-slate-400">
@@ -460,7 +503,7 @@ export default function Recruit2027Section() {
                     <select
                       data-testid={`recruit-class-${row.id}`}
                       value={row.class_id || ""}
-                      onChange={(e) => patchRow(row.id, { class_id: e.target.value })}
+                      onChange={(e) => changeClass(row, e.target.value)}
                       disabled={busyId === row.id}
                       className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black outline-none focus:border-blue-400"
                     >
