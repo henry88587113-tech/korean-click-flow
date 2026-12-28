@@ -1,24 +1,29 @@
 /**
  * unifiedRewards.js — 🏆 통합 학습 보상 합계 (말문클릭 · 영고 · 읽기클릭 … · ₩0)
  *
- * playon-academy Firestore `unified_rewards/{emailKey}` 문서 하나를 각 사이트가 함께 쓴다.
- *   · 각 사이트는 자기 칸(sites.malmun / sites.younggo / sites.readclick …)만 바꾼다
- *     → 중첩 필드 마스크(sites.<site>)라 다른 앱 칸을 덮어쓰지 않는다.
+ * 사이트마다 자기 Firebase 프로젝트에만 쓸 수 있다(무료 Spark · 공개 API 키의 도메인 제한 때문):
+ *   · 읽기클릭(github.io)  → playon-academy  `unified_rewards/{emailKey}`.sites.readclick  (읽기 공개 · 익명 세션 쓰기)
+ *   · 말문클릭(malmoonclick.com) → korean-click-flow `unified_rewards/{emailKey}`          (읽기 공개 · 로그인 사용자 본인 쓰기)
+ *   · 영고(younggo.kr)     → speak-young-go-live `unified_rewards/{emailKey}`              (로그인(익명) 세션 읽기·쓰기)
+ *
+ * 그래서 '읽기'는 세 프로젝트를 모두 모아 합치고, '쓰기'는 내 사이트 프로젝트에만 한다.
  *   · emailKey = unifiedHistory.js 의 emailToKey(email) 와 같은 값
  *     ('e_' + sha256('unified-history-v1:' + email).slice(0, 32)) — 이메일 원문은 저장하지 않는다.
- *   · 읽기는 공개(GET/batchGet), 쓰기는 playon-academy 익명 세션 토큰(₩0).
- *   · 실패해도 앱은 이 브라우저 localStorage 기록만으로 그대로 동작한다(throw 금지).
+ *   · 다른 앱 기록이 안 읽히면(도메인 제한·권한) 조용히 건너뛰고 있는 것만 정직하게 표시한다(throw 금지).
  *
- *  사이트의 localStorage 보상(rewards.js 상태) → buildSiteSnapshot() → syncSiteRewards()
- *  다른 앱들이 쓴 합계 읽기 → readUnifiedRewards() → mergeUnifiedRewards() 로 합산 표시.
+ *  이 사이트의 localStorage 보상(rewards.js 상태) → buildSiteSnapshot() → syncSiteRewards(site, email, rewards, opts)
+ *  합계 읽기 → readUnifiedRewards(email) → mergeUnifiedRewards(localSite, localRewards, sites)
  */
 import { emailToKey, kstDay } from "./unifiedHistory";
 import { kstDayKey, addDaysKey, weekDayKeys } from "./rewards";
 
-const FB = { projectId: "playon-academy", apiKey: "AIzaSyC9HzfiqS21HlJfK31lkr7YpIV4HLUTMqQ" };
+const PROJECTS = {
+  playon: { pid: "playon-academy", key: "AIzaSyC9HzfiqS21HlJfK31lkr7YpIV4HLUTMqQ" },
+  kcf: { pid: "korean-click-flow", key: "AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ" },
+  syg: { pid: "speak-young-go-live", key: "AIzaSyBUDg34BilICTAVUHBr4NTVMwHUXSP9mRI" },
+};
 const COLLECTION = "unified_rewards";
-const TOKEN_KEY = "bmn_install_token_v1"; // playon-academy 익명 세션 토큰(다른 비콘과 같은 키)
-const BASE = `projects/${FB.projectId}/databases/(default)/documents`;
+const SYG_TOKEN_KEY = "bmn_syg_anon_token_v1";
 
 /** 앱 표시 이름 (브랜드명 — 모든 언어 공통) */
 export const UNIFIED_SITE_LABEL = {
@@ -68,46 +73,13 @@ function fromFs(v) {
   return null;
 }
 
-/* ───────────────────────── 익명 세션 토큰 (₩0) ───────────────────────── */
-let tokenCache = "";
-let tokenExpiry = 0;
-let tokenPromise = null;
-function getIdToken() {
-  if (tokenCache && Date.now() < tokenExpiry) return Promise.resolve(tokenCache);
-  if (tokenPromise) return tokenPromise;
-  tokenPromise = (async () => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || "null");
-      if (saved && saved.token && Date.now() < saved.exp) {
-        tokenCache = saved.token;
-        tokenExpiry = saved.exp;
-        return tokenCache;
-      }
-    } catch (e) { /* 무시 */ }
-    try {
-      const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB.apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ returnSecureToken: true }),
-      });
-      if (!res.ok) return "";
-      const json = await res.json().catch(() => ({}));
-      const token = json.idToken || "";
-      if (token) {
-        tokenCache = token;
-        tokenExpiry = Date.now() + 50 * 60 * 1000;
-        try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token, exp: tokenExpiry })); } catch (e) { /* 무시 */ }
-      }
-      return token;
-    } catch (e) { return ""; }
-  })().then((t) => { tokenPromise = null; return t; }, () => { tokenPromise = null; return ""; });
-  return tokenPromise;
-}
+/* ───────────────────────── 공용 Firestore REST (₩0 · throw 금지) ───────────────────────── */
+function base(project) { return `projects/${project.pid}/databases/(default)/documents`; }
 
-async function fsBatchGetOne(path) {
+async function fsBatchGetOne(project, path) {
   try {
-    const full = `${BASE}/${path}`;
-    const res = await fetch(`https://firestore.googleapis.com/v1/${BASE}:batchGet?key=${FB.apiKey}`, {
+    const full = `${base(project)}/${path}`;
+    const res = await fetch(`https://firestore.googleapis.com/v1/${base(project)}:batchGet?key=${project.key}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ documents: [full] }),
@@ -121,26 +93,54 @@ async function fsBatchGetOne(path) {
     return { err: true, doc: null };
   }
 }
-async function fsCommit(writes) {
-  const token = await getIdToken();
-  if (!token) return { ok: false, status: 0 };
+async function fsCommit(project, writes, token) {
   try {
-    const res = await fetch(`https://firestore.googleapis.com/v1/${BASE}:commit?key=${FB.apiKey}`, {
+    const res = await fetch(`https://firestore.googleapis.com/v1/${base(project)}:commit?key=${project.key}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ writes }),
       keepalive: true,
     });
-    if (res.ok) return { ok: true, status: 200 };
-    if (res.status === 401 || res.status === 403) {
-      tokenCache = "";
-      tokenExpiry = 0;
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* 무시 */ }
-    }
-    return { ok: false, status: res.status };
+    return { ok: res.ok, status: res.status };
   } catch (e) {
     return { ok: false, status: 0 };
   }
+}
+
+let sygToken = "";
+let sygTokenExp = 0;
+let sygTokenPromise = null;
+/** speak-young-go-live 익명 세션 토큰 (younggo.kr · github.io 도메인에서 허용) */
+function getSygToken() {
+  if (sygToken && Date.now() < sygTokenExp) return Promise.resolve(sygToken);
+  if (sygTokenPromise) return sygTokenPromise;
+  sygTokenPromise = (async () => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SYG_TOKEN_KEY) || "null");
+      if (saved && saved.token && Date.now() < saved.exp) {
+        sygToken = saved.token;
+        sygTokenExp = saved.exp;
+        return sygToken;
+      }
+    } catch (e) { /* 무시 */ }
+    try {
+      const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${PROJECTS.syg.key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ returnSecureToken: true }),
+      });
+      if (!res.ok) return "";
+      const json = await res.json().catch(() => ({}));
+      const token = json.idToken || "";
+      if (token) {
+        sygToken = token;
+        sygTokenExp = Date.now() + 50 * 60 * 1000;
+        try { sessionStorage.setItem(SYG_TOKEN_KEY, JSON.stringify({ token, exp: sygTokenExp })); } catch (e) { /* 무시 */ }
+      }
+      return token;
+    } catch (e) { return ""; }
+  })().then((t) => { sygTokenPromise = null; return t; }, () => { sygTokenPromise = null; return ""; });
+  return sygTokenPromise;
 }
 
 /* ───────────────────────── 사이트 스냅샷 · 병합 ───────────────────────── */
@@ -201,34 +201,43 @@ export function mergeSiteSnapshot(prev, next) {
   return out;
 }
 
-/** 내 기록을 통합 보상 문서의 내 칸(sites.<site>)에 올린다 (best-effort) */
-export async function syncSiteRewards(site, email, rewards) {
+/**
+ * 내 기록을 내 사이트의 Firebase 프로젝트 `unified_rewards/{emailKey}` 에 올린다 (best-effort).
+ *   · malmun: opts.accessToken(말문클릭 로그인 Firebase idToken) + opts.uid 필요 (규칙: owner_user_id 본인)
+ *   · younggo: 익명 세션 토큰 자동 발급 (younggo.kr 도메인)
+ *   · 그 밖: playon-academy 익명 세션 토큰 (읽기클릭이 쓰는 곳)
+ */
+export async function syncSiteRewards(site, email, rewards, opts = {}) {
   try {
     const key = emailToKey(email);
-    if (!site || !key) return { ok: false };
+    if (!site || !key) return { ok: false, code: "no-key" };
     const snap = buildSiteSnapshot(rewards, site);
+    const target = site === "malmun" ? PROJECTS.kcf : site === "younggo" ? PROJECTS.syg : PROJECTS.playon;
+    let token = "";
+    if (site === "malmun") {
+      token = opts.accessToken || "";
+      if (!token) return { ok: false, code: "no-token" };
+    } else if (site === "younggo") {
+      token = await getSygToken();
+      if (!token) return { ok: false, code: "no-token" };
+    } else {
+      return { ok: false, code: "unsupported-site" };
+    }
+    const prevGot = await fsBatchGetOne(target, `${COLLECTION}/${key}`);
+    const prev = prevGot.doc ? fromFs(prevGot.doc.fields) : null;
+    const merged = mergeSiteSnapshot(prev || {}, snap);
+    const fields = { ...merged, key, v: 1 };
+    if (site === "malmun" && opts.uid) fields.owner_user_id = String(opts.uid);
+    const docName = `${base(target)}/${COLLECTION}/${key}`;
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const got = await fsBatchGetOne(`${COLLECTION}/${key}`);
+      const got = attempt === 0 ? prevGot : await fsBatchGetOne(target, `${COLLECTION}/${key}`);
       if (got.err) continue;
       const cur = got.doc;
-      let prev = null;
-      try {
-        prev = cur ? fromFs(cur.fields && cur.fields.sites && cur.fields.sites.mapValue && cur.fields.sites.mapValue.fields && cur.fields.sites.mapValue.fields[site]) : null;
-      } catch (e) { prev = null; }
-      const merged = mergeSiteSnapshot(prev, snap);
-      const docName = `${BASE}/${COLLECTION}/${key}`;
-      const fields = {
-        key: { stringValue: key },
-        v: { integerValue: "1" },
-        sites: { mapValue: { fields: { [site]: toFs(merged) } } },
-        updated_at: { stringValue: merged.updated_at },
-      };
       const write = {
-        update: { name: docName, fields },
-        updateMask: { fieldPaths: ["key", "v", `sites.${site}`, "updated_at"] },
+        update: { name: docName, fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, toFs(v)])) },
         currentDocument: cur && cur.updateTime ? { updateTime: cur.updateTime } : { exists: false },
       };
-      const res = await fsCommit([write]);
+      const res = await fsCommit(target, [write], token);
       if (res.ok) return { ok: true, key };
       if ([409, 400, 401, 403].includes(res.status)) continue;
       return { ok: false, status: res.status };
@@ -239,19 +248,56 @@ export async function syncSiteRewards(site, email, rewards) {
   }
 }
 
-/** 통합 보상 문서 읽기(공개 읽기) → { ok, key, sites, exists } */
+/**
+ * 통합 보상 읽기 — 세 프로젝트를 모두 모아 사이트별 칸으로 돌려준다.
+ *   · playon: `unified_rewards/{emailKey}` → .sites (읽기클릭 + 그 밖)
+ *   · kcf:    `unified_rewards/{emailKey}` → sites.malmun (읽기 공개)
+ *   · syg:    `unified_rewards/{emailKey}` → sites.younggo (익명 세션 토큰 필요 — 도메인 제한으로 실패하면 건너뜀)
+ */
 export async function readUnifiedRewards(email) {
+  const key = emailToKey(email);
+  if (!key) return { ok: false };
+  const sites = {};
+  const sources = { playon: false, kcf: false, syg: false };
   try {
-    const key = emailToKey(email);
-    if (!key) return { ok: false };
-    const got = await fsBatchGetOne(`${COLLECTION}/${key}`);
-    if (got.err) return { ok: false, key };
-    if (!got.doc) return { ok: true, key, sites: {}, exists: false };
-    const sites = fromFs(got.doc.fields && got.doc.fields.sites) || {};
-    return { ok: true, key, sites: sites && typeof sites === "object" ? sites : {}, exists: true };
-  } catch (e) {
-    return { ok: false };
-  }
+    const g = await fsBatchGetOne(PROJECTS.playon, `${COLLECTION}/${key}`);
+    if (!g.err && g.doc) {
+      const obj = fromFs(g.doc.fields) || {};
+      const s = obj.sites && typeof obj.sites === "object" ? obj.sites : {};
+      for (const k of Object.keys(s)) if (s[k] && typeof s[k] === "object") { sites[k] = { ...(sites[k] || {}), ...s[k] }; sources.playon = true; }
+    } else if (!g.err) { sources.playon = true; }
+  } catch (e) { /* 무시 */ }
+  try {
+    const g = await fsBatchGetOne(PROJECTS.kcf, `${COLLECTION}/${key}`);
+    if (!g.err && g.doc) {
+      const obj = fromFs(g.doc.fields) || {};
+      if (obj && (obj.stars !== undefined || obj.xp !== undefined)) {
+        sites.malmun = { ...(sites.malmun || {}), ...obj, site: "malmun" };
+        sources.kcf = true;
+      }
+    } else if (!g.err) { sources.kcf = true; }
+  } catch (e) { /* 무시 */ }
+  try {
+    const t = await getSygToken();
+    if (t) {
+      const full = `${base(PROJECTS.syg)}/${COLLECTION}/${key}`;
+      const res = await fetch(`https://firestore.googleapis.com/v1/${base(PROJECTS.syg)}:batchGet?key=${PROJECTS.syg.key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+        body: JSON.stringify({ documents: [full] }),
+      });
+      if (res.ok) {
+        sources.syg = true;
+        const arr = await res.json().catch(() => null);
+        const hit = Array.isArray(arr) ? arr.find((row) => row && row.found && row.found.name === full) : null;
+        if (hit) {
+          const obj = fromFs(hit.found.fields) || {};
+          if (obj && (obj.stars !== undefined || obj.xp !== undefined)) sites.younggo = { ...(sites.younggo || {}), ...obj, site: "younggo" };
+        }
+      }
+    }
+  } catch (e) { /* 무시 */ }
+  return { ok: true, key, sites, exists: Object.keys(sites).length > 0, sources };
 }
 
 /** 날짜 키 집합의 '오늘/어제까지 이어진' 연속 일수 */
@@ -331,4 +377,4 @@ export function mergeUnifiedRewards(localSite, localRewards, cloudSites, nowMs =
 }
 
 /** 테스트용 내부 상수 */
-export const __unifiedRewardsInternals = { BASE, COLLECTION, kstDay };
+export const __unifiedRewardsInternals = { PROJECTS, COLLECTION, kstDay };

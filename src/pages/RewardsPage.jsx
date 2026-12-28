@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { useI18n } from "@/i18n/I18nContext";
 import { useAuth } from "@/lib/AuthContext";
 import { loadMyLearningLog } from "@/lib/autoStudyService";
+import { auth } from "@/lib/firebase";
 import {
   readUnifiedRewards,
   syncSiteRewards,
@@ -82,19 +83,28 @@ export default function RewardsPage() {
   useEffect(() => subscribeRewards((next) => setRewards(next)), []);
 
   // 로그인 상태면 내 보상 칸을 올리고, 다른 앱이 모은 합계를 읽어 온다 (읽기클릭 이력이 합계에 포함됨)
+  // · 내 칸은 korean-click-flow Firestore(unified_rewards/{emailKey}) 에 로그인 토큰으로 쓴다(규칙: owner_user_id 본인)
   useEffect(() => {
     let alive = true;
-    if (!user?.email) {
+    const email = String(user?.email || "").trim().toLowerCase();
+    if (!email) {
       setCloudRewards(null);
       return undefined;
     }
     (async () => {
-      try { await syncSiteRewards("malmun", user.email, rewards); } catch (e) { /* 무시 */ }
-      const res = await readUnifiedRewards(user.email);
+      try {
+        const cur = auth && auth.currentUser;
+        let accessToken = "";
+        if (cur && typeof cur.getIdToken === "function") {
+          accessToken = await cur.getIdToken().catch(() => "");
+        }
+        await syncSiteRewards("malmun", email, rewards, { uid: (cur && cur.uid) || user?.id || "", accessToken });
+      } catch (e) { /* 무시 */ }
+      const res = await readUnifiedRewards(email);
       if (alive) setCloudRewards(res && res.ok ? res : null);
     })();
     return () => { alive = false; };
-  }, [user?.email, rewards]);
+  }, [user?.email, user?.id, rewards]);
 
   useEffect(() => {
     if (!toast) return undefined;
