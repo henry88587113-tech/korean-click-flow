@@ -312,7 +312,7 @@ export default function SiteHeader() {
         </nav>
 
         {/* 오른쪽: 인증 영역 + 언어 선택기 */}
-        <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1 xl:gap-1.5">
           <Link
             to="/recruit-2027"
             onClick={closeAll}
@@ -330,7 +330,7 @@ export default function SiteHeader() {
             {t("ui.consult.short")}
           </Link>
           <div className="block">
-            <InstallAppButton variant="header" className="px-2.5 lg:px-2 xl:px-2.5" />
+            <InstallAppButton variant="header" className="px-2 sm:px-2.5 lg:px-2 xl:px-2.5" />
           </div>
           <BgmToggle />
           <div className="hidden sm:block">
@@ -344,7 +344,7 @@ export default function SiteHeader() {
             title={t("p22.rewards.navLabel")}
             data-testid="header-rewards-link"
             className={
-              "inline-flex h-8 w-8 items-center justify-center rounded-full text-base transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:h-9 xl:w-9 " +
+              "hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full text-base transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 xl:h-9 xl:w-9 " +
               (location.pathname === "/rewards" ? "bg-white/15 text-white" : "text-slate-300 hover:bg-white/10 hover:text-white")
             }
           >
