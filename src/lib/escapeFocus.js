@@ -60,6 +60,10 @@ html.esc-focus .bmn-bug-back {
   display: flex;
   flex-direction: column;
   background: #071021;
+  /* 부모의 space-y 같은 자동 여백이 fixed 무대를 12px 밀지 않게 */
+  margin: 0 !important;
+  border-radius: 0 !important;
+  max-width: none !important;
 }
 .esc-stage button,
 .esc-stage a,
