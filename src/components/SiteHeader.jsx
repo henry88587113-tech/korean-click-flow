@@ -24,6 +24,7 @@ import { useNotifications } from "@/hooks/useNotifications";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import TeacherMessagesBellLink from "@/components/notifications/TeacherMessagesBellLink";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
+import { BgmToggle } from "@/components/common/BackgroundMusic";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
 import I18nProfileSyncBridge from "@/components/i18n/I18nProfileSyncBridge";
 import { useI18n } from "@/i18n/I18nContext";
@@ -326,11 +327,12 @@ export default function SiteHeader() {
             className="hidden 2xl:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-500 px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_0_14px_rgba(16,185,129,0.35)] transition-colors hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
           >
             <Handshake className="h-4 w-4" aria-hidden="true" />
-            상담 신청
+            {t("ui.consult.short")}
           </Link>
           <div className="block">
             <InstallAppButton variant="header" className="px-2.5 lg:px-2 xl:px-2.5" />
           </div>
+          <BgmToggle />
           <div className="hidden sm:block">
             <LanguageSelector variant="desktop" />
           </div>
@@ -518,12 +520,17 @@ export default function SiteHeader() {
                 onClick={closeAll}
                 className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 py-3 text-sm font-bold text-white"
               >
-                <Handshake className="h-5 w-5" aria-hidden="true" /> 수업 상담 신청
+                <Handshake className="h-5 w-5" aria-hidden="true" /> {t("ui.consult.mobile")}
               </Link>
             </div>
 
             <div className="mt-3">
               <LanguageSelector variant="mobile" />
+            </div>
+
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+              <span className="text-sm font-medium text-slate-200">🎵 BGM</span>
+              <BgmToggle className="bg-white/10" />
             </div>
 
             <div className="mt-3">

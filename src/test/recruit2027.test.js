@@ -38,8 +38,8 @@ import locales from "@/i18n/locales";
 import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
 
 describe("2027 모집 카운트다운 (KST)", () => {
-  it("모집 기간은 2026-12-21 ~ 2027-01-02", () => {
-    expect(Date.parse(RECRUIT_2027_START_ISO)).toBe(Date.parse("2026-12-21T00:00:00+09:00"));
+  it("모집 기간은 2026-12-17 ~ 2027-01-02", () => {
+    expect(Date.parse(RECRUIT_2027_START_ISO)).toBe(Date.parse("2026-12-17T00:00:00+09:00"));
     expect(Date.parse(RECRUIT_2027_DEADLINE_ISO)).toBe(Date.parse("2027-01-02T23:59:59+09:00"));
   });
 

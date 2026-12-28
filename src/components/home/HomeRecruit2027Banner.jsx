@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n/I18nContext";
 import { computeRecruitCountdown } from "@/lib/recruit2027";
 
 /**
- * 🎓 메인 홈 상단 배너 — 2027년 코리언클릭 국제교육원 학생 모집 (2026-12-21 ~ 2027-01-02)
+ * 🎓 메인 홈 상단 배너 — 2027년 코리언클릭 국제교육원 학생 모집 (2026-12-17 ~ 2027-01-02)
  * 마감 후에는 자동으로 사라진다.
  */
 export default function HomeRecruit2027Banner() {
@@ -31,7 +31,7 @@ export default function HomeRecruit2027Banner() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="rounded-full bg-black/25 px-3 py-1.5 text-sm font-black shadow" data-testid="home-recruit-dday">
-            ⏰ {dText} · 2026-12-21 ~ 2027-01-02
+            ⏰ {dText} · 2026-12-17 ~ 2027-01-02
           </span>
           <Link
             to="/recruit-2027"

@@ -91,6 +91,7 @@ import SignupAttributionTracker from '@/components/SignupAttributionTracker';
 import SignupConsentRecorder from '@/components/auth/SignupConsentRecorder';
 import GuestPostGameCta from '@/components/games/GuestPostGameCta';
 import FaqChatbotLauncher from '@/components/chatbot/FaqChatbotLauncher';
+import { BgmController } from '@/components/common/BackgroundMusic';
 import GameProfileGate from '@/components/games/GameProfileGate';
 const PremiumCheckoutPage = lazy(() => import('@/pages/PremiumCheckoutPage'));
 const PremiumSuccessPage = lazy(() => import('@/pages/PremiumSuccessPage'));
@@ -364,6 +365,7 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <ScrollToTop />
+          <BgmController />
           <AuthenticatedApp />
         </Router>
         <ShadcnToaster />

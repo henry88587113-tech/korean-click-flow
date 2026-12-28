@@ -661,6 +661,32 @@ function injectCss() {
   document.head.appendChild(style);
 }
 
+/** 버그 신고 버튼·입력창 문구 — 사이트 언어(<html lang>)에 맞춰 한국어/영어 (그 밖의 언어는 영어) */
+const BUG_UI = {
+  ko: {
+    title: '버그 신고', tip: '버그 신고 — 불편한 점을 알려 주세요', head: '🐛 버그 신고',
+    desc: '불편한 점을 한 줄로 알려 주세요. 지금 화면 주소와 함께 개발팀에 바로 전달됩니다.',
+    msgPh: '예) 방탈출 3번 문에서 정답을 맞혔는데 안 열려요', contactPh: '연락처(선택) — 답을 받고 싶으면 적어 주세요',
+    cancel: '취소', send: '보내기', empty: '내용을 한 줄 적어 주세요', sending: '보내는 중…',
+    done: '✅ 접수됐습니다. 고맙습니다!', fail: '전송이 안 됐어요. 잠시 뒤 다시 시도해 주세요.',
+  },
+  en: {
+    title: 'Report a bug', tip: 'Report a bug — tell us what went wrong', head: '🐛 Report a bug',
+    desc: 'Describe the problem in one line. It is sent to the team together with the current page address.',
+    msgPh: 'e.g. The answer was right at door 3 but the door did not open', contactPh: 'Contact (optional) — leave it if you want a reply',
+    cancel: 'Cancel', send: 'Send', empty: 'Please write one line first', sending: 'Sending…',
+    done: '✅ Received. Thank you!', fail: 'Could not send. Please try again in a moment.',
+  },
+};
+function bugUi() {
+  try {
+    const l = String((typeof document !== 'undefined' && document.documentElement.getAttribute('lang')) || 'ko').toLowerCase();
+    return l.startsWith('ko') ? BUG_UI.ko : BUG_UI.en;
+  } catch (_) {
+    return BUG_UI.ko;
+  }
+}
+
 /** 🐛 버그 신고 버튼 + 입력창 설치 */
 export function installBugButton({ site }) {
   if (typeof document === 'undefined' || document.getElementById('bmn-bug-btn')) return;
@@ -669,23 +695,36 @@ export function installBugButton({ site }) {
   btn.id = 'bmn-bug-btn';
   btn.className = 'bmn-bug-btn';
   btn.type = 'button';
-  btn.title = '버그 신고 — 불편한 점을 알려 주세요';
-  btn.setAttribute('aria-label', '버그 신고');
+  const syncLabels = () => {
+    const T = bugUi();
+    btn.title = T.tip;
+    btn.setAttribute('aria-label', T.title);
+  };
+  syncLabels();
   btn.innerHTML = '<span aria-hidden="true">🐛</span>';
+  // 사이트 언어가 바뀌면 버튼 라벨도 따라 바꾼다 (영어 모드에서 한국어 aria/title 잔존 방지)
+  try {
+    let last = String(document.documentElement.getAttribute('lang') || '');
+    new MutationObserver(() => {
+      const cur = String(document.documentElement.getAttribute('lang') || '');
+      if (cur !== last) { last = cur; syncLabels(); }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  } catch (_) {}
 
   const open = () => {
+    const U = bugUi();
     const back = document.createElement('div');
     back.className = 'bmn-bug-back';
     back.innerHTML = `
-      <div class="bmn-bug-card" role="dialog" aria-modal="true" aria-label="버그 신고">
-        <h3>🐛 버그 신고</h3>
-        <p>불편한 점을 한 줄로 알려 주세요. 지금 화면 주소와 함께 개발팀에 바로 전달됩니다.</p>
+      <div class="bmn-bug-card" role="dialog" aria-modal="true" aria-label="${U.title}">
+        <h3>${U.head}</h3>
+        <p>${U.desc}</p>
         <div class="bmn-bug-done" style="display:none"></div>
-        <textarea id="bmn-bug-msg" rows="3" maxlength="1000" placeholder="예) 방탈출 3번 문에서 정답을 맞혔는데 안 열려요"></textarea>
-        <input id="bmn-bug-contact" type="text" maxlength="120" placeholder="연락처(선택) — 답을 받고 싶으면 적어 주세요" />
+        <textarea id="bmn-bug-msg" rows="3" maxlength="1000" placeholder="${U.msgPh}"></textarea>
+        <input id="bmn-bug-contact" type="text" maxlength="120" placeholder="${U.contactPh}" />
         <div class="bmn-bug-row">
-          <button type="button" class="bmn-bug-cancel" id="bmn-bug-cancel">취소</button>
-          <button type="button" class="bmn-bug-send" id="bmn-bug-send">보내기</button>
+          <button type="button" class="bmn-bug-cancel" id="bmn-bug-cancel">${U.cancel}</button>
+          <button type="button" class="bmn-bug-send" id="bmn-bug-send">${U.send}</button>
         </div>
       </div>`;
     document.body.appendChild(back);
@@ -699,15 +738,15 @@ export function installBugButton({ site }) {
     back.querySelector('#bmn-bug-cancel').addEventListener('click', close);
     sendEl.addEventListener('click', async () => {
       const text = msgEl.value.trim();
-      if (!text) { msgEl.focus(); msgEl.placeholder = '내용을 한 줄 적어 주세요'; return; }
+      if (!text) { msgEl.focus(); msgEl.placeholder = U.empty; return; }
       sendEl.disabled = true;
-      sendEl.textContent = '보내는 중…';
+      sendEl.textContent = U.sending;
       const res = await reportUserBug({ site, message: text, contact: contactEl.value });
       sendEl.disabled = false;
-      sendEl.textContent = '보내기';
+      sendEl.textContent = U.send;
       if (res.ok) {
         doneEl.style.display = 'block';
-        doneEl.textContent = '✅ 접수됐습니다. 고맙습니다!';
+        doneEl.textContent = U.done;
         msgEl.value = '';
         contactEl.value = '';
         setTimeout(close, 1600);
@@ -716,7 +755,7 @@ export function installBugButton({ site }) {
         doneEl.style.background = '#fef2f2';
         doneEl.style.borderColor = '#fecaca';
         doneEl.style.color = '#b91c1c';
-        doneEl.textContent = '전송이 안 됐어요. 잠시 뒤 다시 시도해 주세요.';
+        doneEl.textContent = U.fail;
       }
     });
   };

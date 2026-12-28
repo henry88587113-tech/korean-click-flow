@@ -2524,7 +2524,11 @@ html[lang="my"] body *:not(.kcf-flag),
 
 /* 오답 복습 창(모달)이 열려 있는 동안 우하단 플로팅 버튼 숨김 — 창 안내문을 가리지 않게 */
 html[data-fabs-hidden="true"] #bmn-bug-btn,
+html[data-fabs-hidden="true"] .bmn-bug-btn,
+html[data-fabs-hidden="true"] .bmn-bug-back,
+html[data-fabs-hidden="true"] #ahw-root,
 html[data-fabs-hidden="true"] .ahw-fab,
+html[data-fabs-hidden="true"] .ahw-panel,
 html[data-fabs-hidden="true"] [data-fab="ai-chat"] {
   display: none !important;
 }

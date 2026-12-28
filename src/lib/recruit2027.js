@@ -1,5 +1,5 @@
 /**
- * recruit2027.js — 🎓 코리언클릭 국제교육원 2027 학생 모집 (2026-12-21 ~ 2027-01-02)
+ * recruit2027.js — 🎓 코리언클릭 국제교육원 2027 학생 모집 (2026-12-17 ~ 2027-01-02)
  *
  * 화면(Recruit2027Page · HomeRecruit2027Banner · Recruit2027Section · ClassroomMilestoneCard)과
  * 따로 떼어 시험할 수 있는 순수 함수만 모아 둔다.
@@ -50,9 +50,9 @@ export const RECRUIT_APPLICATIONS_COLLECTION = "recruit_applications_2027";
 /** 지원서가 없을 때 3·6·12개월 변화 기록만 저장하는 컬렉션 */
 export const RECRUIT_MILESTONES_COLLECTION = "classroom_milestones";
 
-export const RECRUIT_2027_START_DATE = "2026-12-21";
+export const RECRUIT_2027_START_DATE = "2026-12-17";
 export const RECRUIT_2027_DEADLINE_DATE = "2027-01-02";
-export const RECRUIT_2027_START_ISO = "2026-12-21T00:00:00+09:00";
+export const RECRUIT_2027_START_ISO = "2026-12-17T00:00:00+09:00";
 export const RECRUIT_2027_DEADLINE_ISO = "2027-01-02T23:59:59+09:00";
 export const RECRUIT_2027_SITE_URL = "https://henry88587113-tech.github.io/korean-click-flow/";
 export const RECRUIT_2027_CAPACITY = 40; // 초급반 20명 + 중급반 20명
@@ -181,7 +181,7 @@ export function kstDayIndex(ms) {
 
 /**
  * 모집 카운트다운.
- *  - daysLeft: 한국시간 달력 기준 남은 날 수 (2026-12-21 → 2027-01-02 = 12 → "D-12")
+ *  - daysLeft: 한국시간 달력 기준 남은 날 수 (2026-12-17 → 2027-01-02 = 16 → "D-16")
  *  - dLabel  : "D-12" | "D-DAY" | "CLOSED" (화면에서 t("p12.recruit.closed") 로 번역)
  *  - days/hours/minutes/seconds: 마감까지 실제 남은 시간
  */

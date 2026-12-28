@@ -796,4 +796,21 @@ console.log('== 13) 🧩🌧️ 링고 매치 · 링고 클릭: 워드 레인 �
   }
 }
 
+console.log('== 14) 🧭 2027 Wave 2 (학습 내비게이션 · 플로팅 가림 · 모집일 통일 · 영어 잔존 · BGM 3배) 회귀 테스트');
+{
+  // 2026-12-28 신규 — 학습 내비게이션 순수 로직 + fabVisibility + bgmEngine/bgmRoute + i18n p25 + 배선 정적 검사
+  const run = spawnSync(process.execPath, ['qa-gate/wave2-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🧭 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗/.test(l)).slice(0, 8);
+    r.fail('2027 Wave 2', `회귀 테스트 실패 — ${lines.join(' / ') || 'wave2-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

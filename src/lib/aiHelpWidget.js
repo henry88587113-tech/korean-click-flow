@@ -934,6 +934,27 @@ export function installAiHelp(siteConfig, options = {}) {
 
   applyLang(lang);
   document.body.appendChild(root);
+  // 사이트 언어를 바꾸면(<html lang> 변경) 위젯 문구·빠른 질문·인사말도 그 언어로 바로 따라간다.
+  //  · 예전에는 설치 시점의 언어로만 그려서, 영어 모드에서도 💬 AI 도우미가 한국어로 남았다.
+  //  · 사용자가 위젯 안 [EN/한국어] 버튼으로 직접 고른 경우와 충돌하지 않게, html lang 이 실제로 바뀔 때만 따른다.
+  try {
+    let lastHtmlLang = String(document.documentElement.getAttribute('lang') || '');
+    const followSiteLang = () => {
+      const raw = String(document.documentElement.getAttribute('lang') || '').toLowerCase();
+      if (!raw || raw === lastHtmlLang) return;
+      lastHtmlLang = raw;
+      const want = raw.startsWith('ko') ? 'ko' : 'en';
+      if (want === lang) return;
+      applyLang(want);
+      if (body.childElementCount <= 1) {
+        body.innerHTML = '';
+        addMessage('bot', t().greet(site.name[lang] || site.name.ko), { tag: t().tagFaq, tagKind: '' });
+      }
+      renderChips(defaultChips());
+    };
+    const mo = new MutationObserver(followSiteLang);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  } catch (_) {}
   positionByBottomBars();
   const relayout = () => {
     positionByBottomBars();
