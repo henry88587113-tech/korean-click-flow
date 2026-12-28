@@ -24,6 +24,9 @@ export const HIDDEN_PREFIXES = [
   "/ai-tutor", "/buddy-chat", "/teacher-messages", "/auto-course",
   "/textbooks/", "/listen-and-repeat", "/listen-repeat-books/",
   "/defense",
+  // 학습 대시보드(마이페이지) · 오답노트 — 학습 내비게이션 카드의 [웹진 보기][이어서 하기] 버튼이 오른쪽에 붙어
+  // 우하단 플로팅 버튼(상담봇·💬·🐛)이 글자와 버튼을 가렸다(2026-12-28 라이브 확인) → 숨김.
+  "/my-learning", "/wrong-notebook",
 ];
 
 /** 이 경로에서 플로팅 버튼을 숨길까? (게임·퀴즈·학습·입력 화면 = 숨김) */

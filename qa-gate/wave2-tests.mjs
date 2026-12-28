@@ -53,9 +53,10 @@ const ok = (name, cond, detail = "") => {
     "/escape", "/thursday-escape", "/thursday-escape/relay", "/battle/s/ABC123", "/battle/j/ABC123",
     "/ai-tutor", "/buddy-chat", "/teacher-messages", "/auto-course",
     "/textbooks/korean-basics-1/read", "/listen-and-repeat", "/listen-repeat-books/kb-1",
+    "/my-learning", "/wrong-notebook",
   ];
   hidden.forEach((p) => ok(`② 숨김 ${p}`, F.shouldHideFabs(p) === true));
-  const shown = ["/", "/games", "/recruit-2027", "/topik-game", "/level-test", "/textbooks", "/my-learning", "/rankings", "/apply", "/support"];
+  const shown = ["/", "/games", "/recruit-2027", "/topik-game", "/level-test", "/textbooks", "/rankings", "/apply", "/support"];
   shown.forEach((p) => ok(`② 보임 ${p}`, F.shouldHideFabs(p) === false));
   const launcher = read("src/components/chatbot/FaqChatbotLauncher.jsx");
   ok("② FaqChatbotLauncher 가 fabVisibility 사용", launcher.includes("shouldHideFabs"));

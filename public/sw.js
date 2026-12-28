@@ -1,9 +1,9 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
-   ⚠️ 2026-12-28 수정 (v1.1.63 · Wave 2) — 🧭 학생 마이페이지 '학습 내비게이션' · 플로팅 가림 수리 · 모집일 통일 · 영어 잔존 · BGM 3배:
+   ⚠️ 2026-12-28 수정 (v1.1.64 · Wave 2) — 🧭 학생 마이페이지 '학습 내비게이션' · 플로팅 가림 수리 · 모집일 통일 · 영어 잔존 · BGM 3배:
      · 학습 내비게이션: 밀린 숙제 배너 · Day1→Day2→Day3→목 Zoom→3D 시험 5칸 상태 바 · 오늘의 15분 3단계 · 주간 필수 미션(하나 쌤·읽기클릭·말문 월드 3D) · 오답→웹진 직행 · 권한 분리
-     · 게임·퀴즈·학습 화면에서 💬 AI·🐛 버그·AI 상담봇 플로팅 버튼 자동 숨김(src/lib/fabVisibility.js)
+     · 게임·퀴즈·학습 화면(마이페이지 학습 내비·오답노트 포함)에서 💬 AI·🐛 버그·AI 상담봇 플로팅 버튼 자동 숨김(src/lib/fabVisibility.js)
      · 2027 모집 기간 2026-12-17 ~ 2027-01-02 통일 · 영어 모드 한국어 라벨(상담·AI·버그 신고) 수리
      · ₩0 Web Audio 배경음악 3배 증폭판(bright .36 · calm .26 · mystery .28 · duck .06 · 컴프레서 · 첫 탭 가드 · 링고 iframe 양보)
 
@@ -106,7 +106,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.63';
+const CACHE = 'malmunclick-v1.1.64';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
