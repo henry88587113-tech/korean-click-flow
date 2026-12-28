@@ -23,7 +23,12 @@ const PROJECTS = {
   syg: { pid: "speak-young-go-live", key: "AIzaSyBUDg34BilICTAVUHBr4NTVMwHUXSP9mRI" },
 };
 const COLLECTION = "unified_rewards";
+const SYG_COLLECTION = "records"; // 영고는 records/{__entity}:{id} 형식 + 익명 로그인 규칙(다른 컬렉션은 거부)
+const SYG_ENTITY = "UnifiedRewards";
 const SYG_TOKEN_KEY = "bmn_syg_anon_token_v1";
+function siteDocPath(site, key) {
+  return site === "younggo" ? `${SYG_COLLECTION}/${SYG_ENTITY}:${key}` : `${COLLECTION}/${key}`;
+}
 
 /** 앱 표시 이름 (브랜드명 — 모든 언어 공통) */
 export const UNIFIED_SITE_LABEL = {
@@ -48,7 +53,7 @@ function toFs(v) {
   if (typeof v === "object") {
     const fields = {};
     for (const k of Object.keys(v)) {
-      if (k.indexOf("__") === 0 || v[k] === undefined) continue;
+      if ((k.indexOf("__") === 0 && k !== "__entity" && k !== "__updated") || v[k] === undefined) continue;
       fields[k] = toFs(v[k]);
     }
     return { mapValue: { fields } };
@@ -71,6 +76,12 @@ function fromFs(v) {
     return out;
   }
   return null;
+}
+
+/** Firestore 문서(found/update 응답) → 일반 객체 (문서의 필드 맵을 mapValue 처럼 펼친다) */
+function docToObj(doc) {
+  if (!doc || !doc.fields) return null;
+  return fromFs({ mapValue: { fields: doc.fields } });
 }
 
 /* ───────────────────────── 공용 Firestore REST (₩0 · throw 금지) ───────────────────────── */
@@ -232,14 +243,16 @@ export async function syncSiteRewards(site, email, rewards, opts = {}) {
     } else {
       return { ok: false, code: "unsupported-site" };
     }
-    const prevGot = await fsBatchGetOne(target, `${COLLECTION}/${key}`);
-    const prev = prevGot.doc ? fromFs(prevGot.doc.fields) : null;
+    const path = siteDocPath(site, key);
+    const prevGot = await fsBatchGetOne(target, path);
+    const prev = prevGot.doc ? docToObj(prevGot.doc) : null;
     const merged = mergeSiteSnapshot(prev || {}, snap);
     const fields = { ...merged, key, v: 1 };
     if (site === "malmun" && opts.uid) fields.owner_user_id = String(opts.uid);
-    const docName = `${base(target)}/${COLLECTION}/${key}`;
+    if (site === "younggo") { fields.__entity = SYG_ENTITY; fields.__updated = Date.now(); }
+    const docName = `${base(target)}/${path}`;
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const got = attempt === 0 ? prevGot : await fsBatchGetOne(target, `${COLLECTION}/${key}`);
+      const got = attempt === 0 ? prevGot : await fsBatchGetOne(target, path);
       if (got.err) continue;
       const cur = got.doc;
       const write = {
@@ -271,7 +284,7 @@ export async function readUnifiedRewards(email) {
   try {
     const g = await fsBatchGetOne(PROJECTS.playon, `${COLLECTION}/${key}`);
     if (!g.err && g.doc) {
-      const obj = fromFs(g.doc.fields) || {};
+      const obj = docToObj(g.doc) || {};
       const s = obj.sites && typeof obj.sites === "object" ? obj.sites : {};
       for (const k of Object.keys(s)) if (s[k] && typeof s[k] === "object") { sites[k] = { ...(sites[k] || {}), ...s[k] }; sources.playon = true; }
     } else if (!g.err) { sources.playon = true; }
@@ -279,7 +292,7 @@ export async function readUnifiedRewards(email) {
   try {
     const g = await fsBatchGetOne(PROJECTS.kcf, `${COLLECTION}/${key}`);
     if (!g.err && g.doc) {
-      const obj = fromFs(g.doc.fields) || {};
+      const obj = docToObj(g.doc) || {};
       if (obj && (obj.stars !== undefined || obj.xp !== undefined)) {
         sites.malmun = { ...(sites.malmun || {}), ...obj, site: "malmun" };
         sources.kcf = true;
@@ -289,7 +302,7 @@ export async function readUnifiedRewards(email) {
   try {
     const t = await getSygToken();
     if (t) {
-      const full = `${base(PROJECTS.syg)}/${COLLECTION}/${key}`;
+      const full = `${base(PROJECTS.syg)}/${siteDocPath("younggo", key)}`;
       const res = await fetch(`https://firestore.googleapis.com/v1/${base(PROJECTS.syg)}:batchGet?key=${PROJECTS.syg.key}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
@@ -300,7 +313,7 @@ export async function readUnifiedRewards(email) {
         const arr = await res.json().catch(() => null);
         const hit = Array.isArray(arr) ? arr.find((row) => row && row.found && row.found.name === full) : null;
         if (hit) {
-          const obj = fromFs(hit.found.fields) || {};
+          const obj = docToObj(hit.found) || {};
           if (obj && (obj.stars !== undefined || obj.xp !== undefined)) sites.younggo = { ...(sites.younggo || {}), ...obj, site: "younggo" };
         }
       }
