@@ -499,7 +499,10 @@ export async function recordUnifiedSession(payload, opts = {}) {
       if (key) { setKeyFromEmail(payload.email || opts.email); }
     }
     if (!key) { if (!opts.noQueue) queuePending(payload); return { ok: false, queued: false }; }
-    const res = await addToStudent(key, sess, wrong);
+    // 🌐 말문클릭(malmoonclick.com) · 영고(younggo.kr) 커스텀 도메인은 playon-academy API 키의 HTTP referrer 제한으로
+    //    identitytoolkit 익명 토큰이 403 이라 직접 쓰기가 항상 실패한다(콘솔 403 소음 방지) → github.io lingo-writer.html 에 바로 부탁.
+    const writerFirst = typeof location !== "undefined" && /(^|\.)malmoonclick\.com$|(^|\.)younggo\.kr$/.test(location.hostname || "");
+    const res = writerFirst ? { ok: false, status: 0 } : await addToStudent(key, sess, wrong);
     if (res.ok && res.added) updateRankBoard(key, pointsOf(sess), sess.at).catch(() => false);
     // 🌐 직접 쓰기 실패(커스텀 도메인 · playon-academy API 키 referrer 제한 → 익명 토큰 403)
     //    → github.io lingo-writer.html 에 같은 sess.id 로 대신 써 달라고 부탁한다 (중복 id 는 addToStudent 가 무시).
@@ -529,7 +532,8 @@ export async function flushPending() {
     const remain = [];
     for (const p of arr) {
       const { sess, wrong } = normalizeSession(p);
-      const res = await addToStudent(key, sess, wrong);
+      const wf2 = typeof location !== "undefined" && /(^|\.)malmoonclick\.com$|(^|\.)younggo\.kr$/.test(location.hostname || "");
+      const res = wf2 ? { ok: false, status: 0 } : await addToStudent(key, sess, wrong);
       if (res.ok) { flushed += 1; if (res.added) updateRankBoard(key, pointsOf(sess), sess.at).catch(() => false); }
       else {
         // 커스텀 도메인 403 → github.io writer 로 대신 쓰기
