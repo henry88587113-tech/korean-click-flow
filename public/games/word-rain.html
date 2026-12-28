@@ -870,11 +870,11 @@ function sfx(name){ if(S.muted) return; try{ if(SOUNDS[name]) SOUNDS[name](); }c
 /* ================= 🎵 BGM (Web Audio 자체 합성 아케이드 루프 · ₩0 · 자동 덕킹) =================
    평소 0.12 · 원어민 MP3/TTS 발음 중 0.03 · 🎤 마이크 인식 중 0  (setTargetAtTime 부드럽게)
    첫 버튼 클릭/시작 때 자연스럽게 ON · 🎵 버튼으로 ON/OFF (localStorage 기억) */
-var BGM_VOL = { normal: 0.12, duck: 0.03, mic: 0 };
+var BGM_VOL = { normal: 0.36, duck: 0.06, mic: 0 }; // bright 0.36 · calm 0.26 · mystery 0.28 기준(폰 스피커 실청) · 발음 덕킹 0.06 · 마이크 0
 var BGM_STEPS = [72, 76, 79, 76, 81, 79, 76, 74, 72, 76, 79, 84, 81, 79, 76, 72];
 var BGM_ACCENT = [1, 0, 0.8, 0, 1, 0, 0.8, 0, 1, 0, 0.8, 0, 1, 0, 0.8, 0.7];
 var BGM_BASS = [48, 48, 45, 45, 48, 48, 43, 43];
-var bgm = { on: true, ctx: null, master: null, timer: 0, nextT: 0, step: 0, tts: 0, mic: false, started: false, target: 0 };
+var bgm = { on: true, ctx: null, master: null, comp: null, timer: 0, nextT: 0, step: 0, tts: 0, mic: false, started: false, target: 0 };
 var bgmHoldTimer = null;
 function bgmFreq(m){ return 440 * Math.pow(2, (m-69)/12); }
 function bgmLoadPref(){ try{ if(store.get('wr_bgm') === '0') bgm.on = false; }catch(e){} }
@@ -908,9 +908,9 @@ function bgmTick(){
   while(bgm.nextT < now + 0.4){
     var s = bgm.step % 16;
     var acc = BGM_ACCENT[s];
-    bgmNote(ac, bgm.nextT, bgmFreq(BGM_STEPS[s]), 0.17, 'triangle', (0.10 + 0.16 * acc) * 0.5);
-    if(s % 2 === 0) bgmNote(ac, bgm.nextT, bgmFreq(BGM_BASS[(s/2)|0]), 0.24, 'sine', 0.30);
-    if(s % 4 === 2) bgmNote(ac, bgm.nextT, bgmFreq(BGM_STEPS[s] + 12), 0.07, 'square', 0.028);
+    bgmNote(ac, bgm.nextT, bgmFreq(BGM_STEPS[s]), 0.17, 'triangle', 0.20 + 0.20 * acc);
+    if(s % 2 === 0) bgmNote(ac, bgm.nextT, bgmFreq(BGM_BASS[(s/2)|0]), 0.24, 'sine', 0.34);
+    if(s % 4 === 2) bgmNote(ac, bgm.nextT, bgmFreq(BGM_STEPS[s] + 12), 0.07, 'square', 0.07);
     bgm.nextT += stepDur;
     bgm.step++;
   }
@@ -926,8 +926,14 @@ function bgmStart(){
   try{
     bgm.master = ac.createGain();
     bgm.master.gain.value = 0;
-    bgm.master.connect(ac.destination);
-  }catch(e){ bgm.master = null; return; }
+    bgm.comp = ac.createDynamicsCompressor();
+    try{
+      bgm.comp.threshold.value = -14; bgm.comp.knee.value = 18; bgm.comp.ratio.value = 4;
+      bgm.comp.attack.value = 0.004; bgm.comp.release.value = 0.2;
+    }catch(e2){}
+    bgm.master.connect(bgm.comp);
+    bgm.comp.connect(ac.destination);
+  }catch(e){ bgm.master = null; bgm.comp = null; return; }
   bgm.started = true;
   bgm.nextT = ac.currentTime + 0.08;
   if(bgm.timer) clearInterval(bgm.timer);
@@ -1552,8 +1558,8 @@ function updateBgmUI(){
 }
 function bind(){
   document.addEventListener('click', onOptionClick);
-  document.addEventListener('pointerdown', function(){ if(bgm.on) bgmStart(); }, true);
-  bgmBtn.addEventListener('click', function(){ bgmSetOn(!bgm.on); });
+  ['pointerdown','touchstart','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev, function(){ if(bgm.on) bgmStart(); if(bgm.ctx && bgm.ctx.state === 'suspended'){ try{ bgm.ctx.resume(); }catch(e){} } }, true); });
+  bgmBtn.addEventListener('click', function(){ if(!bgm.started || (bgm.ctx && bgm.ctx.state === 'suspended')){ bgmSetOn(true); bgmStart(); try{ bgm.ctx && bgm.ctx.resume(); }catch(e){} } else { bgmSetOn(!bgm.on); } });
   confirmStayBtn.addEventListener('click', confirmStay);
   confirmChangeBtn.addEventListener('click', confirmChange);
   startBtn.addEventListener('click', function(){ ensureAudio(); startStage(1); });

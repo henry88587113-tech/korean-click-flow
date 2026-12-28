@@ -5,7 +5,7 @@
 //  ② 단어장 69개(두 게임 동일 · w·ko·e 누락 0) + 원어민 Edge-TTS MP3 138개(ko-KR·en-US) 파일 존재 · 크기 > 1KB
 //  ③ MP3 재생 경로: ../audio/lingo/{word}_{en|ko}.mp3 + speechSynthesis 폴백
 //  ④ 3단계 안내 카드 · 진행 중 설정 변경 확인 모달(문구 정확) · 게임 완료 postMessage
-//  ⑤ 🎵 Web Audio BGM(₩0 · 덕킹 0.12 / 0.03 / 0) · 🎤 마이크 0 · 토글 버튼 · 워드 레인 Chrome으로 열기 토스트
+//  ⑤ 🎵 Web Audio BGM(₩0 · 덕킹 0.36 / 0.06 / 0) · 🎤 마이크 0 · 토글 버튼 · 워드 레인 Chrome으로 열기 토스트
 //  ⑥ 배선: #/games/lingo-match · #/games/word-rain 라우트 · 게임 목록 NEW 카드 2개 · 카탈로그 · 챗봇 숨김
 //  ⑦ 학습 보상 · 통합 학습 이력(student_history) · 2027 자동 학습(learning_logs) 자동 합산 배선 (비로그인 무료 유지)
 //  ⑧ i18n 10개 언어(p24.lingo.* · game.catalog.lingo_match·word_rain) — 빈 값 0 · 한글 누출 0 · {n} 일치
@@ -155,9 +155,10 @@ ok("④ 게임 완료 → 부모로 postMessage(LINGO_GAME_COMPLETE) (두 게임
 });
 
 console.log("== ⑤ BGM(₩0) · 덕킹 · 토글 · Chrome으로 열기");
-ok("⑤ Web Audio BGM 자체 합성 + 덕킹 볼륨 0.12 / 0.03 / 0 + 🎵 토글 (두 게임 모두)", () => {
+ok("⑤ Web Audio BGM 자체 합성 + 덕킹 볼륨 0.36 / 0.06 / 0 + 🎵 토글 (두 게임 모두)", () => {
   for (const [name, html] of [["lingo-match", LM], ["word-rain", WR]]) {
-    assert.ok(html.includes("BGM_VOL = { normal: 0.12, duck: 0.03, mic: 0 }"), `${name}: 덕킹 볼륨`);
+    assert.ok(html.includes("BGM_VOL = { normal: 0.36, duck: 0.06, mic: 0 }"), `${name}: 덕킹 볼륨`);
+    assert.ok(html.includes("createDynamicsCompressor"), `${name}: DynamicsCompressor 없음`);
     assert.ok(html.includes("bgmBtn"), `${name}: 🎵 토글 버튼`);
     assert.ok(html.includes("bgmSpeech(true)"), `${name}: 발음 중 덕킹 훅`);
     assert.ok(name === "word-rain" ? html.includes("bgmDuck('mic', true)") : true, `${name}: 마이크 덕킹 훅`);
