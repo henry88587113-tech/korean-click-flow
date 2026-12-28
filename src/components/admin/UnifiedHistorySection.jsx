@@ -353,7 +353,7 @@ function StudentRow({ row, expanded, onToggle }) {
           <div className="min-w-0"><AppChips row={row} /></div>
           <div>
             <ExamStrip row={row} />
-            <div className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-bold text-blue-600">
+            <div className="mt-1 flex w-fit items-center gap-0.5 text-[11px] font-bold text-blue-600">
               {expanded ? "접기" : "상세 보기"}
               {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </div>
