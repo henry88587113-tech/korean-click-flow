@@ -110,8 +110,17 @@ async function fsCommit(project, writes, token) {
 let sygToken = "";
 let sygTokenExp = 0;
 let sygTokenPromise = null;
+/** speak-young-go-live API 키는 younggo.kr · github.io 도메인에서만 허용된다 — 다른 도메인에서는 요청조차 보내지 않는다(콘솔 403 방지) */
+function sygDomainAllowed() {
+  try {
+    const h = String(location.hostname || "");
+    return /(^|\.)younggo\.kr$/.test(h) || /\.github\.io$/.test(h);
+  } catch (e) { return false; }
+}
+
 /** speak-young-go-live 익명 세션 토큰 (younggo.kr · github.io 도메인에서 허용) */
 function getSygToken() {
+  if (!sygDomainAllowed()) return Promise.resolve("");
   if (sygToken && Date.now() < sygTokenExp) return Promise.resolve(sygToken);
   if (sygTokenPromise) return sygTokenPromise;
   sygTokenPromise = (async () => {
