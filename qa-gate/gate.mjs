@@ -762,4 +762,21 @@ console.log('== 11) 🏆 학습 보상(스트릭·별·꾸미기·리그·30일 
   }
 }
 
+console.log('== 12) 👾 몬스터 단어 막기 (Word Defense) 정식 탑재 회귀 테스트');
+{
+  // 2026-12-28 신규 — 문제은행(시제 45 + 뜻 66 · 정답 정확히 1개) + 순수 엔진 + i18n 10개 언어 + 배선·유료 API 0원 정적 검사
+  const run = spawnSync(process.execPath, ['qa-gate/word-defense-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^👾 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗/.test(l)).slice(0, 8);
+    r.fail('몬스터 단어 막기', `회귀 테스트 실패 — ${lines.join(' / ') || 'word-defense-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

@@ -32,6 +32,7 @@ export const GUEST_ALLOWED_GAMES = [
   "listening",
   "image_word_typing",
   "topik_exam",
+  "word_defense",
 ];
 
 /**

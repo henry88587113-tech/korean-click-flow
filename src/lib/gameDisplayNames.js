@@ -25,6 +25,7 @@ export const GAME_NAME_KEYS = {
   sentence_chain_ai: "game.catalog.sentence_chain_ai.name",
   topik_exam: "game.catalog.topik_exam.name",
   initial_consonant_ai: "game.catalog.initial_consonant_ai.name",
+  word_defense: "game.catalog.word_defense.name",
 };
 
 export function getGameNameKey(code) {

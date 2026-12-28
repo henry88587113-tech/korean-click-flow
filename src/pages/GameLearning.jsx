@@ -284,6 +284,36 @@ export default function GameLearning() {
           </Link>
         </section>
 
+        {/* 👾 몬스터 단어 막기 (Word Defense) — 2026-12-28 정식 탑재 · 목록 맨 위 NEW 카드 */}
+        <section className="mx-auto max-w-6xl px-4 pt-4">
+          <Link
+            to="/games/word-defense"
+            data-testid="games-word-defense-entry"
+            aria-label={t("p23.wordDefense.entryAria")}
+            className="group flex flex-col gap-4 rounded-2xl border-2 border-sky-200 bg-gradient-to-r from-sky-50 via-indigo-50 to-white p-5 transition hover:border-sky-400 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between md:p-6"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-2xl">
+                👾
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-black text-slate-800">{t("p23.wordDefense.entryTitle")}</span>
+                  <span className="rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 px-2.5 py-0.5 text-[11px] font-black text-white">
+                    NEW
+                  </span>
+                </div>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-slate-600">
+                  {t("p23.wordDefense.entryDesc")}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition group-hover:bg-indigo-700">
+              {t("p23.wordDefense.entryCta")} <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+        </section>
+
         {/* ⚔️ 실시간 대결·중계 — 방 만들기·16:9 멀티 핸드폰 중계화면 (#37941) */}
         <section className="mx-auto max-w-6xl px-4 pt-4">
           <Link

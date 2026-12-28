@@ -13,6 +13,8 @@ const HIDDEN_PREFIXES = [
   "/games/image-word-typing/", "/games/wrong-sentence/", "/games/word-rush",
   "/games/verb-typing", "/games/start/", "/level-test/run",
   "/escape",
+  // 👾 몬스터 단어 막기 — 3색 대포 버튼을 떠 있는 챗봇·신고 버튼이 가리지 않게 숨긴다
+  "/games/word-defense", "/defense",
   "/battle/s/", "/battle/j/",
   "/preview/",
 ];

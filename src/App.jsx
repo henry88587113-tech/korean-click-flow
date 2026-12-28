@@ -60,6 +60,8 @@ const DictationGamePage = lazy(() => import('@/pages/DictationGamePage'));
 const RankingsPage = lazy(() => import('@/pages/RankingsPage'));
 // 🏆 학습 보상 — 연속 출석 불꽃 · 비환전 학습 별 꾸미기 상점 · 주간 리그 · 30일 완주 목표(로그인 없이도 이 기기 기록으로 동작)
 const RewardsPage = lazy(() => import('@/pages/RewardsPage'));
+// 👾 몬스터 단어 막기 (Word Defense) — 2026-12-28 정식 탑재 (시제 45 + 뜻 66 · 3단계 안내 · 10개 언어)
+const WordDefensePage = lazy(() => import('@/pages/WordDefensePage'));
 const WrongNotebookPage = lazy(() => import('@/pages/WrongNotebookPage'));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
 // 📬 선생님 메시지 — 선생님 ↔ 학생 양방향 자동 번역 메신저(로그인 학생 전용)
@@ -222,6 +224,9 @@ const AuthenticatedApp = () => {
       <Route path="/games/word-puzzle/intermediate" element={<WordPuzzleGamePage difficulty="intermediate" />} />
       <Route path="/games/word-puzzle/advanced" element={<WordPuzzleGamePage difficulty="advanced" />} />
       <Route path="/games/word-puzzle/intermediate_advanced" element={<WordPuzzleGamePage difficulty="intermediate_advanced" />} />
+      {/* 👾 몬스터 단어 막기 (Word Defense) — 게임 목록 카드·#/defense 별칭 모두 이 화면으로 */}
+      <Route path="/games/word-defense" element={<WordDefensePage />} />
+      <Route path="/defense" element={<Navigate to="/games/word-defense" replace />} />
       {/* sentence_transform compatibility routes.
           Current catalog uses /games/sentence-transform directly, but old/stale Base44
           preview bundles may still navigate to /games/start/sentence_transform or

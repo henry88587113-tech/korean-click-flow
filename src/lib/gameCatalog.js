@@ -30,6 +30,7 @@ import {
   Puzzle,
   Hash,
   ClipboardCheck,
+  Shield,
 } from "lucide-react";
 
 import { LEVEL_LABELS, getLevelLabel } from "@/lib/levelLabels";
@@ -256,6 +257,22 @@ export const GAME_CATALOG = [
     status: "available",
     to: "/games/word-puzzle",
     route: "/games/word-puzzle",
+    recommendedLevelText: "초급 · 중급 · 고급",
+  },
+  {
+    code: "word_defense",
+    name: "몬스터 단어 막기",
+    Icon: Shield,
+    description:
+      "몬스터가 머리에 쓴 한국어 문장의 시제(과거·현재·미래)와 영어 낱말의 뜻을 3색 대포로 막아 집을 지키는 타워 디펜스 단어 게임입니다.",
+    areas: ["단어", "문법"],
+    levels: ["beginner", "intermediate", "advanced"],
+    estMinutes: 4,
+    available: true,
+    status: "available",
+    to: "/games/word-defense",
+    route: "/games/word-defense",
+    badge: "NEW",
     recommendedLevelText: "초급 · 중급 · 고급",
   },
   {
