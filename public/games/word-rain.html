@@ -1082,6 +1082,8 @@ function requestSettingChange(kind, val){
   if(same) return;
   if(isInProgress()){
     S.confirm = { kind: kind, value: val };
+    S.wasPausedBeforeConfirm = S.paused;
+    S.paused = true; S.lastTs = 0;
     confirmOverlay.classList.remove('hidden');
     return;
   }
@@ -1093,7 +1095,7 @@ function requestSettingChange(kind, val){
   syncOptions(); updateHUD();
 }
 function closeConfirm(){ confirmOverlay.classList.add('hidden'); S.confirm = null; }
-function confirmStay(){ closeConfirm(); syncOptions(); updateHUD(); }
+function confirmStay(){ var wp = S.wasPausedBeforeConfirm; closeConfirm(); if(!wp && S.running && !S.ended){ S.paused = false; S.lastTs = 0; } syncOptions(); updateHUD(); }
 function confirmChange(){
   var ch = S.confirm; closeConfirm();
   if(!ch) return;

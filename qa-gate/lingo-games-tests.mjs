@@ -215,6 +215,20 @@ ok("⑦ 통합 이력 라벨 — lingo_match '링고 매치' · word_rain '워�
   assert.ok(/word_rain\s*:\s*'[^']*워드 레인/.test(uh), "word_rain 라벨 없음");
 });
 
+ok("⑦ 통합 이력 직접 쓰기 실패(커스텀 도메인 403) → github.io lingo-writer.html 대신 쓰기 폴백", () => {
+  const uh = src("lib/unifiedHistory.js");
+  const wr = src("lib/unifiedHistoryWriter.js");
+  assert.ok(uh.includes('from "./unifiedHistoryWriter"'), "writer import 없음");
+  assert.ok(uh.includes("writeUnifiedViaWriter(key,"), "recordUnifiedSession 폴백 없음");
+  assert.ok(wr.includes("LINGO_HISTORY_WRITE") && wr.includes("LINGO_HISTORY_WRITE_RESULT"), "postMessage 프로토콜 없음");
+  assert.ok(wr.includes("henry88587113-tech.github.io"), "writer origin 없음");
+  assert.ok(wr.includes("lingo-writer.html"), "writer 페이지 경로 없음");
+});
+ok("④ 확인 모달 동안 타이머·낙하 정지 (LM pausedConfirm · WR paused)", () => {
+  assert.ok(LM.includes("if(S.pausedConfirm) return Math.max(0, S.timeLimit*1000 - Math.max(0, S.pauseRemain));"), "LM elapsedMs 정지 없음");
+  assert.ok(WR.includes("S.wasPausedBeforeConfirm = S.paused;") && WR.includes("S.paused = true; S.lastTs = 0;"), "WR 모달 중 일시정지 없음");
+});
+
 console.log("== ⑧ i18n 10개 언어");
 ok("⑧ p24.lingo.* · game.catalog.lingo_match·word_rain — 10개 언어 빈 값 0 · {n} 일치", () => {
   assert.equal(P24_LANG_ORDER.length, 10);

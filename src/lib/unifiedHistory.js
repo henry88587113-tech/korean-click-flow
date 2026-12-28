@@ -22,6 +22,8 @@
  *   recordUnifiedSession({ site: 'battlelingo', game: 'typing', minutes: 2, score: 120, total: 10, accuracy: 80, wrongItems: [...] });
  *   const inst = mountUnifiedHistory(el, { site: 'battlelingo', email, seed, lang, theme: 'dark' });
  */
+import { writeUnifiedViaWriter } from "./unifiedHistoryWriter";
+
 
 const FB = {
   projectId: 'playon-academy',
@@ -499,6 +501,18 @@ export async function recordUnifiedSession(payload, opts = {}) {
     if (!key) { if (!opts.noQueue) queuePending(payload); return { ok: false, queued: false }; }
     const res = await addToStudent(key, sess, wrong);
     if (res.ok && res.added) updateRankBoard(key, pointsOf(sess), sess.at).catch(() => false);
+    // 🌐 직접 쓰기 실패(커스텀 도메인 · playon-academy API 키 referrer 제한 → 익명 토큰 403)
+    //    → github.io lingo-writer.html 에 같은 sess.id 로 대신 써 달라고 부탁한다 (중복 id 는 addToStudent 가 무시).
+    if (!res.ok) {
+      try {
+        const okW = await writeUnifiedViaWriter(key, {
+          id: sess.id, site: sess.site, game: sess.game, at: sess.at,
+          minutes: sess.min, score: sess.score, total: sess.total, accuracy: sess.acc,
+          wrongItems: Array.isArray(payload.wrongItems) ? payload.wrongItems : [],
+        });
+        if (okW) return { ok: true, key, sessionId: sess.id, added: true, viaWriter: true };
+      } catch (e) { /* 무시 */ }
+    }
     return { ok: !!res.ok, key, sessionId: sess.id, added: !!res.added };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e) };
@@ -517,7 +531,19 @@ export async function flushPending() {
       const { sess, wrong } = normalizeSession(p);
       const res = await addToStudent(key, sess, wrong);
       if (res.ok) { flushed += 1; if (res.added) updateRankBoard(key, pointsOf(sess), sess.at).catch(() => false); }
-      else remain.push(p);
+      else {
+        // 커스텀 도메인 403 → github.io writer 로 대신 쓰기
+        let okW = false;
+        try {
+          okW = await writeUnifiedViaWriter(key, {
+            id: sess.id, site: sess.site, game: sess.game, at: sess.at,
+            minutes: sess.min, score: sess.score, total: sess.total, accuracy: sess.acc,
+            wrongItems: Array.isArray(p.wrongItems) ? p.wrongItems : [],
+          });
+        } catch (e) { /* 무시 */ }
+        if (okW) { flushed += 1; updateRankBoard(key, pointsOf(sess), sess.at).catch(() => false); }
+        else remain.push(p);
+      }
     }
     safeSet(K.pending, JSON.stringify(remain.slice(-MAX_PENDING)));
     return { ok: true, flushed };

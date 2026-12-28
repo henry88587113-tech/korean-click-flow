@@ -1451,6 +1451,7 @@ function showGuide(){
 /* ================= 진행 중 설정 변경 확인 (실수로 판이 초기화되는 것 방지) ================= */
 function elapsedMs(){
   if(!S.running) return 0;
+  if(S.pausedConfirm) return Math.max(0, S.timeLimit*1000 - Math.max(0, S.pauseRemain));
   return Math.max(0, S.timeLimit*1000 - Math.max(0, S.deadline - performance.now()));
 }
 function isInProgress(){ return !!S.running && (S.score >= 1 || elapsedMs() >= 1000); }
