@@ -4,7 +4,7 @@
    ⚠️ 2026-12-28 수정 (v1.1.65 · Wave 3-B) — 📈 나의 향상 그래프 · 🎓 2027 입학 레벨테스트(Pre/Mid4/Mid8/Post12) · 🔬 익명 연구 동의:
      · 마이페이지 「나의 향상 그래프」 카드(주차별 정확도·풀이량 SVG · 5대 앱 합산 · Pre→Mid→Post 배지 · 추천 반배정) + 「익명 연구 활용 동의」 체크박스(기본 false · 철회 가능)
      · 신규 /kc2027-level-test — KC2027-STD-V1 표준 시험지 30문항(어휘·빈칸·듣기·나열) 자동 채점 → student_history.level_tests[pre|mid4|mid8|post12] · placement · recruit_applications_2027 미러
-     · 커스텀 도메인용 github.io 대신 쓰기 도우미 public/kc2027-writer.html (research_consent · placement · level_tests)
+     · 커스텀 도메인용 github.io 대신 쓰기 도우미 — malmun-3d-town 저장소 kc2027-writer.html (research_consent · placement · level_tests)
      · 5대 앱 통합 이력 라벨: 한영 입트임(drive_tikitaka) · 말하기 세션(speaking) · 모집 흐름 레벨테스트 링크를 /kc2027-level-test 로
 
    ⚠️ 2026-12-28 수정 (v1.1.64 · Wave 2) — 🧭 학생 마이페이지 '학습 내비게이션' · 플로팅 가림 수리 · 모집일 통일 · 영어 잔존 · BGM 3배:

@@ -9,7 +9,9 @@
  *   · Firestore 보안 규칙 변경 없음 · 새 컬렉션 없음 · 유료 API 0원.
  *   · 읽기(batchGet)는 커스텀 도메인(malmoonclick.com)에서도 그대로 되지만,
  *     쓰기(익명 토큰 signUp → commit)는 playon-academy API 키 referrer 제한으로 커스텀 도메인에서 403 이 난다
- *     → github.io 에 올린 `kc2027-writer.html`(허용 referrer)에 postMessage 로 같은 패치를 부탁한다.
+ *     → github.io 의 말문 월드 3D 저장소에 올린 `kc2027-writer.html`(허용 referrer · lingo-writer.html 옆)에
+ *       postMessage 로 같은 패치를 부탁한다. (korean-click-flow 자체의 github.io 주소는 CNAME 때문에
+ *       malmoonclick.com 으로 301 → 허용 referrer 가 아니므로 malmun-3d-town 저장소의 github.io 주소를 쓴다)
  *       (unifiedHistory.js 의 lingo-writer.html 과 같은 방식 · 우리 도메인에서 온 메시지만 처리)
  *   · 이 모듈은 절대 throw 하지 않는다 — 호출부(레벨테스트·동의 토글)는 결과 화면·기존 학습 기능을 지킨다.
  */
@@ -26,7 +28,7 @@ const TOKEN_KEY = "uh_anon_token_v1"; // unifiedHistory.js 와 같은 익명 토
 const TOKEN_TTL = 50 * 60 * 1000;
 
 /** 커스텀 도메인을 거치는 페이지 → 직접 쓰기(403) 건너뛰고 writer 로 바로 */
-const WRITER_URL = "https://henry88587113-tech.github.io/korean-click-flow/kc2027-writer.html";
+const WRITER_URL = "https://henry88587113-tech.github.io/malmun-3d-town/kc2027-writer.html";
 const WRITER_ORIGIN = "https://henry88587113-tech.github.io";
 
 /** student_history 에 우리가 쓸 수 있는 필드 (그 밖의 필드는 건드리지 않는다) */

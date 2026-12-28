@@ -189,15 +189,19 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
   const loaded = await RS.loadStudentResearch("e_" + "0".repeat(32));
   ok("④ loadStudentResearch 기본 모양(level_tests {} · consent false)", loaded && loaded.level_tests && Object.keys(loaded.level_tests).length === 0 && loaded.research_consent === false && Array.isArray(loaded.sessions));
   const src = read("src/lib/kc2027Research.js");
-  ok("④ 커스텀 도메인 → github.io writer 폴백 URL", RS.__kc2027ResearchInternals.WRITER_URL === "https://henry88587113-tech.github.io/korean-click-flow/kc2027-writer.html" && src.includes("KC2027_RESEARCH_PATCH"));
+  ok("④ 커스텀 도메인 → github.io writer 폴백 URL (malmun-3d-town · CNAME 301 회피)", RS.__kc2027ResearchInternals.WRITER_URL === "https://henry88587113-tech.github.io/malmun-3d-town/kc2027-writer.html" && src.includes("KC2027_RESEARCH_PATCH"));
   ok("④ 말문클릭 도메인은 직접 쓰기 건너뛰기(403 소음 0)", /malmoonclick/.test(src) && src.includes("isCustomDomain"));
   ok("④ setResearchConsent 는 research_consent_at · version 함께 기록", /research_consent_at/.test(src) && /research_consent_version/.test(src) && src.includes("!!agree"));
-
-  const writer = read("public/kc2027-writer.html");
-  ok("④ kc2027-writer.html 존재 · 허용 도메인(malmoonclick.com · younggo.kr)", writer.includes("https://malmoonclick.com") && writer.includes("https://younggo.kr") && writer.includes("KC2027_RESEARCH_PATCH"));
-  ok("④ writer 필드 화이트리스트 · level_tests 단계 병합", writer.includes("research_consent") && writer.includes("placement") && writer.includes("level_tests") && writer.includes("cur.level_tests"));
-  ok("④ writer 는 외부 스크립트 없음(자체 완결 · ₩0)", !/<script[^>]+src=/i.test(writer));
-  ok("④ writer 키 형식 검증", writer.includes("KEY_RE") && writer.includes("e_[0-9a-f]{32}"));
+  ok("④ writer 는 korean-click-flow public 에 중복 보관하지 않음(별도 github.io 저장소)", !fs.existsSync(path.join(ROOT, "public/kc2027-writer.html")));
+  // 별도 저장소(malmun-3d-town)의 writer 파일 내용 계약 — 로컬 저장소가 함께 있을 때만 읽어 검사
+  const writerPath = path.join(ROOT, "../malmun-3d-town/kc2027-writer.html");
+  if (fs.existsSync(writerPath)) {
+    const writer = fs.readFileSync(writerPath, "utf8");
+    ok("④ writer(malmun-3d-town) 허용 도메인 · KC2027_RESEARCH_PATCH", writer.includes("https://malmoonclick.com") && writer.includes("https://younggo.kr") && writer.includes("KC2027_RESEARCH_PATCH"));
+    ok("④ writer 필드 화이트리스트 · level_tests 단계 병합", writer.includes("research_consent") && writer.includes("placement") && writer.includes("level_tests") && writer.includes("cur.level_tests"));
+    ok("④ writer 는 외부 스크립트 없음(자체 완결 · ₩0)", !/<script[^>]+src=/i.test(writer));
+    ok("④ writer 키 형식 검증", writer.includes("KEY_RE") && writer.includes("e_[0-9a-f]{32}"));
+  }
 }
 
 /* ⑤ i18n p26 ko/en */
