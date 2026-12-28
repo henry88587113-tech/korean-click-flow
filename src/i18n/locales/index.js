@@ -32,6 +32,7 @@ import { P20_TRANSLATIONS } from "../p20-gostop-translations";
 import { P21_TRANSLATIONS } from "../p21-messenger-translations";
 import { P22_TRANSLATIONS } from "../p22-rewards-translations";
 import { P23_TRANSLATIONS } from "../p23-word-defense-translations";
+import { P24_TRANSLATIONS } from "../p24-lingo-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -99,13 +100,17 @@ for (const lang of Object.keys(rawLocales)) {
   const p23 = P23_TRANSLATIONS[lang]
     ? { p23: { wordDefense: P23_TRANSLATIONS[lang].wordDefense }, game: P23_TRANSLATIONS[lang].game }
     : {};
+  // 🧩🌧️ 링고 매치 · 링고 클릭: 워드 레인 — { p24: { lingo }, game: { catalog: { lingo_match, word_rain } } }
+  const p24 = P24_TRANSLATIONS[lang]
+    ? { p24: P24_TRANSLATIONS[lang].p24, game: P24_TRANSLATIONS[lang].game }
+    : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
   const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = [
     rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}, p5, aboutV2, tv,
-    p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, battle, ui,
+    p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, battle, ui,
   ].reduce((acc, part) => deepMerge(acc, part), {});
 }
 

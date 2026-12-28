@@ -62,6 +62,8 @@ const RankingsPage = lazy(() => import('@/pages/RankingsPage'));
 const RewardsPage = lazy(() => import('@/pages/RewardsPage'));
 // 👾 몬스터 단어 막기 (Word Defense) — 2026-12-28 정식 탑재 (시제 45 + 뜻 66 · 3단계 안내 · 10개 언어)
 const WordDefensePage = lazy(() => import('@/pages/WordDefensePage'));
+// 🧩 링고 매치 · 🌧️ 링고 클릭: 워드 레인 — 2026-12-28 정식 탑재 (주은 님 기획 v2 · MP3 138개 · BGM ₩0)
+const LingoGamePage = lazy(() => import('@/pages/LingoGamePage'));
 const WrongNotebookPage = lazy(() => import('@/pages/WrongNotebookPage'));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
 // 📬 선생님 메시지 — 선생님 ↔ 학생 양방향 자동 번역 메신저(로그인 학생 전용)
@@ -227,6 +229,9 @@ const AuthenticatedApp = () => {
       {/* 👾 몬스터 단어 막기 (Word Defense) — 게임 목록 카드·#/defense 별칭 모두 이 화면으로 */}
       <Route path="/games/word-defense" element={<WordDefensePage />} />
       <Route path="/defense" element={<Navigate to="/games/word-defense" replace />} />
+      {/* 🧩 링고 매치 · 🌧️ 링고 클릭: 워드 레인 — 2026-12-28 정식 탑재 (MP3 138개 · BGM 자동 덕킹 · 학습 보상/통합 이력 자동 합산) */}
+      <Route path="/games/lingo-match" element={<LingoGamePage game="lingo-match" />} />
+      <Route path="/games/word-rain" element={<LingoGamePage game="word-rain" />} />
       {/* sentence_transform compatibility routes.
           Current catalog uses /games/sentence-transform directly, but old/stale Base44
           preview bundles may still navigate to /games/start/sentence_transform or

@@ -15,6 +15,8 @@ const HIDDEN_PREFIXES = [
   "/escape",
   // 👾 몬스터 단어 막기 — 3색 대포 버튼을 떠 있는 챗봇·신고 버튼이 가리지 않게 숨긴다
   "/games/word-defense", "/defense",
+  // 🧩🌧️ 링고 매치 · 링고 클릭: 워드 레인 — 게임 화면을 떠 있는 버튼이 가리지 않게 숨긴다
+  "/games/lingo-match", "/games/word-rain",
   "/battle/s/", "/battle/j/",
   "/preview/",
 ];

@@ -779,4 +779,21 @@ console.log('== 12) 👾 몬스터 단어 막기 (Word Defense) 정식 탑재 �
   }
 }
 
+console.log('== 13) 🧩🌧️ 링고 매치 · 링고 클릭: 워드 레인 정식 탑재 회귀 테스트');
+{
+  // 2026-12-28 신규 — 게임 HTML 2종 · MP3 138개 · BGM/덕킹 · 확인 모달 · 보상/통합 이력 · i18n 10개 언어 · SW v1.1.62+
+  const run = spawnSync(process.execPath, ['qa-gate/lingo-games-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🧩 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗/.test(l)).slice(0, 8);
+    r.fail('링고 매치·워드 레인', `회귀 테스트 실패 — ${lines.join(' / ') || 'lingo-games-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

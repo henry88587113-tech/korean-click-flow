@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-28 수정 (malmunclick-v1.1.62) — 🧩 링고 매치 · 🌧️ 링고 클릭: 워드 레인 정식 탑재 (#/games/lingo-match · #/games/word-rain):
+     · public/games/lingo-match.html · public/games/word-rain.html (같은 출처 iframe) · 원어민 Edge-TTS MP3 138개(public/audio/lingo/*.mp3 · ₩0)
+     · Web Audio 자체 합성 BGM(₩0 · 자동 덕킹: 평소 0.12 · MP3/TTS 발음 0.03 · 🎤 마이크 0) · 🎵 BGM 토글(localStorage) · 진행 중 설정 변경 확인 모달
+     · 게임 완료 → postMessage → 학습 보상(recordGameComplete) · 통합 학습 이력(student_history) · 2027 자동 학습(learning_logs) 자동 합산 · 비로그인 무료
+     · 게임 목록 NEW 카드 2개 · 10개 언어(p24.lingo.* · game.catalog.lingo_match·word_rain) · 기존 기능 변경 없음 · 유료 API 0원
    ⚠️ 2026-12-28 수정 (malmunclick-v1.1.61) — 🎤 AI 회화 올바른 문장 자동 읽기·쉬운 교정 카드 + 🔒 방탈출 모바일 집중 모드 (v1.1.60):
      · 🔒 방탈출 플레이 중 진짜 풀스크린 고정(헤더·플로팅 버튼 숨김·키보드 연동·16px 입력) — escapeFocus.js · EscapeGame.jsx
      · 교정 카드 맨 위에 ❌ 내가 말한 것 / ✅ 이렇게 말해요: 올바른 문장 1줄(크게) / 💡 쉬운 이유 1줄(문법 용어 0개 · 어려운 용어는 쉬운 문장으로 자동 대체)
@@ -95,7 +100,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.61';
+const CACHE = 'malmunclick-v1.1.62';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
