@@ -196,7 +196,8 @@ await okAsync("⑦ bgmRoute — /games/hangul-roulette 전역 BGM 양보 · fabV
 
 console.log("== ⑧ 학습 보상 · 통합 이력 · 2027 자동 학습 합산");
 ok("⑧ 래퍼 페이지 — saveResult(gameType hangul_roulette) · recordUnifiedSession(site malmun) · 비로그인 무료", () => {
-  assert.ok(PAGE.includes('gameType: "hangul_roulette"'), "gameType 없음");
+  assert.ok(PAGE.includes("buildHangulRouletteGameData("), "게임 결과 변환(score 모듈) 배선 없음");
+  assert.ok(src("lib/hangulRouletteScore.js").includes('HANGUL_ROULETTE_GAME_TYPE = "hangul_roulette"'), "gameType 없음");
   assert.ok(PAGE.includes("useGameResultSave") && PAGE.includes("saveResult(gd)"), "saveResult 배선 없음");
   assert.ok(PAGE.includes("recordUnifiedSession(") && PAGE.includes('site: "malmun"') && PAGE.includes('game: "hangul_roulette"'), "통합 이력 배선 없음");
   assert.ok(PAGE.includes("HANGUL_ROULETTE_COMPLETE") && PAGE.includes("HANGUL_ROULETTE_STAMP"), "메시지 처리 없음");
@@ -206,6 +207,56 @@ ok("⑧ 래퍼 페이지 — saveResult(gameType hangul_roulette) · recordUnifi
 ok("⑧ unifiedHistory GAME_LABELS — hangul_roulette '한글 소리 룰렛'", () => {
   const uh = src("lib/unifiedHistory.js");
   assert.ok(/hangul_roulette:\s*'한글 소리 룰렛'/.test(uh), "게임 라벨 없음");
+});
+
+console.log("== ⑧-b 게임 결과 변환 (accuracy·answerRecords 정합성 — 9/10=90% 버그 회귀 방지)");
+const SC = await import("../src/lib/hangulRouletteScore.js");
+ok("⑧-b 퀴즈 9/10(오답 1) → answerRecords 10 · isCorrect 9/1 · accuracy 90", () => {
+  const gd = SC.buildHangulRouletteGameData({ mode: "quiz", total: 10, correct: 9, accuracy: 90, score: 90, durationSec: 42, wrongItems: [{ item: "거 (geo)", answer: "ㄱ", given: "ㄴ" }] }, { now: 1798469067394, rand: () => 0.1 });
+  assert.equal(gd.gameType, "hangul_roulette");
+  assert.equal(gd.difficulty, "quiz");
+  assert.equal(gd.totalQuestions, 10);
+  assert.equal(gd.correctCount, 9);
+  assert.equal(gd.wrongCount, 1);
+  assert.equal(gd.accuracy, 90);
+  assert.equal(gd.score, 90);
+  assert.equal(gd.durationSec, 42);
+  assert.equal(gd.answerRecords.length, 10);
+  const okN = gd.answerRecords.filter((r) => r.isCorrect).length;
+  assert.equal(okN, 9, `answerRecords 정답 수 ${okN}`);
+  assert.equal(gd.answerRecords.filter((r) => !r.isCorrect).length, 1);
+  // useGameResultSave 가 다시 계산하는 정확도와 일치해야 한다
+  assert.equal(Math.round((okN / gd.totalQuestions) * 100), 90);
+});
+ok("⑧-b 따라하기 10/10 → 100% · difficulty repeat · answerRecords 10", () => {
+  const gd = SC.buildHangulRouletteGameData({ mode: "repeat", total: 10, correct: 10, accuracy: 100, score: 100, durationSec: 65, wrongItems: [] }, { now: 1000, rand: () => 0.2 });
+  assert.equal(gd.difficulty, "repeat");
+  assert.equal(gd.accuracy, 100);
+  assert.equal(gd.answerRecords.length, 10);
+  assert.ok(gd.answerRecords.every((r) => r.isCorrect === true));
+  assert.ok(gd.answerRecords.every((r) => r.questionType === "hangul_say"));
+});
+ok("⑧-b 7/10(오답 3) → 70% · 오답 3행", () => {
+  const ws = [{ item: "가 (ga)", answer: "ㄱ", given: "ㄴ" }, { item: "너 (neo)", answer: "ㄴ", given: "ㄷ" }, { item: "무 (mu)", answer: "ㅁ", given: "ㅂ" }];
+  const gd = SC.buildHangulRouletteGameData({ mode: "quiz", total: 10, correct: 7, durationSec: 30, wrongItems: ws }, { now: 5000 });
+  assert.equal(gd.accuracy, 70);
+  assert.equal(gd.answerRecords.length, 10);
+  assert.equal(gd.answerRecords.filter((r) => !r.isCorrect).length, 3);
+  assert.equal(gd.answerRecords.filter((r) => r.isCorrect).length, 7);
+  assert.equal(gd.score, 70);
+});
+ok("⑧-b 오답 수와 wrongItems 수가 달라도 정확도 일치 (부족분 자리표시로 채움)", () => {
+  const gd = SC.buildHangulRouletteGameData({ mode: "quiz", total: 10, correct: 8, durationSec: 20, wrongItems: [] }, { now: 9000 });
+  const okN = gd.answerRecords.filter((r) => r.isCorrect).length;
+  assert.equal(gd.answerRecords.length, 10);
+  assert.equal(okN, 8);
+  assert.equal(gd.accuracy, 80);
+});
+ok("⑧-b 잘못된/빈 payload 도 크래시 없이 기본값", () => {
+  const gd = SC.buildHangulRouletteGameData(null);
+  assert.equal(gd.totalQuestions, 10);
+  assert.equal(gd.answerRecords.length, 10);
+  assert.equal(gd.gameType, "hangul_roulette");
 });
 
 console.log("== ⑨ 도장 라이브러리 (hangulStamps.js) · 화이트리스트 · writer");

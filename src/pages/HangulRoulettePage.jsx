@@ -12,6 +12,7 @@ import {
   saveCloudStamps,
   stampCount,
 } from "@/lib/hangulStamps";
+import { buildHangulRouletteGameData } from "@/lib/hangulRouletteScore.js";
 
 /**
  * 🎡 한글 소리 룰렛 (가나다 휠) — 말문클릭 정식판 (#/games/hangul-roulette)
@@ -49,80 +50,6 @@ const CSS = `
   border:1.5px solid rgba(110,231,183,.7); border-radius:999px; padding:8px 16px; font-size:13px; font-weight:800; white-space:nowrap;
   box-shadow:0 8px 22px rgba(0,0,0,.35); pointer-events:none}
 `;
-
-function buildGameData(payload) {
-  const mode = payload && payload.mode === "repeat" ? "repeat" : "quiz";
-  const total = Math.max(1, Number(payload && payload.total) || 10);
-  const correct = Math.max(0, Math.min(total, Number(payload && payload.correct) || 0));
-  const wrong = Math.max(0, total - correct);
-  const accuracy = Number.isFinite(Number(payload && payload.accuracy))
-    ? Math.max(0, Math.min(100, Math.round(Number(payload.accuracy))))
-    : Math.round((correct / total) * 100);
-  const durationSec = Math.max(1, Math.round(Number(payload && payload.durationSec) || 60));
-  const endedAt = new Date().toISOString();
-  const startedAt = new Date(Date.now() - durationSec * 1000).toISOString();
-  const wrongItems = Array.isArray(payload && payload.wrongItems) ? payload.wrongItems.slice(0, 20) : [];
-  const perSec = Math.max(1, Math.round(durationSec / total));
-
-  // answerRecords: 틀린 음절(오답노트) → 맞힌 음절 수만큼 채워 10문제 전부 기록
-  const answerRecords = [];
-  let idx = 0;
-  for (const w of wrongItems) {
-    idx += 1;
-    answerRecords.push({
-      questionIndex: idx,
-      questionType: mode === "repeat" ? "hangul_say" : "hangul_listen",
-      prompt: String((w && w.item) || ""),
-      correctAnswer: String((w && w.answer) || ""),
-      userAnswer: String((w && w.given) || ""),
-      isCorrect: false,
-      timeSpentSeconds: perSec,
-      answeredAt: endedAt,
-    });
-  }
-  const correctLeft = Math.max(0, total - answerRecords.length - wrong);
-  for (let i = 0; i < correctLeft + Math.max(0, wrong - wrongItems.length); i += 1) {
-    idx += 1;
-    answerRecords.push({
-      questionIndex: idx,
-      questionType: mode === "repeat" ? "hangul_say" : "hangul_listen",
-      prompt: mode === "repeat" ? "따라하기" : "소리 퀴즈",
-      correctAnswer: "정답",
-      userAnswer: "정답",
-      isCorrect: true,
-      timeSpentSeconds: perSec,
-      answeredAt: endedAt,
-    });
-  }
-  if (!answerRecords.length) {
-    answerRecords.push({
-      questionIndex: 1,
-      questionType: "hangul_listen",
-      prompt: "hangul_roulette",
-      correctAnswer: "정답",
-      userAnswer: "정답",
-      isCorrect: correct > 0,
-      timeSpentSeconds: durationSec,
-      answeredAt: endedAt,
-    });
-  }
-
-  return {
-    gameType: "hangul_roulette",
-    difficulty: mode,
-    totalQuestions: total,
-    score: Number.isFinite(Number(payload && payload.score)) ? Number(payload.score) : correct * 10,
-    correctCount: correct,
-    wrongCount: wrong,
-    accuracy,
-    durationSec,
-    startedAt,
-    endedAt,
-    clientSessionId: `hangul-roulette-${mode}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    clientLearningSessionId: `hangul-roulette-learning-${Date.now()}`,
-    answerRecords,
-  };
-}
 
 export default function HangulRoulettePage() {
   const { t, lang } = useI18n();
@@ -208,7 +135,7 @@ export default function HangulRoulettePage() {
   // ③ 게임 완료(퀴즈 10문제 / 따라하기 세션) → 학습 보상 · 통합 이력 · 2027 자동 학습 기록
   const onComplete = useCallback((payload) => {
     try {
-      const gd = buildGameData(payload);
+      const gd = buildHangulRouletteGameData(payload);
       // 🏆 학습 보상 + 오답노트 + 📊 통합 학습 이력 + 2027 자동 학습 기록 — 회원·비회원 모두 doSave 안에서 처리
       saveResult(gd);
       if (!isAuthenticated) {
