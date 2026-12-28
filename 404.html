@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%232563eb'/%3E%3Cpath%20d='M20%2022h24a4%204%200%200%201%204%204v10a4%204%200%200%201-4%204H30l-8%206v-6h-2a4%204%200%200%201-4-4V26a4%204%200%200%201%204-4z'%20fill='white'/%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <!-- 성우 음성 서버(younggo-voice-api) — 첫 발화의 TLS·콜드스타트 지연을 줄이기 위해 미리 연결을 열어 둔다 -->
+    <!-- 언어 선택 드롭다운: 시스템에 글꼴이 없는 기기(윈도우 등)에서도 미얀마·데바나가리·태국·아랍 문자가 □로 깨지지 않게 웹폰트를 미리 받아 둔다 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;500;700&family=Noto+Sans+Thai:wght@400;500;700&family=Noto+Sans+Arabic:wght@400;500;700&display=swap"
+    />
+    <link rel="preconnect" href="https://younggo-voice-api.vercel.app" crossorigin />
+    <link rel="dns-prefetch" href="https://younggo-voice-api.vercel.app" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="말문클릭" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- 한국어 학습 예문이 브라우저 자동번역으로 깨지지 않게 한다 -->
+    <meta name="google" content="notranslate" />
+    <!-- 🌍 2026-12-28 글로벌 SEO: 색인 허용 + 자동번역 잠금(notranslate) 한 줄로 통합 -->
+    <meta name="robots" content="index, follow, notranslate" />
+    <meta http-equiv="Content-Language" content="ko" />
+    <title>말문클릭 — 원어민처럼 자연스러운 한국어 회화 학습</title>
+    <!-- 우하단 플로팅 버튼(🐛 버그 신고 · 💬 AI 안내 · 🤖 AI 상담봇) 위치를 첫 페인트부터 확정한다.
+         이전에는 세 버튼의 위치를 JS가 하나씩 계산해 넣어, 로딩 찰나에 서로 겹쳐 보이거나
+         한 프레임 튀어 오르는 경우가 있었다([#37726]). 문서 CSS에 각 버튼의 차례를 미리 박아
+         JS 실행 순서와 무관하게 항상 같은 자리에 그려지게 한다(값은 aiHelpWidget.js 와 동일). -->
+    <style>
+      :root { --ahw-bottom: 58px; --ahw-bot-bottom: 150px; }
+    </style>
+    <meta name="description" content="말문클릭은 다양한 게임과 상황별 학습으로 원어민처럼 자연스러운 한국어 회화 실력을 키워주는 재미있는 언어 학습 플랫폼입니다." />
+    <!-- 🌍 글로벌 SEO (2026-12-28) — 구글·네이버·빙·야후! 재팬 검색 노출: canonical · 6개 언어 hreflang · 소셜 카드 · 구조화 데이터 -->
+    <link rel="canonical" id="seo-canonical" href="https://malmoonclick.com/" />
+    <link rel="alternate" hreflang="ko" href="https://malmoonclick.com/" />
+    <link rel="alternate" hreflang="en" href="https://malmoonclick.com/?lang=en" />
+    <link rel="alternate" hreflang="ja" href="https://malmoonclick.com/?lang=ja" />
+    <link rel="alternate" hreflang="vi" href="https://malmoonclick.com/?lang=vi" />
+    <link rel="alternate" hreflang="id" href="https://malmoonclick.com/?lang=id" />
+    <link rel="alternate" hreflang="ar" href="https://malmoonclick.com/?lang=ar" />
+    <link rel="alternate" hreflang="x-default" href="https://malmoonclick.com/" />
+    <meta
+      name="keywords"
+      content="말문클릭, Malmoon Click, 한국어 회화, 한국어 학습, 한국어 공부, 외국인 한국어, TOPIK, 한국어 게임, 한국어 단어, 한국어 문장, learn Korean, Korean conversation, Korean language learning, TOPIK practice, Korean vocabulary, 韓国語学習, 韓国語会話, 韓国語単語, TOPIK対策, 韓国語ゲーム, học tiếng Hàn, tiếng Hàn giao tiếp, từ vựng tiếng Hàn, game học tiếng Hàn, belajar bahasa Korea, percakapan bahasa Korea, kosakata bahasa Korea, game bahasa Korea, تعلم اللغة الكورية, محادثة كورية, مفردات كورية, قواعد اللغة الكورية, اختبار TOPIK, ألعاب تعليم الكورية"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="말문클릭 — 원어민처럼 자연스러운 한국어 회화 학습" />
+    <meta property="og:description" content="다양한 게임과 상황별 학습으로 원어민처럼 자연스러운 한국어 회화 실력을 키워주는 재미있는 언어 학습 플랫폼." />
+    <meta property="og:site_name" content="말문클릭" />
+    <meta property="og:url" content="https://malmoonclick.com/" />
+    <meta property="og:image" content="https://malmoonclick.com/icons/icon-512.png" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:locale:alternate" content="vi_VN" />
+    <meta property="og:locale:alternate" content="id_ID" />
+    <meta property="og:locale:alternate" content="ar_SA" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="말문클릭 — 원어민처럼 자연스러운 한국어 회화 학습" />
+    <meta name="twitter:description" content="다양한 게임과 상황별 학습으로 원어민처럼 자연스러운 한국어 회화 실력을 키워주는 재미있는 언어 학습 플랫폼." />
+    <meta name="twitter:image" content="https://malmoonclick.com/icons/icon-512.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://malmoonclick.com/#website",
+            "url": "https://malmoonclick.com/",
+            "name": "말문클릭",
+            "alternateName": ["Malmoon Click", "Korean Click Flow"],
+            "description": "다양한 게임과 상황별 학습으로 원어민처럼 자연스러운 한국어 회화 실력을 키워주는 한국어 학습 플랫폼.",
+            "inLanguage": ["ko", "en", "ja", "vi", "id", "ar"],
+            "publisher": { "@id": "https://malmoonclick.com/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://malmoonclick.com/#app",
+            "name": "말문클릭 (Malmoon Click)",
+            "url": "https://malmoonclick.com/",
+            "applicationCategory": "EducationalApplication",
+            "applicationSubCategory": "Korean language learning",
+            "operatingSystem": "Web",
+            "browserRequirements": "JavaScript",
+            "inLanguage": ["ko", "en", "ja", "vi", "id", "ar"],
+            "description": "게임과 상황별 학습으로 원어민처럼 자연스러운 한국어 회화를 익히는 한국어 학습 플랫폼. TOPIK 모의시험장과 10개 언어 화면을 지원합니다.",
+            "featureList": [
+              "게임으로 배우는 한국어 회화·어휘·문장·듣기",
+              "TOPIK 모의시험장",
+              "10개 언어 화면 (한국어·English·日本語·Tiếng Việt·Bahasa Indonesia·العربية 등)",
+              "학습 보상 (연속 출석 불꽃·학습 별·주간 학습 리그)",
+              "앱 설치(PWA) 지원"
+            ],
+            "publisher": { "@id": "https://malmoonclick.com/#organization" }
+          },
+          {
+            "@type": "EducationalOrganization",
+            "@id": "https://malmoonclick.com/#organization",
+            "name": "코리언클릭 국제교육원",
+            "alternateName": "KoreanClick International Education Institute"
+          }
+        ]
+      }
+    </script>
+    <script>
+      /* 🌍 글로벌 SEO(2026-12-28): ?lang=en·ja·vi·id·ar 주소로 들어오면 그 언어로 열리도록 언어를 저장하고(앱은 malmoonclick_lang_v1 을 먼저 읽음),
+         그 언어판 주소를 canonical 로 가리킨다. ?lang= 이 없으면 아무 것도 하지 않는다(기존 동작 그대로). */
+      (function () {
+        try {
+          var l = String(new URLSearchParams(location.search).get("lang") || "").trim().toLowerCase().split("-")[0];
+          if (!l) return;
+          if (["ko", "en", "ja", "vi", "id", "ar", "my", "hi", "th", "es"].indexOf(l) < 0) return;
+          localStorage.setItem("malmoonclick_lang_v1", l);
+          localStorage.setItem("malmoonclick_lang_manual_v1", "1");
+          document.documentElement.lang = l;
+          document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+          var c = document.getElementById("seo-canonical");
+          if (c) c.setAttribute("href", l === "ko" ? "https://malmoonclick.com/" : "https://malmoonclick.com/?lang=" + l);
+        } catch (e) {}
+      })();
+    </script>
+    <!-- 🔀 도메인 전환(2026-12-24 malmoonclick.com) 구 경로 안전 리다이렉트.
+         예전 github.io/korean-click-flow/ 주소나 그 경로의 링크·북마크로 들어오면,
+         GitHub Pages 가 404.html(=이 화면)을 내려 주는데 ./assets 상대경로가 /korean-click-flow/assets 로
+         풀려 전부 404(빈 화면)가 된다. 앱을 불러오기 전에 루트 '/' 로 옮기고 #뒤 화면 경로는 그대로 살린다.
+         예) /korean-click-flow/#/topik-game/topik1 → /#/topik-game/topik1 -->
+    <script>
+      (function () {
+        try {
+          var path = location.pathname;
+          if (path === '/' || path === '/index.html' || path === '/404.html') return;
+          var rest = path.replace(/^\/+|\/+$/g, '');
+          if (rest.indexOf('korean-click-flow') === 0) {
+            rest = rest.slice('korean-click-flow'.length).replace(/^\/+/, '');
+          }
+          if (rest === 'index.html' || rest === '404.html') rest = '';
+          var hash = location.hash || (rest ? '#/' + rest.replace(/\.html$/i, '') : '');
+          location.replace('/' + location.search + hash);
+        } catch (e) { /* noop */ }
+      })();
+    </script>
+    <link rel="stylesheet" href="./assets/index.css" />
+  </head>
+  <body translate="no">
+    <script src="./installux.js" defer></script>
+    <div id="root"></div>
+    <script type="module" src="./assets/main-J4TIZ7PP.js"></script>
+  </body>
+</html>

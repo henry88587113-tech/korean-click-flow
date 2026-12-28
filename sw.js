@@ -1,0 +1,187 @@
+/* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
+   네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
+
+   ⚠️ 2026-12-28 수정 (v1.1.64 · Wave 2) — 🧭 학생 마이페이지 '학습 내비게이션' · 플로팅 가림 수리 · 모집일 통일 · 영어 잔존 · BGM 3배:
+     · 학습 내비게이션: 밀린 숙제 배너 · Day1→Day2→Day3→목 Zoom→3D 시험 5칸 상태 바 · 오늘의 15분 3단계 · 주간 필수 미션(하나 쌤·읽기클릭·말문 월드 3D) · 오답→웹진 직행 · 권한 분리
+     · 게임·퀴즈·학습 화면(마이페이지 학습 내비·오답노트 포함)에서 💬 AI·🐛 버그·AI 상담봇 플로팅 버튼 자동 숨김(src/lib/fabVisibility.js)
+     · 2027 모집 기간 2026-12-17 ~ 2027-01-02 통일 · 영어 모드 한국어 라벨(상담·AI·버그 신고) 수리
+     · ₩0 Web Audio 배경음악 3배 증폭판(bright .36 · calm .26 · mystery .28 · duck .06 · 컴프레서 · 첫 탭 가드 · 링고 iframe 양보)
+
+   ⚠️ 2026-12-28 수정 (malmunclick-v1.1.62) — 🧩 링고 매치 · 🌧️ 링고 클릭: 워드 레인 정식 탑재 (#/games/lingo-match · #/games/word-rain):
+     · public/games/lingo-match.html · public/games/word-rain.html (같은 출처 iframe) · 원어민 Edge-TTS MP3 138개(public/audio/lingo/*.mp3 · ₩0)
+     · Web Audio 자체 합성 BGM(₩0 · 자동 덕킹: 평소 0.12 · MP3/TTS 발음 0.03 · 🎤 마이크 0) · 🎵 BGM 토글(localStorage) · 진행 중 설정 변경 확인 모달
+     · 게임 완료 → postMessage → 학습 보상(recordGameComplete) · 통합 학습 이력(student_history) · 2027 자동 학습(learning_logs) 자동 합산 · 비로그인 무료
+     · 게임 목록 NEW 카드 2개 · 10개 언어(p24.lingo.* · game.catalog.lingo_match·word_rain) · 기존 기능 변경 없음 · 유료 API 0원
+   ⚠️ 2026-12-28 수정 (malmunclick-v1.1.61) — 🎤 AI 회화 올바른 문장 자동 읽기·쉬운 교정 카드 + 🔒 방탈출 모바일 집중 모드 (v1.1.60):
+     · 🔒 방탈출 플레이 중 진짜 풀스크린 고정(헤더·플로팅 버튼 숨김·키보드 연동·16px 입력) — escapeFocus.js · EscapeGame.jsx
+     · 교정 카드 맨 위에 ❌ 내가 말한 것 / ✅ 이렇게 말해요: 올바른 문장 1줄(크게) / 💡 쉬운 이유 1줄(문법 용어 0개 · 어려운 용어는 쉬운 문장으로 자동 대체)
+     · 교정이 있으면 "이렇게 말하면 더 자연스러워요." + 올바른 문장을 성우(ko-KR-SunHiNeural)로 1번 읊고 → 이어서 민준 선생님 본문 답변 (겹치지 않게 순차 재생)
+     · [🔊 다시 듣기] · [🐢 천천히(0.75x)] 버튼(1탭 즉시 재생) · AI 교정이 내장 규칙보다 우선 표시 · 예: "나는 책상을 먹어요" → "저는 사과를 먹어요."
+     · /api/tutor·Gemini 프롬프트에 few-shot 추가 · 유료 API 0원 · 기존 기능 변경 없음
+   ⚠️ 2026-12-28 수정 (v1.1.54) — 📊 통합 학습 보상 합계 (unified_rewards) — 읽기클릭·영고·말문클릭 한 아이디 합산:
+     · #/rewards 3초 요약(불꽃·별·이번 주 XP)에 다른 앱(unified_rewards/{emailKey})의 기록을 합산 표시 (로그인 시)
+     · 새 카드 「📊 통합 학습 합계」 — 읽기클릭·영고 별·XP·연속·이번 주 XP 행 (unifiedRewards.js · 클라우드 합계, ₩0)
+     · 읽기클릭 #/my-history(마이페이지) 통합 이력에 readclick 세션·라벨 추가 · 실패해도 이 기기 기록으로 그대로 동작
+     · 기존 몬스터 단어 막기·학습 보상·게임·다국어·PWA 변경 없음 · 유료 API 0원
+   ⚠️ 2026-12-28 수정 (v1.1.53) — 👾 몬스터 단어 막기 (Word Defense) 정식 탑재 (#/games/word-defense · #/defense 별칭):
+     · 캔버스 몬스터 타워 디펜스 — 몬스터가 머리에 쓴 문제를 읽고 3색 대포(과거·현재·미래 또는 뜻 3지선다)로 정답을 쏜다
+     · 문제은행 111문항: 시제 45(과거·현재·미래 각 15) + 영어 낱말·표현 뜻 66 — 모두 정답 정확히 1개 · 보기 3개 섞기
+     · 하트 3 · 5마리 잡을 때마다 웨이브 업 · 콤보 점수 · 오답이면 정답 대포 초록 번쩍 + "정답" 표시 · 게임 오버 → 다시 하기 · 최고 점수 기억
+     · 시작 직후 3단계 "어떻게 하는지" 안내 카드(큰 이모지·큰 글씨) · ❓ 다시 보기 · 소리 토글(WebAudio 비프 + 무료 speechSynthesis · 유료 API 0원)
+     · 10개 언어(p23.wordDefense.*) · 게임 목록 카드·상단 NEW 배너 연결 · 게임 오버 시 학습 보상 자동 적립 · 기존 기능 변경 없음
+   ⚠️ 2026-12-28 수정 (v1.1.52) — 🏆 학습 보상(#/rewards · ₩0 · localStorage · 비환전) 신규:
+     · 🔥 연속 출석 불꽃(스트릭) & 이번 주 달력 스탬프 · 3·7·14·30일 배지 — 하루 1번 학습/퀴즈/게임/도장으로 불꽃 +1일
+     · ⭐ 비환전 학습 별(★) & 꾸미기 상점 — 칭호·배지·프로필 테두리·테마 색상 해제/적용(새로고침 유지) · 환전·양도·현금/기프티콘/상품권 교환·랜덤 뽑기 없음
+     · ⚡ 주간 학습 리그(브론즈~마스터 5티어) — 이번 주(월~일 KST) XP 기준 · 개인 목표 게이지 · 비로그인은 이 기기 기록, 로그인은 서버 learning_logs 실제 기록과 합산(최댓값·중복 계산 없음) · 다른 사람 순위 지어내기 없음
+     · 🎓 30일 완주 목표 안내판 — 수료증·장학 심사(준비 중) / 학습 별 기부 캠페인(예정) 안내만 · 현금 지급·결제 연동 없음
+     · 첫 진입 3단계 안내 카드(kcf.rewards.tutorial.v1) · 홈 배너 · 헤더 🏆 링크 · 게임 완료/즉시 퀴즈/오답노트 복습에서 자동 적립
+     · 이 파일·기존 기능(학생 전달함·TOPIK 모의시험장·게임·튜토리얼·다국어·PWA) 변경 없음 · 유료 API 0원
+   ⚠️ 2026-12-28 수정 (v1.1.51) — 🚨 구 도메인(github.io/korean-click-flow) 잔여 SW 캐시 × 새 도메인 자산 혼합 크래시 근본 차단:
+     · gh-pages 에 쌓여 있던 구빌드 해시 자산(약 9,650개 JS)을 새 도메인 루트로 보내는 리다이렉트 스텁으로 치환
+       (deploy-gh-pages.sh 가 scripts/neutralize-stale-assets.mjs 로 매 배포마다 자동 처리)
+     · 구 도메인 페이지에서도 네트워크로 받는 해시 없는 installux.js 에서 hostname/path 가드로 즉시 https://malmoonclick.com/ 루트 이동
+     · 이로써 같은 React 청크(chunk-WZMIEYB2 등)가 github.io 캐시 URL 과 malmoonclick.com URL 두 벌로 로드되어
+       useContext/useState 널 크래시(12/25~12/27 실사용 4건: iPad/Android 구 경로)가 나던 경로를 없앤다 · 유료 API 0원 · 기존 기능 변경 없음
+   ⚠️ 2026-12-27 수정 (v1.1.50) — 📨 학생 전달함(선생님 ↔ 학생 양방향 자동 번역 · ₩0):
+     · 관리자 #/admin?section=messenger — 한 줄 자연어 지시(대상·기한·고정 추출) · 템플릿 7종(📊 학습이력 보내기 포함) · 🎤 음성 입력(ko-KR)
+       · 학생별 번역 미리보기 확인 카드 → [보내기] · 대상/확인/답장 통계 · [안 읽은 학생만 다시 알림] · 📌 고정 · [카톡·왓츠앱 복사] · 학생별 스레드(한국어 자동 번역 + 빠른 답장)
+     · 학생 #/teacher-messages — 첫 진입 3단계 '어떻게 하는지' 안내 카드 · 내 언어 번역 메시지 · 📊 내 학습 리포트 카드(실제 기록만) · 🔊 읽어주기(Web Speech) · [✅ 확인했어요] · 내 언어로 답장(🎤)
+     · 새 컬렉션 student_messages · student_message_replies (기존 규칙 그대로 — 읽기 공개 · 로그인 쓰기 · owner_user_id 본인/관리자 갱신) · 유료 API 0원 · 무제한 구독 없음
+   ⚠️ 2026-12-26 수정 (v1.1.49) — 🎙️ 관리자 [한영 입트임 이력] 탭 (#/admin?section=koen-speak):
+     drive-tikitaka(한영 입트임 · KO·EN Speak)에서 구글 로그인(이름·소속)한 학생의 연습 기록(ko_en_speak_users · ko_en_speak_logs · 텍스트만 · ₩0)을
+     소속/이름·이메일로 찾아 총 연습·최근 연습일·오답률 변화(↑ 향상 / ↓ 보완 필요)·최근 교정 문장(빨간→초록)으로 보여 준다 · 새로고침 시에만 Firestore REST 2회 GET
+   ⚠️ 2026-12-26 수정 (v1.1.48) — 📅 AI 대화·AI 안내 도우미·AI 선생님: 현재 한국 시각(Asia/Seoul) 날짜·요일 자동 반영 —
+     "오늘 무슨 요일이야?"에 날짜·요일을 모른다고 답하던 문제 수리: Gemini 지시문에 [CURRENT TIME] 블록 + 날짜·요일 질문은 내장 엔진·안내 도우미에서 로컬 즉답(LLM 실패에도 정확)
+   ⚠️ 2026-12-26 수정 (v1.1.47) — 🏛️ TOPIK 모의시험장 난이도 정렬 + 약한 유형 맞춤 연습 바로가기:
+     TOPIK II 읽기 50문항을 전부 중급·고급 band 문제은행(101문항 · 출제 풀 96문항)에서만 출제 — 초급(beginner) 문항·일반 게임 은행 혼입 0
+     · 신규 검수 문항 TOPIK II 55문항(어휘·문법 12 · 빈칸 14 · 순서 배열 12 · 중심 생각 8 · 내용 일치 10) + TOPIK I 어휘 6문항 · 시험 선택·결과 화면에 "세종학당 초급/중급 1-1~2-2 수준 참고(공식 기출 아님)" 한 줄 안내
+     · 결과 화면 [유형별 약점] 각 행 + 약한 유형 TOP 3 에 1탭 연습 게임 버튼(빈칸→빈칸 채우기 · 순서→문장 나열 · 듣기→듣기 게임 · 쓰기→듣기 받아쓰기 · 어휘·문법/중심 생각/내용 일치→TOPIK 실전 게임 · TOPIK I beginner/intermediate · TOPIK II intermediate/advanced) · 10개 언어
+   ⚠️ 2026-12-26 수정 (v1.1.46) — 🃏 고스톱 UX P0: 듣기·받아쓰기 뜻(영어 번역)은 답한 뒤 공개 · 티키타카 오답 보기 같은 상황 큐레이션(무관 보기 0) ·
+     첫 화면 [▶ 바로 한 판](마지막 게임·난이도 localStorage kcf.lastPlay.v1 기억 · 탭=즉시 시작) · 정답 손맛(+10·연속 콤보 점수 팝업 + 탁 붙는 애니메이션)
+   ⚠️ 2026-12-26 수정 (v1.1.45) — 🎮 인터랙티브 튜토리얼(15게임): 학사모 병아리 캐릭터 + 크림색 말풍선 + 노란 발광 스포트라이트·화살표(클릭/입력/확인)
+     · 게임 종류마다 맞춤 2~3단계(타이핑·동사타이핑·빈칸·문장나열·맞는문장·티키타카·듣기·받아쓰기·이미지단어·초성AI·문장변신·단어매칭·낱말퍼즐·TOPIK·문장연결AI)
+     · 처음 1번만 자동 표시(localStorage kcf.tutorial.v1.{game}) · 게임 상단 [?] 버튼으로 언제든 다시보기 · 튜토리얼 동안 타이머 일시정지 · 10개 언어 자동
+   ⚠️ 2026-12-25 수정 (v1.1.43) — 🚨 user_block 신고 사이트 이름 수리: reportUserBlock 가 site:'korean-click-flow' 로 보내
+     관제탑의 사이트별 배포 기준(deployBaseline)·구경로 필터가 안 걸리던 것을 'malmun' 18곳으로 통일 · 대결방 입장/답안/완주 저장 실패 신고 추가
+   ⚠️ 2026-12-25 수정 (v1.1.42) — ⚡ 첫 화면 최상단 "로그인 없이 1문제 바로 풀기" 즉시 퀴즈 카드: 관제탑 실사용 분석에서
+     말문클릭 유입 1위(263세션)·그냥 이탈률 91.3%(게임 시작 8.7%) → 메뉴·긴 설명보다 위(above the fold, 모바일 390×844)에
+     초급/생활 한국어 1문제 + 보기 4개를 바로 표시(instant_quiz.json 100문항 · choiceSpread 시드 셔플) · 정답 초록+효과/오답 정답 표시+짧은 해설 ·
+     다음 문제 계속 풀기 ▶ 3문제 미니 콤보 → 전체 게임 보기 · 앱 설치하기 · 첫 터치 game_start · 3문제 완주 game_complete(?from= 유지) · 10개 언어 i18n
+   · 2026-12-24 수정 (v1.1.41) — 🔀 TOPIK 모의시험·TOPIK 실전 게임 보기 셔플: 문제은행 정답이 늘 ①에 몰리던 문제를 문항마다
+     Fisher–Yates 로 보기를 섞고 정답 위치를 ①~④에 고르게 배치(한 위치 45% 이하 · 같은 번호 5연속 없음 · seed 로 같은 보기 순서 유지 · 즉시 채점·OMR·해설은 정답 문자열 기준)
+   · 2026-12-24 수정 (v1.1.40) — 🔀 도메인 전환(malmoonclick.com) 구 경로 리다이렉트: /korean-click-flow/… 로 들어오면
+     앱 로드 전에 루트 '/' 로 이동(해시 화면 경로 유지) — 404.html 상대경로 404 빈 화면 방지 · 구 도메인 SW 캐시(청크 WZMIEYB2 등)와
+     새 도메인 자산이 섞여 React 가 두 번 로드되던 useContext 널 크래시(2026-12-24 20:42 KST) 후속 정리
+   · 2026-12-24 수정 (v1.1.39) — 🏛️ TOPIK 모의 시험장 정확도 업그레이드: 번호대별 공식 배점(TOPIK I 듣기 3점×20+4점×10 · 읽기 2점×20+3점×20 = 100점 · TOPIK II 듣기·읽기 2점×50 · 쓰기 10·10·30·50 = 100점 · 하프 진단도 200/300점 정확 환산) ·
+     앞(쉬움)→뒤(어려움) 난이도 곡선 정렬 · 문항/OMR/결과 리포트 [배점] 배지 · 실제 TOPIK 점수 제보 보정표(topik_calibration · N≥5 보정 추정±오차 · 익명 숫자만) ·
+     💼 취업센터 구인구직 공고 모집 중/모집 완료 자동 판정(KST 마감일 경과 + 관리자 조기 마감/다시 열기 토글 · 마감 공고 포함 보기) ·
+     🚨 조용한 실패 user_block 자동 신고(로그인·가입 · 게임/코스/시험 시작 · 결과 저장 실패 → runtime_errors · 개인정보 0 · 30초 중복 차단 · QA/localhost 제외)
+   · 2026-12-24 수정 (v1.1.38) — 2027 자동 학습 3단계: 2027 정식 승인 잠금(학생증·1년 수료증은 승인 학생만 · 일반/외부 학생 🔒 "2027 정식 학생 전용"+발급 문의) ·
+     1년 수료증(#/my-certificate · 12개월 D+365/관리자 예외 + 시험 60점+ + 주 3회 자동 코스 성실 이행 70% → KC-CERT-2027-XXXX · PNG/인쇄/진위 #/verify/certificate/:code) ·
+     짝꿍 2분 대화(#/buddy-chat · 같은 레벨·비슷한 스케줄 자동 매칭 · AI 연습 짝꿍 민준 쌤 폴백 · 2분 타이머 · 오늘의 3문장 · 완료 시 learning_logs 자동 기록) ·
+     초반 3주 이탈 방지 미접속 1줄 알림 카드(KO/EN 복사 · 관리자 mailto) · 말문클릭 취업센터(#/career-center · 검증 인재 풀·본인 공개 동의 기본 OFF·연락처 비공개·기업 면접 문의 career_inquiries·구인구직 공고 보드·관리자 #/admin?section=career) ·
+     관리자 #/admin?section=student-ids 에 2027 정식 승인 토글·수료증 예외 발급/회수 추가 · 시험(#/level-exam · #/topik-mock)은 누구나 무료 유지 · 10개 언어 i18n
+   · 2026-12-24 수정 (v1.1.37) — 🏛️ TOPIK 실전 모의 시험장(#/topik-mock): TOPIK I(듣기 30/40분+읽기 40/60분=100분·200점) ·
+     TOPIK II(듣기 50/60분+읽기 50/70분+쓰기 4/50분=180분·300점) · 하프 진단(환산 추정) · 교시별 카운트다운 ·
+     OMR 답안지 점프 · 중간 저장·이어 풀기 · 예상 급수/부족 점수/유형별 약점 그래프/쓰기 자기평가 루브릭 ·
+     오답노트·learning_logs(topik:{attemptId}) 자동 합산 · topik_mock_results 저장 · 마이페이지 진입 카드+3단계 따라하기 가이드 · 상단 메뉴 링크
+   · 2026-12-24 수정 (v1.1.36) — 2027 자동 학습 2단계: 레벨별 종합 시험(#/level-exam · 6영역×20문항=120문항 · K1~K6 등급 · 중간 저장·이어 풀기) ·
+     학생증 자동 발급(#/my-student-id · 시험 60점 이상 + 최근 7일 코스 완주 3일 → KC-ID-2027-XXXX · 조건 게이지 · PNG/인쇄) ·
+     목요일 방탈출(#/thursday-escape · #/thursday-escape/relay 16:9 중계 · 관리자 초급반/중급반 방 [🚀 방탈출 시작]) ·
+     마이페이지 2단계 진입 카드 3장 · 오토코스 오답 기록 → 방탈출 출제 연동
+   · 2026-12-24 수정 (v1.1.35) — 2027 자동 학습 1단계: 마이페이지 주 3회 스케줄(초급·중급 × 요일 3개)·
+     오늘의 15분 자동 코스(그림·동사 타이핑 → 문장 나열·만들기 → 듣고 따라 말하기 0.75→1배속)·3·6·9·12개월 성장 리포트·
+     관리자 자동 학습 신호등 탭·개별 게임 결과 learning_logs 자동 합산("말문클릭으로 배우기" 배지)
+   · 2026-12-23 수정 (v1.1.34) — 구버전(Base44) CSV 이식: 모의고사 23탄(460문항·웹진 문제지·해설)·무료 체험 세트 5문항(모의고사 1탄)·
+     초성 스무고개 단어 DB 1,700개(테마 11종) + 초성 게임 주제 선택/힌트·모의고사 채점·결과 화면 해설 표시 수정
+   · 2026-12-23 수정 (v1.1.33) — 실시간 아바타 대화 티키타카: fastTutor temperature 0.7·maxTokens 300 · 발화 뒤 잔향 가드 280→550ms · 다시 듣기 400→550ms
+   · 2026-12-23 수정 (v1.1.32) — 구버전(Base44) 문제은행 이식(public/content/kcf-bank/*.json 지연 로드),
+     availableCount 실제 풀 크기로 수정, 타이핑 결과 flex-wrap/링크 수정
+   · 2026-12-22 수정 (v1.1.31) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에
+     from 필드(90일 기억) 추가 · fromTag.js
+   · 2026-12-22 수정 — 청크(JS) 요청 실패 시 index.html 을 대신 돌려주던 버그 제거
+   · 예전에는 어떤 GET 이든 fetch 가 실패하면 caches.match('./index.html') 로 떨어져,
+     모듈 스크립트 자리에 HTML 이 와 버려 "Failed to fetch dynamically imported module" 이 났다.
+     (느린 통신·일시 끊김에서 페이지가 ErrorBoundary 로 막히고 새로고침해도 반복)
+   · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
+     자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
+const CACHE_PREFIX = 'malmunclick-';
+const CACHE = 'malmunclick-v1.1.64';
+const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const NAV_TIMEOUT_MS = 6000;
+
+function cachePut(req, res) {
+  try {
+    const url = new URL(req.url);
+    // 캐시 버스트용 임시 쿼리(?_r=...)는 캐시에 남기지 않는다.
+    if (url.searchParams.has('_r')) return;
+    const copy = res.clone();
+    caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => undefined);
+  } catch (_) { /* noop */ }
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(CORE))
+      .catch(() => undefined)
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // 1) 화면 이동(HTML 문서) — 네트워크 우선. 6초 넘게 느리면 캐시된 index.html 을 먼저 띄운다.
+  if (req.mode === 'navigate' || req.destination === 'document') {
+    const network = fetch(req).then((res) => {
+      if (res && res.status === 200 && res.type === 'basic') cachePut(req, res.clone());
+      return res;
+    });
+    event.respondWith(
+      Promise.race([
+        network,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('navigation-timeout')), NAV_TIMEOUT_MS)),
+      ]).catch(() => caches.match('./index.html').then((hit) => hit || network))
+    );
+    return;
+  }
+
+  // 2) 앱 자산(스크립트·스타일 등) — 네트워크 우선, 실패하면 캐시. ★ HTML 폴백 금지(모듈 자리에 HTML 이 오면 실패)
+  const isAsset = req.destination === 'script' || req.destination === 'style' || req.destination === 'worker'
+    || /\.(?:m?js|css|json)$/i.test(url.pathname);
+  if (isAsset) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') cachePut(req, res.clone());
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || Response.error()))
+    );
+    return;
+  }
+
+  // 3) 그 밖의 같은 출처 GET(이미지·폰트·영상·오디오) — 네트워크 우선 + 캐시 폴백
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') cachePut(req, res.clone());
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || Response.error()))
+  );
+});

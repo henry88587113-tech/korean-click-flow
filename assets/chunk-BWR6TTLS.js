@@ -1,0 +1,1 @@
+import{e}from"./chunk-7N33IFQP.js";e();var s={attemptsPerQuestion:1,advanceAfterAnswer:!0,feedbackDelayMs:800,autoAdvanceDelayMs:1200,wrongFeedbackDelayMs:1200,showCorrectAnswerAfterWrong:!0,trackCorrectCount:!0,trackWrongCount:!0,trackAnswerRecords:!0,maxPointsPerGame:100};export{s as a};

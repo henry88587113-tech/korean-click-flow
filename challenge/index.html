@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B1220">
+<title>한국어 티키타카 배틀</title>
+<style>
+  :root {
+    --ink: #0B1220;
+    --ink2: #131F35;
+    --line: rgba(255, 255, 255, 0.11);
+    --text: #F6F8FC;
+    --muted: #9AA8C0;
+    --mint: #2BE6B0;
+    --coral: #FF5F6D;
+    --lemon: #FFD84D;
+    --sky: #5AC8FA;
+    --paper: #FFF6E9;
+    --paper-ink: #241A10;
+    --stamp: #C8302C;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #060A12;
+    color: var(--text);
+    font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(1100px 620px at 50% -12%, rgba(43, 230, 176, 0.10), transparent 62%),
+      radial-gradient(900px 560px at 88% 112%, rgba(255, 95, 109, 0.09), transparent 62%);
+    pointer-events: none;
+  }
+
+  /* ---------- stage ---------- */
+  .stage {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    background:
+      radial-gradient(680px 340px at 50% -6%, rgba(43, 230, 176, 0.16), transparent 70%),
+      linear-gradient(180deg, #0C1526 0%, var(--ink) 46%, #080E19 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  @media (min-width: 560px) and (min-height: 620px) {
+    .stage {
+      width: auto;
+      aspect-ratio: 9 / 16;
+      height: min(880px, 94dvh);
+      border-radius: 32px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+  }
+
+  .screen {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 16px 18px calc(18px + var(--safe-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  .screen.hidden { display: none; }
+  .screen::-webkit-scrollbar { width: 0; height: 0; }
+  .screen { scrollbar-width: none; }
+  .wm {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: start center;
+    padding-top: 54px;
+    font-size: 170px;
+    line-height: 1;
+    opacity: 0.05;
+    pointer-events: none;
+    filter: saturate(0);
+  }
+
+  /* ---------- top bar ---------- */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Arial, system-ui, sans-serif;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+  .logo .han {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: linear-gradient(140deg, #2BE6B0, #10A37C);
+    color: #04120D;
+    font-size: 14px;
+    font-weight: 900;
+    font-family: Pretendard, sans-serif;
+  }
+  .logo em {
+    font-style: normal;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: var(--mint);
+    background: rgba(43, 230, 176, 0.12);
+    border: 1px solid rgba(43, 230, 176, 0.22);
+    padding: 3px 7px;
+    border-radius: 6px;
+    font-family: Pretendard, sans-serif;
+    font-weight: 800;
+  }
+  .top-btns { display: flex; align-items: center; gap: 6px; }
+  .seg {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+  }
+  .seg span {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 999px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    transition: 0.15s;
+  }
+  .seg span.on { background: var(--text); color: #0B1220; }
+  .snd {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .snd.off { opacity: 0.45; }
+
+  /* ---------- lobby ---------- */
+  .hero { padding-top: 6px; }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    color: var(--mint);
+  }
+  .hero-title {
+    font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Arial, system-ui, sans-serif;
+    font-size: clamp(29px, 8.2vw, 38px);
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+    margin: 10px 0 0;
+    font-weight: 900;
+  }
+  .hero-title .hl {
+    background: linear-gradient(transparent 57%, rgba(43, 230, 176, 0.42) 57%);
+    padding: 0 2px;
+  }
+  .hero-desc {
+    margin: 11px 0 0;
+    font-size: 13px;
+    line-height: 1.58;
+    color: var(--muted);
+  }
+
+  .levels { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+  .level {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    padding: 11px 13px;
+    border-radius: 16px;
+    border: 1.5px solid var(--line);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--text);
+    cursor: pointer;
+    transition: 0.16s;
+  }
+  .level.active {
+    border-color: var(--mint);
+    background: linear-gradient(90deg, rgba(43, 230, 176, 0.16), rgba(43, 230, 176, 0.02));
+  }
+  .level .lv-emoji { font-size: 21px; width: 24px; text-align: center; }
+  .level .lv-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .level .lv-main b { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
+  .level .lv-main small { font-size: 11px; color: var(--muted); }
+  .level .lv-check { color: var(--mint); font-size: 14px; font-weight: 900; visibility: hidden; }
+  .level.active .lv-check { visibility: visible; }
+
+  .btn-play {
+    width: 100%;
+    border: 0;
+    border-radius: 18px;
+    padding: 17px;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    color: #08130D;
+    background: linear-gradient(135deg, #2BE6B0, #A4F06A);
+    box-shadow: 0 12px 34px rgba(43, 230, 176, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-play:active { transform: translateY(1px) scale(0.995); }
+  .btn-play .tri { font-size: 14px; opacity: 0.8; }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .steps > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-start;
+    padding: 10px 10px 11px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+  }
+  .steps b {
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: rgba(43, 230, 176, 0.16);
+    color: var(--mint);
+    font-size: 10.5px;
+    font-weight: 900;
+  }
+  .steps span { font-size: 10.5px; line-height: 1.35; color: var(--muted); font-weight: 700; }
+
+  .peek {
+    margin-top: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .peek-card {
+    position: relative;
+    width: 74%;
+    transform: rotate(-2.2deg);
+    background: var(--paper);
+    color: var(--paper-ink);
+    border-radius: 14px;
+    padding: 13px 10px 11px;
+    text-align: center;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+  }
+  .peek-card::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed rgba(200, 48, 44, 0.28);
+    border-radius: 10px;
+    pointer-events: none;
+  }
+  .peek-card .pk-emoji { font-size: 25px; line-height: 1; }
+  .peek-card b {
+    display: block;
+    margin-top: 3px;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+  }
+  .peek-card small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 800; color: #9A7857; }
+  .peek-card em {
+    display: block;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(36, 26, 16, 0.2);
+    font-style: normal;
+    font-size: 8.5px;
+    font-weight: 900;
+    color: var(--stamp);
+    letter-spacing: 0.01em;
+  }
+  .peek p { margin: 0; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .minis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-top: auto;
+  }
+  .minis > div {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .minis b {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 16px;
+    color: var(--lemon);
+    letter-spacing: -0.02em;
+  }
+  .minis small { font-size: 10px; color: var(--muted); }
+  .funnel-lite {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .funnel-lite a {
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    padding-bottom: 1px;
+  }
+
+  /* ---------- arena ---------- */
+  .hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dots { display: flex; gap: 5px; }
+  .dots i {
+    width: 15px;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    transition: 0.2s;
+  }
+  .dots i.done { background: var(--mint); }
+  .dots i.now { background: var(--lemon); box-shadow: 0 0 10px rgba(255, 216, 77, 0.75); }
+  .hud-right { display: flex; gap: 6px; }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .pill b { font-family: "JetBrains Mono", monospace; font-size: 13px; }
+  .pill em { font-style: normal; font-size: 9.5px; font-weight: 800; color: var(--muted); }
+  .pill.combo b { color: var(--coral); }
+  .pill.combo.hot { animation: pop 0.4s ease-out; }
+  .pill.score b { color: var(--lemon); }
+
+  .timerwrap { display: flex; align-items: center; gap: 9px; }
+  .timerbar {
+    flex: 1;
+    height: 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .timerbar i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #2BE6B0, #FFD84D 58%, #FF5F6D);
+  }
+  .timer-num {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 40px;
+    text-align: right;
+  }
+  .timer-num b { color: var(--text); }
+
+  .bubbles {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 0 4px;
+  }
+  .ai-row { display: flex; align-items: flex-start; gap: 9px; animation: rise 0.22s ease-out; }
+  .avatar {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--line);
+  }
+  .ai-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ai-name {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding-left: 3px;
+    text-transform: uppercase;
+  }
+  .msg {
+    max-width: 90%;
+    padding: 11px 14px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.42;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    animation: rise 0.22s ease-out;
+  }
+  .ai-col .msg { max-width: 100%; }
+  .msg.ai {
+    align-self: flex-start;
+    background: var(--paper);
+    color: var(--paper-ink);
+    border-bottom-left-radius: 5px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    font-size: 18.5px;
+    line-height: 1.44;
+    padding: 13px 16px;
+    letter-spacing: -0.025em;
+  }
+  .msg.me {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #2BE6B0, #7FEEA0);
+    color: #04120D;
+    border-bottom-right-radius: 5px;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+  }
+  .msg .sub {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 5px;
+    opacity: 0.62;
+    letter-spacing: 0;
+  }
+
+  .turn-label {
+    margin-top: auto;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    text-align: left;
+    padding: 14px 14px;
+    border-radius: 15px;
+    border: 1.5px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--text);
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.36;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    animation: rise 0.2s ease-out;
+  }
+  .opt:active { transform: scale(0.995); }
+  .opt .num {
+    flex: 0 0 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.1);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .opt .txt { flex: 1; min-width: 0; }
+  .opt .txt small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .opt.ok { border-color: var(--mint); background: rgba(43, 230, 176, 0.18); }
+  .opt.ok .num { background: rgba(43, 230, 176, 0.3); color: #04120D; }
+  .opt.bad { border-color: var(--coral); background: rgba(255, 95, 109, 0.16); }
+  .opt.bad .num { background: rgba(255, 95, 109, 0.3); color: #fff; }
+
+  .feedback {
+    min-height: 32px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+
+  /* ---------- result ---------- */
+  .card {
+    position: relative;
+    background: var(--paper);
+    color: var(--paper-ink);
+    border-radius: 24px;
+    padding: 16px 17px 14px;
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(45deg, rgba(36, 26, 16, 0.04) 0 1px, transparent 1px 10px);
+    pointer-events: none;
+  }
+  .card-top { display: flex; align-items: center; padding-right: 78px; }
+  .ct-left { display: flex; flex-direction: column; gap: 3px; }
+  .ct-brand {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+    color: #9A7857;
+  }
+  .ct-lvl { font-size: 11px; font-weight: 800; color: #5B4630; }
+  .stamp {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 68px;
+    height: 68px;
+    border: 4px solid var(--stamp);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    color: var(--stamp);
+    font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Arial, system-ui, sans-serif;
+    font-weight: 900;
+    font-size: 15px;
+    line-height: 1;    letter-spacing: -0.02em;
+    transform: rotate(-13deg);
+    opacity: 0.82;
+    mix-blend-mode: multiply;
+  }
+  .card-grade { text-align: center; margin-top: 4px; }
+  .grade-emoji { font-size: 52px; line-height: 1.05; }
+  .card-grade h2 {
+    font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Arial, system-ui, sans-serif;
+    font-size: 31px;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    margin: 3px 0 0;
+  }
+  .card-grade p {
+    margin: 3px 0 0;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #9A7857;
+  }
+  .card-line {
+    margin: 9px 0 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #5B4630;
+  }
+  .card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 13px;
+    padding-top: 11px;
+    border-top: 1.5px dashed rgba(36, 26, 16, 0.22);
+  }
+  .card-stats > div { text-align: center; }
+  .card-stats b {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 19px;
+    letter-spacing: -0.03em;
+  }
+  .card-stats .big b { font-size: 25px; color: var(--stamp); }
+  .card-stats span { font-size: 9.5px; font-weight: 800; color: #9A7857; letter-spacing: 0.03em; }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 11px;
+    font-size: 9px;
+    font-weight: 800;
+    color: #9A7857;
+    letter-spacing: 0.01em;
+  }
+  .card-foot span:first-child { color: var(--stamp); }
+
+  .btn-main {
+    width: 100%;
+    border: 0;
+    border-radius: 16px;
+    padding: 15px;
+    font-size: 15.5px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    color: #221602;
+    background: linear-gradient(135deg, #FFD84D, #FFAE36);
+    box-shadow: 0 12px 28px rgba(255, 174, 54, 0.26), inset 0 -3px 0 rgba(0, 0, 0, 0.14);
+    cursor: pointer;
+  }
+  .btn-main:active { transform: translateY(1px) scale(0.995); }
+  .share-row { display: flex; gap: 8px; }
+  .btn-ghost {
+    flex: 1;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 11px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+  }
+  .funnel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fun-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px;
+    border-radius: 16px;
+    text-decoration: none;
+    border: 1px solid var(--line);
+  }
+  .fun-card b { font-size: 14px; font-weight: 900; color: var(--text); }
+  .fun-card span { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+  .fun-card.bl {
+    background: linear-gradient(135deg, rgba(90, 200, 250, 0.18), rgba(90, 200, 250, 0.03));
+    border-color: rgba(90, 200, 250, 0.34);
+  }
+  .fun-card.mc {
+    background: linear-gradient(135deg, rgba(255, 95, 109, 0.17), rgba(255, 95, 109, 0.03));
+    border-color: rgba(255, 95, 109, 0.34);
+  }
+  .result-actions { display: flex; gap: 8px; margin-top: 2px; }
+  .result-tip {
+    margin: 0;
+    text-align: center;
+    font-size: 10.5px;
+    line-height: 1.5;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .result-actions button {
+    flex: 1;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 13px;
+    padding: 11px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* ---------- overlays ---------- */
+  .flash {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 30;
+    padding: 0 18px;
+  }
+  .flash.show { animation: flashIn 0.95s ease-out; }
+  .flash span {
+    font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Arial, system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    font-size: clamp(28px, 8.4vw, 42px);
+    line-height: 1.12;
+    text-align: center;
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 20px;
+    background: rgba(11, 18, 32, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    transform: rotate(-2deg);
+  }
+  .flash.good span {
+    color: #06170F;
+    background: linear-gradient(135deg, #2BE6B0, #A4F06A);
+    border-color: transparent;
+  }
+  .flash.bad span {
+    color: #fff;
+    background: linear-gradient(135deg, #FF5F6D, #B3243A);
+    border-color: transparent;
+    transform: rotate(2deg);
+  }
+  .countdown {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(5, 9, 16, 0.88);
+    z-index: 40;
+    font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", Arial, system-ui, sans-serif;
+    font-weight: 900;
+    font-size: 120px;
+    color: var(--lemon);
+    text-shadow: 0 0 40px rgba(255, 216, 77, 0.45);
+  }
+  .countdown.hidden { display: none; }
+  .countdown .cd-sub {
+    display: block;
+    font-family: Pretendard, sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-shadow: none;
+    margin-top: 6px;
+    text-align: center;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(26px + var(--safe-bottom));
+    transform: translate(-50%, 18px);
+    background: #fff;
+    color: #0B1220;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 11px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.24s;
+    z-index: 60;
+    max-width: 88vw;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 14, 0.72);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    z-index: 70;
+  }
+  .modal.hidden { display: none; }
+  .modal .box {
+    width: 100%;
+    max-width: 400px;
+    background: #101A2C;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+  }
+  .modal p { margin: 0 0 10px; font-size: 13px; font-weight: 700; line-height: 1.4; }
+  .modal textarea {
+    width: 100%;
+    height: 118px;
+    -webkit-user-select: text;
+    user-select: text;
+    background: #0B1220;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    resize: none;
+  }
+  .modal .btn-ghost { width: 100%; margin-top: 10px; flex: none; }
+
+  /* ---------- more-games guide ---------- */
+  .btn-more {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(43, 230, 176, 0.34);
+    background: linear-gradient(135deg, rgba(43, 230, 176, 0.15), rgba(43, 230, 176, 0.03));
+    color: #C9FFEE;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+  }
+  .btn-more:active { transform: translateY(1px) scale(0.995); }
+
+  .guide {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(4, 8, 14, 0.7);
+    animation: fadeIn 0.16s ease-out;
+  }
+  .guide.hidden { display: none; }
+  .guide-sheet {
+    width: 100%;
+    max-width: 432px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: linear-gradient(180deg, #111C30 0%, #0A1120 78%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-bottom: 0;
+    border-radius: 26px 26px 0 0;
+    padding: 8px 16px calc(16px + var(--safe-bottom));
+    box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.62);
+    animation: sheetUp 0.26s cubic-bezier(0.2, 0.9, 0.25, 1);
+    scrollbar-width: none;
+  }
+  .guide-sheet::-webkit-scrollbar { width: 0; height: 0; }
+  @media (min-width: 560px) and (min-height: 620px) {
+    .guide { align-items: center; padding: 20px; }
+    .guide-sheet {
+      border-radius: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+      padding-bottom: 16px;
+    }
+  }
+  .guide-grip {
+    width: 38px;
+    height: 4px;
+    margin: 2px auto 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .guide-head h2 {
+    margin: 0;
+    font-size: 18.5px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+  .guide-x {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .guide-lead { margin: 5px 0 0; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .guide-langs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 11px 0 0;
+    padding: 0;
+  }
+  .g-chip {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .g-chip.on {
+    border-color: rgba(43, 230, 176, 0.6);
+    background: rgba(43, 230, 176, 0.16);
+    color: #D9FFF2;
+  }
+  .guide-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+  .gcard { border-radius: 18px; border: 1px solid var(--line); padding: 13px; }
+  .gcard.bl {
+    border-color: rgba(90, 200, 250, 0.32);
+    background: linear-gradient(135deg, rgba(90, 200, 250, 0.15), rgba(90, 200, 250, 0.02) 70%);
+  }
+  .gcard.mc {
+    border-color: rgba(255, 95, 109, 0.3);
+    background: linear-gradient(135deg, rgba(255, 95, 109, 0.14), rgba(255, 95, 109, 0.02) 70%);
+  }
+  .gcard-top { display: flex; align-items: center; gap: 10px; }
+  .g-emoji {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.09);
+    font-size: 19px;
+  }
+  .g-name b { display: block; font-size: 15px; font-weight: 900; letter-spacing: -0.02em; }
+  .g-name small {
+    display: block;
+    margin-top: 1px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .g-tag {
+    display: inline-block;
+    margin-top: 9px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #C3D0E2;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+  }
+  .g-desc {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.62;
+    font-weight: 600;
+    color: #DCE5F1;
+    letter-spacing: -0.01em;
+  }
+  .g-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-top: 11px;
+    padding: 11px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .g-btn:active { transform: translateY(1px) scale(0.995); }
+  .g-btn.bl { color: #04141F; background: linear-gradient(135deg, #5AC8FA, #A7ECFF); }
+  .g-btn.mc { color: #2B0507; background: linear-gradient(135deg, #FF9AA3, #FF6575); }
+  .guide-foot {
+    margin: 11px 0 0;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheetUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+  }
+  @keyframes flashIn {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes flashScale {
+    0% { transform: scale(0.7) rotate(-4deg); }
+    40% { transform: scale(1.06) rotate(-2deg); }
+    100% { transform: scale(1) rotate(-2deg); }
+  }
+  .flash.show span { animation: flashScale 0.45s ease-out; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <header class="top">
+    <div class="logo"><span class="han">한</span><span id="brandName">티키타카</span><em>CHALLENGE</em></div>
+    <div class="top-btns">
+      <button class="seg" id="btn-lang" type="button" aria-label="Language">
+        <span data-lang="ko" class="on">KR</span><span data-lang="en">EN</span>
+      </button>
+      <button class="snd" id="btn-sound" type="button" aria-label="Sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- LOBBY -->
+  <section class="screen" id="screen-lobby">
+    <div class="hero">
+      <div class="kicker">⚡ <span id="kicker">TIKTOK · SHORTS 챌린지</span></div>
+      <h1 class="hero-title" id="heroTitle"></h1>
+      <p class="hero-desc" id="heroDesc"></p>
+    </div>
+
+    <div class="levels" id="levels"></div>
+
+    <button class="btn-play" id="btn-start" type="button"><span class="tri">▶</span><span id="startLabel">챌린지 시작</span></button>
+    <div class="steps">
+      <div><b>1</b><span id="step1"></span></div>
+      <div><b>2</b><span id="step2"></span></div>
+      <div><b>3</b><span id="step3"></span></div>
+    </div>
+
+    <div class="peek">
+      <div class="peek-card">
+        <span class="pk-emoji">👑</span>
+        <b id="peekGrade">서울 토박이</b>
+        <small id="peekLine">332점 · 정확도 100%</small>
+        <em>#KoreanTikitakaChallenge</em>
+      </div>
+      <p id="peekCap">끝나면 이런 챌린지 카드가 나와요</p>
+    </div>
+
+    <div class="minis">
+      <div><b id="s-best">0</b><small id="l-best">최고 점수</small></div>
+      <div><b id="s-combo">0</b><small id="l-combo">최대 콤보</small></div>
+      <div><b id="s-clears">0</b><small id="l-clears">완료</small></div>
+    </div>
+    <div class="funnel-lite">
+      <a href="https://battlelingo.com/" target="_blank" rel="noopener">battlelingo.com</a>
+      <span>·</span>
+      <a href="https://henry88587113-tech.github.io/korean-click-flow/" target="_blank" rel="noopener">malmunclick</a>
+    </div>
+  </section>
+
+  <!-- ARENA -->
+  <section class="screen hidden" id="screen-arena">
+    <div class="wm" id="wm" aria-hidden="true">☕</div>
+    <div class="hud">
+      <div class="dots" id="dots"></div>
+      <div class="hud-right">
+        <span class="pill combo" id="pill-combo">🔥 <b id="g-combo">0</b></span>
+        <span class="pill score"><b id="g-score">0</b><em id="g-score-unit">점</em></span>
+      </div>
+    </div>
+    <div class="timerwrap">
+      <div class="timerbar"><i id="g-timer-fill"></i></div>
+      <div class="timer-num"><b id="g-time">9.0</b>s</div>
+    </div>
+    <div class="bubbles" id="chat-box"></div>
+    <div class="turn-label" id="turn-label"></div>
+    <div class="opts" id="opts-box"></div>
+    <div class="feedback" id="g-feedback"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen hidden" id="screen-result">
+    <div class="card" id="card">
+      <div class="card-top">
+        <div class="ct-left">
+          <span class="ct-brand">TIKI-TAKA CHALLENGE</span>
+          <span class="ct-lvl" id="c-level">초급 · 카페 주문</span>
+        </div>
+      </div>
+      <div class="stamp" id="c-stamp">합격</div>
+      <div class="card-grade">
+        <div class="grade-emoji" id="c-emoji">👑</div>
+        <h2 id="c-grade">서울 토박이</h2>
+        <p id="c-grade-sub">Seoul Native</p>
+      </div>
+      <p class="card-line" id="c-line"></p>
+      <div class="card-stats">
+        <div class="big"><b id="c-score">0</b><span id="l-score">SCORE</span></div>
+        <div><b id="c-acc">100%</b><span id="l-acc">ACCURACY</span></div>
+        <div><b id="c-combo">6</b><span id="l-maxcombo">MAX COMBO</span></div>
+      </div>
+      <div class="card-foot">
+        <span>#KoreanTikitakaChallenge</span>
+        <span>korean-click-flow/challenge</span>
+      </div>
+    </div>
+
+    <button class="btn-main" id="btn-save" type="button">📸 <span id="lb-save">결과 카드 저장·공유</span></button>
+    <div class="share-row">
+      <button class="btn-ghost" id="btn-share" type="button">🔗 <span id="lb-share">링크 공유</span></button>
+      <button class="btn-ghost" id="btn-copy" type="button">📋 <span id="lb-copy">해시태그 복사</span></button>
+    </div>
+
+    <div class="funnel">
+      <a class="fun-card bl" href="https://battlelingo.com/" target="_blank" rel="noopener">
+        <b id="f-bl">배틀링고</b><span id="f-bld">실시간 한국어 배틀 🏆</span>
+      </a>
+      <a class="fun-card mc" href="https://henry88587113-tech.github.io/korean-click-flow/" target="_blank" rel="noopener">
+        <b id="f-mc">말문클릭</b><span id="f-mcd">더 많은 문제 풀기 →</span>
+      </a>
+    </div>
+
+    <button class="btn-more" id="btn-more" type="button">🎮 <span id="lb-more">다른 게임 더하기</span></button>
+
+    <div class="result-actions">
+      <button id="btn-retry" type="button">🔄 <span id="lb-retry">다시 하기</span></button>
+      <button id="btn-home" type="button">🏠 <span id="lb-home">단계 선택</span></button>
+    </div>
+    <p class="result-tip" id="resultTip"></p>
+  </section>
+
+  <div class="flash" id="flash"><span></span></div>
+  <div class="countdown hidden" id="countdown"><div><span id="cd-num">3</span><span class="cd-sub" id="cd-sub">준비</span></div></div>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="modal hidden" id="modal">
+  <div class="box">
+    <p id="modalTitle">아래 문구를 복사해서 붙여넣어 주세요</p>
+    <textarea id="modalText" readonly></textarea>
+    <button class="btn-ghost" id="modalClose" type="button">닫기</button>
+  </div>
+</div>
+
+<div class="guide hidden" id="guide" aria-hidden="true">
+  <div class="guide-sheet" id="guideSheet" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="guide-grip" aria-hidden="true"></div>
+    <div class="guide-head">
+      <h2 id="guideTitle">다른 게임 더하기</h2>
+      <button class="guide-x" id="guideClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="guide-lead" id="guideLead">한국어를 더 재미있게 즐기는 두 곳이에요</p>
+
+    <div class="guide-langs" id="guideLangs" role="group" aria-label="Language"></div>
+
+    <div class="guide-list">
+      <article class="gcard bl">
+        <div class="gcard-top">
+          <span class="g-emoji" aria-hidden="true">🏆</span>
+          <div class="g-name"><b>배틀링고</b><small>BattleLingo · battlelingo.com</small></div>
+        </div>
+        <span class="g-tag" id="g-bl-tag">실시간 1:1·팀 배틀 · 글로벌 대회</span>
+        <p class="g-desc" id="g-bl-desc">일부 게임도 바로 체험할 수 있지만, 실시간 1:1·팀 배틀과 글로벌 대회·커뮤니티가 열리는 곳이에요!</p>
+        <a class="g-btn bl" id="g-bl-btn" href="https://battlelingo.com/" target="_blank" rel="noopener">배틀링고 바로가기 →</a>
+      </article>
+
+      <article class="gcard mc">
+        <div class="gcard-top">
+          <span class="g-emoji" aria-hidden="true">🇰🇷</span>
+          <div class="g-name"><b>말문클릭</b><small>MalmoonClick · korean-click-flow</small></div>
+        </div>
+        <span class="g-tag" id="g-mc-tag">게임·교재 · AI 선생님 '민준'</span>
+        <p class="g-desc" id="g-mc-desc">어휘·문법·타자·미로 방탈출 게임과 플립북 교재, AI 선생님 '민준'과 회화 연습을 할 수 있는 종합 한국어 학습 사이트예요!</p>
+        <a class="g-btn mc" id="g-mc-btn" href="https://henry88587113-tech.github.io/korean-click-flow/" target="_blank" rel="noopener">말문클릭 바로가기 →</a>
+      </article>
+    </div>
+
+    <p class="guide-foot" id="guideFoot">결과 카드를 저장해서 친구에게도 알려 주세요</p>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ------------------------------------------------------------------ */
+  /* 데이터                                                              */
+  /* ------------------------------------------------------------------ */
+  const SHARE_URL = "https://henry88587113-tech.github.io/korean-click-flow/challenge/";
+  const HASHTAGS = "#KoreanTikitakaChallenge #한국어챌린지 #한국어공부 #배틀링고 #말문클릭 #koreanlearning";
+
+  const LEVELS = [
+    { id: "easy",   emoji: "🌱", time: 9.0, ko: "초급 · 카페 주문",              en: "Beginner · Cafe order",
+      subKo: "기초 인사 & 주문 · 턴당 9초",        subEn: "Greetings & ordering · 9s per turn",
+      avatar: "👩‍🍳", nameKo: "카페 직원", nameEn: "Barista", wm: "☕" },
+    { id: "medium", emoji: "🔥", time: 7.5, ko: "중급 · 약속 & 길찾기",          en: "Intermediate · Plans & directions",
+      subKo: "자연스러운 회화 · 턴당 7.5초",      subEn: "Natural talk · 7.5s per turn",
+      avatar: "🙋", nameKo: "지나가는 사람", nameEn: "Passerby", wm: "🧭" },
+    { id: "hard",   emoji: "👑", time: 6.5, ko: "고급 · 비즈니스 미팅",          en: "Advanced · Business meeting",
+      subKo: "격식체 & 뉘앙스 · 턴당 6.5초",      subEn: "Formal tone & nuance · 6.5s per turn",
+      avatar: "🧑‍💼", nameKo: "부사장", nameEn: "VP", wm: "💼" }
+  ];
+
+  const GRADES = [
+    { min: 6, emoji: "👑", ko: "서울 토박이",  en: "Seoul Native",     lineKo: "완벽한 티키타카! 눈치 100단 인정이에요.",        lineEn: "Perfect tiki-taka. Certified Korean instinct." },
+    { min: 5, emoji: "🔥", ko: "눈치 100단",   en: "Quick-Witted 100", lineKo: "거의 다 왔어요. 한 끗 차이!",                    lineEn: "So close — just one beat off!" },
+    { min: 4, emoji: "😎", ko: "한국어 고수",  en: "Korean Pro",       lineKo: "자연스러운 한국어, 충분히 통했어요.",             lineEn: "Natural Korean. Your point landed." },
+    { min: 2, emoji: "🌱", ko: "한국어 새싹",  en: "Korean Sprout",    lineKo: "첫걸음 치고는 좋아요. 한 판 더!",                lineEn: "Good first step. One more round!" },
+    { min: 0, emoji: "🐣", ko: "첫 만남",      en: "First Timer",      lineKo: "오늘부터 시작! 한 판이면 감이 와요.",            lineEn: "Day one. One round and you'll feel it." }
+  ];
+
+  const SCENARIOS = {
+    easy: [
+      { ai: "어서 오세요! 무엇을 드릴까요?", en: "Welcome! What can I get you?",
+        tip: "음료를 셀 때는 '한 잔'을 써요.", tipEn: "Drinks are counted with '한 잔' (one cup).",
+        opts: [
+          { ko: "아이스 아메리카노 한 잔 주세요.", en: "One iced Americano, please." },
+          { ko: "아이스 아메리카노 한 명 주세요.", en: "One iced Americano for one person, please." },
+          { ko: "어제 아메리카노 먹었어요.", en: "I had an Americano yesterday." }
+        ] },
+      { ai: "여기서 드시고 가세요, 아니면 포장해 드릴까요?", en: "For here, or to go?",
+        tip: "'포장해 주세요'가 가장 자연스러워요.", tipEn: "'포장해 주세요' (to go, please) is the natural choice.",
+        opts: [
+          { ko: "포장해 주세요. 감사합니다!", en: "To go, please. Thank you!" },
+          { ko: "포장해 주세요. 미안해요!", en: "To go, please. Sorry!" },
+          { ko: "내일 다시 올게요.", en: "I'll come back tomorrow." }
+        ] },
+      { ai: "사이즈는 기본으로 드릴까요, 큰 걸로 드릴까요?", en: "Regular size or large?",
+        tip: "원하는 걸 말할 때는 '~로 주세요'라고 해요.", tipEn: "Order a specific option with '~로 주세요'.",
+        opts: [
+          { ko: "기본 사이즈로 주세요.", en: "Regular size, please." },
+          { ko: "기본 사이즈가 좋아요?", en: "Do you like the regular size?" },
+          { ko: "지금 몇 시예요?", en: "What time is it now?" }
+        ] },
+      { ai: "포인트 적립하시겠어요?", en: "Would you like to collect points?",
+        tip: "정중히 사양할 때는 '아니요, 괜찮아요'를 씁니다.", tipEn: "'아니요, 괜찮아요' is a polite way to decline.",
+        opts: [
+          { ko: "아니요, 괜찮아요. 카드 결제할게요.", en: "No thanks. I'll pay by card." },
+          { ko: "네, 포인트가 맛있어요.", en: "Yes, the points are delicious." },
+          { ko: "아니요, 커피를 안 마셔요.", en: "No, I don't drink coffee." }
+        ] },
+      { ai: "진동벨 드릴게요. 울리면 카운터로 와 주세요!", en: "Here's your buzzer. Please come to the counter when it rings!",
+        tip: "'네, 알겠습니다'로 자연스럽게 답해요.", tipEn: "Answer with '네, 알겠습니다' to acknowledge it.",
+        opts: [
+          { ko: "네, 알겠습니다. 감사합니다!", en: "Got it, thank you!" },
+          { ko: "네, 진동벨을 먹을게요.", en: "Okay, I'll eat the buzzer." },
+          { ko: "아니요, 카운터가 없어요.", en: "No, there's no counter." }
+        ] },
+      { ai: "주문하신 아메리카노 나왔습니다. 맛있게 드세요!", en: "Your Americano is ready. Enjoy!",
+        tip: "카페 직원분께는 '감사합니다, 수고하세요'가 딱 좋아요.", tipEn: "'감사합니다, 수고하세요' is perfect for cafe staff.",
+        opts: [
+          { ko: "감사합니다! 수고하세요.", en: "Thank you! Have a good day." },
+          { ko: "잘 먹었습니다! 안녕히 주무세요.", en: "Thanks for the meal! Good night." },
+          { ko: "어서 오세요!", en: "Welcome!" }
+        ] }
+    ],
+    medium: [
+      { ai: "저기요, 혹시 선릉역 2번 출구로 가려면 어느 쪽으로 가야 해요?", en: "Excuse me, which way is Seolleung Station Exit 2?",
+        tip: "방향 안내는 '~로 가시다가 오른쪽으로 도세요'가 자연스러워요.", tipEn: "'가시다가 오른쪽으로 도세요' is natural for directions.",
+        opts: [
+          { ko: "이 길로 쭉 가시다가 사거리에서 오른쪽으로 도세요.", en: "Go straight and turn right at the intersection." },
+          { ko: "이 길로 쭉 가시면 어제 나왔어요.", en: "If you go straight, it came out yesterday." },
+          { ko: "선릉역은 내일 열어요.", en: "Seolleung Station opens tomorrow." }
+        ] },
+      { ai: "아, 여기서 걸어서 얼마나 걸릴까요?", en: "How long does it take on foot from here?",
+        tip: "소요 시간은 '~분 정도 걸려요'로 답해요.", tipEn: "Answer time with '~분 정도 걸려요'.",
+        opts: [
+          { ko: "걸어서 5분 정도면 도착해요.", en: "About five minutes on foot." },
+          { ko: "걸어서 5,000원 정도 나와요.", en: "It costs about 5,000 won to walk." },
+          { ko: "5시 반에 끝나요.", en: "It ends at 5:30." }
+        ] },
+      { ai: "민수 씨, 오늘 오후 2시 미팅 장소가 변경됐대요!", en: "Minsu, I heard today's 2 PM meeting has moved!",
+        tip: "바뀐 장소를 되물을 때는 '어디로 바뀌었는지'를 씁니다.", tipEn: "Ask where it moved to with '어디로 바뀌었는지'.",
+        opts: [
+          { ko: "정말요? 어디로 바뀌었는지 알려주세요.", en: "Really? Tell me where it changed to." },
+          { ko: "정말요? 제가 어제 갔었어요.", en: "Really? I went there yesterday." },
+          { ko: "아니요, 저는 미팅이 싫어요.", en: "No, I don't like meetings." }
+        ] },
+      { ai: "선릉역 근처 카페로 바뀌었는데, 혹시 늦지 않고 오실 수 있죠?", en: "It's now a cafe near Seolleung. Can you make it on time?",
+        tip: "'시간 맞춰 가다'는 제시간에 도착한다는 뜻이에요.", tipEn: "'시간 맞춰 가다' means arriving on time.",
+        opts: [
+          { ko: "네, 지금 바로 출발하면 시간 맞춰 갈 수 있어요.", en: "Yes, if I leave now I can make it on time." },
+          { ko: "네, 내일 늦지 않게 갈게요.", en: "Yes, I'll go without being late tomorrow." },
+          { ko: "아니요, 제가 커피를 샀어요.", en: "No, I bought coffee." }
+        ] },
+      { ai: "혹시 미팅 전에 자료 미리 공유해 주실 수 있나요?", en: "Could you share the materials before the meeting?",
+        tip: "'방금 메일로 보내드렸어요'가 매끄러운 응답이에요.", tipEn: "'방금 메일로 보내드렸어요' is a smooth reply.",
+        opts: [
+          { ko: "물론이죠! 방금 메일로 보내드렸어요.", en: "Of course! I just sent it by email." },
+          { ko: "물론이죠! 제가 자료를 먹었어요.", en: "Of course! I ate the materials." },
+          { ko: "아쉽지만 비가 오네요.", en: "Too bad, it's raining." }
+        ] },
+      { ai: "확인했습니다! 그럼 조금 이따 2시에 뵙겠습니다.", en: "Got it! See you at 2, then.",
+        tip: "곧 만날 때는 '이따가 뵙겠습니다'라고 인사해요.", tipEn: "Say '이따가 뵙겠습니다' when meeting again soon.",
+        opts: [
+          { ko: "네, 이따가 뵙겠습니다!", en: "Yes, see you later!" },
+          { ko: "네, 작년에 뵙겠습니다!", en: "Yes, see you last year!" },
+          { ko: "안녕히 가세요, 처음 뵙겠습니다.", en: "Goodbye, nice to meet you." }
+        ] }
+    ],
+    hard: [
+      { ai: "부사장님, 이번에 저희가 준비한 한국어 월드컵 제안서 보셨을까요?", en: "VP, have you seen the Korean World Cup proposal we prepared?",
+        tip: "비즈니스 자리에서는 긍정적인 첫인사로 대화를 열어요.", tipEn: "Open with a positive first response in business.",
+        opts: [
+          { ko: "네, 꼼꼼히 살펴봤습니다. 취지가 참 인상적이더군요.", en: "Yes, I read it carefully. The intent was impressive." },
+          { ko: "네, 대충 봤는데 별로예요.", en: "Yeah, skimmed it. Not great." },
+          { ko: "아니요, 글씨가 너무 작아서 안 읽었어요.", en: "No, the font was too small, so I didn't read it." }
+        ] },
+      { ai: "감사합니다. 혹시 공동 개최 일정과 관련해 부담되시는 부분은 없으실까요?", en: "Thank you. Any concerns about the co-hosting schedule?",
+        tip: "수정이 필요할 때는 '~하면 좋겠습니다'로 부드럽게 제안해요.", tipEn: "Suggest changes softly with '~하면 좋겠습니다'.",
+        opts: [
+          { ko: "전체 방향은 좋은데, 세부 일정은 실무진과 조금 조율하면 좋겠습니다.", en: "The direction is good; I'd like the details adjusted with the working team." },
+          { ko: "부담되니까 그냥 취소하시죠.", en: "It's a burden, so let's just cancel." },
+          { ko: "일정은 아무 상관 없으니 알아서 하세요.", en: "The schedule doesn't matter, do as you like." }
+        ] },
+      { ai: "네, 말씀하신 대로 조율 가능합니다. 해외 파트너사 참여도 함께 검토 중입니다.", en: "Yes, we can adjust. We're also reviewing overseas partners.",
+        tip: "'~를 바탕으로 단계적으로 확장하다'는 설득력 있는 표현이에요.", tipEn: "'단계적으로 확장하다' is persuasive business Korean.",
+        opts: [
+          { ko: "좋습니다. 초기 파일럿 성과를 바탕으로 단계적으로 확장해 보죠.", en: "Good. Let's expand step by step based on pilot results." },
+          { ko: "해외는 너무 멀어서 아예 빼는 게 낫겠어요.", en: "Overseas is too far; better to drop it entirely." },
+          { ko: "지금 당장 전 세계 100개국에 다 열어야 합니다.", en: "We must open in 100 countries right now." }
+        ] },
+      { ai: "내부 검토 후 이번 주 금요일까지 최종 회신을 드려도 괜찮을까요?", en: "May we send our final reply by this Friday after internal review?",
+        tip: "상대의 일정을 배려하면서도 다음 액션을 분명히 전합니다.", tipEn: "Respect their schedule and state the next step clearly.",
+        opts: [
+          { ko: "네, 충분합니다. 금요일에 회신 주시면 바로 후속 준비하겠습니다.", en: "Yes, that's fine. We'll prepare follow-ups once you reply Friday." },
+          { ko: "안 됩니다. 오늘 당장 도장 찍으셔야 해요.", en: "No. You must stamp it today." },
+          { ko: "금요일은 제가 쉬는 날이라 연락하지 마세요.", en: "Friday is my day off, please don't contact me." }
+        ] },
+      { ai: "바쁘신 와중에 귀한 시간 내어 주셔서 진심으로 감사드립니다.", en: "Thank you sincerely for making time despite your busy schedule.",
+        tip: "'저희야말로 ~ 감사합니다'로 품격 있게 화답해요.", tipEn: "Reply with '저희야말로 ~ 감사합니다'.",
+        opts: [
+          { ko: "저희야말로 좋은 제안 주셔서 감사합니다. 조심히 들어가세요.", en: "Thank you for the good proposal. Get home safely." },
+          { ko: "아닙니다, 시간 낭비는 아니었네요.", en: "No, it wasn't a waste of time." },
+          { ko: "당연히 내야죠, 수고하세요.", en: "Of course I had to, good work." }
+        ] },
+      { ai: "그럼 금요일에 다시 연락드리겠습니다. 오늘 수고 많으셨습니다!", en: "I'll contact you again on Friday. Great work today!",
+        tip: "비즈니스 마무리는 '고생 많으셨습니다'가 정석이에요.", tipEn: "'고생 많으셨습니다' is the standard business close.",
+        opts: [
+          { ko: "네, 고생 많으셨습니다. 금요일에 뵙겠습니다!", en: "Yes, thank you for your hard work. See you Friday!" },
+          { ko: "네, 잘 자요!", en: "Okay, sleep well!" },
+          { ko: "이제 그만 가보세요.", en: "You can leave now." }
+        ] }
+    ]
+  };
+
+  const S = {
+    ko: {
+      kicker: "TIKTOK · SHORTS 챌린지",
+      brand: "티키타카",
+      heroTitle: '1분 한국어<br><span class="hl">눈치</span> 챌린지',
+      heroDesc: "상대의 말에 6번 티키타카로 받아쳐요. 빠를수록 콤보가 쌓이고, 끝나면 챌린지 등급 카드가 나옵니다.",
+      start: "챌린지 시작",
+      steps: ["화면 녹화 켜기", "6턴 티키타카", "카드 저장 → 업로드"],
+      peekGrade: "서울 토박이",
+      peekLine: "332점 · 정확도 100%",
+      peekCap: "끝나면 이런 챌린지 카드가 나와요",
+      best: "최고 점수", combo: "최대 콤보", clears: "완료",
+      yourTurn: "내 차례 — 가장 자연스러운 대답은?",
+      save: "결과 카드 저장·공유", share: "링크 공유", copy: "해시태그 복사",
+      retry: "다시 하기", home: "단계 선택",
+      scoreLabel: "점", accLabel: "정확도", comboLabel: "최대 콤보",
+      blName: "배틀링고", blDesc: "실시간 한국어 배틀 🏆",
+      mcName: "말문클릭", mcDesc: "더 많은 문제 풀기 →",
+      resultTip: "💡 저장한 카드를 틱톡·릴스·쇼츠에 #KoreanTikitakaChallenge 로 올려 보세요",
+      more: "다른 게임 더하기",
+      toastCopied: "링크와 해시태그를 복사했어요!",
+      toastSaved: "결과 카드를 저장했어요!",
+      toastShareFail: "공유 창을 못 열었어요. 이미지 저장을 써 주세요.",
+      modalTitle: "아래 문구를 길게 눌러 복사해 주세요 (전체 선택됨)",
+      close: "닫기",
+      cdReady: "준비", cdGo: "시작!",
+      correctShort: "티키타카!", streak: (n) => `🔥 ${n}연속!`, wrong: "😱 아깝다!", timeout: "⏰ 시간 초과!",
+      perfect: "완벽", pass: "합격",
+      perfectLine: "완벽한 티키타카!",
+      levelPrefix: ""
+    },
+    en: {
+      kicker: "TIKTOK · SHORTS CHALLENGE",
+      brand: "TIKI-TAKA",
+      heroTitle: '1-Minute Korean<br><span class="hl">Instinct</span> Challenge',
+      heroDesc: "Six turns of tiki-taka. Answer fast, build combos, and get a challenge grade card at the end.",
+      start: "Start Challenge",
+      steps: ["Start screen recording", "Clear 6 turns", "Save the card → post it"],
+      peekGrade: "Seoul Native",
+      peekLine: "332 pts · 100% accuracy",
+      peekCap: "This grade card is your result",
+      best: "Best score", combo: "Best combo", clears: "Cleared",
+      yourTurn: "Your turn — most natural reply?",
+      save: "Save / share result card", share: "Share link", copy: "Copy hashtags",
+      retry: "Play again", home: "Pick a level",
+      scoreLabel: "SCORE", accLabel: "ACCURACY", comboLabel: "MAX COMBO",
+      blName: "BattleLingo", blDesc: "Live Korean battles 🏆",
+      mcName: "Malmunclick", mcDesc: "More questions →",
+      resultTip: "💡 Post your saved card on TikTok / Reels / Shorts with #KoreanTikitakaChallenge",
+      more: "More games",
+      toastCopied: "Link and hashtags copied!",
+      toastSaved: "Result card saved!",
+      toastShareFail: "Couldn't open the share sheet. Try saving the image.",
+      modalTitle: "Press and hold the text below to copy it",
+      close: "Close",
+      cdReady: "READY", cdGo: "GO!",
+      correctShort: "Tiki-taka!", streak: (n) => `🔥 ${n} in a row!`, wrong: "😱 So close!", timeout: "⏰ Time's up!",
+      perfect: "PERFECT", pass: "PASS",
+      perfectLine: "Perfect tiki-taka!",
+      levelPrefix: ""
+    }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 상태                                                                */
+  /* ------------------------------------------------------------------ */
+  const $ = (id) => document.getElementById(id);
+
+  let lang = "ko";
+  let lvl = "easy";
+  let soundOn = true;
+  let round = 0;
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let okCount = 0;
+  let timeLeft = 0;
+  let maxTime = 9;
+  let timerId = null;
+  let locked = true;
+  let history = [];
+  let currentOpts = null;
+  let last = null;
+
+  const el = {
+    lobby: $("screen-lobby"),
+    arena: $("screen-arena"),
+    result: $("screen-result"),
+    chat: $("chat-box"),
+    opts: $("opts-box"),
+    feedback: $("g-feedback"),
+    flash: $("flash"),
+    countdown: $("countdown"),
+    toast: $("toast")
+  };
+
+  const levelOf = (id) => LEVELS.find((l) => l.id === id) || LEVELS[0];
+  const t = (k) => S[lang][k];
+
+  /* ------------------------------------------------------------------ */
+  /* 저장된 기록                                                          */
+  /* ------------------------------------------------------------------ */
+  function loadStats() {
+    $("s-best").textContent = localStorage.getItem("tkt_best_score") || "0";
+    $("s-combo").textContent = localStorage.getItem("tkt_best_combo") || "0";
+    $("s-clears").textContent = localStorage.getItem("tkt_clears") || "0";
+  }
+  function saveStats() {
+    const best = Number(localStorage.getItem("tkt_best_score") || "0");
+    if (score > best) localStorage.setItem("tkt_best_score", String(score));
+    const bestC = Number(localStorage.getItem("tkt_best_combo") || "0");
+    if (maxCombo > bestC) localStorage.setItem("tkt_best_combo", String(maxCombo));
+    localStorage.setItem("tkt_clears", String(Number(localStorage.getItem("tkt_clears") || "0") + 1));
+    loadStats();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 소리 — <audio> + WAV data URI (iPhone에서도 울리고, 콘솔 에러 없음)   */
+  /* ------------------------------------------------------------------ */
+  const toneCache = {};
+  function toneUrl(freq, dur, type, vol) {
+    const key = freq + ":" + dur + ":" + type + ":" + vol;
+    if (toneCache[key]) return toneCache[key];
+    const sr = 8000;
+    const n = Math.max(1, Math.floor(sr * dur));
+    const buf = new ArrayBuffer(44 + n * 2);
+    const dv = new DataView(buf);
+    const str = (off, txt) => { for (let i = 0; i < txt.length; i += 1) dv.setUint8(off + i, txt.charCodeAt(i)); };
+    str(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true);
+    dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    str(36, "data"); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i += 1) {
+      const t = i / sr;
+      const env = Math.min(1, i / (sr * 0.008)) * Math.min(1, (n - i) / (sr * 0.035));
+      let v = Math.sin(2 * Math.PI * freq * t);
+      if (type === "square") v = v > 0 ? 0.55 : -0.55;
+      else if (type === "triangle") v = Math.asin(Math.sin(2 * Math.PI * freq * t)) * 0.6366;
+      const sample = Math.max(-1, Math.min(1, v * env * vol));
+      dv.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+    }
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 4096) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096));
+    }
+    const url = "data:audio/wav;base64," + btoa(bin);
+    toneCache[key] = url;
+    return url;
+  }
+  function playTone(freq, dur, type, vol, delay) {
+    if (!soundOn) return;
+    try {
+      const url = toneUrl(freq, dur, type, vol);
+      const fire = () => {
+        try {
+          const a = new Audio(url);
+          a.volume = 1;
+          const pr = a.play();
+          if (pr && pr.catch) pr.catch(() => {});
+        } catch (e) { /* 조용히 무시 */ }
+      };
+      if (delay) setTimeout(fire, delay * 1000);
+      else fire();
+    } catch (e) { /* 조용히 무시 */ }
+  }
+  const sfx = {
+    right: () => { playTone(660, 0.09, "triangle", 0.28, 0); playTone(990, 0.14, "triangle", 0.24, 0.08); },
+    wrong: () => { playTone(200, 0.16, "square", 0.16, 0); playTone(150, 0.2, "square", 0.13, 0.1); },
+    tick: () => playTone(880, 0.05, "square", 0.12, 0),
+    go: () => { playTone(520, 0.1, "sine", 0.26, 0); playTone(780, 0.16, "sine", 0.26, 0.1); }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 언어 적용                                                            */
+  /* ------------------------------------------------------------------ */
+  function applyLang() {
+    const s = S[lang];
+    document.documentElement.lang = lang;
+    $("brandName").textContent = s.brand;
+    $("kicker").textContent = s.kicker;
+    $("heroTitle").innerHTML = s.heroTitle;
+    $("heroDesc").textContent = s.heroDesc;
+    $("startLabel").textContent = s.start;
+    $("step1").textContent = s.steps[0];
+    $("step2").textContent = s.steps[1];
+    $("step3").textContent = s.steps[2];
+    $("peekGrade").textContent = s.peekGrade;
+    $("peekLine").textContent = s.peekLine;
+    $("peekCap").textContent = s.peekCap;
+    $("l-best").textContent = s.best;
+    $("l-combo").textContent = s.combo;
+    $("l-clears").textContent = s.clears;
+    $("turn-label").textContent = s.yourTurn;
+    $("g-score-unit").textContent = lang === "ko" ? "점" : "pts";
+    $("lb-save").textContent = s.save;
+    $("lb-share").textContent = s.share;
+    $("lb-copy").textContent = s.copy;
+    $("lb-retry").textContent = s.retry;
+    $("lb-home").textContent = s.home;
+    $("l-score").textContent = s.scoreLabel;
+    $("l-acc").textContent = s.accLabel;
+    $("l-maxcombo").textContent = s.comboLabel;
+    $("f-bl").textContent = s.blName;
+    $("f-bld").textContent = s.blDesc;
+    $("f-mc").textContent = s.mcName;
+    $("f-mcd").textContent = s.mcDesc;
+    $("resultTip").textContent = s.resultTip;
+    $("lb-more").textContent = s.more;
+    $("modalTitle").textContent = s.modalTitle;
+    $("modalClose").textContent = s.close;
+    document.querySelectorAll("#btn-lang span").forEach((sp) => {
+      sp.classList.toggle("on", sp.dataset.lang === lang);
+    });
+    renderLevels();
+    if (last) renderResultText();
+    if (!el.arena.classList.contains("hidden") && currentOpts && !locked) renderOptions();
+  }
+
+  function setLang(next) {
+    lang = next;
+    try { localStorage.setItem("tkt_lang", next); } catch (e) {}
+    applyLang();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 로비                                                                */
+  /* ------------------------------------------------------------------ */
+  function renderLevels() {
+    const box = $("levels");
+    box.innerHTML = "";
+    LEVELS.forEach((L) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "level" + (L.id === lvl ? " active" : "");
+      b.dataset.lvl = L.id;
+      const title = document.createElement("b");
+      title.textContent = L[lang];
+      const sub = document.createElement("small");
+      sub.textContent = lang === "ko" ? L.subKo : L.subEn;
+      const main = document.createElement("span");
+      main.className = "lv-main";
+      main.appendChild(title);
+      main.appendChild(sub);
+      const emoji = document.createElement("span");
+      emoji.className = "lv-emoji";
+      emoji.textContent = L.emoji;
+      const check = document.createElement("span");
+      check.className = "lv-check";
+      check.textContent = "✓";
+      b.appendChild(emoji);
+      b.appendChild(main);
+      b.appendChild(check);
+      b.addEventListener("click", () => {
+        lvl = L.id;
+        renderLevels();
+        sfx.tick();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 카운트다운                                                           */
+  /* ------------------------------------------------------------------ */
+  function runCountdown(done) {
+    const cd = el.countdown;
+    const num = $("cd-num");
+    const sub = $("cd-sub");
+    cd.classList.remove("hidden");
+    sub.textContent = t("cdReady");
+    const steps = ["3", "2", "1"];
+    let i = 0;
+    num.textContent = steps[0];
+    sfx.tick();
+    const id = setInterval(() => {
+      i += 1;
+      if (i < steps.length) {
+        num.textContent = steps[i];
+        sfx.tick();
+      } else {
+        num.textContent = t("cdGo");
+        sub.textContent = "";
+        sfx.go();
+        clearInterval(id);
+        setTimeout(() => {
+          cd.classList.add("hidden");
+          done();
+        }, 480);
+      }
+    }, 700);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 게임                                                                */
+  /* ------------------------------------------------------------------ */
+  function startGame(withCountdown) {
+    round = 0;
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    okCount = 0;
+    history = [];
+    currentOpts = null;
+    last = null;
+    el.chat.innerHTML = "";
+    el.opts.innerHTML = "";
+    el.feedback.textContent = "";
+    $("g-score").textContent = "0";
+    $("g-combo").textContent = "0";
+    el.lobby.classList.add("hidden");
+    el.result.classList.add("hidden");
+    el.arena.classList.remove("hidden");
+    const go = () => renderTurn();
+    if (withCountdown) runCountdown(go);
+    else go();
+  }
+
+  function renderDots() {
+    const box = $("dots");
+    box.innerHTML = "";
+    const total = SCENARIOS[lvl].length;
+    for (let i = 0; i < total; i += 1) {
+      const d = document.createElement("i");
+      if (i < round) d.className = "done";
+      else if (i === round) d.className = "now";
+      box.appendChild(d);
+    }
+  }
+
+  function addBubble(who, text, sub) {
+    const d = document.createElement("div");
+    d.className = "msg " + who;
+    d.textContent = text;
+    if (sub) {
+      const s = document.createElement("span");
+      s.className = "sub";
+      s.textContent = sub;
+      d.appendChild(s);
+    }
+    el.chat.appendChild(d);
+    el.chat.scrollTop = el.chat.scrollHeight;
+  }
+
+  function addAIBubble(turn) {
+    const L = levelOf(lvl);
+    const row = document.createElement("div");
+    row.className = "ai-row";
+    const av = document.createElement("span");
+    av.className = "avatar";
+    av.textContent = L.avatar;
+    const col = document.createElement("div");
+    col.className = "ai-col";
+    const nm = document.createElement("span");
+    nm.className = "ai-name";
+    nm.textContent = lang === "ko" ? L.nameKo : L.nameEn;
+    const bub = document.createElement("div");
+    bub.className = "msg ai";
+    bub.textContent = turn.ai;
+    if (turn.en) {
+      const s = document.createElement("span");
+      s.className = "sub";
+      s.textContent = turn.en;
+      bub.appendChild(s);
+    }
+    col.appendChild(nm);
+    col.appendChild(bub);
+    row.appendChild(av);
+    row.appendChild(col);
+    el.chat.appendChild(row);
+    el.chat.scrollTop = el.chat.scrollHeight;
+  }
+
+  function updateHUD() {
+    $("g-score").textContent = String(score);
+    $("wm").textContent = levelOf(lvl).wm || "☕";
+    $("g-combo").textContent = String(combo);
+    const pill = $("pill-combo");
+    pill.classList.remove("hot");
+    if (combo >= 2) {
+      void pill.offsetWidth;
+      pill.classList.add("hot");
+    }
+  }
+
+  function flash(text, kind) {
+    const box = el.flash;
+    box.classList.remove("show", "good", "bad");
+    box.firstElementChild.textContent = text;
+    if (kind) box.classList.add(kind);
+    void box.offsetWidth;
+    box.classList.add("show");
+  }
+
+  function renderOptions() {
+    if (!currentOpts) return;
+    el.opts.innerHTML = "";
+    const showSub = lang === "en";
+    currentOpts.forEach((item, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt";
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String(idx + 1);
+      const txt = document.createElement("span");
+      txt.className = "txt";
+      txt.textContent = lang === "ko" ? item.ko : item.en;
+      if (showSub) {
+        const small = document.createElement("small");
+        small.textContent = item.ko;
+        txt.appendChild(small);
+      }
+      b.appendChild(num);
+      b.appendChild(txt);
+      b.addEventListener("click", () => handleAnswer(b, item));
+      el.opts.appendChild(b);
+    });
+    markAnswered();
+  }
+
+  function markAnswered() {
+    if (!locked || !currentOpts) return;
+    const buttons = el.opts.querySelectorAll(".opt");
+    currentOpts.forEach((it, idx) => {
+      if (!buttons[idx]) return;
+      if (it.isAns) buttons[idx].classList.add("ok");
+      if (it.picked && !it.isAns) buttons[idx].classList.add("bad");
+    });
+  }
+
+  function renderTurn() {
+    clearInterval(timerId);
+    const turns = SCENARIOS[lvl];
+    if (round >= turns.length) {
+      finishGame();
+      return;
+    }
+    locked = false;
+    const turn = turns[round];
+    const level = levelOf(lvl);
+    maxTime = level.time;
+    timeLeft = maxTime;
+    el.feedback.textContent = "";
+    renderDots();
+    updateHUD();
+
+    addAIBubble(turn);
+    history.push({ who: "ai", text: turn.ai });
+
+    const opts = turn.opts.map((o, i) => ({ ko: o.ko, en: o.en, isAns: i === 0, picked: false }));
+    for (let i = opts.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp;
+    }
+    currentOpts = opts;
+    renderOptions();
+
+    const fill = $("g-timer-fill");
+    const num = $("g-time");
+    fill.style.width = "100%";
+    num.textContent = maxTime.toFixed(1);
+    let lastWhole = Math.ceil(maxTime);
+    timerId = setInterval(() => {
+      timeLeft -= 0.1;
+      const pct = Math.max(0, (timeLeft / maxTime) * 100);
+      fill.style.width = pct + "%";
+      num.textContent = Math.max(0, timeLeft).toFixed(1);
+      const whole = Math.ceil(timeLeft);
+      if (whole !== lastWhole && whole > 0 && whole <= 3) {
+        lastWhole = whole;
+        sfx.tick();
+      }
+      if (timeLeft <= 0) {
+        clearInterval(timerId);
+        handleTimeout(turn);
+      }
+    }, 100);
+  }
+
+  function handleAnswer(btn, item) {
+    if (locked) return;
+    locked = true;
+    clearInterval(timerId);
+    item.picked = true;
+    markAnswered();
+    const turn = SCENARIOS[lvl][round];
+
+    if (item.isAns) {
+      okCount += 1;
+      combo += 1;
+      if (combo > maxCombo) maxCombo = combo;
+      const speedBonus = Math.round(timeLeft * 2);
+      const gained = 20 + combo * 5 + speedBonus;
+      score += gained;
+      sfx.right();
+      flash(combo >= 2 ? t("streak")(combo) : t("correctShort"), "good");
+      el.feedback.style.color = "";
+      el.feedback.textContent = `+${gained} · ${lang === "ko" ? turn.tip : turn.tipEn}`;
+      addBubble("me", lang === "ko" ? item.ko : item.en, lang === "ko" ? "" : item.ko);
+      history.push({ who: "me", text: item.ko });
+    } else {
+      combo = 0;
+      sfx.wrong();
+      flash(t("wrong"), "bad");
+      el.feedback.style.color = "#FFB3BA";
+      el.feedback.textContent = (lang === "ko" ? "정답: " : "Answer: ") + (lang === "ko" ? turn.opts[0].ko : turn.opts[0].en) + " — " + (lang === "ko" ? turn.tip : turn.tipEn);
+      addBubble("me", turn.opts[0].ko, lang === "ko" ? "" : turn.opts[0].en);
+      history.push({ who: "me", text: turn.opts[0].ko });
+    }
+    updateHUD();
+    setTimeout(() => {
+      round += 1;
+      renderTurn();
+    }, 1150);
+  }
+
+  function handleTimeout(turn) {
+    if (locked) return;
+    locked = true;
+    combo = 0;
+    const opts = currentOpts || [];
+    opts.forEach((o) => { if (o.isAns) o.picked = true; });
+    markAnswered();
+    sfx.wrong();
+    flash(t("timeout"), "bad");
+    el.feedback.style.color = "#FFB3BA";
+    el.feedback.textContent = (lang === "ko" ? "정답: " : "Answer: ") + (lang === "ko" ? turn.opts[0].ko : turn.opts[0].en) + " — " + (lang === "ko" ? turn.tip : turn.tipEn);
+    addBubble("me", turn.opts[0].ko, lang === "ko" ? "" : turn.opts[0].en);
+    history.push({ who: "me", text: turn.opts[0].ko });
+    updateHUD();
+    setTimeout(() => {
+      round += 1;
+      renderTurn();
+    }, 1150);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 결과                                                                */
+  /* ------------------------------------------------------------------ */
+  function gradeFor(ok, maxC) {
+    let g = GRADES[GRADES.length - 1];
+    for (const cand of GRADES) {
+      if (ok >= cand.min) { g = cand; break; }
+    }
+    if (ok === 6 && maxC === 6) return GRADES[0];
+    return g;
+  }
+
+  function finishGame() {
+    const total = SCENARIOS[lvl].length;
+    const acc = Math.round((okCount / total) * 100);
+    const grade = gradeFor(okCount, maxCombo);
+    last = { score, acc, maxCombo, okCount, total, lvl, grade, perfect: okCount === total && maxCombo === total };
+    saveStats();
+    el.arena.classList.add("hidden");
+    el.result.classList.remove("hidden");
+    el.result.scrollTop = 0;
+    renderResultText();
+    $("wm").textContent = levelOf(lvl).wm || "☕";
+    playTone(520, 0.12, "triangle", 0.24, 0);
+    playTone(780, 0.14, "triangle", 0.24, 0.12);
+    playTone(1040, 0.2, "triangle", 0.2, 0.24);
+  }
+
+  function renderResultText() {
+    if (!last) return;
+    const g = last.grade;
+    const L = levelOf(last.lvl);
+    $("c-level").textContent = L[lang];
+    $("c-emoji").textContent = g.emoji;
+    $("c-grade").textContent = lang === "ko" ? g.ko : g.en;
+    $("c-grade-sub").textContent = lang === "ko" ? g.en : g.ko;
+    $("c-line").textContent = last.perfect ? t("perfectLine") : (lang === "ko" ? g.lineKo : g.lineEn);
+    $("c-score").textContent = String(last.score);
+    $("c-acc").textContent = last.acc + "%";
+    $("c-combo").textContent = String(last.maxCombo);
+    $("c-stamp").textContent = last.perfect ? t("perfect") : t("pass");
+    $("c-stamp").style.fontSize = (last.perfect ? t("perfect") : t("pass")).length > 4 ? "11px" : "";
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 공유                                                                */
+  /* ------------------------------------------------------------------ */
+  function shareText() {
+    if (!last) return SHARE_URL;
+    const g = last.grade;
+    const gradeName = lang === "ko" ? g.ko : g.en;
+    if (lang === "ko") {
+      return `🇰🇷 한국어 티키타카 챌린지 결과: ${g.emoji} ${gradeName}\n` +
+        `점수 ${last.score} · 정확도 ${last.acc}% · 최대 콤보 ${last.maxCombo}\n` +
+        `너도 1분 만에 도전해 봐 → ${SHARE_URL}\n${HASHTAGS}`;
+    }
+    return `🇰🇷 Korean Tiki-Taka Challenge: ${g.emoji} ${gradeName}\n` +
+      `Score ${last.score} · Accuracy ${last.acc}% · Max combo ${last.maxCombo}\n` +
+      `Try it in one minute → ${SHARE_URL}\n${HASHTAGS}`;
+  }
+
+  function toast(msg) {
+    const box = $("toast");
+    box.textContent = msg;
+    box.classList.add("show");
+    clearTimeout(toast._id);
+    toast._id = setTimeout(() => box.classList.remove("show"), 2400);
+  }
+
+  function showCopyModal(text) {
+    $("modalText").value = text;
+    $("modal").classList.remove("hidden");
+    const ta = $("modalText");
+    setTimeout(() => { try { ta.focus(); ta.select(); } catch (e) {} }, 60);
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      if (ok) { toast(okMsg); return true; }
+    } catch (e) { /* 아래 fallback */ }
+    showCopyModal(text);
+    return false;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function wrapText(ctx, text, cx, cy, maxW, lh) {
+    const words = String(text).split(" ");
+    const lines = [];
+    let line = "";
+    words.forEach((w) => {
+      const test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
+      }
+    });
+    if (line) lines.push(line);
+    const startY = cy - ((lines.length - 1) * lh) / 2;
+    lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lh));
+  }
+
+  function buildCard() {
+    const W = 1080;
+    const H = 1920;
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const x = cv.getContext("2d");
+    const r = last || { score: 0, acc: 0, maxCombo: 0, grade: GRADES[4], perfect: false, lvl };
+    const g = r.grade;
+    const L = levelOf(r.lvl || lvl);
+    const dk = lang === "ko";
+    const EMOJI = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    const DISPLAY = 'Pretendard,"Noto Sans KR","Apple SD Gothic Neo",Arial,sans-serif';
+    const BODY = 'Pretendard,"Noto Sans KR","Apple SD Gothic Neo",Arial,sans-serif';
+    const MONO = '"JetBrains Mono","SF Mono",Arial,monospace';
+
+    // 배경
+    const bg = x.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#0B1220");
+    bg.addColorStop(0.5, "#15223B");
+    bg.addColorStop(1, "#080D17");
+    x.fillStyle = bg;
+    x.fillRect(0, 0, W, H);
+    const glow = (cx, cy, rad, col) => {
+      const gg = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      gg.addColorStop(0, col);
+      gg.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gg;
+      x.fillRect(0, 0, W, H);
+    };
+    glow(W * 0.12, H * 0.04, 760, "rgba(43,230,176,0.24)");
+    glow(W * 0.92, H * 0.96, 760, "rgba(255,95,109,0.20)");
+
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+
+    // 상단 브랜드
+    x.fillStyle = "#2BE6B0";
+    x.font = "800 42px " + BODY;
+    x.fillText("TIKI-TAKA CHALLENGE", W / 2, 168);
+    x.fillStyle = "rgba(246,248,252,0.62)";
+    x.font = "600 32px " + BODY;
+    x.fillText(dk ? "한국어 눈치 챌린지" : "Korean Instinct Challenge", W / 2, 224);
+
+    // 종이 카드
+    const px = 78;
+    const py = 300;
+    const pw = W - px * 2;
+    const ph = 1240;
+    x.save();
+    x.shadowColor = "rgba(0,0,0,0.45)";
+    x.shadowBlur = 60;
+    x.shadowOffsetY = 26;
+    roundRect(x, px, py, pw, ph, 56);
+    x.fillStyle = "#FFF6E9";
+    x.fill();
+    x.restore();
+
+    // 종이 무늬
+    x.save();
+    roundRect(x, px, py, pw, ph, 56);
+    x.clip();
+    x.strokeStyle = "rgba(36,26,16,0.045)";
+    x.lineWidth = 2;
+    for (let i = -ph; i < pw + ph; i += 22) {
+      x.beginPath();
+      x.moveTo(px + i, py);
+      x.lineTo(px + i - ph, py + ph);
+      x.stroke();
+    }
+    x.restore();
+
+    // 스탬프
+    const sx = px + pw - 150;
+    const sy = py + 148;
+    x.save();
+    x.translate(sx, sy);
+    x.rotate(-13 * Math.PI / 180);
+    x.globalAlpha = 0.85;
+    x.strokeStyle = "#C8302C";
+    x.lineWidth = 9;
+    x.beginPath();
+    x.arc(0, 0, 86, 0, Math.PI * 2);
+    x.stroke();
+    x.beginPath();
+    x.arc(0, 0, 68, 0, Math.PI * 2);
+    x.lineWidth = 3;
+    x.stroke();
+    x.fillStyle = "#C8302C";
+    const stampTxt = r.perfect ? (dk ? "완벽" : "PERFECT") : (dk ? "합격" : "PASS");
+    x.font = "400 " + (stampTxt.length > 3 ? 30 : 44) + "px " + DISPLAY;
+    x.fillText(stampTxt, 0, 2);
+    x.restore();
+    x.globalAlpha = 1;
+
+    // 카드 상단 라벨
+    x.textAlign = "left";
+    x.fillStyle = "#9A7857";
+    x.font = "900 26px " + BODY;
+    x.fillText("TIKI-TAKA CHALLENGE", px + 58, py + 82);
+    x.fillStyle = "#5B4630";
+    x.font = "800 34px " + BODY;
+    x.fillText(L[dk ? "ko" : "en"], px + 58, py + 134);
+    x.textAlign = "center";
+
+    // 등급
+    x.font = "220px " + EMOJI;
+    x.fillText(g.emoji, W / 2, py + 310);
+    x.fillStyle = "#241A10";
+    x.font = "400 112px " + DISPLAY;
+    x.fillText(dk ? g.ko : g.en, W / 2, py + 472);
+    x.fillStyle = "#9A7857";
+    x.font = "800 40px " + BODY;
+    x.fillText(dk ? g.en : g.ko, W / 2, py + 560);
+
+    // 한 줄 평
+    x.fillStyle = "#5B4630";
+    x.font = "600 38px " + BODY;
+    wrapText(x, r.perfect ? (dk ? "완벽한 티키타카!" : "Perfect tiki-taka!") : (dk ? g.lineKo : g.lineEn), W / 2, py + 656, pw - 190, 54);
+
+    // 점선
+    x.strokeStyle = "rgba(36,26,16,0.26)";
+    x.lineWidth = 3;
+    x.setLineDash([14, 12]);
+    x.beginPath();
+    x.moveTo(px + 74, py + 760);
+    x.lineTo(px + pw - 74, py + 760);
+    x.stroke();
+    x.setLineDash([]);
+
+    // 스탯
+    const cols = [
+      { v: String(r.score || 0), l: dk ? "점" : "SCORE", c: "#C8302C", s: 86 },
+      { v: (r.acc || 0) + "%", l: dk ? "정확도" : "ACCURACY", c: "#241A10", s: 66 },
+      { v: String(r.maxCombo || 0), l: dk ? "최대 콤보" : "MAX COMBO", c: "#241A10", s: 66 }
+    ];
+    cols.forEach((c, i) => {
+      const cx = px + pw * (i * 2 + 1) / 6;
+      x.fillStyle = c.c;
+      x.font = "800 " + c.s + "px " + MONO;
+      x.fillText(c.v, cx, py + 856);
+      x.fillStyle = "#9A7857";
+      x.font = "800 30px " + BODY;
+      x.fillText(c.l, cx, py + 926);
+    });
+
+    // 해시태그 / 주소
+    x.fillStyle = "#C8302C";
+    x.font = "900 30px " + BODY;
+    x.fillText("#KoreanTikitakaChallenge", W / 2, py + 1052);
+    x.fillStyle = "#9A7857";
+    x.font = "700 26px " + BODY;
+    x.fillText("henry88587113-tech.github.io/korean-click-flow/challenge", W / 2, py + 1108);
+    x.font = "800 28px " + BODY;
+    x.fillStyle = "#5B4630";
+    x.fillText(dk ? "배틀링고 · 말문클릭" : "BattleLingo · Malmunclick", W / 2, py + 1170);
+
+    // 하단
+    x.fillStyle = "rgba(246,248,252,0.78)";
+    x.font = "800 40px " + BODY;
+    x.fillText(dk ? "너도 1분이면 도전 끝!" : "Your turn — it takes one minute", W / 2, 1690);
+    x.fillStyle = "#2BE6B0";
+    x.font = "800 34px " + MONO;
+    x.fillText("korean-click-flow/challenge", W / 2, 1762);
+    x.fillStyle = "rgba(154,168,192,0.85)";
+    x.font = "600 28px " + BODY;
+    x.fillText("BATTLE LINGO  ×  MALMUNCLICK", W / 2, 1826);
+
+    return cv;
+  }
+
+  async function saveOrShareCard() {
+    if (!last) return;
+    let cv;
+    try {
+      cv = buildCard();
+    } catch (e) {
+      toast(t("toastShareFail"));
+      return;
+    }
+    const text = shareText();
+    const toBlob = () => new Promise((res) => {
+      if (cv.toBlob) cv.toBlob((b) => res(b), "image/png", 0.95);
+      else res(null);
+    });
+    const blob = await toBlob();
+
+    // 1) 파일까지 공유 가능한 환경 (모바일 웹·안드로이드)
+    if (blob && navigator.canShare && navigator.share) {
+      try {
+        const file = new File([blob], "tikitaka-challenge.png", { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text });
+          toast(t("toastSaved"));
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+
+    // 2) <a download> — 미니앱은 공유 시트, 브라우저는 파일 저장
+    try {
+      const url = cv.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tikitaka-challenge.png";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 1200);
+      toast(t("toastSaved"));
+    } catch (e) {
+      toast(t("toastShareFail"));
+    }
+  }
+
+  async function shareLink() {
+    const text = shareText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Korean Tiki-Taka Challenge", text, url: SHARE_URL });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    await copyText(text, t("toastCopied"));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 다른 게임 안내 내비게이션 (6개 언어)                                 */
+  /* ------------------------------------------------------------------ */
+  const GUIDE_LANGS = [
+    { id: "ko", label: "한국어" },
+    { id: "en", label: "English" },
+    { id: "ja", label: "日本語" },
+    { id: "vi", label: "Tiếng Việt" },
+    { id: "id", label: "Bahasa Indonesia" },
+    { id: "zh", label: "中文" }
+  ];
+
+  const GUIDE = {
+    ko: {
+      title: "다른 게임 더하기",
+      lead: "한국어를 더 재미있게 즐기는 두 곳이에요",
+      blTag: "실시간 1:1·팀 배틀 · 글로벌 대회",
+      blDesc: "일부 게임도 바로 체험할 수 있지만, 실시간 1:1·팀 배틀과 글로벌 대회·커뮤니티가 열리는 곳이에요!",
+      blBtn: "배틀링고 바로가기 →",
+      mcTag: "게임·교재 · AI 선생님 '민준'",
+      mcDesc: "어휘·문법·타자·미로 방탈출 게임과 플립북 교재, AI 선생님 '민준'과 회화 연습을 할 수 있는 종합 한국어 학습 사이트예요!",
+      mcBtn: "말문클릭 바로가기 →",
+      foot: "결과 카드를 저장해서 친구에게도 알려 주세요",
+      close: "닫기"
+    },
+    en: {
+      title: "Play more games",
+      lead: "Two more places to enjoy Korean",
+      blTag: "Live 1:1 & team battles · Global tournaments",
+      blDesc: "You can try some games right here — but this is where live 1:1 and team battles, global tournaments and the community happen!",
+      blBtn: "Open BattleLingo →",
+      mcTag: "Games & textbooks · AI teacher Minjun",
+      mcDesc: "A complete Korean learning site: vocabulary, grammar, typing and maze escape games, flipbook textbooks, and speaking practice with AI teacher Minjun!",
+      mcBtn: "Open MalmoonClick →",
+      foot: "Save your result card and pass it on to a friend",
+      close: "Close"
+    },
+    ja: {
+      title: "ほかのゲームもやってみる",
+      lead: "韓国語をもっと楽しく学べる2つのサイト",
+      blTag: "リアルタイム1対1・チームバトル · グローバル大会",
+      blDesc: "一部のゲームはすぐに体験できますが、ここではリアルタイムの1対1・チームバトル、グローバル大会、コミュニティが楽しめます！",
+      blBtn: "BattleLingoへ →",
+      mcTag: "ゲーム・教材 · AI先生「ハヌル」",
+      mcDesc: "語彙・文法・タイピング・迷路脱出ゲームに、フリップブック教材、AI先生「ハヌル」との会話練習までできる総合韓国語学習サイトです！",
+      mcBtn: "MalmoonClickへ →",
+      foot: "結果カードを保存して、友だちにも教えてあげてください",
+      close: "閉じる"
+    },
+    vi: {
+      title: "Chơi thêm game khác",
+      lead: "Hai nơi giúp bạn học tiếng Hàn vui hơn",
+      blTag: "Đấu 1:1 & đấu đội trực tiếp · Giải đấu toàn cầu",
+      blDesc: "Bạn có thể chơi thử một số game ngay tại đây, nhưng đây mới là nơi có đấu 1:1 và đấu đội theo thời gian thực, cùng giải đấu toàn cầu và cộng đồng!",
+      blBtn: "Mở BattleLingo →",
+      mcTag: "Game & sách học · Giáo viên AI Minjun",
+      mcDesc: "Trang học tiếng Hàn tổng hợp: game từ vựng, ngữ pháp, đánh máy, giải mê cung, sách lật, và luyện nói với giáo viên AI Minjun!",
+      mcBtn: "Mở MalmoonClick →",
+      foot: "Lưu thẻ kết quả và rủ bạn bè cùng thử nhé",
+      close: "Đóng"
+    },
+    id: {
+      title: "Main game lainnya",
+      lead: "Dua tempat untuk belajar bahasa Korea dengan lebih seru",
+      blTag: "Battle 1:1 & tim langsung · Turnamen global",
+      blDesc: "Sebagian game bisa langsung kamu coba di sini, tapi di sinilah ada battle 1:1 dan tim secara langsung, turnamen global, dan komunitas!",
+      blBtn: "Buka BattleLingo →",
+      mcTag: "Game & buku pelajaran · Guru AI Minjun",
+      mcDesc: "Situs belajar bahasa Korea lengkap: game kosakata, tata bahasa, mengetik, labirin, buku flipbook, dan latihan percakapan dengan guru AI Minjun!",
+      mcBtn: "Buka MalmoonClick →",
+      foot: "Simpan kartu hasilmu dan bagikan ke teman",
+      close: "Tutup"
+    },
+    zh: {
+      title: "玩更多游戏",
+      lead: "两个让你更开心学韩语的地方",
+      blTag: "实时1对1·团队对战 · 全球大赛",
+      blDesc: "部分游戏可以直接体验，而这里还有实时1对1、团队对战、全球大赛和社区！",
+      blBtn: "前往 BattleLingo →",
+      mcTag: "游戏·教材 · AI老师「민준(Minjun)」",
+      mcDesc: "综合韩语学习网站：词汇、语法、打字、迷宫逃脱游戏，翻转书教材，还能和AI老师「민준(Minjun)」练习会话！",
+      mcBtn: "前往 MalmoonClick →",
+      foot: "保存成绩卡，也分享给朋友吧",
+      close: "关闭"
+    }
+  };
+
+  let guideLang = "ko";
+
+  function renderGuideChips() {
+    const box = $("guideLangs");
+    box.innerHTML = "";
+    GUIDE_LANGS.forEach((L) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "g-chip" + (L.id === guideLang ? " on" : "");
+      b.textContent = L.label;
+      b.setAttribute("lang", L.id === "zh" ? "zh-CN" : L.id);
+      b.addEventListener("click", () => setGuideLang(L.id));
+      box.appendChild(b);
+    });
+    const on = box.querySelector(".g-chip.on");
+    if (on && on.scrollIntoView) {
+      try { on.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {}
+    }
+  }
+
+  function applyGuideLang() {
+    const g = GUIDE[guideLang] || GUIDE.ko;
+    $("guideTitle").textContent = g.title;
+    $("guideLead").textContent = g.lead;
+    $("g-bl-tag").textContent = g.blTag;
+    $("g-bl-desc").textContent = g.blDesc;
+    $("g-bl-btn").textContent = g.blBtn;
+    $("g-mc-tag").textContent = g.mcTag;
+    $("g-mc-desc").textContent = g.mcDesc;
+    $("g-mc-btn").textContent = g.mcBtn;
+    $("guideFoot").textContent = g.foot;
+    $("guideClose").setAttribute("aria-label", g.close);
+    $("guideSheet").setAttribute("lang", guideLang === "zh" ? "zh-CN" : guideLang);
+    renderGuideChips();
+  }
+
+  function setGuideLang(id) {
+    guideLang = id;
+    try { localStorage.setItem("tkt_guide_lang", id); } catch (e) {}
+    applyGuideLang();
+    sfx.tick();
+  }
+
+  function openGuide() {
+    applyGuideLang();
+    $("guide").classList.remove("hidden");
+    $("guide").setAttribute("aria-hidden", "false");
+    $("guideSheet").scrollTop = 0;
+  }
+
+  function closeGuide() {
+    $("guide").classList.add("hidden");
+    $("guide").setAttribute("aria-hidden", "true");
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 이벤트                                                              */
+  /* ------------------------------------------------------------------ */
+  $("btn-lang").addEventListener("click", () => {
+    setLang(lang === "ko" ? "en" : "ko");
+    sfx.tick();
+  });
+
+  $("btn-sound").addEventListener("click", () => {
+    soundOn = !soundOn;
+    $("btn-sound").classList.toggle("off", !soundOn);
+    $("btn-sound").textContent = soundOn ? "🔊" : "🔇";
+    if (soundOn) sfx.tick();
+  });
+
+  $("btn-start").addEventListener("click", () => {
+    sfx.go();
+    startGame(true);
+  });
+  $("btn-retry").addEventListener("click", () => {
+    sfx.go();
+    startGame(true);
+  });
+  $("btn-home").addEventListener("click", () => {
+    el.result.classList.add("hidden");
+    el.arena.classList.add("hidden");
+    el.lobby.classList.remove("hidden");
+    loadStats();
+  });
+
+  $("btn-save").addEventListener("click", saveOrShareCard);
+  $("btn-share").addEventListener("click", shareLink);
+  $("btn-copy").addEventListener("click", () => copyText(shareText(), t("toastCopied")));
+  $("modalClose").addEventListener("click", () => $("modal").classList.add("hidden"));
+  $("modal").addEventListener("click", (e) => {
+    if (e.target === $("modal")) $("modal").classList.add("hidden");
+  });
+
+  $("btn-more").addEventListener("click", () => {
+    sfx.tick();
+    openGuide();
+  });
+  $("guideClose").addEventListener("click", closeGuide);
+  $("guide").addEventListener("click", (e) => {
+    if (e.target === $("guide")) closeGuide();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("guide").classList.contains("hidden")) closeGuide();
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* 시작                                                                */
+  /* ------------------------------------------------------------------ */
+  try {
+    const saved = localStorage.getItem("tkt_lang");
+    if (saved === "en" || saved === "ko") lang = saved;
+    const savedG = localStorage.getItem("tkt_guide_lang");
+    if (savedG && GUIDE[savedG]) {
+      guideLang = savedG;
+    } else {
+      const nav = String(navigator.language || "").toLowerCase();
+      if (nav.indexOf("ko") === 0) guideLang = "ko";
+      else if (nav.indexOf("ja") === 0) guideLang = "ja";
+      else if (nav.indexOf("vi") === 0) guideLang = "vi";
+      else if (nav.indexOf("id") === 0 || nav.indexOf("in-") === 0) guideLang = "id";
+      else if (nav.indexOf("zh") === 0) guideLang = "zh";
+      else if (nav.indexOf("en") === 0) guideLang = "en";
+      else guideLang = lang;
+    }
+  } catch (e) {}
+  loadStats();
+  applyLang();
+  renderGuideChips();
+})();
+</script>
+</body>
+</html>
