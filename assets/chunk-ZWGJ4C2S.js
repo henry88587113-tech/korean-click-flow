@@ -1,1 +1,7 @@
-import{b as d}from"./chunk-VJRS4MWY.js";import{b as f}from"./chunk-R3PGGM2U.js";import{a as i}from"./chunk-BC5AMNWT.js";import{d as s,e as c}from"./chunk-7N33IFQP.js";c();var t=s(i(),1);var o=s(f(),1),l=t.forwardRef(({className:e,...a},r)=>(0,o.jsx)("div",{ref:r,className:d("rounded-xl border bg-card text-card-foreground shadow",e),...a}));l.displayName="Card";var n=t.forwardRef(({className:e,...a},r)=>(0,o.jsx)("div",{ref:r,className:d("flex flex-col space-y-1.5 p-6",e),...a}));n.displayName="CardHeader";var m=t.forwardRef(({className:e,...a},r)=>(0,o.jsx)("div",{ref:r,className:d("font-semibold leading-none tracking-tight",e),...a}));m.displayName="CardTitle";var p=t.forwardRef(({className:e,...a},r)=>(0,o.jsx)("div",{ref:r,className:d("text-sm text-muted-foreground",e),...a}));p.displayName="CardDescription";var C=t.forwardRef(({className:e,...a},r)=>(0,o.jsx)("div",{ref:r,className:d("p-6 pt-0",e),...a}));C.displayName="CardContent";var R=t.forwardRef(({className:e,...a},r)=>(0,o.jsx)("div",{ref:r,className:d("flex items-center p-6 pt-0",e),...a}));R.displayName="CardFooter";export{l as a,n as b,m as c,C as d};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export const a=void 0;
+export const b=void 0;
+export const c=void 0;
+export const d=void 0;

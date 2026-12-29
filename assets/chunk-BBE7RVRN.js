@@ -1,1 +1,4 @@
-import{a as u}from"./chunk-FSLKRY5T.js";import"./chunk-QAO6VTMS.js";import"./chunk-MENCTOBL.js";import"./chunk-RMLTYESK.js";import"./chunk-IK5M5VGB.js";import"./chunk-AL6EZOCS.js";import"./chunk-WIPZBI3K.js";import"./chunk-DWWKE5TJ.js";import"./chunk-2U3FT3PS.js";import"./chunk-BVPGV7WQ.js";import"./chunk-JW3PCZUI.js";import"./chunk-VDLLXBGE.js";import"./chunk-VJRS4MWY.js";import"./chunk-MW46OCMD.js";import"./chunk-AO3OUO26.js";import{b as o}from"./chunk-R3PGGM2U.js";import"./chunk-J2YMR5LI.js";import"./chunk-PQMDLZLW.js";import"./chunk-Q57XOGSE.js";import"./chunk-BC5AMNWT.js";import"./chunk-D5D6BB5E.js";import{d as r,e}from"./chunk-7N33IFQP.js";e();var f=r(o(),1);function t(){return(0,f.jsx)(u,{})}export{t as default};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export default void 0;

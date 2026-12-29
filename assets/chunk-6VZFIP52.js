@@ -1,4 +1,1 @@
-/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
-try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
-await new Promise(function(){});
-export const a=void 0;
+import{b as o}from"./chunk-GWAKPJSQ.js";import{d as r,e as i}from"./chunk-7N33IFQP.js";i();var e=r(o(),1);function u({embedUrl:l,title:a,className:t=""}){return l?(0,e.jsx)("div",{className:`relative w-full overflow-hidden rounded-2xl bg-black ${t}`,style:{aspectRatio:"16 / 9"},children:(0,e.jsx)("iframe",{src:l,title:a||"YouTube \uC601\uC0C1",loading:"lazy",className:"absolute inset-0 h-full w-full border-0",allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",allowFullScreen:!0,referrerPolicy:"strict-origin-when-cross-origin"})}):null}export{u as a};

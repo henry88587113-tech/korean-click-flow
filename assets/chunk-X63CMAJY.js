@@ -1,4 +1,1 @@
-/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
-try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
-await new Promise(function(){});
-export const a=void 0;
+import{c as s,f as i,g as r}from"./chunk-R6ZH3UOK.js";import{e}from"./chunk-7N33IFQP.js";e();var o=r(t=>s(t)&&i(t.stability)&&i(t.difficulty)?{value:{stability:t.stability,difficulty:t.difficulty}}:{issues:[{message:"Expected FSRS memory state"}]});export{o as a};

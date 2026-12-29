@@ -1,6 +1,15 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-29 수정 (v1.1.68) — 🎓 말문클릭 레벨별 주 3회 × 60분 자동 수업 + ⭐ 한 줄 후기 + 🎬 게임 영상 숙제 링크 + 📊 관리자 분석 대시보드:
+     · 마이페이지(#/my-learning) 맨 위 「🎓 주 3회 × 60분 자동 수업」 — KC2027-STD-V1 배정/레벨테스트 자동 레벨(초급/중급 토글) · Day 1/2/3 로테이션 · 60분 5단계
+       (🗣️말하기 10 · 📖읽기 10 · 🎮게임 15 = Day1 링고매치/Day2 워드레인/Day3 몬스터단어막기 · 🌏말문월드3D 15 · ✅정리·후기 10) · 진행률 바
+     · 5가지 핵심 실력 태그(🔊발음 · 📖읽기 · 🗣️말하기 · ⌨️어휘·타이핑 · 🧩문장나열·3D) + 12주 마일스톤 바(W0 Pre → W1~4 → W4 Mid1 → W5~8 → W8 Mid2 → W9~12 → W12 Post)
+     · 5단계: 별점 난이도·만족도 1~5 + 한 줄 후기 + 익명 연구·홍보 동의(기본 false) + 🎬 게임 영상 숙제 링크(https 검증 · Day마다 다른 추천 게임 · 익명 활용 동의 기본 false)
+     · 저장: kc2027_session_reviews (기존 규칙 그대로 · ₩0 · Storage 업로드 0 · 한 주·한 Day 1문서) · 익명 영상 동의 시각 videoConsentAt
+     · 관리자 #/admin?section=unified-history: Pre→Mid 1→Mid 2→Post 평균 궤적 SVG + 5가지 실력 분포 + 🚦 신호등 필터(향상 중/정체·활동 부족/3일↑ 미접속) · 학생 상세 Drawer(미니 궤적·실력·별점 후기·영상 링크) · 후기·영상 피드(동의 완료만/게임 태그)
+     · 기존 기능 변경 없음 · 유료 API 0원
+
    ⚠️ 2026-12-29 수정 (v1.1.67) — 📊 관리자 「전체 학생 통합 이력 (5대 앱 합산)」 탭 (#/admin?section=unified-history):
      · playon-academy student_history 읽기 전용(₩0) — 학생별 한 줄: 총 판수 · 총 문항 · 평균 정확도 · 총 학습 분 · 5대 앱 미니 칸 · 한글 소리 룰렛 도장 N/140
      · Pre→Mid4→Mid8→Post12 점수 변화 + 향상폭(%p) · 연구 동의 배지 · 경고 단계(kct_penalties 읽기 전용 · 없으면 생략)
@@ -124,7 +133,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.67';
+const CACHE = 'malmunclick-v1.1.68';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
