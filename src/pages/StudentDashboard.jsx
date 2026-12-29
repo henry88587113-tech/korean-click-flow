@@ -60,6 +60,7 @@ import MissedStudyAlertCard from "@/components/student/MissedStudyAlertCard";
 import TopikMockGuideCard from "@/components/student/TopikMockGuideCard";
 import LearningNavigationSection from "@/components/student/LearningNavigationSection";
 import Class60Section from "@/components/student/Class60Section";
+import OnboardingVideoBanner from "@/components/student/OnboardingVideoBanner";
 import MyGrowthSection from "@/components/student/MyGrowthSection";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
@@ -194,6 +195,8 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
         </div>
 
         <div>
+          {/* 🎬 2027 시작 안내 영상(90초) 배너 — 마이페이지 맨 위 (60분 수업 카드보다 위) */}
+          <OnboardingVideoBanner />
           {/* 🎓 2027 레벨별 주 3회 × 60분 자동 수업 + ⭐ 오늘 한 줄 후기 + 🎬 게임 영상 숙제 링크 (마이페이지 맨 위) */}
           <Class60Section />
           {/* 🧭 2027 학습 내비게이션 — 밀린 숙제 배너 · Day1→2→3→목 Zoom→3D 시험 · 오늘의 15분 3단계 · 주간 필수 미션 · 오답→웹진 · 권한 분리 */}

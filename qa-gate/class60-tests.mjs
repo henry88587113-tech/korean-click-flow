@@ -243,7 +243,7 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("⑧ 핵심 문구 — 5가지 실력·12주·영상 숙제·동의 라벨", ["skillPronunciation", "skillReading", "skillSpeaking", "skillVocab", "skillSentence3d", "msW0", "msBlock1", "msMid4", "msBlock2", "msMid8", "msBlock3", "msPost12", "homeworkTitle", "homeworkTip", "videoConsentLabel", "consentLabel"].every((k) => !!get("ko", k) && !!get("en", k)));
   ok("⑧ 영상 동의 문구 — 기본 false 안내 · 얼굴 안 나오는 팁", get("en", "videoConsentLabel").includes("Optional") && get("ko", "homeworkTip").includes("얼굴") && get("en", "homeworkTip").toLowerCase().includes("no face"));
   const idx = src("i18n/locales/index.js");
-  ok("⑧ locales/index.js 가 P28_TRANSLATIONS 를 p28 로 병합", idx.includes("P28_TRANSLATIONS") && idx.includes("const p28 = P28_TRANSLATIONS[lang]") && idx.includes("p27, p28, battle"));
+  ok("⑧ locales/index.js 가 P28_TRANSLATIONS 를 p28 로 병합", idx.includes("P28_TRANSLATIONS") && idx.includes("const p28 = P28_TRANSLATIONS[lang]") && idx.includes("p27, p28, p29, battle"));
 }
 
 /* ⑨ 배선 · 정적 검사 */
@@ -275,7 +275,7 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("⑨ 유료 API · Storage 업로드 0 (₩0)", bad === "", bad);
   const sw = read("public/sw.js");
   const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑨ SW malmunclick-v1.1.68", !!m && Number(m[1]) === 68, m && m[0]);
+  ok("⑨ SW malmunclick-v1.1.68+", !!m && Number(m[1]) >= 68, m && m[0]);
   ok("⑨ SW 변경 주석 — 60분 수업 · 후기 · 영상 숙제 · 관리자 분석", sw.includes("주 3회 × 60분 자동 수업") && sw.includes("kc2027_session_reviews") && sw.includes("영상 숙제") && sw.includes("신호등 필터"));
   // 기존 라우트·화면 무변경 확인 (라우트 문자열 그대로)
   ok("⑨ 기존 라우트 유지 — /my-learning · /kc2027-level-test · /games/hangul-roulette", src("App.jsx").includes('path="/my-learning"') && src("App.jsx").includes('path="/kc2027-level-test"') && src("App.jsx").includes('path="/games/hangul-roulette"') && src("App.jsx").includes('path="/ai-tutor"'));

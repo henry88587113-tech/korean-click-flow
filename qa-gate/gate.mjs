@@ -883,4 +883,21 @@ console.log("== 18) 🎓 레벨별 주 3회 × 60분 자동 수업 + ⭐ 후기 
   }
 }
 
+console.log("== 19) 🎬 2027 시작 안내 영상(90초) 배너 회귀 테스트");
+{
+  // 2026-12-29 신규 — 마이페이지 최상단 안내 영상 배너 · p29 i18n ko/en · 1탭 Drive 링크 · 언어 토글 · SW v1.1.69
+  const run = spawnSync(process.execPath, ['qa-gate/onboarding-video-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🎬 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('2027 시작 안내 영상 배너', `회귀 테스트 실패 — ${lines.join(' / ') || 'onboarding-video-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });
