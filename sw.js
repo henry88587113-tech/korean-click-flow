@@ -1,6 +1,10 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-29 수정 (v1.1.70) — 🐝 한·영 스펠링 비 (Spelling Bee) 정식 탑재 (#/games/spelling-bee):
+     한국어 60 + English 60 = 120단어 · 정적 MP3 240개(₩0) · 3하트·콤보·20초 타이머 · 3단계 안내 카드 ·
+     채점=타일/키보드 100% · 정답 뒤 🎤 따라 말하기 선택 보너스 · 통합 학습 이력(student_history · game spelling-bee) ·
+     게임 목록 NEW 카드 · 마이페이지 빠른 메뉴 링크
    ⚠️ 2026-12-29 수정 (v1.1.69) — 🎬 2027 시작 안내 영상(90초) 배너 — 마이페이지(#/my-learning) 맨 위:
      · 「🎬 90초 2027 안내 영상 보기」 큰 배너(한국어 ↔ English 병기 · 한국어 사용자는 한국어 먼저, 그 밖은 English 먼저) + [▶ 90초 안내 영상 보기] 1탭 버튼(GitHub Pages 공개 호스팅 · 비로그인 HTTP 200 · 로그인 불필요 · ₩0)
      · 4줄 요약: ① KoreanClick Talk · ② Level Test (30 Qs) · ③ 3×/week 60-min Class + Day 1/2/3 Game Clip (My Page Step 5) · ④ KO·EN Speak — 5 min EVERY DAY!
@@ -138,7 +142,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.69';
+const CACHE = 'malmunclick-v1.1.70';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
