@@ -64,6 +64,9 @@ const NAV_GROUPS = [
       { to: "/korean-exams", tKey: "p5.navGroups.koreanExams" },
       { to: "/korean-level-test", tKey: "p5.navGroups.koreanLevelTest" },
       { to: "/wrong-notebook", tKey: "nav.wrongNotebook" },
+      // 🎓💼 2026-12-29 자격증 안내(정적 ./cert/) · 취업센터(#/career-center) — PC 드롭다운에만(모바일 드로어는 상단 고정 버튼으로 중복 없이)
+      { to: "/cert-guide", href: "./cert/", tKey: "p30.catch.certGuide", mobileHidden: true },
+      { to: "/career-center", tKey: "p30.catch.careerCenter", mobileHidden: true },
     ],
   },
   {
@@ -111,6 +114,7 @@ const GROUP_ACTIVE_PREFIXES = {
     "/listen-and-repeat",
     "/korean-exams",
     "/korean-level-test",
+    "/career-center",
   ],
   classes: ["/classes"],
   ai: ["/ai-tutor", "/escape"],
@@ -248,6 +252,26 @@ export default function SiteHeader() {
           >
             {group.items.map((item) => {
               const itemActive = isItemActive(item.to);
+              const itemClass =
+                "block px-4 py-2.5 text-sm transition-colors focus-visible:bg-blue-50 focus-visible:outline-none focus-visible:text-blue-600 " +
+                (itemActive
+                  ? "bg-blue-50 font-semibold text-blue-600"
+                  : "text-slate-600 hover:bg-blue-50 hover:text-blue-600");
+              // 🎓💼 정적 페이지 ./cert/ 같은 외부·정적 링크는 <a href>
+              if (item.href) {
+                return (
+                  <a
+                    key={item.tKey}
+                    href={item.href}
+                    onClick={closeDesktop}
+                    role="menuitem"
+                    data-testid="header-nav-cert-guide"
+                    className={itemClass}
+                  >
+                    {t(item.tKey)}
+                  </a>
+                );
+              }
               return (
                 <Link
                   key={item.tKey}
@@ -255,12 +279,7 @@ export default function SiteHeader() {
                   onClick={closeDesktop}
                   role="menuitem"
                   aria-current={itemActive ? "page" : undefined}
-                  className={
-                    "block px-4 py-2.5 text-sm transition-colors focus-visible:bg-blue-50 focus-visible:outline-none focus-visible:text-blue-600 " +
-                    (itemActive
-                      ? "bg-blue-50 font-semibold text-blue-600"
-                      : "text-slate-600 hover:bg-blue-50 hover:text-blue-600")
-                  }
+                  className={itemClass}
                 >
                   {t(item.tKey)}
                 </Link>
@@ -452,6 +471,25 @@ export default function SiteHeader() {
               <span>🏆 {t("p22.rewards.navLabel")}</span>
               <span aria-hidden="true">→</span>
             </Link>
+            {/* 🎓💼 2026-12-29 자격증 안내 · 취업센터 — 드로어 상단에 나란히 고정 */}
+            <div className="mb-2 grid grid-cols-2 gap-2">
+              <a
+                href="./cert/"
+                onClick={closeAll}
+                data-testid="mobile-cert-guide-link"
+                className="flex min-h-[44px] items-center justify-center rounded-xl bg-indigo-100 px-2 text-[13px] font-black text-indigo-900 shadow"
+              >
+                {t("p30.catch.certGuide")}
+              </a>
+              <Link
+                to="/career-center"
+                onClick={closeAll}
+                data-testid="mobile-career-center-link"
+                className="flex min-h-[44px] items-center justify-center rounded-xl bg-violet-500 px-2 text-[13px] font-black text-white shadow"
+              >
+                {t("p30.catch.careerCenter")}
+              </Link>
+            </div>
             {NAV_GROUPS.map((group) => {
               const active = isGroupActive(group);
               const open = openAccordion === group.key;
@@ -480,7 +518,7 @@ export default function SiteHeader() {
                   </button>
                   {open && (
                     <div className="ml-5 mt-1 flex flex-col gap-1 border-l border-white/10 pl-3 pb-1">
-                      {group.items.map((item) => {
+                      {group.items.filter((item) => !item.mobileHidden).map((item) => {
                         const itemActive = isItemActive(item.to);
                         return (
                           <Link

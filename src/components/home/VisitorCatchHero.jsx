@@ -142,6 +142,33 @@ export default function VisitorCatchHero({ children }) {
       {/* ── 3층 : 더보기 (전체 메뉴) ─────────────────────────────── */}
       <section data-testid="home-more" className="bg-slate-50">
         <div className="mx-auto max-w-3xl px-3 py-4 sm:px-4 sm:py-5">
+          {/* 🎓💼 2026-12-29 한 줄 슬로건 + 자격증 안내 · 취업센터 바로가기 —
+              큰 카드 4개 아래(첫 화면 안)에서 1초에 눈에 띄되 1버튼+4큰카드는 밀지 않는다. */}
+          <div
+            data-testid="home-career-strip"
+            className="mb-2.5 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-amber-50 px-3 py-2.5 text-center shadow-sm"
+          >
+            <p data-testid="home-slogan" className="break-keep text-[13px] font-black leading-snug text-violet-900 sm:text-sm">
+              {t("p30.catch.slogan")}
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <a
+                href="./cert/"
+                data-testid="home-cert-guide-link"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-indigo-200 bg-white px-1 text-[13px] font-black text-indigo-800 transition hover:border-indigo-400 hover:bg-indigo-50"
+              >
+                {t("p30.catch.certGuide")}
+              </a>
+              <Link
+                to="/career-center"
+                data-testid="home-career-center-link"
+                onClick={() => setMoreOpen(false)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-violet-600 bg-violet-600 px-1 text-[13px] font-black text-white shadow-sm transition hover:bg-violet-700"
+              >
+                {t("p30.catch.careerCenter")}
+              </Link>
+            </div>
+          </div>
           <button
             type="button"
             data-testid="home-more-toggle"

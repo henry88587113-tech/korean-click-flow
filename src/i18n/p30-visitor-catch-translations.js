@@ -320,6 +320,43 @@ const ROWS = {
     "📂 إغلاق (إخفاء القوائم)",
     "📂 閉じる（メニューを隠す）",
   ],
+  // 🎓💼 2026-12-29 한 줄 슬로건 + 자격증 안내 · 취업센터 바로가기 (법적 안전: 보장·국가공인 표현 없음)
+  slogan: [
+    "한국어 교육부터, 자격증·취업까지!",
+    "From Korean Learning to Certification & Jobs!",
+    "ကိုရီးယားဘာသာ သင်ယူမှုမှ လက်မှတ်နှင့် အလုပ်အကိုင်အထိ!",
+    "कोरियाई शिक्षा से प्रमाणपत्र और नौकरी तक!",
+    "Từ học tiếng Hàn đến chứng chỉ & việc làm!",
+    "Dari belajar bahasa Korea hingga sertifikat & pekerjaan!",
+    "จากการเรียนภาษาเกาหลี สู่ใบรับรองและงาน!",
+    "¡De aprender coreano a la certificación y el empleo!",
+    "من تعلّم اللغة الكورية إلى الشهادة والوظائف!",
+    "韓国語の学習から資格・就職まで！",
+  ],
+  certGuide: [
+    "🎓 자격증 안내",
+    "🎓 Certificate Guide",
+    "🎓 လက်မှတ် အချက်အလက်",
+    "🎓 प्रमाणपत्र जानकारी",
+    "🎓 Hướng dẫn chứng chỉ",
+    "🎓 Panduan sertifikat",
+    "🎓 ข้อมูลใบรับรอง",
+    "🎓 Guía del certificado",
+    "🎓 دليل الشهادة",
+    "🎓 資格案内",
+  ],
+  careerCenter: [
+    "💼 취업센터",
+    "💼 Career Center",
+    "💼 အလုပ်အကိုင် စင်တာ",
+    "💼 करियर सेंटर",
+    "💼 Trung tâm việc làm",
+    "💼 Pusat Karier",
+    "💼 ศูนย์อาชีพ",
+    "💼 Centro de empleo",
+    "💼 مركز التوظيف",
+    "💼 就職センター",
+  ],
 };
 
 export const P30_TRANSLATIONS = {};

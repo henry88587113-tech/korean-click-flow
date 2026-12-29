@@ -141,7 +141,7 @@ export default function CareerCenterPage() {
   const renderPillRow = (rowId, emoji, titleKey, options, value, onChange) => (
     <div data-testid={`career-pill-row-${rowId}`} className="mt-3">
       <p className="text-xs font-black text-slate-600">{emoji} {t(titleKey)}</p>
-      <div role="group" aria-label={t(titleKey)} className="mt-1 flex gap-2 overflow-x-auto pb-1">
+      <div role="group" aria-label={t(titleKey)} className="mt-1 flex flex-wrap gap-2">
         {options.map((opt) => {
           const on = value === opt.id;
           return (
@@ -229,7 +229,9 @@ export default function CareerCenterPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
       <SiteHeader />
-      <div data-testid="career-center" data-loaded={loading ? "0" : "1"} data-talent-count={pool.length} className="mx-auto max-w-5xl px-4 py-8 md:py-12">
+      {/* 📱 오른쪽 플로팅 버튼(채팅·전화)이 포털 카드 글씨를 가리지 않도록 작은 화면에서만 오른쪽 안전 여백(68px = 버튼 56 + 여백 10 + 2)을 둔다.
+          (1280px 이상에서는 내용이 가운데 정렬되어 버튼과 겹치지 않으므로 원래 여백으로 돌린다.) */}
+      <div data-testid="career-center" data-loaded={loading ? "0" : "1"} data-talent-count={pool.length} className="mx-auto max-w-5xl pl-4 pr-[68px] py-8 md:py-12 xl:pr-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to="/my-learning" className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-black text-slate-600 hover:border-violet-300 hover:text-violet-700">
             ← {t("p18.certificate.goMyLearning")}
