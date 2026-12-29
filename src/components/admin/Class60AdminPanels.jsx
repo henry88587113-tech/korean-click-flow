@@ -106,28 +106,41 @@ export function CohortTrajectoryChart({ rows = [] }) {
           {/* 전체 선 */}
           {(() => {
             const pts = traj.stages.map((st, i) => ({ x: xOf(i), y: st.avg == null ? null : yOf(st.avg), v: st.avg }));
+            const lastIdx = traj.stages.length - 1;
             return (
               <g data-testid="uh-trajectory-all">
                 <path d={buildPath(pts)} fill="none" stroke="#2563eb" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
                 {pts.map((p, i) => (p.y == null ? null : (
                   <g key={i}>
                     <circle cx={p.x} cy={p.y} r="4.2" fill="#2563eb" stroke="#fff" strokeWidth="1.5" />
-                    <text x={p.x} y={p.y - 8} textAnchor="middle" fontSize="10" fontWeight="800" fill="#1d4ed8">{p.v}%</text>
+                    <text
+                      x={i === 0 ? p.x + 7 : i === lastIdx ? p.x + 5 : p.x}
+                      y={p.y - 8}
+                      textAnchor={i === 0 ? "start" : i === lastIdx ? "end" : "middle"}
+                      fontSize="10"
+                      fontWeight="800"
+                      fill="#1d4ed8"
+                    >{p.v}%</text>
                   </g>
                 )))}
               </g>
             );
           })()}
 
-          {/* 단계 라벨 + 명수 / 측정 대기 */}
-          {traj.stages.map((st, i) => (
-            <g key={st.id} data-testid={`uh-trajectory-stage-${st.id}`} data-waiting={st.waiting ? "1" : "0"}>
-              <text x={xOf(i)} y={base + 16} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#334155">{st.label}</text>
-              <text x={xOf(i)} y={base + 30} textAnchor="middle" fontSize="9" fontWeight="700" fill={st.waiting ? "#f59e0b" : "#64748b"}>
-                {st.waiting ? "측정 대기" : `n=${st.n} · 초${st.byClass.BEGINNER.n}/중${st.byClass.INTERMEDIATE.n}`}
-              </text>
-            </g>
-          ))}
+          {/* 단계 라벨 + 명수 / 측정 대기 (양끝은 가장자리 정렬로 잘림 방지) */}
+          {traj.stages.map((st, i) => {
+            const lastIdx = traj.stages.length - 1;
+            const lx = i === 0 ? left : i === lastIdx ? W - 2 : xOf(i);
+            const anchor = i === 0 ? "start" : i === lastIdx ? "end" : "middle";
+            return (
+              <g key={st.id} data-testid={`uh-trajectory-stage-${st.id}`} data-waiting={st.waiting ? "1" : "0"}>
+                <text x={lx} y={base + 16} textAnchor={anchor} fontSize="10.5" fontWeight="800" fill="#334155">{st.label}</text>
+                <text x={lx} y={base + 30} textAnchor={anchor} fontSize="9" fontWeight="700" fill={st.waiting ? "#f59e0b" : "#64748b"}>
+                  {st.waiting ? "측정 대기" : `n=${st.n} · 초${st.byClass.BEGINNER.n}/중${st.byClass.INTERMEDIATE.n}`}
+                </text>
+              </g>
+            );
+          })}
         </svg>
       )}
     </section>
