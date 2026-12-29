@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n/I18nContext";
 import { useAuth } from "@/lib/AuthContext";
 import { recordUnifiedSession } from "@/lib/unifiedHistory";
 import { recordGameComplete } from "@/lib/rewards";
+import { BgmToggle } from "@/components/common/BackgroundMusic";
 import { mountSpellingBee } from "@/lib/spellingBeeEngine";
 
 /**
@@ -29,6 +30,7 @@ const CSS = `
 .sbp-ttl{flex:1;min-width:0;font-weight:900;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .sbp-ttl small{font-weight:700;font-size:11px;color:#cfe0ff;margin-left:4px}
 @media (max-width:420px){ .sbp-ttl small{display:none} }
+.sbp-bgm{flex:none;display:inline-flex;align-items:center}.sbp-bgm .bgm-toggle{color:#fff;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.38)}
 .sbp-reward{flex:none;font-size:11.5px;font-weight:900;color:#053b1e;background:linear-gradient(180deg,#86efac,#22c55e);border-radius:999px;padding:4px 9px;white-space:nowrap}
 `;
 
@@ -97,6 +99,8 @@ export default function SpellingBeePage() {
       <header className="sbp-top">
         <Link to="/games" className="sbp-btn" aria-label={uiLang === "ko" ? "게임 목록" : "Game list"} data-testid="sbp-home-link">🏠</Link>
         <div className="sbp-ttl">🐝 {uiLang === "ko" ? "한·영 스펠링 비" : "Korean · English Spelling Bee"}<small>Spelling Bee</small></div>
+        {/* 🎵 / 🔇 무료 BGM 토글 — 전역 bgmEngine 그대로 (단어 MP3·효과음 재생 중 자동 덕킹 · 마이크 중 음소거) */}
+        <span className="sbp-bgm"><BgmToggle /></span>
         {reward && (
           <span className="sbp-reward" data-testid="sbp-reward">🏆 {reward.accuracy}%</span>
         )}
