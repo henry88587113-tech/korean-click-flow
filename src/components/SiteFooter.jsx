@@ -125,6 +125,17 @@ export default function SiteFooter() {
                   For Researchers
                 </a>
               </li>
+              {/* 2026-12-29 한국어활용전문가(등록민간자격 제2022-005474호) 안내 — 정적 페이지 ./cert/ */}
+              <li>
+                <a
+                  href="./cert/"
+                  data-no-i18n
+                  translate="no"
+                  className="rounded text-sm text-slate-500 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+                >
+                  🎓 자격증 안내 (2022-005474)
+                </a>
+              </li>
             </ul>
           </div>
         </div>
