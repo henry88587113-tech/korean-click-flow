@@ -135,6 +135,36 @@
       font-weight: 700;
       margin-bottom: 10px;
     }
+    /* 이게 뭐예요? — 상단 쉬운 설명 공지 카드 (한·영) */
+    .what-card {
+      background: #eef6ff;
+      border: 2px solid #93c5fd;
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      color: #12305f;
+      box-shadow: var(--shadow);
+    }
+    .what-card h2 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 800;
+      color: #1d4ed8;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+    .what-card p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.7;
+      font-weight: 600;
+      word-break: keep-all;
+    }
+    .what-card p.note {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #475569;
+    }
     .notice-bar {
       background: var(--warn-bg);
       border: 1.5px solid var(--warn-line);
@@ -332,6 +362,9 @@
       .hero h1 { font-size: 24px; }
       .hero { padding: 26px 18px; }
       .section { padding: 18px 14px; }
+      .what-card { padding: 15px 16px; }
+      .what-card h2 { font-size: 17px; }
+      .what-card p { font-size: 14px; }
     }
     @media (max-width: 600px) {
       table.info, table.info tbody, table.info tr, table.info th, table.info td { display: block; width: 100%; }
@@ -394,6 +427,22 @@
         <span class="en">A registered private qualification issued by KoreanClick International Education Institute to verify practical ability to design and run Korean language &amp; culture programs for international learners.</span>
       </p>
     </header>
+
+    <!-- 💡 이게 뭐예요? — 상단 쉬운 설명 공지 카드 (한·영 언어 토글에 맞춰 표시 · 기존 필수 표시사항 5종은 그대로 유지) -->
+    <section class="what-card" id="what-is-this" data-testid="cert-what-card" aria-label="이게 뭐예요?">
+      <h2>
+        <span class="ko">💡 이게 뭐예요? (한눈에 보기)</span>
+        <span class="en">💡 What is this certificate?</span>
+      </h2>
+      <p>
+        <span class="ko">외국인과 함께 한국어·한국문화 프로그램을 직접 운영하고 이끌 수 있는 실력을 증명하는 코리언클릭의 정식 등록민간자격증(제2022-005474호)이에요! 한국 공식 사이트(pqi.or.kr)에서 번호를 직접 조회할 수 있고, 12주 과정 완주 + 실전 평가를 통과하면 발급돼요.</span>
+        <span class="en">It’s KoreanClick’s official registered private qualification (No. 2022-005474) showing you can lead and run Korean language &amp; culture programs for others! You can verify the number on Korea’s official PQI portal (pqi.or.kr). Complete the 12-week track and final assessment to earn it.</span>
+      </p>
+      <p class="note">
+        <span class="ko">※ TOPIK이나 국가공인 자격증은 아니지만, 문화행사 보조·온라인 튜터·취업센터 포트폴리오 증빙에 유용해요!</span>
+        <span class="en">Note: It is a registered private qualification—not TOPIK or a national license—great for portfolios, tutoring, and cultural program roles!</span>
+      </p>
+    </section>
 
     <div class="free-bar">
       <span class="ko">🎉 2027년 시범 운영 기간 — 교육비 0원 · 응시료 0원 · 교재비 0원 · 발급비 0원 · <strong>총비용 0원</strong> (전액 무료)</span>

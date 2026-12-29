@@ -1,6 +1,14 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-29 수정 (v1.1.74) — 💼 말문클릭 취업센터 (#/career-center) 「₩0 무료 풀세트」:
+     · 상단 3개 큰 알약 필터 — 🗣️ 한국어 레벨(전체·무관·초급·중급·TOPIK 3+) · 📍 지역(전체·서울·경기·부산·대구·전국·기타) · 🛂 비자(전체·E-7·D-10·F비자·H-2·무관), 한 줄에 하나만 · 줄끼리 AND · 48px↑ 1탭
+     · 공식 외국인 채용 포털 5곳 바로가기 카드(MyBusan · K-Work · 경기도외국인일자리포털 · 서울외국인포털 · 스터디인코리아) — 공식 포털 이동 ↗(outbound) + 🎤 면접 한국어 연습 버튼
+     · 자동 수집 공개 JSON(content/career-jobs/auto.json) 로더 + scripts/collect-career-jobs.mjs 골격 + .github/workflows/career-jobs-daily.yml(스케줄 OFF · 수동 실행만)
+     · 기존 분야·나라 필터는 알약 아래에 유지 · 마감 공고는 기본 숨김(토글) · 법적 고지 고정 문구(한·영) + /cert/ 자격증 안내 링크 1줄
+     · /cert/ 상단에 「이게 뭐예요? / What is this certificate?」 쉬운 설명 공지 카드 추가(필수 표시 5종 그대로 유지)
+     · 홈 방문자 잡기 UI(1버튼+4큰카드+더보기) 변경 0 · 자동 수집 스케줄 OFF · 외부 발송 0 · 유료 API ₩0
+
    ⚠️ 2026-12-29 수정 (v1.1.73) — 🎓 한국어활용전문가(등록민간자격 제2022-005474호) 안내 정적 페이지 /cert/ 추가:
      · public/cert/index.html (단독 정적 페이지 · KO/EN 전환 · 인라인 CSS/JS · 외부 요청 0 · ₩0)
      · 자격기본법 필수 표시사항 5종(자격의 종류·등록번호·관리운영기관·총비용·세부비용·환불 기준·공인 아님 알림) + 2027 시범 전액 무료(0원)
@@ -158,7 +166,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.73';
+const CACHE = 'malmunclick-v1.1.74';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
