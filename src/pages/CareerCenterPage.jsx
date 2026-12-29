@@ -6,14 +6,25 @@ import { useI18n } from "@/i18n/I18nContext";
 import { GRADE_BANDS } from "@/lib/levelExam";
 import {
   CAREER_CATEGORIES,
+  CAREER_CERT_HREF,
   CAREER_CONDITIONS,
+  CAREER_PORTALS,
+  CAREER_PRACTICE_PATH,
+  KOREAN_LEVELS,
+  KOREAN_LEVEL_LABEL_KEYS,
+  REGION_GROUPS,
+  VISA_GROUPS,
   countryOptions,
   filterJobs,
   isJobClosed,
+  jobDDay,
   kstTodayString,
+  mergeJobs,
+  regionGroupOf,
 } from "@/lib/careerCenter";
 import {
   computeMyCareerSnapshot,
+  loadAutoJobs,
   loadJobs,
   loadMyCareerProfile,
   loadPublicTalentPool,
@@ -43,7 +54,12 @@ export default function CareerCenterPage() {
   const [loading, setLoading] = useState(true);
   const [catFilter, setCatFilter] = useState("all");
   const [countryFilter, setCountryFilter] = useState("all");
-  const [includeClosed, setIncludeClosed] = useState(true);
+  // 3개 큰 알약 필터 (한국어 레벨 · 지역 · 비자) — 한 줄에 하나만, 줄끼리는 AND
+  const [levelFilter, setLevelFilter] = useState("all");
+  const [regionFilter, setRegionFilter] = useState("all");
+  const [visaFilter, setVisaFilter] = useState("all");
+  // 마감된 공고는 기본 숨김 — 체크하면 다시 보임
+  const [includeClosed, setIncludeClosed] = useState(false);
 
   const [inquiryTalent, setInquiryTalent] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -59,9 +75,14 @@ export default function CareerCenterPage() {
   const loadPublic = useCallback(async () => {
     setLoading(true);
     try {
-      const [talent, jobList] = await Promise.all([loadPublicTalentPool(), loadJobs()]);
+      const [talent, manualJobs, autoJobs] = await Promise.all([
+        loadPublicTalentPool(),
+        loadJobs(),
+        loadAutoJobs(),
+      ]);
       setPool(talent || []);
-      setJobs(jobList || []);
+      // 자동 수집(auto.json) + 관리자 수동 공고 통합 — 같은 공고는 수동 공고가 이긴다
+      setJobs(mergeJobs(autoJobs || [], manualJobs || []));
     } finally {
       setLoading(false);
     }
@@ -100,8 +121,45 @@ export default function CareerCenterPage() {
   const countries = useMemo(() => countryOptions(jobs), [jobs]);
   const todayKst = kstTodayString();
   const visibleJobs = useMemo(
-    () => filterJobs(jobs, { category: catFilter, country: countryFilter, includeClosed, todayKst }),
-    [jobs, catFilter, countryFilter, includeClosed, todayKst]
+    () => filterJobs(jobs, {
+      category: catFilter,
+      country: countryFilter,
+      koreanLevel: levelFilter,
+      region: regionFilter,
+      visa: visaFilter,
+      includeClosed,
+      todayKst,
+    }),
+    [jobs, catFilter, countryFilter, levelFilter, regionFilter, visaFilter, includeClosed, todayKst]
+  );
+  const activePillCount = [levelFilter, regionFilter, visaFilter].filter((v) => v !== "all").length;
+  const resetPills = () => {
+    setLevelFilter("all");
+    setRegionFilter("all");
+    setVisaFilter("all");
+  };
+  const renderPillRow = (rowId, emoji, titleKey, options, value, onChange) => (
+    <div data-testid={`career-pill-row-${rowId}`} className="mt-3">
+      <p className="text-xs font-black text-slate-600">{emoji} {t(titleKey)}</p>
+      <div role="group" aria-label={t(titleKey)} className="mt-1 flex gap-2 overflow-x-auto pb-1">
+        {options.map((opt) => {
+          const on = value === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid={`career-pill-${rowId}-${opt.id}`}
+              aria-pressed={on ? "true" : "false"}
+              data-selected={on ? "1" : "0"}
+              onClick={() => onChange(opt.id)}
+              className={`min-h-[48px] shrink-0 whitespace-nowrap rounded-full border-2 px-5 text-sm font-black transition ${on ? "border-violet-600 bg-violet-600 text-white shadow" : "border-slate-200 bg-white text-slate-700 hover:border-violet-300"}`}
+            >
+              {on ? `✓ ${t(opt.labelKey)}` : t(opt.labelKey)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 
   const openInquiry = (card) => {
@@ -184,6 +242,12 @@ export default function CareerCenterPage() {
           <p className="mx-auto mt-2 max-w-3xl break-keep text-sm font-semibold text-slate-600">{t("p18.career.subtitle")}</p>
         </div>
 
+        {/* 고정 법적 고지 (한·영) — 채용·알선 주체 아님 · 무료 정보 서비스 */}
+        <div data-testid="career-disclaimer" className="mx-auto mt-4 max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-xs font-bold leading-relaxed text-amber-900">
+          <span>⚖️ {t("p18.career.disclaimer")}</span>
+          <a href={CAREER_CERT_HREF} target="_blank" rel="noreferrer" data-testid="career-cert-link" className="ml-1 inline-block break-keep font-black text-indigo-700 underline">{t("p18.career.certGuideLink")}</a>
+        </div>
+
         {/* ① 검증된 2027 인재 */}
         <section data-testid="career-talents" className="mt-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -255,7 +319,33 @@ export default function CareerCenterPage() {
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+          {/* 🗣️📍🛂 3개 큰 알약 필터 (초1도 1탭) — 한 줄에 하나만, 줄끼리는 AND */}
+          <div data-testid="career-pill-filters" className="mt-3 rounded-2xl border-2 border-violet-200 bg-white p-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <p className="text-sm font-black text-slate-800">{t("p18.career.filterTitle")}</p>
+              <p className="text-[11px] font-bold text-slate-500">{t("p18.career.filterHint")}</p>
+            </div>
+            {renderPillRow("level", "🗣️", "p18.career.levelTitle", KOREAN_LEVELS, levelFilter, setLevelFilter)}
+            {renderPillRow("region", "📍", "p18.career.regionTitle", REGION_GROUPS, regionFilter, setRegionFilter)}
+            {renderPillRow("visa", "🛂", "p18.career.visaTitle", VISA_GROUPS, visaFilter, setVisaFilter)}
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+              {activePillCount > 0 ? (
+                <button
+                  type="button"
+                  data-testid="career-filter-reset"
+                  onClick={resetPills}
+                  className="inline-flex min-h-[44px] items-center rounded-full border-2 border-slate-300 bg-slate-50 px-4 text-xs font-black text-slate-700 hover:border-violet-300 hover:text-violet-700"
+                >
+                  ↺ {t("p18.career.filterReset")}
+                </button>
+              ) : null}
+              <span data-testid="career-visible-count" className="ml-auto text-xs font-black text-violet-700">{t("p18.career.filterCount", { n: visibleJobs.length })}</span>
+            </div>
+          </div>
+
+          {/* 기존 상세 필터(분야·나라·마감 포함) — 알약 아래에 그대로 유지 */}
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+            <p className="w-full text-[11px] font-black text-slate-500">{t("p18.career.moreFilters")}</p>
             <label className="text-[11px] font-black text-slate-500" htmlFor="career-cat">{t("p18.career.filterCategory")}</label>
             <select id="career-cat" data-testid="career-filter-category" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-2 text-xs font-black text-slate-700">
               <option value="all">{t("p18.career.filterAll")}</option>
@@ -288,8 +378,14 @@ export default function CareerCenterPage() {
               {visibleJobs.map((job) => {
                 const c = CAREER_CATEGORIES.find((x) => x.id === job.category);
                 const closed = isJobClosed(job, todayKst);
+                const dd = jobDDay(job, todayKst);
+                const levelKey = KOREAN_LEVEL_LABEL_KEYS[job.korean_level];
+                const levelText = levelKey ? t(levelKey) : "";
+                const visaText = (job.visa_tags || [])
+                  .map((tag) => (tag === "무관" ? t("p18.career.visaNoneLabel") : tag))
+                  .join(" / ");
                 return (
-                  <article key={job.id} data-testid="career-job-card" data-id={job.id} data-category={job.category} data-country={job.country} data-closed={closed ? "1" : "0"} data-status={closed ? "closed" : "open"} className={`flex flex-col rounded-2xl border p-4 shadow-sm ${closed ? "border-slate-200 bg-slate-100/70" : "border-slate-200 bg-white"}`}>
+                  <article key={job.id} data-testid="career-job-card" data-id={job.id} data-category={job.category} data-country={job.country} data-closed={closed ? "1" : "0"} data-status={closed ? "closed" : "open"} data-auto={job.auto ? "1" : "0"} data-level={job.korean_level || "unknown"} data-visa={(job.visa_tags || []).join(",")} data-region-group={regionGroupOf(job.region)} className={`flex flex-col rounded-2xl border p-4 shadow-sm ${closed ? "border-slate-200 bg-slate-100/70" : "border-slate-200 bg-white"}`}>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         data-testid="career-job-status"
@@ -298,21 +394,34 @@ export default function CareerCenterPage() {
                       >
                         {closed ? `⛔ ${t("p18.career.jobStatusClosed")}` : `🟢 ${t("p18.career.jobStatusOpen")}`}
                       </span>
+                      {!closed && dd !== null ? (
+                        <span data-testid="career-job-dday" className="rounded-full bg-rose-50 px-2 py-0.5 text-[10.5px] font-black text-rose-600">
+                          {t("p18.career.jobDday", { n: Math.max(dd, 0) })}
+                        </span>
+                      ) : null}
                       <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-black ${closed ? "bg-slate-200 text-slate-500" : "bg-sky-100 text-sky-700"}`}>{c ? `${c.emoji} ${t(c.key)}` : job.category}</span>
                       {job.country ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">🌍 {job.country}</span> : null}
+                      {job.auto ? <span data-testid="career-job-auto-badge" className="rounded-full bg-violet-100 px-2 py-0.5 text-[10.5px] font-black text-violet-700">🤖 {t("p18.career.autoBadge")}</span> : null}
                     </div>
                     <h3 className={`mt-2 break-keep text-base font-black ${closed ? "text-slate-500" : "text-slate-900"}`}>{job.title}</h3>
                     <p className="mt-0.5 text-xs font-bold text-slate-500">{job.company}{job.region ? ` · ${job.region}` : ""}</p>
+                    {(levelText || visaText || job.salary_summary) ? (
+                      <div data-testid="career-job-tags" className="mt-2 flex flex-wrap gap-1.5">
+                        {levelText ? <span data-level={job.korean_level} className="rounded-full bg-fuchsia-50 px-2 py-0.5 text-[11px] font-black text-fuchsia-700">🗣️ {levelText}</span> : null}
+                        {visaText ? <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-black text-sky-700">🛂 {visaText}</span> : null}
+                        {job.salary_summary ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-black text-emerald-700">💰 {t("p18.career.salaryLabel")}: {job.salary_summary}</span> : null}
+                      </div>
+                    ) : null}
                     {job.description ? <p className="mt-2 break-keep text-xs font-semibold text-slate-600">{job.description}</p> : null}
                     <div className="mt-auto pt-3">
                       {job.deadline ? <p className={`text-[11px] font-black ${closed ? "text-slate-400" : "text-rose-600"}`}>{t("p18.career.jobDeadline", { date: job.deadline })}</p> : null}
-                      {job.source ? <p className="text-[10.5px] font-bold text-slate-400">{t("p18.career.jobSource", { source: job.source })}</p> : null}
+                      {job.source ? <p className="text-[10.5px] font-bold text-slate-400">{t("p18.career.jobSource", { source: job.source })}{job.auto ? ` · ${t("p18.career.sourceNote")}` : ""}</p> : null}
                       {closed ? (
                         <span data-testid="career-job-closed-note" className="mt-1 inline-block rounded-lg bg-slate-200 px-2 py-1 text-xs font-black text-slate-600">
                           ⛔ {t("p18.career.jobClosedNote")}
                         </span>
-                      ) : job.apply_url ? (
-                        <a href={job.apply_url} target="_blank" rel="noreferrer" data-testid="career-job-apply" className="mt-1 inline-block text-xs font-black text-indigo-600 underline">{t("p18.career.jobApply")}</a>
+                      ) : (job.apply_url || job.source_url) ? (
+                        <a href={job.apply_url || job.source_url} target="_blank" rel="noreferrer" data-testid="career-job-apply" className="mt-1 inline-block text-xs font-black text-indigo-600 underline">{t("p18.career.jobApply")}</a>
                       ) : null}
                     </div>
                   </article>
@@ -320,6 +429,39 @@ export default function CareerCenterPage() {
               })}
             </div>
           )}
+        </section>
+
+        {/* ② 공식 외국인 채용 포털 5곳 바로가기 (outbound link · ₩0 · 2026-12-29 HTTP 200 확인) */}
+        <section data-testid="career-portals" className="mt-8">
+          <h2 className="text-lg font-black text-slate-900">🌐 {t("p18.career.portalsTitle")}</h2>
+          <p className="mt-0.5 break-keep text-xs font-bold text-slate-500">{t("p18.career.portalsDesc")}</p>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {CAREER_PORTALS.map((portal) => (
+              <article key={portal.id} data-testid={`career-portal-${portal.id}`} className="flex flex-col rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm">
+                <h3 className="break-keep text-base font-black text-slate-900">{t(portal.nameKey)}</h3>
+                <p className="mt-1 break-keep text-xs font-semibold text-slate-600">{t(portal.descKey)}</p>
+                <div className="mt-auto flex flex-wrap gap-2 pt-3">
+                  <a
+                    href={portal.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid={`career-portal-link-${portal.id}`}
+                    data-url={portal.url}
+                    className="inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-4 text-xs font-black text-white hover:bg-slate-700"
+                  >
+                    {t("p18.career.portalGo")}
+                  </a>
+                  <Link
+                    to={CAREER_PRACTICE_PATH}
+                    data-testid={`career-portal-practice-${portal.id}`}
+                    className="inline-flex min-h-[44px] items-center rounded-xl border-2 border-violet-300 bg-violet-50 px-4 text-xs font-black text-violet-800 hover:bg-violet-100"
+                  >
+                    🎤 {t("p18.career.portalPractice")}
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
 
         {/* ④ 내 인재 카드 설정 (로그인한 학생) */}

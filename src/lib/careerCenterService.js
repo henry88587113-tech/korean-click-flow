@@ -30,6 +30,7 @@ import {
   CAREER_PROFILE_COLLECTION,
 } from "./approval2027.js";
 import {
+  CAREER_AUTO_JOBS_PATH,
   evaluateTalent,
   findContactLeaks,
   normalizeCareerProfile,
@@ -199,6 +200,27 @@ export async function loadJobs() {
       .map((d) => normalizeJob(d.data(), d.id))
       .filter(Boolean)
       .sort((a, b) => String(b.posted_at || b.updated_at).localeCompare(String(a.posted_at || a.updated_at)));
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
+ * 자동 수집 공개 공고(정적 JSON · public/content/career-jobs/auto.json · ₩0) 로드.
+ * GitHub Actions(수동 workflow_dispatch)가 갱신한 파일을 그대로 읽는다. 실패해도 빈 배열.
+ */
+export async function loadAutoJobs() {
+  try {
+    const base = (typeof document !== "undefined" && document.baseURI) ? document.baseURI : "https://malmoonclick.com/";
+    const stamp = new Date().toISOString().slice(0, 13); // 시간 단위 캐시 버스트
+    const url = new URL(`${CAREER_AUTO_JOBS_PATH}?v=${stamp}`, base).href;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const rows = Array.isArray(data && data.jobs) ? data.jobs : [];
+    return rows
+      .map((row, i) => normalizeJob(row, (row && row.id) || `auto_${i}`))
+      .filter(Boolean);
   } catch (e) {
     return [];
   }

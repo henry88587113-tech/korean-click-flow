@@ -209,11 +209,95 @@ export function buildPublicTalentCard({
 
 export const JOB_CATEGORY_IDS = CAREER_CATEGORIES.map((c) => c.id);
 
+/* ── 3개 큰 알약 필터 (한국어 레벨 · 지역 · 비자) — 한 줄에 하나만 고르고, 줄끼리는 AND ── */
+export const KOREAN_LEVEL_VALUES = ["any", "beginner", "intermediate", "topik3", "unknown"];
+
+export const KOREAN_LEVELS = [
+  { id: "all", labelKey: "p18.career.filterAll" },
+  { id: "any", labelKey: "p18.career.levelAny" },
+  { id: "beginner", labelKey: "p18.career.levelBeginner" },
+  { id: "intermediate", labelKey: "p18.career.levelIntermediate" },
+  { id: "topik3", labelKey: "p18.career.levelTopik3" },
+];
+
+export const REGION_GROUPS = [
+  { id: "all", labelKey: "p18.career.filterAll" },
+  { id: "seoul", labelKey: "p18.career.regionSeoul" },
+  { id: "gyeonggi", labelKey: "p18.career.regionGyeonggi" },
+  { id: "busan_daegu", labelKey: "p18.career.regionBusanDaegu" },
+  { id: "other", labelKey: "p18.career.regionOther" },
+];
+
+export const VISA_GROUPS = [
+  { id: "all", labelKey: "p18.career.filterAll" },
+  { id: "e7", labelKey: "p18.career.visaE7" },
+  { id: "d10", labelKey: "p18.career.visaD10" },
+  { id: "f", labelKey: "p18.career.visaF" },
+  { id: "h2", labelKey: "p18.career.visaH2" },
+  { id: "none", labelKey: "p18.career.visaNone" },
+];
+
+/** 공식 외국인 채용 포털 5곳 — 직접 연결(outbound)만. 2026-12-29 HTTP 200 확인된 주소만. */
+export const CAREER_PORTALS = [
+  {
+    id: "mybusan",
+    url: "https://mybusan.kr/jobs/job_list.php",
+    nameKey: "p18.career.portalMyBusanName",
+    descKey: "p18.career.portalMyBusanDesc",
+  },
+  {
+    id: "kwork",
+    url: "https://k-work.or.kr/empmnInfo/empmn/list.do",
+    nameKey: "p18.career.portalKWorkName",
+    descKey: "p18.career.portalKWorkDesc",
+  },
+  {
+    id: "gg",
+    url: "https://job.gg.go.kr/global/empmn/list.do",
+    nameKey: "p18.career.portalGgName",
+    descKey: "p18.career.portalGgDesc",
+  },
+  {
+    id: "seoul",
+    url: "https://global.seoul.go.kr/hmpg/finf/empl/recr/bordContListPage.do",
+    nameKey: "p18.career.portalSeoulName",
+    descKey: "p18.career.portalSeoulDesc",
+  },
+  {
+    id: "studyinkorea",
+    url: "https://www.studyinkorea.go.kr/ko/work/workInfo.do",
+    nameKey: "p18.career.portalStudyName",
+    descKey: "p18.career.portalStudyDesc",
+  },
+];
+
+/** 「🎤 면접 한국어 연습」 바로가기 — 무료 듣고 따라 말하기(스피킹) */
+export const CAREER_PRACTICE_PATH = "/listen-and-repeat";
+/** 자격증 안내 정적 페이지 (/cert/) */
+export const CAREER_CERT_HREF = "./cert/";
+
+/** 자동 수집 공고 JSON 주소 (정적 파일 · ₩0) */
+export const CAREER_AUTO_JOBS_PATH = "content/career-jobs/auto.json";
+
+export function normalizeVisaTag(tag) {
+  const s = String(tag == null ? "" : tag).trim();
+  if (!s) return "";
+  if (s === "무관") return "무관";
+  const up = s.toUpperCase().replace(/\s+/g, "").replace(/^([A-Z])-?(\d)/, "$1-$2");
+  if (/^[A-Z]-?\d{1,2}(?:-\d)?$/.test(up)) return up;
+  return "";
+}
+
 export function normalizeJob(raw, id = "") {
   if (!raw || typeof raw !== "object") return null;
   const title = String(raw.title || "").trim().slice(0, 120);
   if (!title) return null;
   const category = JOB_CATEGORY_IDS.includes(String(raw.category || "")) ? String(raw.category) : "other";
+  const rawLevel = String(raw.korean_level || "").trim().toLowerCase();
+  const korean_level = KOREAN_LEVEL_VALUES.includes(rawLevel) ? rawLevel : "unknown";
+  const visaTags = Array.isArray(raw.visa_tags)
+    ? [...new Set(raw.visa_tags.map(normalizeVisaTag).filter(Boolean))].slice(0, 12)
+    : [];
   return {
     id: String(id || raw.id || ""),
     title,
@@ -229,7 +313,93 @@ export function normalizeJob(raw, id = "") {
     manualClosed: raw.manualClosed === true,
     posted_at: String(raw.posted_at || raw.created_at || ""),
     updated_at: String(raw.updated_at || ""),
+    // ── 자동 수집 확장 필드 (기존 수동 공고는 기본값으로 안전하게 무시) ──
+    visa_tags: visaTags,
+    korean_level,
+    salary_summary: String(raw.salary_summary || "").trim().slice(0, 60),
+    source_url: normalizeVideoUrl(raw.source_url),
+    source_job_id: String(raw.source_job_id || "").trim().slice(0, 60),
+    auto: raw.auto === true,
+    collected_at: String(raw.collected_at || "").slice(0, 40),
+    last_seen_at: String(raw.last_seen_at || "").slice(0, 40),
+    dedupe_key: String(raw.dedupe_key || "").slice(0, 120),
   };
+}
+
+/** 지역 → 알약 그룹 (서울 / 경기 / 부산·대구 / 전국·기타) */
+export function regionGroupOf(region) {
+  const r = String(region || "").trim();
+  if (!r) return "other";
+  const first = r.split(/\s+/)[0] || "";
+  if (first.includes("서울")) return "seoul";
+  if (first.includes("경기")) return "gyeonggi";
+  if (first.includes("부산") || first.includes("대구")) return "busan_daegu";
+  return "other";
+}
+
+/** 한국어 레벨 매칭 — "표기 없음(unknown)"은 전체에서만 보이고 구체 선택 시 제외 */
+export function koreanLevelMatches(level, selected) {
+  if (!selected || selected === "all") return true;
+  const lv = KOREAN_LEVEL_VALUES.includes(String(level || "")) ? String(level) : "unknown";
+  return lv === selected;
+}
+
+/** 비자 그룹 매칭 — E-7 / D-10 / F비자(F-2·F-4·F-5·F-6) / H-2 / 무관 */
+export function visaGroupMatches(tags, group) {
+  if (!group || group === "all") return true;
+  const list = (Array.isArray(tags) ? tags : []).map((t) => String(t || "").trim().toUpperCase());
+  if (!list.length) return false;
+  if (group === "none") return list.some((t) => t.includes("무관"));
+  if (group === "e7") return list.some((t) => /^E-?7/.test(t));
+  if (group === "d10") return list.some((t) => /^D-?10/.test(t));
+  if (group === "f") return list.some((t) => /^F-?(?:2|4|5|6)/.test(t));
+  if (group === "h2") return list.some((t) => /^H-?2/.test(t));
+  return true;
+}
+
+/** 급여·한국어·비자 배지에 쓸 라벨 키 (i18n) */
+export const KOREAN_LEVEL_LABEL_KEYS = {
+  any: "p18.career.koreanAnyLabel",
+  beginner: "p18.career.koreanBeginnerLabel",
+  intermediate: "p18.career.koreanIntermediateLabel",
+  topik3: "p18.career.koreanTopik3Label",
+};
+
+/** 공고 마감까지 남은 일수 (KST 오늘 기준). 마감일 없으면 null */
+export function jobDDay(job, todayKst = kstTodayString()) {
+  const dl = String(job?.deadline || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dl)) return null;
+  const a = Date.parse(`${dl}T00:00:00Z`);
+  const b = Date.parse(`${String(todayKst || "")}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.round((a - b) / 86400000);
+}
+
+/** 소스 간 중복 판정 키 — 회사명 + 제목 (공백·문장부호·(주)·㈜ 제거) */
+export function jobCrossKey(job) {
+  const norm = (s) => String(s || "").toLowerCase().replace(/\(주\)|㈜|주식회사/g, "").replace(/[^0-9a-z가-힣]/g, "");
+  const c = norm(job?.company);
+  const t = norm(job?.title);
+  if (!c && !t) return "";
+  return `${c}|${t}`;
+}
+
+/** 자동 수집 공고 + 관리자 수동 공고 통합 — 같은 공고는 수동(관리자) 공고가 이긴다 */
+export function mergeJobs(autoJobs = [], manualJobs = []) {
+  const out = [];
+  const seenIds = new Set();
+  const seenCross = new Set();
+  [...(Array.isArray(manualJobs) ? manualJobs : []), ...(Array.isArray(autoJobs) ? autoJobs : [])].forEach((j) => {
+    if (!j) return;
+    const id = String(j.id || "");
+    const ck = jobCrossKey(j);
+    if (id && seenIds.has(id)) return;
+    if (ck && seenCross.has(ck)) return;
+    if (id) seenIds.add(id);
+    if (ck) seenCross.add(ck);
+    out.push(j);
+  });
+  return out;
 }
 
 /* ── 모집 중 / 모집 완료 자동 판정 (KST 오늘 날짜 기준 · 외부 cron 불필요 · ₩0) ──
@@ -271,12 +441,23 @@ export function sortJobsForBoard(jobs = [], todayKst = kstTodayString()) {
   return arr.map((x) => x.j);
 }
 
-export function filterJobs(jobs = [], { category = "all", country = "all", includeClosed = true, todayKst = "" } = {}) {
+export function filterJobs(jobs = [], {
+  category = "all",
+  country = "all",
+  koreanLevel = "all",
+  region = "all",
+  visa = "all",
+  includeClosed = true,
+  todayKst = "",
+} = {}) {
   const today = todayKst || kstTodayString();
   const list = (Array.isArray(jobs) ? jobs : []).filter((j) => {
     if (!j || j.active === false) return false;
     if (category !== "all" && j.category !== category) return false;
     if (country !== "all" && j.country !== country) return false;
+    if (koreanLevel !== "all" && !koreanLevelMatches(j.korean_level, koreanLevel)) return false;
+    if (region !== "all" && regionGroupOf(j.region) !== region) return false;
+    if (visa !== "all" && !visaGroupMatches(j.visa_tags, visa)) return false;
     if (includeClosed === false && isJobClosed(j, today)) return false;
     return true;
   });

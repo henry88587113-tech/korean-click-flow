@@ -617,6 +617,33 @@ console.log('== 9-c) 🎓💬💼 2027 3단계 (승인 잠금·1년 수료증·�
     if (!sorted.slice(0, 2).every((j) => !career.isJobClosed(j, td)) || !sorted.slice(2).every((j) => career.isJobClosed(j, td))) r.fail('취업센터 공고 정렬', '모집 완료 공고가 아래로 정리되지 않음');
     if (career.filterJobs([expiredJ, manualJ, openJ, todayJ], { todayKst: td, includeClosed: false }).length !== 2) r.fail('취업센터 공고 토글', '마감된 공고 제외 토글 실패');
   }
+  // 🗣️📍🛂 3개 큰 알약 필터 (한국어 레벨 · 지역 · 비자) + 자동 공고 통합(수동 우선)
+  {
+    const td = '2026-12-24';
+    const autoA = career.normalizeJob({ id: 'auto_gg_a', title: '생산직 포장 (F-4/F-5 가능)', company: '(주)한빛정밀', region: '경기 화성시', country: '한국', category: 'service', visa_tags: ['F-4', 'F-5'], korean_level: 'any', salary_summary: '월급 250만원', description: '포장·검사', deadline: '2027-01-15', source: '경기도 잡아바', source_url: 'https://job.gg.go.kr/x', apply_url: 'https://job.gg.go.kr/x', auto: true, active: true }, 'auto_gg_a');
+    const autoB = career.normalizeJob({ id: 'auto_gg_b', title: '유학생 통역 (E-7)', company: '번역B', region: '서울 마포구', country: '한국', category: 'guide', visa_tags: ['E-7-1'], korean_level: 'topik3', deadline: '2027-01-20', source: '경기도 잡아바', source_url: 'https://job.gg.go.kr/y', apply_url: 'https://job.gg.go.kr/y', auto: true, active: true }, 'auto_gg_b');
+    const autoC = career.normalizeJob({ id: 'auto_gg_c', title: '부산 카페 (H-2)', company: '카페C', region: '부산 해운대구', country: '한국', category: 'service', visa_tags: ['H-2'], korean_level: 'beginner', deadline: '2027-01-25', source: '경기도 잡아바', source_url: 'https://job.gg.go.kr/z', apply_url: 'https://job.gg.go.kr/z', auto: true, active: true }, 'auto_gg_c');
+    const autoD = career.normalizeJob({ id: 'auto_gg_d', title: '대구 사무 (D-10)', company: '사무D', region: '대구 수성구', country: '한국', category: 'office', visa_tags: ['D-10'], korean_level: 'unknown', deadline: '2027-01-30', source: '경기도 잡아바', source_url: 'https://job.gg.go.kr/w', apply_url: 'https://job.gg.go.kr/w', auto: true, active: true }, 'auto_gg_d');
+    if (!autoA || autoA.visa_tags.join(',') !== 'F-4,F-5' || autoA.korean_level !== 'any' || autoA.auto !== true || autoA.source_url !== 'https://job.gg.go.kr/x') r.fail('취업센터 자동공고', '확장 필드 보존 실패');
+    if (career.normalizeJob({ title: 'x', source_url: 'javascript:alert(1)' }, 'x').source_url !== '') r.fail('취업센터 자동공고', 'source_url 안전 검사 실패');
+    const all = [autoA, autoB, autoC, autoD];
+    if (career.filterJobs(all, { todayKst: td, koreanLevel: 'any' }).length !== 1) r.fail('취업센터 3필터', '한국어=무관 필터');
+    if (career.filterJobs(all, { todayKst: td, koreanLevel: 'topik3' }).length !== 1) r.fail('취업센터 3필터', '한국어=TOPIK 3+ 필터');
+    if (career.filterJobs(all, { todayKst: td, region: 'gyeonggi' }).length !== 1) r.fail('취업센터 3필터', '지역=경기 필터');
+    if (career.filterJobs(all, { todayKst: td, region: 'busan_daegu' }).length !== 2) r.fail('취업센터 3필터', '지역=부산·대구 필터');
+    if (career.filterJobs(all, { todayKst: td, region: 'seoul' }).length !== 1) r.fail('취업센터 3필터', '지역=서울 필터');
+    if (career.filterJobs(all, { todayKst: td, visa: 'f' }).length !== 1) r.fail('취업센터 3필터', '비자=F 필터');
+    if (career.filterJobs(all, { todayKst: td, visa: 'e7' }).length !== 1) r.fail('취업센터 3필터', '비자=E-7 필터');
+    if (career.filterJobs(all, { todayKst: td, visa: 'd10' }).length !== 1) r.fail('취업센터 3필터', '비자=D-10 필터');
+    if (career.filterJobs(all, { todayKst: td, visa: 'h2' }).length !== 1) r.fail('취업센터 3필터', '비자=H-2 필터');
+    if (career.filterJobs(all, { todayKst: td, koreanLevel: 'any', region: 'gyeonggi', visa: 'f' }).length !== 1) r.fail('취업센터 3필터', '3필터 AND 조합 실패');
+    if (career.filterJobs(all, { todayKst: td, koreanLevel: 'any', region: 'seoul' }).length !== 0) r.fail('취업센터 3필터', '3필터 AND 조합(불일치) 실패');
+    const manualDup = career.normalizeJob({ id: 'job_manual_1', title: '생산직 포장 (F-4/F-5 가능)', company: '한빛정밀', region: '경기 화성시', country: '한국', category: 'service', deadline: '2027-01-15', active: true }, 'job_manual_1');
+    const merged = career.mergeJobs([autoA, autoB], [manualDup]);
+    if (merged.length !== 2 || merged[0].id !== 'job_manual_1' || !merged.some((j) => j.id === 'auto_gg_b')) r.fail('취업센터 공고 통합', '수동 공고 우선 중복 제거 실패');
+    if (career.jobDDay({ deadline: '2026-12-29' }, '2026-12-24') !== 5) r.fail('취업센터 D-day', 'jobDDay 계산 실패');
+    if (career.CAREER_PORTALS.length !== 5 || career.CAREER_PORTALS.some((p) => !/^https:\/\//.test(p.url))) r.fail('취업센터 공식 포털', '공식 포털 5곳 이상');
+  }
 
   // i18n 10개 언어 키 일치 · 한글 누출 0
   const langs = ['ko', 'en', 'my', 'hi', 'vi', 'id', 'th', 'es', 'ar', 'ja'];
