@@ -1,0 +1,61 @@
+name: career-jobs-daily
+
+# 💼 말문클릭 취업센터 — 자동 채용공고 수집 (경기도 잡아바 · ₩0)
+#
+# ⚠️ 2026-12-29 현재: 자동 스케줄(schedule) OFF — 수동 실행(workflow_dispatch)만 활성.
+#    이유: 직업정보제공사업 신고 및 GG_OPENAPI_KEY(경기데이터드림 인증키) 발급 전.
+#    준비가 끝나면(1) GitHub Settings → Secrets and variables → Actions 에
+#    GG_OPENAPI_KEY 저장 → (2) 아래 schedule: 두 줄의 주석(#)을 지우면 매일 06:00 KST 자동 실행.
+#    (cron "0 21 * * *" = 21:00 UTC = 다음날 06:00 KST)
+
+on:
+  # schedule:
+  #   - cron: "0 21 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Collect career jobs (경기도 잡아바 · 키 없으면 종료 0)
+        run: node scripts/collect-career-jobs.mjs
+        env:
+          GG_OPENAPI_KEY: ${{ secrets.GG_OPENAPI_KEY }}
+          # WORK24_AUTH_KEY: ${{ secrets.WORK24_AUTH_KEY }}   # 고용24 승인 후 열기 (제4유형 · 원문 그대로 + 출처 문구)
+
+      - name: Commit to main + gh-pages
+        run: |
+          set -e
+          git config user.name "career-jobs-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/content/career-jobs/auto.json
+          if git diff --cached --quiet; then
+            echo "auto.json 변경 없음 — 커밋 생략"
+            exit 0
+          fi
+          git commit -m "chore(career): 자동 채용공고 갱신 $(date -u +%F)"
+          git push
+          # gh-pages 에도 같은 JSON만 복사(재빌드 없이 라이브 반영)
+          git fetch origin gh-pages
+          git worktree add /tmp/ghp origin/gh-pages
+          mkdir -p /tmp/ghp/content/career-jobs
+          cp public/content/career-jobs/auto.json /tmp/ghp/content/career-jobs/auto.json
+          cd /tmp/ghp
+          git add content/career-jobs/auto.json
+          if git diff --cached --quiet; then
+            echo "gh-pages 변경 없음 — 커밋 생략"
+            exit 0
+          fi
+          git commit -m "chore(career): 자동 공고 JSON $(date -u +%F)"
+          git push origin HEAD:gh-pages
