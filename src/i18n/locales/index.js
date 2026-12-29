@@ -38,6 +38,7 @@ import { P26_TRANSLATIONS } from "../p26-research-growth-translations";
 import { P27_TRANSLATIONS } from "../p27-hangul-roulette-translations";
 import { P28_TRANSLATIONS } from "../p28-class60-translations";
 import { P29_TRANSLATIONS } from "../p29-onboarding-video-translations";
+import { P30_TRANSLATIONS } from "../p30-visitor-catch-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -119,6 +120,8 @@ for (const lang of Object.keys(rawLocales)) {
   const p28 = P28_TRANSLATIONS[lang] ? { p28: P28_TRANSLATIONS[lang] } : {};
   // 🎬 2026-12-29 2027 시작 안내 영상(90초) 배너 — { p29: { onboardingVideo } }
   const p29 = P29_TRANSLATIONS[lang] ? { p29: P29_TRANSLATIONS[lang] } : {};
+  // 🎯 2026-12-29 방문자 잡기 홈 (1버튼 + 4큰카드 + 더보기) — { p30: { catch } }
+  const p30 = P30_TRANSLATIONS[lang] ? { p30: P30_TRANSLATIONS[lang] } : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
@@ -127,6 +130,8 @@ for (const lang of Object.keys(rawLocales)) {
     rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}, p5, aboutV2, tv,
     p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26, p27, p28, p29, battle, ui,
   ].reduce((acc, part) => deepMerge(acc, part), {});
+  // 🎯 2026-12-29 방문자 잡기 홈 (1버튼 + 4큰카드 + 더보기) — 기존 병합 배열은 그대로 두고 p30 만 이어서 deep-merge 한다.
+  if (P30_TRANSLATIONS[lang]) mergedLocales[lang] = deepMerge(mergedLocales[lang], p30);
 }
 
 export default mergedLocales;

@@ -1,6 +1,7 @@
 import React from "react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import VisitorCatchHero from "@/components/home/VisitorCatchHero";
 import InstantQuizHero from "@/components/home/InstantQuizHero";
 import LandingHero from "@/components/home/LandingHero";
 import HomeRewardsBanner from "@/components/home/HomeRewardsBanner";
@@ -20,32 +21,35 @@ import LandingReviews from "@/components/home/LandingReviews";
 import BattleLingoSection from "@/components/home/BattleLingoSection";
 import HomeFinalCta from "@/components/home/HomeFinalCta";
 
-// 메인 홈페이지: 게임 중심 → 한국어 학습 플랫폼 전체 구조로 재배치.
-// 기존 기능(게임·교재·후기·BattleLingo)은 그대로 사용하고 섹션 배치만 정리한다.
+// 🎯 2026-12-29 방문자 잡기 홈 — 첫 화면은 「1버튼 + 4큰카드 + 더보기」 3층만.
+//    기존 홈 섹션(즉시 퀴즈·히어로·교재·후기·BattleLingo·앱 설치 배너 등)은 하나도 삭제하지 않고
+//    3층 📂 더보기(전체 메뉴) 접힘 안에 그대로 보존한다.
 export default function Home() {
   return (
     <div className="min-h-screen bg-white">
       <SiteHeader />
       <main>
-        {/* 첫 화면 최상단(above the fold): 로그인 없이 1문제 바로 풀기 — 이탈률 91.3% → 첫 터치 만들기 */}
-        <InstantQuizHero />
-        <LandingHero />
-        <HomeRewardsBanner />
-        <HomeRecruit2027Banner />
-        <Home3dTownSection />
-        <HomeSentenceGuideBanner />
-        <HomeHowToPlaySection />
-        <HomeAiEscapeSection />
-        <HomeLearningFlow />
-        <HomeTextbookPreview />
-        <InstantPlaySection />
-        <HomeClassPreview />
-        <HomeConsultCta />
-        <HomeRecords />
-        <HomeBenefits />
-        <LandingReviews />
-        <BattleLingoSection />
-        <HomeFinalCta />
+        <VisitorCatchHero>
+          {/* 기존 홈 섹션 전부 — 3층 📂 더보기(전체 메뉴)를 펼치면 그대로 보인다 (삭제 0) */}
+          <InstantQuizHero />
+          <LandingHero />
+          <HomeRewardsBanner />
+          <HomeRecruit2027Banner />
+          <Home3dTownSection />
+          <HomeSentenceGuideBanner />
+          <HomeHowToPlaySection />
+          <HomeAiEscapeSection />
+          <HomeLearningFlow />
+          <HomeTextbookPreview />
+          <InstantPlaySection />
+          <HomeClassPreview />
+          <HomeConsultCta />
+          <HomeRecords />
+          <HomeBenefits />
+          <LandingReviews />
+          <BattleLingoSection />
+          <HomeFinalCta />
+        </VisitorCatchHero>
       </main>
       <SiteFooter />
     </div>
