@@ -22,7 +22,7 @@ function intOf(v, fallback = 0) {
  */
 export function buildHangulRouletteGameData(payload, opts = {}) {
   const p = payload && typeof payload === "object" ? payload : {};
-  const mode = p.mode === "repeat" ? "repeat" : "quiz";
+  const mode = p.mode === "repeat" ? "repeat" : (p.mode === "course" ? "course" : "quiz");
   const total = Math.max(1, intOf(p.total, 10));
   const correct = Math.max(0, Math.min(total, intOf(p.correct, 0)));
   const wrong = Math.max(0, total - correct);
@@ -35,7 +35,10 @@ export function buildHangulRouletteGameData(payload, opts = {}) {
   const wrongItems = Array.isArray(p.wrongItems) ? p.wrongItems.filter(Boolean).slice(0, 30) : [];
   const perSec = Math.max(1, Math.round(durationSec / total));
   const score = Number.isFinite(Number(p.score)) ? Math.max(0, intOf(p.score, 0)) : correct * 10;
-  const questionType = mode === "repeat" ? "hangul_say" : "hangul_listen";
+  const questionType = mode === "repeat" ? "hangul_say" : (mode === "course" ? "hangul_course" : "hangul_listen");
+  // 📚 왕초보 10일 코스 — 하루(14글자) 완주 단위
+  const courseDay = Math.max(1, Math.min(10, intOf(p.day, 1)));
+  const rowPrompt = mode === "course" ? ("한글 코스 Day " + courseDay) : (mode === "repeat" ? "따라하기" : "소리 퀴즈");
 
   // answerRecords: total 개 — 오답(wrongItems + 부족분 자리표시) → 정답
   const answerRecords = [];
@@ -59,7 +62,7 @@ export function buildHangulRouletteGameData(payload, opts = {}) {
     answerRecords.push({
       questionIndex: idx,
       questionType,
-      prompt: mode === "repeat" ? "따라하기" : "소리 퀴즈",
+      prompt: rowPrompt,
       correctAnswer: "정답",
       userAnswer: "",
       isCorrect: false,
@@ -72,7 +75,7 @@ export function buildHangulRouletteGameData(payload, opts = {}) {
     answerRecords.push({
       questionIndex: idx,
       questionType,
-      prompt: mode === "repeat" ? "따라하기" : "소리 퀴즈",
+      prompt: rowPrompt,
       correctAnswer: "정답",
       userAnswer: "정답",
       isCorrect: true,

@@ -20,6 +20,9 @@ import { buildHangulRouletteGameData } from "@/lib/hangulRouletteScore.js";
  * 2026-12-28 정식 탑재 (성헌님 승인 [#77029] · 따라하기 + 140칸 도장 + 통합 이력):
  *  · public/games/hangul-roulette.html (같은 출처 iframe · 140개 원어민 Edge-TTS MP3 base64 내장 · ₩0)
  *  · 3가지 모드 — 🔊 자유 돌리기(모음 10 × 자음 14 = 140음절) · 🎯 소리 퀴즈(10문제) · 🎤 따라하기(무료 브라우저 SpeechRecognition ko-KR)
+ *  · 2026-12-29 📚 왕초보 「오늘의 10일 한글 코스」 추가 — 모음 10개 = 10일(하루 14자음 ㄱ→ㅎ) ·
+ *      🔊 듣기 → 🎤 따라하기(마이크 미지원은 ✅ 알겠어요) → 다음 › 1탭 · 도장 자동 지급 · 「Day N 완료! 🎉」 배너
+ *      · 하루 완주 → HANGUL_ROULETTE_COMPLETE {mode:'course', day, total:14} → student_history(game hangul_roulette) 자동 저장
  *      마이크 미지원(아이폰·카톡 인앱 등)은 친절 안내 + "✅ 따라 말했어요(직접 체크)" 대체 버튼 — 크래시 0
  *  · ⭐ 140칸 마스터 도장 — localStorage(hangul_roulette_stamps_v1) + Firestore student_history/{key}.hangul_stamps 동기화
  *      (malmoonclick.com 커스텀 도메인은 kc2027-writer.html 위임 · github.io 는 직접 commit)

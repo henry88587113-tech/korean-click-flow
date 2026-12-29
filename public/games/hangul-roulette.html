@@ -44,7 +44,7 @@ html[lang="en"] .bt h1{font-size:13px; letter-spacing:-.03em;}
 .hbtns{display:flex; align-items:center; gap:5px; flex:none;}
 .hbtn{height:36px; min-width:34px; padding:0 6px; border-radius:12px; border:1.5px solid var(--line); background:#fff; color:var(--ink); font-weight:900; font-size:15px; cursor:pointer; box-shadow:0 2px 0 #c3d8fb; display:inline-flex; align-items:center; justify-content:center; gap:3px;}
 .hbtn:active{transform:translateY(2px); box-shadow:none;}
-.hbtn.lang{font-size:11px; font-weight:800; padding:0 6px; white-space:nowrap;}
+.hbtn.lang{font-size:12.5px; font-weight:900; padding:0 9px; white-space:nowrap; letter-spacing:.04em; background:linear-gradient(155deg,#eff6ff,#bfdbfe); border-color:#93c5fd; color:#1e40af;}
 .hbtn.off{background:#e2e8f0; color:#64748b; border-color:#cbd5e1;}
 
 /* ---------- mode tabs ---------- */
@@ -200,21 +200,87 @@ footer.sos{color:#b91c1c;}
 .bhead{padding:0 30px;}
 .bhead h2{margin:0; font-size:19px; font-weight:900; letter-spacing:-.02em;}
 .bhead p{margin:4px 0 8px; font-size:12px; font-weight:800; color:#5b74a8;}
-.bprog{display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:0 38px 0 4px;}
+.bprog{display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:0 2px;}
 .bprog .bbar{flex:1; height:10px; border-radius:999px; background:#dbeafe; overflow:hidden; box-shadow:inset 0 1px 2px rgba(30,64,175,.12);}
 .bprog .bbar i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#34d399,#059669); transition:width .25s ease;}
 .bprog b{font-size:13px; font-weight:900; color:#065f46; font-variant-numeric:tabular-nums;}
 .bgrid{display:grid; grid-template-columns:1.15fr repeat(10, 1fr); gap:2px;}
 .bcell{border-radius:7px; display:flex; align-items:center; justify-content:center; font-weight:900; aspect-ratio:1/1; font-size:clamp(10px,3.05vw,15px); line-height:1; padding:0; min-width:0;}
-.bhead{background:transparent; color:#64748b; aspect-ratio:auto; height:20px; font-size:clamp(10px,2.7vw,13px);}
-.bhead.bv{color:#0f766e;}
-.bhead.bc{color:#1d4ed8;}
+.bghead{background:transparent; color:#64748b; aspect-ratio:auto; height:20px; font-size:clamp(10px,2.7vw,13px);}
+.bghead.bv{color:#0f766e;}
+.bghead.bc{color:#1d4ed8;}
 .bcorner{background:transparent;}
 .bsyl{border:1.5px solid #e2e8f0; background:#f8fafc; color:#94a3b8; cursor:pointer; transition:background .12s, transform .1s;}
 .bsyl.done{background:linear-gradient(160deg,#34d399,#059669); border-color:#047857; color:#fff; box-shadow:0 2px 0 #047857;}
 .bsyl:active{transform:translateY(1px);}
 .bhint{margin:10px 0 0; font-size:12px; font-weight:800; color:#5b74a8;}
 
+/* ---------- 📚 오늘의 10일 한글 코스 (왕초보) ---------- */
+.coursebtn{width:100%; flex:none; display:flex; align-items:center; justify-content:center; gap:6px; height:50px; padding:0 10px; border:0; border-radius:16px;
+  background:linear-gradient(155deg,#a78bfa,#7c3aed 55%,#6d28d9); color:#fff; font-size:16.5px; font-weight:900; letter-spacing:-.01em; cursor:pointer;
+  box-shadow:0 4px 0 #4c1d95, 0 8px 16px rgba(109,40,217,.28); white-space:nowrap; overflow:hidden;}
+.coursebtn #courseBtnLabel{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.coursebtn:active{transform:translateY(2px); box-shadow:0 1px 0 #4c1d95;}
+.coursebtn.on{background:linear-gradient(155deg,#34d399,#059669); box-shadow:0 4px 0 #047857, 0 8px 16px rgba(5,150,105,.28);}
+html[lang="en"] .coursebtn{font-size:14px;}
+
+.course{width:100%; height:100%; display:flex; flex-direction:column; align-items:stretch; gap:6px; min-height:0;}
+.course[hidden]{display:none;}
+body.course-on .wheel{display:none;}
+body.course-on .vowels{display:none;}
+.c-head{display:flex; align-items:center; gap:8px; flex:none;}
+.c-day{flex:1; min-width:0; font-size:17px; font-weight:900; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.c-count{flex:none; font-size:15px; font-weight:900; color:#6d28d9; font-variant-numeric:tabular-nums; background:#ede9fe; border-radius:999px; padding:3px 10px;}
+.c-x{flex:none; width:34px; height:34px; border-radius:50%; border:0; background:#eef5ff; color:#3b5b9a; font-size:15px; font-weight:900; cursor:pointer;}
+.c-bar{flex:none; height:10px; border-radius:999px; background:#e9d5ff; overflow:hidden; box-shadow:inset 0 1px 2px rgba(76,29,149,.15);}
+.c-bar i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#a78bfa,#7c3aed); transition:width .25s ease;}
+.c-strip{flex:none; display:grid; grid-template-columns:repeat(14, 1fr); gap:3px;}
+.c-strip span{height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; background:#f5f3ff; border:1.5px solid #ddd6fe; color:#7c3aed; line-height:1;}
+.c-strip span.done{background:linear-gradient(160deg,#34d399,#059669); border-color:#047857; color:#fff;}
+.c-strip span.now{background:linear-gradient(160deg,#a78bfa,#6d28d9); border-color:#4c1d95; color:#fff; transform:scale(1.12); box-shadow:0 3px 0 #4c1d95;}
+.c-tile{flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border-radius:26px; padding:4px 8px;
+  background:linear-gradient(180deg,#ffffff 0%,#f3f0ff 100%); border:2px solid #c4b5fd; box-shadow:0 6px 0 #a78bfa, 0 14px 26px rgba(109,40,217,.18);}
+.c-tile.ok{background:linear-gradient(180deg,#ecfdf5,#d1fae5); border-color:#34d399; box-shadow:0 6px 0 #10b981, 0 14px 26px rgba(5,150,105,.20);}
+.c-ch{font-size:min(148px, 24vh, 38vw); font-weight:900; color:#2e1065; line-height:1; letter-spacing:-.03em;}
+.c-tile.ok .c-ch{color:#065f46;}
+.c-roman{font-size:clamp(16px, 3.2vh, 24px); font-weight:900; color:#7c3aed; letter-spacing:.05em; line-height:1.1; font-family:"MalmunLatin","Segoe UI","Helvetica Neue",Arial,sans-serif;}
+.c-tile.ok .c-roman{color:#047857;}
+.c-tile.pop{animation:pop .28s cubic-bezier(.34,1.56,.64,1);}
+.c-actions{flex:none; display:flex; flex-direction:column; gap:6px;}
+.c-main{width:100%; height:58px; border:0; border-radius:18px; color:#fff; font-size:20px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; white-space:nowrap; padding:0 8px;
+  background:linear-gradient(155deg,#3b82f6,#2563eb 60%,#1d4ed8); box-shadow:0 4px 0 #1e40af, 0 8px 16px rgba(37,99,235,.30);}
+.c-main[data-phase="say"]{background:linear-gradient(155deg,#34d399,#059669); box-shadow:0 4px 0 #047857, 0 8px 16px rgba(5,150,105,.28);}
+.c-main[data-phase="done"]{background:linear-gradient(155deg,#a78bfa,#7c3aed); box-shadow:0 4px 0 #4c1d95, 0 8px 16px rgba(109,40,217,.28);}
+.c-main.listening{background:linear-gradient(155deg,#fb7185,#e11d48); box-shadow:0 4px 0 #9f1239; animation:micPulse .9s ease-in-out infinite;}
+.c-main:active{transform:translateY(2px);}
+.c-main:disabled{opacity:.82; cursor:default;}
+.c-sub{display:flex; gap:6px;}
+.c-mini{flex:1; height:42px; border-radius:14px; border:1.5px solid var(--line); background:#fff; color:var(--ink); font-size:14px; font-weight:900; cursor:pointer; white-space:nowrap; padding:0 4px;}
+.c-mini:active{transform:translateY(1px);}
+.c-mini:disabled{opacity:.5;}
+.c-note{margin:0; font-size:12px; font-weight:800; color:#b45309; background:#fffbeb; border:1.5px solid #fde68a; border-radius:12px; padding:6px 10px; line-height:1.35; text-align:center; flex:none;}
+.c-note[hidden]{display:none;}
+
+/* 🎉 Day 완료 축하 배너 */
+.daydone-card{max-width:340px;}
+.dd-emoji{font-size:52px; line-height:1; margin-bottom:4px;}
+.dd-title{margin:0 0 4px; font-size:28px; font-weight:900; letter-spacing:-.02em; color:#4c1d95;}
+.dd-sub{margin:0 0 6px; font-size:14.5px; font-weight:800; color:#5b4a8f; line-height:1.4; word-break:keep-all;}
+.dd-all{margin:0 0 8px; font-size:16px; font-weight:900; color:#047857;}
+.dd-all[hidden]{display:none;}
+.dd-stamp{font-size:40px; margin:2px 0 12px; letter-spacing:2px;}
+.dd-next{width:100%; height:56px; border:0; border-radius:18px; background:linear-gradient(155deg,#a78bfa,#7c3aed 60%,#6d28d9); color:#fff; font-size:18.5px; font-weight:900; cursor:pointer; box-shadow:0 4px 0 #4c1d95, 0 8px 16px rgba(109,40,217,.3); margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 8px;}
+.dd-next:active{transform:translateY(2px); box-shadow:0 2px 0 #4c1d95;}
+.dd-next[hidden]{display:none;}
+.ghighlight{background:#f5f3ff; border:1.5px solid #ddd6fe; color:#5b21b6; font-weight:900; font-size:13.5px; border-radius:14px; padding:8px 10px; margin-bottom:10px; line-height:1.35; word-break:keep-all;}
+
+@media (max-height:700px){
+  .c-ch{font-size:min(108px, 21vh, 34vw);}
+  .c-main{height:50px; font-size:18px;}
+  .c-mini{height:38px;}
+  .c-tile{border-radius:20px;}
+  .coursebtn{height:44px; font-size:15px;}
+}
 @media (max-width:380px){
   .bt h1{font-size:15px;}
   html[lang="en"] .bt h1{font-size:11.5px;}
@@ -222,7 +288,13 @@ footer.sos{color:#b91c1c;}
   .logo{width:32px; height:32px; font-size:18px; border-radius:10px;}
   .hbtns{gap:4px;}
   .hbtn{height:34px; min-width:32px; font-size:14px; padding:0 5px;}
-  .hbtn.lang{font-size:9.5px; padding:0 4px;}
+  .hbtn.lang{font-size:11px; padding:0 7px;}
+  .coursebtn{font-size:14.5px;}
+  html[lang="en"] .coursebtn{font-size:12.5px;}
+  .c-day{font-size:15px;}
+  .c-main{font-size:18px; height:54px;}
+  .c-mini{font-size:12.5px;}
+  .c-strip span{height:26px; font-size:13px;}
   .mode{font-size:14px; height:36px; gap:3px;}
   .mode .m-ico{font-size:13px;}
   .vow{height:40px; font-size:19px;}
@@ -246,12 +318,16 @@ footer.sos{color:#b91c1c;}
       </div>
     </div>
     <div class="hbtns">
-      <button id="langBtn" class="hbtn lang" type="button">🇺🇸 English</button>
+      <button id="langBtn" class="hbtn lang" type="button">EN</button>
       <button id="bgmBtn" class="hbtn" type="button" aria-label="배경음악" aria-pressed="true" data-testid="bgm-btn">🎵</button>
       <button id="soundBtn" class="hbtn" type="button" aria-label="소리 켜짐" aria-pressed="true">🔊</button>
       <button id="helpBtn" class="hbtn" type="button" aria-label="도움말">?</button>
     </div>
   </header>
+
+  <button class="coursebtn" id="courseBtn" type="button" data-testid="course-btn" aria-label="오늘의 코스 시작">
+    <span id="courseBtnLabel">📚 오늘의 코스 (Day 1 · 가~하)</span>
+  </button>
 
   <div class="modes" role="tablist" aria-label="모드">
     <button class="mode on" data-mode="free" type="button" role="tab" data-testid="mode-free"><span class="m-ico" aria-hidden="true">🔊</span><span data-i18n="modeFree">자유 돌리기</span></button>
@@ -284,6 +360,24 @@ footer.sos{color:#b91c1c;}
         <button class="replay" id="replayBtn" type="button"><span aria-hidden="true">🔊</span><span data-i18n="replay">다시 듣기</span></button>
       </div>
     </div>
+    <section class="course" id="course" hidden data-testid="course-panel" aria-label="오늘의 코스">
+      <div class="c-head">
+        <span class="c-day" id="cDay">Day 1 · ㅏ (가~하)</span>
+        <span class="c-count"><b id="cNum">1</b> / 14</span>
+        <button class="c-x" id="courseX" type="button" aria-label="코스 나가기" data-testid="course-close">✕</button>
+      </div>
+      <div class="c-bar" aria-hidden="true"><i id="cBar"></i></div>
+      <div class="c-strip" id="cStrip" aria-hidden="true"></div>
+      <div class="c-tile" id="cTile"><span class="c-ch" id="cCh">가</span><span class="c-roman" id="cRoman">ga</span></div>
+      <div class="c-actions">
+        <button class="c-main" id="cMain" type="button" data-phase="listen" data-testid="course-main">🔊 듣기</button>
+        <div class="c-sub">
+          <button class="c-mini" id="cReplay" type="button" data-testid="course-replay">🔁 다시 듣기</button>
+          <button class="c-mini" id="cSelf" type="button" data-testid="course-self">✅ 알겠어요</button>
+        </div>
+      </div>
+      <p class="c-note" id="cNote" role="status" hidden></p>
+    </section>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </main>
 
@@ -303,6 +397,7 @@ footer.sos{color:#b91c1c;}
   <div class="card guide-card">
     <button class="xbtn" id="guideX" type="button" aria-label="닫기">✕</button>
     <div class="ghead"><span class="glogo" aria-hidden="true">말</span><h2 id="guideTitle" data-i18n="guideTitle">이렇게 해요!</h2></div>
+    <div class="ghighlight" data-i18n="guideCourse">👶 처음이에요? 📚 오늘의 코스 버튼 하나면 돼요!</div>
     <div class="steps">
       <div class="step"><span class="num">1</span><div class="stxt"><b data-i18n="step1t">모음 고르기</b><small data-i18n="step1s">아래에서 하나 콕!</small></div><span class="demo vowdemo" aria-hidden="true"><i>ㅏ</i><i>ㅓ</i><i>ㅗ</i></span></div>
       <div class="step"><span class="num">2</span><div class="stxt"><b data-i18n="step2t">자음 휠 돌리기</b><small data-i18n="step2s">누르거나 쓸어요</small></div><span class="demo condemo" aria-hidden="true"><i>ㄱ</i><i>ㄴ</i><i>ㄷ</i></span></div>
@@ -338,6 +433,20 @@ footer.sos{color:#b91c1c;}
   </div>
 </div>
 
+<!-- 🎉 Day 완료 축하 배너 -->
+<div class="overlay" id="dayDone" role="dialog" aria-modal="true" aria-labelledby="ddTitle" data-testid="day-done">
+  <div class="card daydone-card">
+    <button class="xbtn" id="ddX" type="button" aria-label="닫기">✕</button>
+    <div class="dd-emoji" aria-hidden="true">🎉</div>
+    <h2 class="dd-title" id="ddTitle">Day 1 완료! 🎉</h2>
+    <p class="dd-sub" id="ddSub">가~하 14글자를 다 익혔어요! ⭐ 도장 완성!</p>
+    <div class="dd-stamp" aria-hidden="true">⭐🎉⭐</div>
+    <p class="dd-all" id="ddAll" hidden>🎓 10일 코스 완성! 정말 대단해요!</p>
+    <button class="dd-next" id="ddNext" type="button" data-testid="day-next">다음 날: Day 2 · 갸~햐 ›</button>
+    <button class="ghostbtn" id="ddLater" type="button" data-testid="day-later">오늘은 여기까지</button>
+  </div>
+</div>
+
 <script>
 "use strict";
 /* 14자음 x 10모음 = 140음절 (ko-KR-SunHiNeural, 오프라인 내장) */
@@ -359,16 +468,42 @@ const BGM_KEY = "hangulRoulette_bgm";
 const JAMO_L = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
 const JAMO_V = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
 
+/* 📚 오늘의 10일 한글 코스 — 모음 10개 = 10일 (하루에 자음 ㄱ→ㅎ 14글자) */
+const COURSE_DAYS = VOWELS.map(function(v, di){
+  const first = MAP[CONSONANTS[0] + v];
+  const last = MAP[CONSONANTS[CONSONANTS.length - 1] + v];
+  return {
+    day: di + 1, v: v,
+    rangeKo: first.s + "~" + last.s,
+    rangeEn: first.roman + "–" + last.roman,
+    syls: CONSONANTS.map(function(c){ return MAP[c + v].s; })
+  };
+});
+
 const I18N = {
   ko: {
     kick: "말문클릭 · 가나다 휠", title: "한글 소리 룰렛",
-    lang: "🇺🇸 English", help: "도움말", langAria: "영어로 보기",
+    lang: "EN", help: "도움말", langAria: "영어로 보기",
     sndOn: "소리 켜짐", sndOff: "소리 꺼짐",
     bgmOn: "배경음악 켜기", bgmOff: "배경음악 끄기", bgmAria: "배경음악",
     modeFree: "자유 돌리기", modeQuiz: "소리 퀴즈", modeRepeat: "따라하기",
     modeAria: "모드",
     stampLabel: "140칸 마스터 도장", stampBtnAria: "140칸 마스터 도장판 열기",
     stampToast: function(s){ return "⭐ 도장! " + s; },
+    courseName: function(d, range){ return "📚 오늘의 코스 (Day " + d + " · " + range + ")"; },
+    courseReview: function(range){ return "📚 오늘의 코스 (복습 · Day 1 · " + range + ")"; },
+    courseAria: function(d, range){ return "오늘의 코스 Day " + d + " 시작 — " + range; },
+    courseTitle: function(d, v, range){ return "Day " + d + " · " + v + " (" + range + ")"; },
+    courseListen: "🔊 듣기", courseSay: "🎤 따라하기", courseOk: "✅ 알겠어요", courseNext: "다음 ›",
+    courseFinish: function(d){ return "🎉 Day " + d + " 완료!"; },
+    courseReplay: "🔁 다시 듣기", courseSelf: "✅ 알겠어요", courseExit: "코스 나가기",
+    courseHint: "🔊 듣고 → 🎤 따라하고 → 다음 › 으로 넘어가요",
+    dayDoneTitle: function(d){ return "Day " + d + " 완료! 🎉"; },
+    dayDoneSub: function(range, n){ return range + " " + n + "글자를 다 익혔어요! ⭐ 도장 완성!"; },
+    dayDoneNext: function(d, range){ return "다음 날: Day " + d + " · " + range + " ›"; },
+    dayDoneAll: "🎓 10일 코스 완성! 정말 대단해요!",
+    dayDoneLater: "오늘은 여기까지",
+    guideCourse: "👶 처음이에요? 📚 오늘의 코스 버튼 하나면 돼요!",
     boardTitle: "⭐ 140칸 마스터 도장",
     boardSub: function(n){ return "140칸 중 " + n + "칸을 익혔어요"; },
     boardHint: "글자를 누르면 소리가 나요",
@@ -403,13 +538,27 @@ const I18N = {
   },
   en: {
     kick: "Malmun Click · Beginner", title: "Hangul Sound Wheel",
-    lang: "🇰🇷 한국어", help: "Help", langAria: "Switch to Korean",
+    lang: "KO", help: "Help", langAria: "Switch to Korean",
     sndOn: "Sound on", sndOff: "Sound off",
     bgmOn: "Music on", bgmOff: "Music off", bgmAria: "Background music",
     modeFree: "Free Spin", modeQuiz: "Sound Quiz", modeRepeat: "Repeat",
     modeAria: "Mode",
     stampLabel: "140 Stamp Master", stampBtnAria: "Open the 140 stamp board",
     stampToast: function(s){ return "⭐ Stamp! " + s; },
+    courseName: function(d, range){ return "📚 Today's Course (Day " + d + " · " + range + ")"; },
+    courseReview: function(range){ return "📚 Today's Course (Review · Day 1 · " + range + ")"; },
+    courseAria: function(d, range){ return "Start today's course — Day " + d + " · " + range; },
+    courseTitle: function(d, v, range){ return "Day " + d + " · " + v + " (" + range + ")"; },
+    courseListen: "🔊 Listen", courseSay: "🎤 Say it", courseOk: "✅ Got it", courseNext: "Next ›",
+    courseFinish: function(d){ return "🎉 Day " + d + " done!"; },
+    courseReplay: "🔁 Hear again", courseSelf: "✅ Got it", courseExit: "Leave course",
+    courseHint: "🔊 Listen → 🎤 Say it → Next ›",
+    dayDoneTitle: function(d){ return "Day " + d + " done! 🎉"; },
+    dayDoneSub: function(range, n){ return "You learned all " + n + " letters (" + range + ")! ⭐ Stamped!"; },
+    dayDoneNext: function(d, range){ return "Next day: Day " + d + " · " + range + " ›"; },
+    dayDoneAll: "🎓 10-day course complete! Amazing!",
+    dayDoneLater: "Stop for today",
+    guideCourse: "👶 New to Hangul? Just tap 📚 Today's Course!",
     boardTitle: "⭐ 140 Stamp Master",
     boardSub: function(n){ return n + " of 140 syllables learned"; },
     boardHint: "Tap a letter to hear it",
@@ -461,11 +610,15 @@ const starEls = $$("#stars span");
 const stampBtn = $("#stampBtn"), stampCountEl = $("#stampCount"), stampBarEl = $("#stampBar");
 const boardX = $("#boardX"), boardTitleEl = $("#boardTitle"), boardSubEl = $("#boardSub"), boardBarEl = $("#boardBar"), boardCountEl = $("#boardCount"), boardGridEl = $("#boardGrid");
 const repeatBarEl = $("#repeatBar"), micBtn = $("#micBtn"), micLabel = $("#micLabel"), selfBtn = $("#selfBtn"), micNoteEl = $("#micNote");
+const courseBtn = $("#courseBtn"), courseBtnLabel = $("#courseBtnLabel"), courseEl = $("#course");
+const cDayEl = $("#cDay"), cNumEl = $("#cNum"), cBarEl = $("#cBar"), cConsEl = $("#cStrip"), cTileEl = $("#cTile"), cChEl = $("#cCh"), cRomanEl = $("#cRoman");
+const cMainBtn = $("#cMain"), cReplayBtn = $("#cReplay"), cSelfBtn = $("#cSelf"), cNoteEl = $("#cNote"), courseX = $("#courseX");
+const dayDoneEl = $("#dayDone"), ddX = $("#ddX"), ddTitleEl = $("#ddTitle"), ddSubEl = $("#ddSub"), ddAllEl = $("#ddAll"), ddNextBtn = $("#ddNext"), ddLaterBtn = $("#ddLater");
 
 const state = {
   mode: "free", c: "ㄱ", v: "ㅓ", soundOn: true, lang: "ko",
   audioBlocked: false, quiz: null, repeat: null, stamps: {},
-  micBlocked: false, micNoteKey: "", boardOpen: false
+  micBlocked: false, micNoteKey: "", boardOpen: false, course: null, dayDone: null
 };
 let nodes = [];
 let vowEls = [];
@@ -478,6 +631,7 @@ let audioEl = null;
 let rec = null;
 let recTimer = null;
 let lastStampToastAt = 0;
+let courseStripDay = -1;
 
 function t(k){ return I18N[state.lang][k]; }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
@@ -554,12 +708,12 @@ function buildBoard(){
   boardGridEl.appendChild(corner);
   VOWELS.forEach(function(v){
     const h = document.createElement("span");
-    h.className = "bcell bhead bv"; h.textContent = v; h.setAttribute("aria-hidden", "true");
+    h.className = "bcell bghead bv"; h.textContent = v; h.setAttribute("aria-hidden", "true");
     boardGridEl.appendChild(h);
   });
   CONSONANTS.forEach(function(c){
     const rh = document.createElement("span");
-    rh.className = "bcell bhead bc"; rh.textContent = c; rh.setAttribute("aria-hidden", "true");
+    rh.className = "bcell bghead bc"; rh.textContent = c; rh.setAttribute("aria-hidden", "true");
     boardGridEl.appendChild(rh);
     VOWELS.forEach(function(v){
       const m = MAP[c + v];
@@ -590,6 +744,7 @@ function renderStampUi(){
   stampBarEl.style.width = (n / 140 * 100) + "%";
   stampBtn.setAttribute("aria-label", t("stampBtnAria") + " (" + n + "/140)");
   renderBoard();
+  renderCourseBtn();
 }
 function openBoard(){
   state.boardOpen = true;
@@ -605,7 +760,8 @@ function openSyllable(syl){
   if(!m) return;
   closeBoard();
   stopListening();
-  state.quiz = null; state.repeat = null;
+  hideDayDone();
+  state.quiz = null; state.repeat = null; state.course = null;
   state.mode = "free"; state.c = m.c; state.v = m.v;
   renderAll();
   popTile(); tick();
@@ -826,7 +982,10 @@ function applyLang(){
   vowelsEl.setAttribute("aria-label", t("vowelsAria"));
   wheelEl.setAttribute("aria-label", t("wheelAria"));
   $$(".modes").forEach(function(el){ el.setAttribute("aria-label", t("modeAria")); });
+  ddX.setAttribute("aria-label", t("closeAria"));
+  courseX.setAttribute("aria-label", t("courseExit"));
   renderStampUi();
+  syncCourseTexts();
   renderSoundBtn();
   bgmSync();
   renderRepeatUi();
@@ -893,6 +1052,14 @@ function renderCenter(){
     romanEl.classList.remove("listening");
     chEl.textContent = m.s;
     romanEl.textContent = m.roman;
+  } else if(state.mode === "course" && state.course){
+    const item = courseItem();
+    if(item){
+      tileEl.classList.remove("listen", "ok");
+      romanEl.classList.remove("listening");
+      chEl.textContent = item.m.s;
+      romanEl.textContent = item.m.roman;
+    }
   }
 }
 
@@ -926,7 +1093,8 @@ function renderHud(){
 function renderHint(){
   if(state.audioBlocked){ hintEl.textContent = t("audioHint"); hintEl.classList.add("sos"); return; }
   hintEl.classList.remove("sos");
-  if(state.mode === "quiz") hintEl.textContent = t("hintQuiz");
+  if(state.mode === "course") hintEl.textContent = t("courseHint");
+  else if(state.mode === "quiz") hintEl.textContent = t("hintQuiz");
   else if(state.mode === "repeat") hintEl.textContent = t("hintRepeat");
   else hintEl.textContent = t("hintFree");
 }
@@ -965,12 +1133,13 @@ function renderRepeatUi(){
 }
 
 function renderAll(){
+  document.body.dataset.mode = state.mode;
   modeBtns.forEach(function(b){
     const on = b.dataset.mode === state.mode;
     b.classList.toggle("on", on);
     b.setAttribute("aria-selected", String(on));
   });
-  renderWheel(); renderVowels(); renderCenter(); renderHud(); renderHint(); renderSoundBtn(); renderRepeatUi();
+  renderWheel(); renderVowels(); renderCenter(); renderHud(); renderHint(); renderSoundBtn(); renderRepeatUi(); renderCourse();
 }
 
 function popTile(){
@@ -1168,8 +1337,11 @@ function stopListening(){
   }
   const r = state.repeat;
   if(r && r.listening){ r.listening = false; }
+  const co = state.course;
+  if(co && co.listening){ co.listening = false; }
   setMicActive(false);
   if(state.mode === "repeat") renderRepeatUi();
+  if(state.mode === "course") renderCourse();
 }
 
 function startListen(){
@@ -1323,12 +1495,286 @@ function selfAnswer(){
   repeatSuccess("");
 }
 
+/* ---------- 📚 왕초보 오늘의 10일 한글 코스 (모음 10개 = 10일) ---------- */
+function rangeOf(d){ return state.lang === "en" ? d.rangeEn : d.rangeKo; }
+function recommendedDayIdx(){
+  for(let i = 0; i < COURSE_DAYS.length; i += 1){
+    const d = COURSE_DAYS[i];
+    for(let k = 0; k < d.syls.length; k += 1){ if(!state.stamps[d.syls[k]]) return i; }
+  }
+  return 0; /* 140칸 완성 → Day 1 복습 */
+}
+function dayStampCount(d){
+  let n = 0;
+  for(let k = 0; k < d.syls.length; k += 1){ if(state.stamps[d.syls[k]]) n += 1; }
+  return n;
+}
+function renderCourseBtn(){
+  const allDone = stampCount() >= 140;
+  const d = COURSE_DAYS[allDone ? 0 : recommendedDayIdx()];
+  const range = rangeOf(d);
+  courseBtnLabel.textContent = allDone ? t("courseReview")(range) : t("courseName")(d.day, range);
+  courseBtn.setAttribute("aria-label", t("courseAria")(d.day, range));
+  courseBtn.classList.toggle("on", state.mode === "course");
+}
+function courseItem(){
+  const c = state.course;
+  if(!c) return null;
+  const d = COURSE_DAYS[c.day];
+  const m = SYL[d.syls[c.i]];
+  if(!m) return null;
+  return { d: d, m: m, c: m.c, v: m.v, i: c.i };
+}
+function popCourseTile(){
+  cTileEl.classList.remove("pop");
+  void cTileEl.offsetWidth;
+  cTileEl.classList.add("pop");
+}
+function courseAutoplay(){
+  const item = courseItem();
+  if(item) play(item.m);
+}
+function renderCourse(){
+  const on = state.mode === "course" && !!state.course;
+  courseEl.hidden = !on;
+  document.body.classList.toggle("course-on", on);
+  renderCourseBtn();
+  if(!on) return;
+  const c = state.course;
+  const d = COURSE_DAYS[c.day];
+  const range = rangeOf(d);
+  const m = SYL[d.syls[c.i]];
+  if(courseStripDay !== c.day || cConsEl.children.length !== d.syls.length){
+    courseStripDay = c.day;
+    cConsEl.innerHTML = "";
+    CONSONANTS.forEach(function(con){
+      const sp = document.createElement("span");
+      sp.textContent = con;
+      cConsEl.appendChild(sp);
+    });
+  }
+  Array.prototype.forEach.call(cConsEl.children, function(sp, k){
+    const s = d.syls[k];
+    sp.classList.toggle("done", !!state.stamps[s] && k !== c.i);
+    sp.classList.toggle("now", k === c.i);
+  });
+  cDayEl.textContent = t("courseTitle")(d.day, d.v, range);
+  cNumEl.textContent = String(c.i + 1);
+  cBarEl.style.width = (((c.i + (c.phase === "done" ? 1 : 0)) / d.syls.length) * 100) + "%";
+  cChEl.textContent = m.s;
+  cRomanEl.textContent = m.roman;
+  cTileEl.classList.toggle("ok", c.phase === "done");
+  courseX.setAttribute("aria-label", t("courseExit"));
+  cReplayBtn.textContent = t("courseReplay");
+  cReplayBtn.disabled = !!c.listening;
+  cSelfBtn.textContent = t("courseSelf");
+  cSelfBtn.disabled = !!c.listening || c.phase === "done";
+  cMainBtn.dataset.phase = c.phase;
+  cMainBtn.classList.toggle("listening", !!c.listening);
+  cMainBtn.disabled = !!c.listening;
+  let label;
+  if(c.listening) label = t("micListening");
+  else if(c.phase === "listen") label = t("courseListen");
+  else if(c.phase === "say") label = (micSupported() && !state.micBlocked) ? t("courseSay") : t("courseOk");
+  else label = (c.i >= d.syls.length - 1) ? t("courseFinish")(d.day) : t("courseNext");
+  cMainBtn.textContent = label;
+  if(state.micBlocked && c.phase !== "done"){
+    cNoteEl.hidden = false;
+    cNoteEl.textContent = t(state.micNoteKey || "micUnsupported");
+  } else {
+    cNoteEl.hidden = true;
+    cNoteEl.textContent = "";
+  }
+}
+function hideDayDone(){
+  state.dayDone = null;
+  dayDoneEl.classList.remove("show");
+}
+/* 숨겨진 코스/축하 배너의 기본 문구도 현재 언어로 맞춰 둔다 (EN 모드 한글 잔존 0) */
+function syncCourseTexts(){
+  const cur = (state.mode === "course" && state.course) ? state.course.day : (stampCount() >= 140 ? 0 : recommendedDayIdx());
+  const d = COURSE_DAYS[cur];
+  const range = rangeOf(d);
+  cDayEl.textContent = t("courseTitle")(d.day, d.v, range);
+  cMainBtn.textContent = t("courseListen");
+  cReplayBtn.textContent = t("courseReplay");
+  cSelfBtn.textContent = t("courseSelf");
+  ddTitleEl.textContent = t("dayDoneTitle")(d.day);
+  ddSubEl.textContent = t("dayDoneSub")(range, d.syls.length);
+  ddAllEl.textContent = t("dayDoneAll");
+  ddLaterBtn.textContent = t("dayDoneLater");
+  const nd = COURSE_DAYS[Math.min(d.day, COURSE_DAYS.length - 1)];
+  ddNextBtn.textContent = t("dayDoneNext")(nd.day, rangeOf(nd));
+}
+function startCourse(dayIdx){
+  clearTimeout(resultTimer); clearTimeout(quizReplayTimer);
+  stopListening(); clearNodeMarks(); hideToast(); resultEl.classList.remove("show"); hideDayDone();
+  state.quiz = null; state.repeat = null;
+  state.micBlocked = !micSupported();
+  state.micNoteKey = state.micBlocked ? "micUnsupported" : "";
+  const di = (typeof dayIdx === "number" && dayIdx >= 0 && dayIdx < COURSE_DAYS.length) ? dayIdx : recommendedDayIdx();
+  const d = COURSE_DAYS[di];
+  let start = 0;
+  for(let k = 0; k < d.syls.length; k += 1){ if(!state.stamps[d.syls[k]]){ start = k; break; } }
+  state.course = { day: di, i: start, phase: "listen", listening: false, wrongs: [], startedAt: Date.now() };
+  state.mode = "course";
+  renderAll();
+  popCourseTile();
+  courseAutoplay();
+}
+function courseMain(){
+  const c = state.course;
+  if(state.mode !== "course" || !c || c.listening) return;
+  const item = courseItem();
+  if(!item) return;
+  if(c.phase === "listen"){
+    play(item.m);
+    c.phase = "say";
+    renderCourse();
+    return;
+  }
+  if(c.phase === "say"){
+    if(micSupported() && !state.micBlocked) startCourseListen();
+    else courseBySelf();
+    return;
+  }
+  const d = COURSE_DAYS[c.day];
+  if(c.i >= d.syls.length - 1){ finishDay(); return; }
+  c.i += 1; c.phase = "listen";
+  hideToast();
+  renderCourse();
+  popCourseTile();
+  courseAutoplay();
+}
+function courseBySelf(){
+  const c = state.course;
+  if(state.mode !== "course" || !c || c.phase === "done") return;
+  if(c.listening) stopListening();
+  courseSuccess();
+}
+function courseSuccess(){
+  const c = state.course;
+  if(state.mode !== "course" || !c || c.phase === "done") return;
+  const item = courseItem();
+  if(!item) return;
+  c.phase = "done"; c.listening = false;
+  addStamp(item.m.s);
+  tick(); popCourseTile();
+  showToast(t("correctIs")(item.m.s, item.m.roman), "ok");
+  play(item.m);
+  renderCourse();
+}
+function courseFail(heard){
+  const c = state.course;
+  if(state.mode !== "course" || !c || c.phase === "done") return;
+  const item = courseItem();
+  if(!item) return;
+  c.wrongs.push({ item: item.m.s + " (" + item.m.roman + ")", answer: item.m.s, given: String(heard || "").slice(0, 40) });
+  showToast(t("repeatFail"), "ng");
+  renderCourse();
+  clearTimeout(quizReplayTimer);
+  quizReplayTimer = setTimeout(function(){
+    if(state.course === c && state.mode === "course" && !c.listening) play(item.m);
+  }, 900);
+}
+function startCourseListen(){
+  const c = state.course;
+  if(state.mode !== "course" || !c || c.phase === "done" || c.listening) return;
+  if(!micSupported()){
+    state.micBlocked = true; state.micNoteKey = "micUnsupported";
+    renderCourse();
+    return;
+  }
+  const item = courseItem();
+  if(!item) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  try{
+    rec = new SR();
+    rec.lang = "ko-KR";
+    rec.interimResults = false;
+    rec.maxAlternatives = 5;
+    rec.continuous = false;
+    let handled = false;
+    c.listening = true;
+    setMicActive(true);
+    renderCourse();
+    rec.onresult = function(ev){
+      if(state.course !== c) return;
+      const alts = [];
+      try{
+        const res = ev.results && ev.results[0];
+        if(res){ for(let k = 0; k < res.length; k += 1){ alts.push(String(res[k].transcript || "")); } }
+      }catch(e){}
+      handled = true;
+      const hit = alts.some(function(a){ return matchesSyllable(a, item.m.s); });
+      if(hit) courseSuccess();
+      else courseFail(alts[0] || "");
+    };
+    rec.onerror = function(ev){
+      if(state.course !== c) return;
+      const code = (ev && ev.error) || "";
+      if(code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture" || code === "language-not-supported"){
+        state.micBlocked = true; state.micNoteKey = "micDenied";
+      } else if(code === "no-speech" && !handled){
+        showToast(t("repeatNoSpeech"), "ng");
+      }
+      if(state.mode === "course") renderCourse();
+    };
+    rec.onend = function(){
+      if(state.course !== c) return;
+      c.listening = false;
+      rec = null;
+      setMicActive(false);
+      if(state.mode === "course") renderCourse();
+    };
+    rec.start();
+    clearTimeout(recTimer);
+    recTimer = setTimeout(function(){ try{ if(rec) rec.stop(); }catch(e){} }, 7000);
+  }catch(e){
+    state.micBlocked = true; state.micNoteKey = "micDenied";
+    c.listening = false; rec = null;
+    setMicActive(false);
+    renderCourse();
+  }
+}
+function finishDay(){
+  const c = state.course;
+  if(state.mode !== "course" || !c) return;
+  const d = COURSE_DAYS[c.day];
+  d.syls.forEach(function(s){ addStamp(s); });
+  const durationSec = Math.max(1, Math.round((Date.now() - (c.startedAt || Date.now())) / 1000));
+  postParent("HANGUL_ROULETTE_COMPLETE", {
+    mode: "course", day: d.day, total: d.syls.length, correct: d.syls.length, wrong: 0,
+    accuracy: 100, score: 140, durationSec: durationSec, wrongItems: [], stampsCount: stampCount()
+  });
+  showDayDone(d);
+}
+function showDayDone(d){
+  const range = rangeOf(d);
+  state.dayDone = { day: d.day };
+  ddTitleEl.textContent = t("dayDoneTitle")(d.day);
+  ddSubEl.textContent = t("dayDoneSub")(range, d.syls.length);
+  ddLaterBtn.textContent = t("dayDoneLater");
+  ddX.setAttribute("aria-label", t("closeAria"));
+  if(d.day < COURSE_DAYS.length){
+    const nd = COURSE_DAYS[d.day];
+    ddNextBtn.hidden = false;
+    ddNextBtn.textContent = t("dayDoneNext")(nd.day, rangeOf(nd));
+    ddAllEl.hidden = true;
+  } else {
+    ddNextBtn.hidden = true;
+    ddAllEl.hidden = false;
+    ddAllEl.textContent = t("dayDoneAll");
+  }
+  dayDoneEl.classList.add("show");
+}
+
 /* ---------- mode switch ---------- */
 function setMode(m){
   clearTimeout(resultTimer); clearTimeout(quizReplayTimer);
   stopListening();
-  clearNodeMarks(); hideToast(); resultEl.classList.remove("show");
-  state.quiz = null; state.repeat = null;
+  clearNodeMarks(); hideToast(); resultEl.classList.remove("show"); hideDayDone();
+  state.quiz = null; state.repeat = null; state.course = null;
   state.micBlocked = false; state.micNoteKey = "";
   state.mode = m;
   if(m === "quiz"){ startQuiz(); }
@@ -1357,6 +1803,7 @@ soundBtn.addEventListener("click", function(){
     if(state.mode === "free") play(MAP[state.c + state.v]);
     else if(state.mode === "quiz" && state.quiz && !state.quiz.done) playQuestion();
     else if(state.mode === "repeat" && state.repeat && !state.repeat.done) playRepeatQuestion();
+    else if(state.mode === "course" && state.course) courseAutoplay();
   } else if(audioEl){
     try{ audioEl.pause(); }catch(_){}
   }
@@ -1385,6 +1832,7 @@ function closeGuide(){
     if(state.mode === "free") play(MAP[state.c + state.v]);
     else if(state.mode === "quiz" && state.quiz && !state.quiz.done) playQuestion();
     else if(state.mode === "repeat" && state.repeat && !state.repeat.done) playRepeatQuestion();
+    else if(state.mode === "course" && state.course) courseAutoplay();
   }
 }
 startBtn.addEventListener("click", closeGuide);
@@ -1405,6 +1853,27 @@ boardX.addEventListener("click", closeBoard);
 boardEl.addEventListener("click", function(e){ if(e.target === boardEl) closeBoard(); });
 micBtn.addEventListener("click", startListen);
 selfBtn.addEventListener("click", selfAnswer);
+
+/* 📚 오늘의 코스 이벤트 */
+courseBtn.addEventListener("click", function(){ startCourse(); });
+courseX.addEventListener("click", function(){ setMode("free"); });
+cMainBtn.addEventListener("click", courseMain);
+cReplayBtn.addEventListener("click", function(){
+  const c = state.course;
+  if(state.mode !== "course" || !c) return;
+  popCourseTile(); tick(); courseAutoplay();
+  if(c.phase === "listen"){ c.phase = "say"; renderCourse(); }
+});
+cSelfBtn.addEventListener("click", courseBySelf);
+ddNextBtn.addEventListener("click", function(){
+  const dd = state.dayDone;
+  hideDayDone();
+  if(dd && dd.day < COURSE_DAYS.length) startCourse(dd.day);
+  else setMode("free");
+});
+ddLaterBtn.addEventListener("click", function(){ hideDayDone(); setMode("free"); });
+ddX.addEventListener("click", function(){ hideDayDone(); setMode("free"); });
+dayDoneEl.addEventListener("click", function(e){ if(e.target === dayDoneEl){ hideDayDone(); setMode("free"); } });
 
 /* wheel pointer: tap or swipe */
 function pickByPoint(x, y){
@@ -1463,6 +1932,8 @@ wheelEl.addEventListener("click", function(e){
 document.addEventListener("keydown", function(e){
   if(e.key !== "Escape") return;
   if(boardEl.classList.contains("show")){ closeBoard(); return; }
+  if(dayDoneEl.classList.contains("show")){ hideDayDone(); setMode("free"); return; }
+  if(state.mode === "course"){ setMode("free"); return; }
   if(guideEl.classList.contains("show")) closeGuide();
 });
 
@@ -1490,6 +1961,10 @@ window.__roulette = {
   addStamp: addStamp,
   mergeStamps: mergeStamps,
   setMode: setMode,
+  startCourse: startCourse,
+  finishDay: finishDay,
+  courseDays: COURSE_DAYS,
+  recommendedDay: recommendedDayIdx,
   openBoard: openBoard,
   closeBoard: closeBoard,
   startListen: startListen,
@@ -1503,10 +1978,12 @@ window.__roulette = {
   stats: function(){
     const q = state.quiz;
     const r = state.repeat;
+    const co = state.course;
     return {
       mode: state.mode, c: state.c, v: state.v, lang: state.lang, soundOn: state.soundOn, audioBlocked: state.audioBlocked,
       stamps: stampCount(),
       micBlocked: state.micBlocked,
+      course: co ? { day: co.day, i: co.i, phase: co.phase, listening: co.listening, answer: COURSE_DAYS[co.day].syls[co.i], dayDone: !!state.dayDone } : null,
       quiz: q ? { i: q.i, ok: q.ok, ng: q.ng, reveal: q.reveal, locked: q.locked, done: q.done, answer: q.qs[q.i] } : null,
       repeat: r ? { i: r.i, ok: r.ok, ng: r.ng, reveal: r.reveal, locked: r.locked, listening: r.listening, done: r.done, answer: r.qs[r.i] } : null
     };

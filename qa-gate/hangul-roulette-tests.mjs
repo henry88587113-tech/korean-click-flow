@@ -128,6 +128,32 @@ ok("③ EN i18n — en 문구 블록에 한글 누출 0 (lang 버튼 라벨 제�
   assert.deepEqual(leaks, [], `EN 한글 누출: ${leaks.join(", ")}`);
 });
 
+console.log("== ③-b 📚 왕초보 「오늘의 10일 한글 코스」 (2026-12-29)");
+ok("③-b 상단 큰 「오늘의 코스」 버튼 · 10일 코스 데이터(모음 10개 = 10일 · ㄱ→ㅎ 14글자)", () => {
+  assert.ok(HTML.includes('data-testid="course-btn"') && HTML.includes('id="courseBtnLabel"'), "코스 버튼 없음");
+  assert.ok(HTML.includes("const COURSE_DAYS = VOWELS.map("), "COURSE_DAYS 없음");
+  assert.ok(HTML.includes('courseName: function(d, range)') && HTML.includes("오늘의 코스 (Day "), "코스 버튼 라벨 없음");
+  assert.ok(HTML.includes("recommendedDayIdx") && HTML.includes("function startCourse("), "코스 시작/오늘의 Day 자동 추천 없음");
+});
+ok("③-b 코스 화면 — ㄱ→ㅎ 스트립 · 🔊 듣기 → 🎤 따라하기(✅ 알겠어요) → 다음 › · 1탭 진행", () => {
+  for (const s of ['data-testid="course-panel"', 'id="cStrip"', 'data-testid="course-main"', 'data-testid="course-replay"', 'data-testid="course-self"']) {
+    assert.ok(HTML.includes(s), `코스 요소 누락: ${s}`);
+  }
+  for (const s of ['courseListen: "🔊 듣기"', 'courseSay: "🎤 따라하기"', 'courseOk: "✅ 알겠어요"', 'courseNext: "다음 ›"']) {
+    assert.ok(HTML.includes(s), `코스 단계 라벨 누락: ${s}`);
+  }
+  assert.ok(HTML.includes("function courseMain()") && HTML.includes("function startCourseListen()") && HTML.includes("function courseBySelf()"), "코스 흐름 함수 누락");
+  assert.ok(HTML.includes("function finishDay()") && HTML.includes('mode: "course"'), "코스 완료 처리 누락");
+  assert.ok(HTML.includes('dayDoneTitle: function(d){ return "Day " + d + " 완료! 🎉"; }'), "Day N 완료 배너 문구 없음");
+  assert.ok(HTML.includes('mode: "course"') && HTML.includes("HANGUL_ROULETTE_COMPLETE"), "코스 완료 postMessage 없음");
+});
+ok("③-b 수리 — 140칸 도장판 헤더 클래스 충돌 제거(.bghead) · 국기 이모지 제거(KO/EN 알약)", () => {
+  assert.ok(!HTML.includes('bcell bhead'), "도장판 헤더가 .bhead 를 써서 카드 헤더와 충돌");
+  assert.ok(HTML.includes('bcell bghead bv') && HTML.includes('bcell bghead bc'), "도장판 헤더 .bghead 로 변경 안 됨");
+  assert.ok(!/🇺🇸|🇰🇷/.test(HTML), "국기 이모지 남음");
+  assert.ok(HTML.includes('lang: "EN"') && HTML.includes('lang: "KO"'), "KO/EN 알약 라벨 없음");
+});
+
 console.log("== ④ ⭐ 140칸 마스터 도장");
 ok("④ 도장 — 140칸 도장판(14자음 × 10모음) · 카운터 n/140 · localStorage", () => {
   assert.ok(HTML.includes('data-testid="stamp-board"') && HTML.includes('id="boardGrid"'), "도장판 없음");
@@ -235,6 +261,18 @@ ok("⑧-b 따라하기 10/10 → 100% · difficulty repeat · answerRecords 10",
   assert.equal(gd.answerRecords.length, 10);
   assert.ok(gd.answerRecords.every((r) => r.isCorrect === true));
   assert.ok(gd.answerRecords.every((r) => r.questionType === "hangul_say"));
+});
+ok("⑧-b 📚 오늘의 코스 Day 1 완주(14/14) → difficulty course · 100% · answerRecords 14 hangul_course", () => {
+  const gd = SC.buildHangulRouletteGameData({ mode: "course", day: 1, total: 14, correct: 14, accuracy: 100, score: 140, durationSec: 100, wrongItems: [] }, { now: 7000, rand: () => 0.3 });
+  assert.equal(gd.gameType, "hangul_roulette");
+  assert.equal(gd.difficulty, "course");
+  assert.equal(gd.totalQuestions, 14);
+  assert.equal(gd.correctCount, 14);
+  assert.equal(gd.wrongCount, 0);
+  assert.equal(gd.accuracy, 100);
+  assert.equal(gd.score, 140);
+  assert.equal(gd.answerRecords.length, 14);
+  assert.ok(gd.answerRecords.every((r) => r.isCorrect === true && r.questionType === "hangul_course" && /Day 1/.test(r.prompt)));
 });
 ok("⑧-b 7/10(오답 3) → 70% · 오답 3행", () => {
   const ws = [{ item: "가 (ga)", answer: "ㄱ", given: "ㄴ" }, { item: "너 (neo)", answer: "ㄴ", given: "ㄷ" }, { item: "무 (mu)", answer: "ㅁ", given: "ㅂ" }];

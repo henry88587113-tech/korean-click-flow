@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-29 수정 (v1.1.71) — 🎡 한글 소리 룰렛 → 왕초보 「📚 오늘의 10일 한글 코스」 교육 모드 탑재 (#/games/hangul-roulette · 말문 월드 3D 오버레이 공용 HTML):
+     · 모음 10개 = 10일(1일차 ㅏ 가~하 … 10일차 ㅣ 기~히) · 하루 14자음을 ㄱ→ㅎ 순서로 크게 · 🔊 듣기 → 🎤 따라하기(또는 ✅ 알겠어요) → 다음 › 1탭
+     · 한 글자 성공마다 도장 자동 지급 · 하루 완주 시 「Day N 완료! 🎉」 축하 배너 + 다음 날 이어하기 · student_history(game hangul_roulette) 자동 저장
+     · 상단 큰 코스 버튼이 140칸 중 아직 도장 안 찍힌 가장 앞 모음 줄을 오늘의 Day 로 자동 추천 · 기존 자유 돌리기·소리 퀴즈·따라하기·140칸 도장 100% 보존
+     · 수리: ⭐ 140칸 도장 팝업 진행바↔문구 겹침(헤더 .bhead 클래스 충돌) · 상단 언어 버튼 국기 이모지 제거(KO/EN 알약) · EN 모드 한글 누출 0
    ⚠️ 2026-12-29 수정 (v1.1.70) — 🐝 한·영 스펠링 비 (Spelling Bee) 정식 탑재 (#/games/spelling-bee):
      한국어 60 + English 60 = 120단어 · 정적 MP3 240개(₩0) · 3하트·콤보·20초 타이머 · 3단계 안내 카드 ·
      채점=타일/키보드 100% · 정답 뒤 🎤 따라 말하기 선택 보너스 · 통합 학습 이력(student_history · game spelling-bee) ·
@@ -142,7 +147,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.70';
+const CACHE = 'malmunclick-v1.1.71';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
