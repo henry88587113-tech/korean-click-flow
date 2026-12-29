@@ -551,7 +551,7 @@ const SKILL_GAME_SETS = {
   pronunciation: ["hangul_roulette", "pronunciation", "shadowing"],
   reading: ["reading", "listening", "listen_and_repeat", "listen_repeat", "listen_repeat_book", "listening_dictation", "dictation"],
   speaking: ["speaking", "tikitaka", "tikkitaka", "buddy_chat", "ai_tutor", "ko_en_speak"],
-  vocab: ["lingo_match", "word_rain", "word_defense", "word_match", "word_puzzle", "word_rush", "spelling", "image_word_typing", "typing", "verb_typing", "vocab_match", "vocab-match", "synonym_hunt", "synonym-hunt", "context_vocab", "context-vocab", "initial_consonant_ai", "image-click"],
+  vocab: ["lingo_match", "word_rain", "word_defense", "word_match", "word_puzzle", "word_rush", "spelling", "spelling-bee", "image_word_typing", "typing", "verb_typing", "vocab_match", "vocab-match", "synonym_hunt", "synonym-hunt", "context_vocab", "context-vocab", "initial_consonant_ai", "image-click"],
   sentence3d: ["fill_blank", "fill-blank", "sentence_order", "sentence-order", "sentence_transform", "wrong_sentence", "sentence_chain_ai", "escape", "escape_room", "scramble", "twentyq", "topik_exam", "mock_exam", "pattern", "pattern-training", "pattern_expansion", "pattern-expansion", "card_flip", "card-flip"],
 };
 

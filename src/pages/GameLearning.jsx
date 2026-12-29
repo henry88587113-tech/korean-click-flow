@@ -198,7 +198,8 @@ function ComingCard({ game }) {
 }
 
 export default function GameLearning() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const isKoUi = String(lang || "ko").toLowerCase().startsWith("ko");
   const { isAuthenticated } = useAuth();
   const isGuest = !isAuthenticated;
   const [levelFilter, setLevelFilter] = useState("전체");
@@ -284,6 +285,37 @@ export default function GameLearning() {
             </div>
             <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition group-hover:bg-emerald-700">
               {t("p27.roulette.entryCta")} <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+        </section>
+
+        {/* 🐝 한·영 스펠링 비 (Spelling Bee) — 2026-12-29 정식 탑재 · NEW 카드 */}
+        <section className="mx-auto max-w-6xl px-4 pt-4" data-testid="games-spelling-bee-section">
+          <Link
+            to="/games/spelling-bee"
+            data-testid="games-spelling-bee-entry"
+            aria-label={isKoUi ? "한·영 스펠링 비 게임으로 이동" : "Go to the Korean-English Spelling Bee game"}
+            className="group flex flex-col gap-4 rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50 via-yellow-50 to-white p-5 transition hover:border-amber-400 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-2xl">
+                🐝
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-black text-slate-800">{isKoUi ? "한·영 스펠링 비" : "Korean · English Spelling Bee"}</span>
+                  <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-bold text-white">{isKoUi ? "듣고 한 글자씩" : "Listen & spell"}</span>
+                  <span className="rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[11px] font-black text-white">NEW</span>
+                </div>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-slate-600">
+                  {isKoUi
+                    ? "단어를 듣고 자모(알파벳)를 콕콕 눌러 맞히는 스펠링 비! 한국어 60 + English 60 = 120단어 · 3하트 · 콤보 · 정답 뒤 🎤 따라 말하기 보너스"
+                    : "Listen to a word and tap the jamo or letters to spell it! 120 words (Korean 60 + English 60) · 3 hearts · combos · optional say-it-aloud bonus"}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-bold text-white transition group-hover:bg-amber-700">
+              {isKoUi ? "시작하기" : "Start"} <ArrowRight className="h-4 w-4" />
             </span>
           </Link>
         </section>

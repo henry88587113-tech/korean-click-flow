@@ -432,6 +432,7 @@ export default function LearningNavigationSection() {
           </li>
         </ul>
         <div className="mt-2.5 flex flex-wrap gap-1.5" data-testid="learning-nav-quick">
+          <Link to="/games/spelling-bee" data-testid="learning-nav-spelling-bee" className="rounded-full bg-amber-100 px-3 py-1.5 text-[11.5px] font-black text-amber-800 hover:bg-amber-200">🐝 {String(lang || "ko").toLowerCase().startsWith("ko") ? "한·영 스펠링 비" : "Spelling Bee"}</Link>
           <Link to="/korean-exams" className="rounded-full bg-slate-100 px-3 py-1.5 text-[11.5px] font-black text-slate-700 hover:bg-slate-200">📝 {t("p25.learningNav.quickExam")}</Link>
           <Link to="/topik-mock" className="rounded-full bg-slate-100 px-3 py-1.5 text-[11.5px] font-black text-slate-700 hover:bg-slate-200">🏛️ {t("p25.learningNav.quickTopik")}</Link>
           <Link to="/my-student-id" className="rounded-full bg-slate-100 px-3 py-1.5 text-[11.5px] font-black text-slate-700 hover:bg-slate-200">🪪 {t("p25.learningNav.quickId")}</Link>

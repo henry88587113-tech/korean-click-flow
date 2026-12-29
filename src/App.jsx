@@ -66,6 +66,8 @@ const WordDefensePage = lazy(() => import('@/pages/WordDefensePage'));
 // 🧩 링고 매치 · 🌧️ 링고 클릭: 워드 레인 — 2026-12-28 정식 탑재 (주은 님 기획 v2 · MP3 138개 · BGM ₩0)
 const LingoGamePage = lazy(() => import('@/pages/LingoGamePage'));
 const HangulRoulettePage = lazy(() => import('@/pages/HangulRoulettePage'));
+// 🐝 한·영 스펠링 비 (Spelling Bee) — 2026-12-29 정식 탑재 (한국어 60 + English 60 · 공용 엔진 · 정적 MP3 240 · 통합 이력)
+const SpellingBeePage = lazy(() => import('@/pages/SpellingBeePage'));
 const WrongNotebookPage = lazy(() => import('@/pages/WrongNotebookPage'));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
 // 📬 선생님 메시지 — 선생님 ↔ 학생 양방향 자동 번역 메신저(로그인 학생 전용)
@@ -236,6 +238,8 @@ const AuthenticatedApp = () => {
       <Route path="/games/lingo-match" element={<LingoGamePage game="lingo-match" />} />
       <Route path="/games/word-rain" element={<LingoGamePage game="word-rain" />} />
       <Route path="/games/hangul-roulette" element={<HangulRoulettePage />} />
+      {/* 🐝 한·영 스펠링 비 (Spelling Bee) — 2026-12-29 정식 탑재 */}
+      <Route path="/games/spelling-bee" element={<SpellingBeePage />} />
       {/* sentence_transform compatibility routes.
           Current catalog uses /games/sentence-transform directly, but old/stale Base44
           preview bundles may still navigate to /games/start/sentence_transform or
