@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-29 수정 (v1.1.69) — 🎬 2027 시작 안내 영상(90초) 배너 — 마이페이지(#/my-learning) 맨 위:
+     · 「🎬 90초 2027 안내 영상 보기」 큰 배너(한국어 ↔ English 병기 · 한국어 사용자는 한국어 먼저, 그 밖은 English 먼저) + [▶ 90초 안내 영상 보기] 1탭 버튼(GitHub Pages 공개 호스팅 · 비로그인 HTTP 200 · 로그인 불필요 · ₩0)
+     · 4줄 요약: ① KoreanClick Talk · ② Level Test (30 Qs) · ③ 3×/week 60-min Class + Day 1/2/3 Game Clip (My Page Step 5) · ④ KO·EN Speak — 5 min EVERY DAY!
+     · i18n p29(onboardingVideo) ko·en · 기존 기능 변경 없음 · 유료 API 0원
+
    ⚠️ 2026-12-29 수정 (v1.1.68) — 🎓 말문클릭 레벨별 주 3회 × 60분 자동 수업 + ⭐ 한 줄 후기 + 🎬 게임 영상 숙제 링크 + 📊 관리자 분석 대시보드:
      · 마이페이지(#/my-learning) 맨 위 「🎓 주 3회 × 60분 자동 수업」 — KC2027-STD-V1 배정/레벨테스트 자동 레벨(초급/중급 토글) · Day 1/2/3 로테이션 · 60분 5단계
        (🗣️말하기 10 · 📖읽기 10 · 🎮게임 15 = Day1 링고매치/Day2 워드레인/Day3 몬스터단어막기 · 🌏말문월드3D 15 · ✅정리·후기 10) · 진행률 바
@@ -133,7 +138,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.68';
+const CACHE = 'malmunclick-v1.1.69';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
