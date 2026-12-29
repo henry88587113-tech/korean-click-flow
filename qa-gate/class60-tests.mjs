@@ -98,7 +98,7 @@ const UH = await import("../src/lib/unifiedHistory.js");
   const base = {
     uid: "uidQA1", email: "QA@Example.com ", displayName: "테스터", level: "beginner", day: 1,
     dayKey: "2026-12-29", weekKey: "2026-12-28", difficulty: 2, satisfaction: 5, reviewText: "  재미있어요 ",
-    stepsDone: [1, 2, 3, 3], shareConsent: undefined, homeworkVideoUrl: "https://youtu.be/abc123", videoConsent: true,
+    stepsDone: [1, 2, 3, 3], shareConsent: undefined, homeworkVideoUrl: "https://youtu.be/abc123", videoConsent: true, snsConsent: true,
     nowIso: "2026-12-29T03:00:00.000Z",
   };
   const doc = C.buildSessionReview(base);
@@ -110,13 +110,18 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("④ Day2 = word_rain · Day3 = monster_or_3d", C.buildSessionReview({ ...base, day: 2 }).homeworkGameTag === "word_rain" && C.buildSessionReview({ ...base, day: 3 }).homeworkGameTag === "monster_or_3d");
   ok("④ steps_done 중복 제거·정렬", doc.steps_done.join(",") === "1,2,3");
   ok("④ 문서 id = uid_weekKey_Dday (한 주·한 Day 1개)", C.buildClass60ReviewDocId({ uid: "uidQA1", weekKey: "2026-12-28", day: 1 }) === "uidQA1_2026-12-28_D1");
-  ok("④ 영상 URL — 빈 값은 통과(선택)", C.validateHomeworkVideoUrl("").ok === true);
+  ok("④ 영상 URL 검증기 — 빈 값은 주소 오류 없음(단, 제출은 isHomeworkVideoMissing 로 막는다)", C.validateHomeworkVideoUrl("").ok === true);
   ok("④ 영상 URL — http 는 거절", C.validateHomeworkVideoUrl("http://youtu.be/x").ok === false && C.validateHomeworkVideoUrl("http://youtu.be/x").error === "not-https");
   ok("④ 영상 URL — https 정상 주소 통과", C.validateHomeworkVideoUrl("https://drive.google.com/file/d/abc/view").ok === true);
   ok("④ 영상 URL — 주소 아님 거절", C.validateHomeworkVideoUrl("https://").ok === false && C.validateHomeworkVideoUrl("https://not a url").ok === false);
   ok("④ 영상 URL — 500자 초과 거절", C.validateHomeworkVideoUrl("https://a.com/" + "x".repeat(600)).error === "too-long");
-  const noConsent = C.buildSessionReview({ ...base, videoConsent: undefined });
+  const noConsent = C.buildSessionReview({ ...base, snsConsent: undefined, videoConsent: undefined });
   ok("④ 영상 동의 기본 false · 시각 빈 값", noConsent.videoConsent === false && noConsent.videoConsentAt === "");
+  ok("④ 📢 SNS 동의 저장 — snsConsent true · snsConsentAt = now · snsConsentVersion 2026-12-30", doc.snsConsent === true && doc.snsConsentAt === base.nowIso && doc.snsConsentVersion === "2026-12-30", JSON.stringify({ s: doc.snsConsent, at: doc.snsConsentAt, v: doc.snsConsentVersion }));
+  const snsOff = C.buildSessionReview({ ...base, snsConsent: false });
+  ok("④ 📢 SNS 동의 미체크 — snsConsent false · snsConsentAt null · 기본 false", snsOff.snsConsent === false && snsOff.snsConsentAt === null && snsOff.videoConsent === false && C.buildSessionReview({ ...base, snsConsent: undefined, videoConsent: undefined }).snsConsent === false);
+  ok("④ 📢 snsConsentOf — 새 문서 우선 · 옛 videoConsent 문서 호환 · 기본 false", C.snsConsentOf({ snsConsent: false, videoConsent: true }) === false && C.snsConsentOf({ videoConsent: true }) === true && C.snsConsentOf({}) === false);
+  ok("④ 🎬 영상 숙제 필수 — 빈 링크는 isHomeworkVideoMissing true (제출 불가)", C.isHomeworkVideoMissing("") === true && C.isHomeworkVideoMissing("   ") === true && C.isHomeworkVideoMissing("https://youtu.be/x") === false);
   ok("④ 잘못된 영상 URL 은 저장 문서에 안 들어감", C.buildSessionReview({ ...base, homeworkVideoUrl: "javascript:alert(1)" }).homeworkVideoUrl === "");
   ok("④ isCompleteReview — 별점 둘 다 있어야 완료", C.isCompleteReview(doc) === true && C.isCompleteReview({ difficulty: 3, satisfaction: 0 }) === false);
 }
@@ -135,6 +140,7 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("⑤ 이번 주 세션 2 · 참여 학생 1 · 3회 완주 0", s.weeklySessions === 2 && s.weeklyStudents === 1 && s.weeklyDone3 === 0, JSON.stringify(s));
   ok("⑤ 평균 만족도 4 · 평균 난이도 3", s.avgSatisfaction === 4 && s.avgDifficulty === 3, `${s.avgSatisfaction}/${s.avgDifficulty}`);
   ok("⑤ 익명 후기 동의 1 · 영상 링크 2 · 영상 동의 1", s.consentCount === 1 && s.videoLinkCount === 2 && s.videoConsentCount === 1, JSON.stringify(s));
+  ok("⑤ 📢 SNS 동의 1 · 🔒 비공개 1 (옛 videoConsent 문서도 같은 뜻으로 집계)", s.snsConsentCount === 1 && s.videoPrivateCount === 1 && s.recent.find((r) => r.videoGameTag === "lingo_match").snsConsent === true && s.recent.find((r) => r.videoGameTag === "monster_or_3d").snsConsent === false, JSON.stringify({ a: s.snsConsentCount, p: s.videoPrivateCount }));
   ok("⑤ 최근 순 정렬 · 게임 태그 포함", s.recent[0].id === reviews[1].id && s.recent.find((r) => r.videoGameTag === "lingo_match") && s.recent.find((r) => r.videoGameTag === "monster_or_3d"));
   ok("⑤ 이번 주 3회 완주 — 3개 다 있는 학생 집계", C.summarizeClass60Reviews([...reviews, mk({ owner_user_id: "u1", day: 3, week_key: "2026-12-28", difficulty: 3, satisfaction: 4, updated_at: "2026-12-29T11:00:00Z" })], { nowMs: NOW }).weeklyDone3 === 1);
 }
@@ -224,6 +230,8 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("⑦ 빈 rows → hasAny false · 모두 측정 대기", A.summarizeCohortTrajectory([]).hasAny === false && A.summarizeCohortTrajectory([]).stages.every((s) => s.waiting));
   ok("⑦ homeworkGameLabelOf — lingo_match = 링고 매치", A.homeworkGameLabelOf("lingo_match") === "링고 매치" && A.homeworkGameLabelOf("monster_or_3d").includes("몬스터"));
   ok("⑦ 후기 문서 정규화 — http 영상 링크는 버림 · 게임 태그 검증", A.normalizeClass60ReviewDoc({ homeworkVideoUrl: "http://x.com/a", homeworkGameTag: "hack" }).videoUrl === "" && A.normalizeClass60ReviewDoc({ homeworkGameTag: "hack" }).videoGameTag === "");
+  ok("⑦ 📢 SNS 동의 정규화 — 새 snsConsent 우선 · 옛 videoConsent 호환 · 시각/버전", A.normalizeClass60ReviewDoc({ snsConsent: true, snsConsentAt: "2026-12-30T01:00:00Z", snsConsentVersion: "2026-12-30" }).snsConsent === true && A.normalizeClass60ReviewDoc({ videoConsent: true }).snsConsent === true && A.normalizeClass60ReviewDoc({ snsConsent: false, videoConsent: true }).snsConsent === false && A.normalizeClass60ReviewDoc({ snsConsent: false }).snsConsentAt === "");
+  ok("⑦ 학생 줄 class60 에 snsConsent · videoPrivate 집계", alice.class60.snsConsent === 1 && bob.class60.videoPrivate === 0, JSON.stringify({ s: alice.class60.snsConsent, p: bob.class60.videoPrivate }));
 }
 
 /* ⑧ i18n p28 */
@@ -240,8 +248,26 @@ const UH = await import("../src/lib/unifiedHistory.js");
   const vars = (s) => (String(s).match(/\{(\w+)\}/g) || []).sort().join(",");
   const badVars = all.filter((k) => vars(get("ko", k)) !== vars(get("en", k)));
   ok("⑧ {n} 등 자리표시자 ko/en 일치", badVars.length === 0, badVars.slice(0, 5).join(","));
-  ok("⑧ 핵심 문구 — 5가지 실력·12주·영상 숙제·동의 라벨", ["skillPronunciation", "skillReading", "skillSpeaking", "skillVocab", "skillSentence3d", "msW0", "msBlock1", "msMid4", "msBlock2", "msMid8", "msBlock3", "msPost12", "homeworkTitle", "homeworkTip", "videoConsentLabel", "consentLabel"].every((k) => !!get("ko", k) && !!get("en", k)));
-  ok("⑧ 영상 동의 문구 — 기본 false 안내 · 얼굴 안 나오는 팁", get("en", "videoConsentLabel").includes("Optional") && get("ko", "homeworkTip").includes("얼굴") && get("en", "homeworkTip").toLowerCase().includes("no face"));
+  ok("⑧ 핵심 문구 — 5가지 실력·12주·영상 숙제·동의 라벨", ["skillPronunciation", "skillReading", "skillSpeaking", "skillVocab", "skillSentence3d", "msW0", "msBlock1", "msMid4", "msBlock2", "msMid8", "msBlock3", "msPost12", "homeworkTitle", "homeworkTip", "snsConsentLabel", "consentLabel"].every((k) => !!get("ko", k) && !!get("en", k)));
+  ok("⑧ 영상 동의 문구 — 기본 false 안내 · 얼굴 안 나오는 팁", get("en", "snsConsentLabel").includes("Optional") && get("ko", "homeworkTip").includes("얼굴") && get("en", "homeworkTip").toLowerCase().includes("no face"));
+  // 🆕 2026-12-30 — 실제 게임 플레이 15~30초 3줄 안내 + SNS 홍보 활용 동의 (정확한 문구)
+  ok("⑧ 3줄 안내 — ① 15~30초 화면 녹화·폰 촬영 ② 얼굴 안 나와도 OK ③ 영상 파일/링크", get("ko", "homeworkGuide1").includes("15~30초") && get("ko", "homeworkGuide1").includes("화면 녹화") && get("ko", "homeworkGuide1").includes("폰 촬영") && get("ko", "homeworkGuide2").includes("얼굴 안 나와도 OK") && get("ko", "homeworkGuide3").includes("영상 파일") && get("ko", "homeworkGuide3").includes("Google Drive/YouTube") && get("en", "homeworkGuide1").includes("15–30") && get("en", "homeworkGuide2").toLowerCase().includes("no face") && get("en", "homeworkGuide3").includes("Google Drive/YouTube"));
+  ok("⑧ 숙제 제목 — (필수)/(required) · 빈 영상 안내 문구", get("ko", "homeworkTitle").includes("필수") && get("en", "homeworkTitle").includes("required") && get("ko", "needVideo").includes("15~30초") && get("en", "needVideo").includes("15–30s"));
+  ok("⑧ SNS 동의 문구 KO/EN 정확히 일치 (선택·불이익 0 / Optional·No penalty if unchecked)", get("ko", "snsConsentLabel") === "(선택) 이 영상을 코리언클릭 유튜브·SNS·와디즈·홍보 자료에 올려도 돼요. (원치 않으면 체크 안 해도 수업·수료에는 불이익 0!)" && get("en", "snsConsentLabel") === "(Optional) You may share this video on KoreanClick YouTube/SNS/promotional materials. (No penalty if unchecked!)", get("ko", "snsConsentLabel"));
+  // 10개 언어 i18n 키 동기화 — 새 키는 10개 언어 모두 빈 값 없이 채운다(비한국어 한글 누출 0)
+  const NEW_KEYS = ["homeworkTitle", "homeworkGuideTitle", "homeworkGuide1", "homeworkGuide2", "homeworkGuide3", "homeworkFileNote", "homeworkLabel", "needVideo", "snsConsentLabel", "snsConsentNote", "snsBadgeYes", "snsBadgeNo"];
+  const L10 = ["ko", "en", "my", "hi", "vi", "id", "th", "es", "ar", "ja"];
+  const missing10 = [];
+  const leak10 = [];
+  for (const lang of L10) {
+    const c60 = (P28_TRANSLATIONS[lang] && P28_TRANSLATIONS[lang].class60) || {};
+    for (const k of NEW_KEYS) {
+      if (!c60[k] || !String(c60[k]).trim()) missing10.push(`${lang}.${k}`);
+      else if (lang !== "ko" && lang !== "ja" && /[가-힣]/.test(String(c60[k]))) leak10.push(`${lang}.${k}`);
+    }
+  }
+  ok("⑧ 10개 언어 새 키 동기화 — 빈 값 0", missing10.length === 0, missing10.slice(0, 8).join(","));
+  ok("⑧ 비한국어 8개 언어 한글 누출 0", leak10.length === 0, leak10.slice(0, 8).join(","));
   const idx = src("i18n/locales/index.js");
   ok("⑧ locales/index.js 가 P28_TRANSLATIONS 를 p28 로 병합", idx.includes("P28_TRANSLATIONS") && idx.includes("const p28 = P28_TRANSLATIONS[lang]") && idx.includes("p27, p28, p29, battle"));
 }
@@ -252,12 +278,14 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("⑨ StudentDashboard 가 Class60Section 을 LearningNavigationSection 위에 렌더", dash.includes('import Class60Section from "@/components/student/Class60Section"') && dash.indexOf("<Class60Section />") > 0 && dash.indexOf("<Class60Section />") < dash.indexOf("<LearningNavigationSection />"));
   const comp = src("components/student/Class60Section.jsx");
   ok("⑨ Class60Section — 레벨 감지(loadMergedResearch) · 후기 불러오기·저장 · 저장 서비스", comp.includes("loadMergedResearch(") && comp.includes("loadMyClass60Reviews(") && comp.includes("saveClass60Review(") && comp.includes("resolveClass60Level("));
-  ok("⑨ Class60Section — data-testid 핵심", ["class60-section", "class60-level-badge", "class60-day-${n}", "class60-progress-bar", "class60-step-${step.no}-link", "class60-step-${step.no}-done", "class60-difficulty-${n}", "class60-satisfaction-${n}", "class60-review-text", "class60-consent", "class60-video-url", "class60-video-consent", "class60-save", "class60-homework-mission", "class60-milestones", "class60-skills", "class60-my-reviews"].every((id) => comp.includes(id)));
+  ok("⑨ Class60Section — data-testid 핵심", ["class60-section", "class60-level-badge", "class60-day-${n}", "class60-progress-bar", "class60-step-${step.no}-link", "class60-step-${step.no}-done", "class60-difficulty-${n}", "class60-satisfaction-${n}", "class60-review-text", "class60-consent", "class60-video-url", "class60-sns-consent", "class60-save", "class60-homework-mission", "class60-homework-guide", "class60-need-video", "class60-milestones", "class60-skills", "class60-my-reviews"].every((id) => comp.includes(id)));
+  ok("⑨ Class60Section — 🎬 영상 필수(빈 링크 저장 불가) · 3줄 안내 · 📢 SNS 동의 기본 false", comp.includes("videoMissing") && comp.includes("needVideo") && comp.includes("homeworkGuide1") && comp.includes("snsConsentOf(") && comp.includes("useState(false)") && comp.includes("setSnsConsent(r ? snsConsentOf(r) : false)") && comp.includes("snsConsent,") && comp.includes("disabled={saving || !ratingsOk || videoInvalid || videoMissing}"));
   ok("⑨ Class60Section — 5가지 실력 칩 · 12주 마일스톤 · 영상 숙제 렌더", comp.includes("CLASS60_SKILLS.map") && comp.includes("CLASS60_MILESTONES.map") && comp.includes("step.skillIds") && comp.includes("validateHomeworkVideoUrl"));
-  ok("⑨ Class60Section — 동의 체크박스 기본 false (초기값 false · review.share_consent === true)", comp.includes("useState(false)") && comp.includes("r.share_consent === true") && comp.includes("r.videoConsent === true"));
+  ok("⑨ Class60Section — 동의 체크박스 기본 false (초기값 false · review.share_consent === true)", comp.includes("useState(false)") && comp.includes("r.share_consent === true") && comp.includes("snsConsentOf"));
   ok("⑨ Class60Section — 영상 숙제 미션 Day 회전 키", comp.includes("homeworkMissionD${activeDay}"));
   const svc = src("lib/class60Service.js");
   ok("⑨ 서비스 — 컬렉션 kc2027_session_reviews · owner_user_id 조회 · setDoc merge", svc.includes('from "./class60Flow"') && svc.includes("CLASS60_COLLECTION") && svc.includes('where("owner_user_id", "==", id)') && svc.includes("setDoc(") && svc.includes("{ merge: true }"));
+  ok("⑨ 서비스 — 🎬 영상 링크 빈 값은 저장 거절(missing-video)", svc.includes("isHomeworkVideoMissing(payload.homeworkVideoUrl)") && svc.includes('"missing-video"'));
   ok("⑨ class60Flow 컬렉션 이름 = kc2027_session_reviews", C.CLASS60_COLLECTION === "kc2027_session_reviews");
   const adminSvc = src("lib/adminUnifiedHistoryService.js");
   ok("⑨ 관리자 서비스 — kc2027_session_reviews 읽기 포함", adminSvc.includes('listKcfCollection("kc2027_session_reviews")') && adminSvc.includes("sessionReviews"));
@@ -265,6 +293,7 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("⑨ 관리자 화면 — 궤적·실력·피드·신호등 필터·Drawer", ["CohortTrajectoryChart", "SkillActivityBars", "Class60ReviewFeed", "TRAFFIC_DEFS", "uh-traffic-pills", "uh-detail-modal", "uh-detail-overlay", "uh-traffic-badge", "uh-class60-line"].every((s) => adminComp.includes(s)));
   const panels = src("components/admin/Class60AdminPanels.jsx");
   ok("⑨ 관리자 패널 — 인라인 SVG · 후기 피드 필터 · 학생 60분 블록", panels.includes("<svg") && panels.includes("동의 완료만") && panels.includes("class60-feed-tag") && panels.includes("StudentClass60Block") && panels.includes("uh-trajectory-svg") && panels.includes("측정 대기") && panels.includes("uh-skill-bars"));
+  ok("⑨ 관리자 배지 — 📢 SNS 동의 / 🔒 비공개 (피드 · 학생 상세 · 분석 줄)", panels.includes("class60-admin-sns-badge") && panels.includes("📢 SNS 동의") && panels.includes("🔒 비공개") && adminComp.includes("uh-class60-sns-badge") && adminComp.includes("uh-class60-private-badge") && adminComp.includes("📢 SNS 동의") && adminComp.includes("🔒 비공개"));
   const pure = src("lib/adminUnifiedHistory.js");
   ok("⑨ 관리자 순수 모듈 — 신호등·실력·궤적·후기 붙이기", pure.includes("trafficLightOf") && pure.includes("filterRowsByTraffic") && pure.includes("computeSkillActivity") && pure.includes("summarizeCohortTrajectory") && pure.includes("attachClass60ToRows"));
   // 유료 API 0 · Storage 업로드 0
@@ -275,8 +304,9 @@ const UH = await import("../src/lib/unifiedHistory.js");
   ok("⑨ 유료 API · Storage 업로드 0 (₩0)", bad === "", bad);
   const sw = read("public/sw.js");
   const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑨ SW malmunclick-v1.1.68+", !!m && Number(m[1]) >= 68, m && m[0]);
+  ok("⑨ SW malmunclick-v1.1.76+", !!m && Number(m[1]) >= 76, m && m[0]);
   ok("⑨ SW 변경 주석 — 60분 수업 · 후기 · 영상 숙제 · 관리자 분석", sw.includes("주 3회 × 60분 자동 수업") && sw.includes("kc2027_session_reviews") && sw.includes("영상 숙제") && sw.includes("신호등 필터"));
+  ok("⑨ SW v1.1.76 변경 주석 — 실제 게임 플레이 15~30초 · SNS 홍보 활용 동의 · snsConsentVersion", sw.includes("snsConsentVersion") && sw.includes("SNS 홍보 활용 동의") && sw.includes("15~30초"));
   // 기존 라우트·화면 무변경 확인 (라우트 문자열 그대로)
   ok("⑨ 기존 라우트 유지 — /my-learning · /kc2027-level-test · /games/hangul-roulette", src("App.jsx").includes('path="/my-learning"') && src("App.jsx").includes('path="/kc2027-level-test"') && src("App.jsx").includes('path="/games/hangul-roulette"') && src("App.jsx").includes('path="/ai-tutor"'));
 }

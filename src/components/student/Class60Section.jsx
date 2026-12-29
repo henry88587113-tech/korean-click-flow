@@ -20,6 +20,7 @@ import {
   milestoneStateOf,
   normalizeDoneSteps,
   resolveClass60Level,
+  snsConsentOf,
   suggestClass60Day,
   validateHomeworkVideoUrl,
 } from "@/lib/class60Flow";
@@ -198,7 +199,7 @@ export default function Class60Section() {
   const [reviewText, setReviewText] = useState("");
   const [shareConsent, setShareConsent] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
-  const [videoConsent, setVideoConsent] = useState(false);
+  const [snsConsent, setSnsConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -214,7 +215,7 @@ export default function Class60Section() {
     setReviewText(r ? String(r.review_text || "") : "");
     setShareConsent(r ? r.share_consent === true : false);
     setVideoUrl(r ? String(r.homeworkVideoUrl || "") : "");
-    setVideoConsent(r ? r.videoConsent === true : false);
+    setSnsConsent(r ? snsConsentOf(r) : false);
     setErrorMsg("");
     // reviewStamp 가 바뀔 때만(다른 Day 로 이동 · 저장 완료) 폼을 맞춘다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -222,6 +223,7 @@ export default function Class60Section() {
 
   const videoCheck = useMemo(() => validateHomeworkVideoUrl(videoUrl), [videoUrl]);
   const videoInvalid = !!videoUrl.trim() && !videoCheck.ok;
+  const videoMissing = !videoUrl.trim(); // 🎬 실제 게임 플레이 15~30초 영상 숙제는 필수
   const ratingsOk = difficulty >= 1 && satisfaction >= 1;
 
   const handleSave = async () => {
@@ -234,6 +236,11 @@ export default function Class60Section() {
     }
     if (!ratingsOk) {
       setErrorMsg(t("p28.class60.needRating"));
+      return;
+    }
+    if (videoMissing) {
+      // 부드러운 안내 — 영상 링크가 비어 있으면 저장하지 않는다
+      setErrorMsg(t("p28.class60.needVideo"));
       return;
     }
     if (videoInvalid) {
@@ -258,7 +265,8 @@ export default function Class60Section() {
         stepsDone: doneStepsForDay.filter((n) => n <= 4),
         shareConsent,
         homeworkVideoUrl: videoCheck.url,
-        videoConsent,
+        snsConsent,
+        videoConsent: snsConsent,
       });
       if (!res.ok) throw new Error(res.error || "save-failed");
       setReviews((prev) => [res.review, ...prev.filter((r) => r.id !== res.review.id)]);
@@ -693,12 +701,25 @@ export default function Class60Section() {
           </label>
           <p className="mt-1 text-[10.5px] font-bold text-slate-400">{t("p28.class60.consentNote")}</p>
 
-          {/* 🎬 게임 영상 숙제 링크 (₩0 · Storage 업로드 없음) */}
-          <div data-testid="class60-homework" className="mt-3 rounded-2xl border-2 border-sky-200 bg-sky-50/60 p-3">
+          {/* 🎬 실제 게임 플레이 15~30초 영상 숙제 (필수 · ₩0 · Storage 업로드 없음) */}
+          <div data-testid="class60-homework" className="mt-3 rounded-2xl border-2 border-sky-300 bg-sky-50/60 p-3">
             <p className="text-[13px] font-black text-slate-800">{t("p28.class60.homeworkTitle")}</p>
             <p data-testid="class60-homework-mission" className="mt-0.5 break-keep text-[12px] font-bold text-sky-800">
               {t(`p28.class60.homeworkMissionD${activeDay}`)}
             </p>
+
+            {/* 3줄 안내 — 초1·70대도 3초에 이해 */}
+            <div data-testid="class60-homework-guide" className="mt-2 rounded-xl bg-white px-2.5 py-2 ring-1 ring-sky-200">
+              <p className="text-[12px] font-black text-sky-900">{t("p28.class60.homeworkGuideTitle")}</p>
+              <ol className="mt-1 space-y-1">
+                {["homeworkGuide1", "homeworkGuide2", "homeworkGuide3"].map((k) => (
+                  <li key={k} data-testid={`class60-${k}`} className="break-keep text-[12.5px] font-bold leading-snug text-slate-700">
+                    {t(`p28.class60.${k}`)}
+                  </li>
+                ))}
+              </ol>
+            </div>
+
             <p className="mt-1 break-keep text-[11.5px] font-semibold text-slate-600">{t("p28.class60.homeworkTip")}</p>
             <label htmlFor="class60-video-url" className="mt-2 block text-[12px] font-black text-slate-700">
               {t("p28.class60.homeworkLabel")}
@@ -708,6 +729,8 @@ export default function Class60Section() {
               data-testid="class60-video-url"
               type="url"
               inputMode="url"
+              aria-required="true"
+              aria-invalid={videoInvalid ? "true" : "false"}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -717,7 +740,9 @@ export default function Class60Section() {
               className={`mt-1 h-12 w-full rounded-xl border-2 bg-white px-3 text-base font-semibold text-slate-800 outline-none ${
                 videoInvalid
                   ? "border-rose-400 focus:ring-2 focus:ring-rose-200"
-                  : "border-slate-200 focus:border-sky-400 focus:ring-2 focus:ring-sky-200"
+                  : videoMissing
+                    ? "border-amber-300 focus:border-sky-400 focus:ring-2 focus:ring-sky-200"
+                    : "border-slate-200 focus:border-sky-400 focus:ring-2 focus:ring-sky-200"
               }`}
             />
             {videoInvalid ? (
@@ -727,23 +752,33 @@ export default function Class60Section() {
                   : "p28.class60.homeworkInvalidUrl")}
               </p>
             ) : null}
+            {videoMissing ? (
+              <p data-testid="class60-need-video" role="status" className="mt-1 break-keep rounded-lg bg-amber-50 px-2 py-1.5 text-[11.5px] font-black text-amber-800 ring-1 ring-amber-200">
+                {t("p28.class60.needVideo")}
+              </p>
+            ) : null}
+            <p className="mt-1 break-keep text-[10.5px] font-bold text-slate-500">{t("p28.class60.homeworkFileNote")}</p>
+
+            {/* 📢 SNS 홍보 활용 동의 — 선택 · 기본 꺼짐(미체크) · 체크 안 해도 불이익 0 */}
             <label
-              htmlFor="class60-video-consent"
+              htmlFor="class60-sns-consent"
+              data-testid="class60-sns-consent-wrap"
               className={`mt-2 flex min-h-[48px] cursor-pointer items-start gap-2.5 rounded-xl border-2 px-3 py-2.5 transition ${
-                videoConsent ? "border-sky-300 bg-white" : "border-slate-200 bg-white/70 hover:border-sky-200"
+                snsConsent ? "border-sky-300 bg-white" : "border-slate-200 bg-white/70 hover:border-sky-200"
               }`}
             >
               <input
-                id="class60-video-consent"
-                data-testid="class60-video-consent"
+                id="class60-sns-consent"
+                data-testid="class60-sns-consent"
+                data-default="false"
                 type="checkbox"
                 className="mt-0.5 h-5 w-5 shrink-0 accent-sky-600"
-                checked={videoConsent}
-                onChange={(e) => setVideoConsent(e.target.checked)}
+                checked={snsConsent}
+                onChange={(e) => setSnsConsent(e.target.checked)}
               />
-              <span className="break-keep text-[12px] font-black leading-relaxed text-slate-800">{t("p28.class60.videoConsentLabel")}</span>
+              <span className="break-keep text-[12px] font-black leading-relaxed text-slate-800">{t("p28.class60.snsConsentLabel")}</span>
             </label>
-            <p className="mt-1 text-[10.5px] font-bold text-slate-400">{t("p28.class60.videoConsentNote")}</p>
+            <p className="mt-1 text-[10.5px] font-bold text-slate-400">{t("p28.class60.snsConsentNote")}</p>
           </div>
 
           {!uid ? (
@@ -753,10 +788,10 @@ export default function Class60Section() {
           <button
             type="button"
             data-testid="class60-save"
-            disabled={saving || !ratingsOk || videoInvalid}
+            disabled={saving || !ratingsOk || videoInvalid || videoMissing}
             onClick={handleSave}
             className={`mt-3 flex min-h-[56px] w-full items-center justify-center rounded-2xl px-4 text-[15px] font-black text-white shadow-md transition active:scale-[0.99] ${
-              saving || !ratingsOk || videoInvalid
+              saving || !ratingsOk || videoInvalid || videoMissing
                 ? "cursor-not-allowed bg-slate-300"
                 : "bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-105"
             }`}
@@ -806,7 +841,7 @@ export default function Class60Section() {
                     <span className="font-bold text-slate-500">· {Number(r.difficulty) || 0}/5</span>
                     {r.homeworkVideoUrl ? (
                       <span className="rounded-full bg-sky-100 px-2 py-0.5 text-sky-800">
-                        {t("p28.class60.videoLink")}{r.videoConsent ? ` · ${t("p28.class60.videoConsentOn")}` : ""}
+                        {t("p28.class60.videoLink")}{snsConsentOf(r) ? ` · ${t("p28.class60.snsBadgeYes")}` : ` · ${t("p28.class60.snsBadgeNo")}`}
                       </span>
                     ) : null}
                     {r.updated_at ? (

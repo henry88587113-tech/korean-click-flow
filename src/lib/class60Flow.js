@@ -18,6 +18,11 @@ export const CLASS60_TOTAL_MINUTES = 60;
 export const CLASS60_STEP_COUNT = 5;
 export const CLASS60_MAX_REVIEW_LEN = 200;
 export const CLASS60_MAX_VIDEO_URL_LEN = 500;
+/** 🎬 실제 게임 플레이 영상 숙제 기준(초1·70대도 3초에 이해하는 3줄 안내) — 15~30초 */
+export const CLASS60_HOMEWORK_CLIP_MIN_SEC = 15;
+export const CLASS60_HOMEWORK_CLIP_MAX_SEC = 30;
+/** 📢 SNS 홍보 활용 동의 문구 버전 — 동의 시각과 함께 문서에 저장해 나중에 문구가 바뀌어도 근거를 남긴다 */
+export const CLASS60_SNS_CONSENT_VERSION = "2026-12-30";
 export const CLASS60_LEVELS = ["BEGINNER", "INTERMEDIATE"];
 export const CLASS60_DAY_NUMBERS = [1, 2, 3];
 export const CLASS60_STAGES = ["pre", "mid4", "mid8", "post12"];
@@ -365,6 +370,25 @@ export function validateHomeworkVideoUrl(raw) {
   }
 }
 
+/**
+ * 🎬 영상 숙제는 필수 — 링크가 비어 있으면 제출할 수 없다(부드러운 안내 문구로 안내).
+ * @returns {boolean} true = 비어 있음(제출 불가)
+ */
+export function isHomeworkVideoMissing(raw) {
+  return !String(raw === null || raw === undefined ? "" : raw).trim();
+}
+
+/**
+ * 📢 SNS 홍보 활용 동의 여부 — 최신 snsConsent 가 있으면 그 값,
+ * 옛 문서(snsConsent 없이 videoConsent 만 있던 2026-12-29 이전)는 videoConsent 를 같은 뜻으로 읽는다.
+ * 기본값은 항상 false(미체크).
+ */
+export function snsConsentOf(r) {
+  if (!r || typeof r !== "object") return false;
+  if (typeof r.snsConsent === "boolean") return r.snsConsent;
+  return r.videoConsent === true;
+}
+
 function safeIdPart(v) {
   return String(v === null || v === undefined ? "" : v)
     .replace(/[^A-Za-z0-9_-]/g, "_")
@@ -393,13 +417,15 @@ export function buildSessionReview(input = {}) {
     shareConsent,
     homeworkVideoUrl,
     videoConsent,
+    snsConsent,
     nowIso,
     createdIso,
   } = input;
   const v = validateSessionReview(input);
   const now = String(nowIso || new Date().toISOString());
   const video = validateHomeworkVideoUrl(homeworkVideoUrl);
-  const vConsent = videoConsent === true;
+  // 📢 SNS 홍보 활용 동의 — 기본 false(미체크). 새 호출은 snsConsent, 옛 호출(videoConsent 만)도 같은 뜻으로 받는다.
+  const vConsent = snsConsent === true || (snsConsent === undefined && videoConsent === true);
   const dayNo = CLASS60_DAY_NUMBERS.includes(Number(day)) ? Number(day) : 1;
   return {
     program_id: CLASS60_PROGRAM_ID,
@@ -418,6 +444,11 @@ export function buildSessionReview(input = {}) {
     // 🎬 게임 영상 숙제 — 외부 링크만(Storage 업로드 0 · ₩0) · 익명 활용 동의 기본 false · 동의 시각 기록
     homeworkVideoUrl: video.ok ? video.url : "",
     homeworkGameTag: homeworkGameTagOfDay(dayNo),
+    // 📢 SNS 홍보 활용 동의 — 2026-12-30 문구 버전 · 시각(미동의=null) · 기본 false
+    snsConsent: vConsent,
+    snsConsentAt: vConsent ? now : null,
+    snsConsentVersion: CLASS60_SNS_CONSENT_VERSION,
+    // 옛 관리자 화면·기존 문서와 호환용(같은 값으로 함께 저장)
     videoConsent: vConsent,
     videoConsentAt: vConsent ? now : "",
     created_at: String(createdIso || now),
@@ -466,12 +497,16 @@ export function summarizeClass60Reviews(reviews = [], { nowMs = Date.now() } = {
     String(b.id).localeCompare(String(a.id))
   );
   const hasVideo = (r) => validateHomeworkVideoUrl(r.homeworkVideoUrl).ok && !!String(r.homeworkVideoUrl || "").trim();
+  const hasSnsConsent = (r) => hasVideo(r) && snsConsentOf(r);
   return {
     total: rows.length,
     students: students.size,
     consentCount: rows.filter((r) => r.share_consent === true).length,
     videoLinkCount: rows.filter(hasVideo).length,
-    videoConsentCount: rows.filter((r) => hasVideo(r) && r.videoConsent === true).length,
+    // 📢 SNS 홍보 활용 동의 건수(옛 videoConsent 포함 · videoConsentCount 는 호환용 같은 값)
+    snsConsentCount: rows.filter(hasSnsConsent).length,
+    videoConsentCount: rows.filter(hasSnsConsent).length,
+    videoPrivateCount: rows.filter((r) => hasVideo(r) && !snsConsentOf(r)).length,
     avgDifficulty: avg(diffs),
     avgSatisfaction: avg(sats),
     weekKey,
@@ -492,8 +527,11 @@ export function summarizeClass60Reviews(reviews = [], { nowMs = Date.now() } = {
       consent: r.share_consent === true,
       videoUrl: hasVideo(r) ? String(r.homeworkVideoUrl).trim() : "",
       videoGameTag: String(r.homeworkGameTag || ""),
-      videoConsent: r.videoConsent === true,
-      videoConsentAt: String(r.videoConsentAt || ""),
+      snsConsent: snsConsentOf(r),
+      snsConsentAt: String(r.snsConsentAt || r.videoConsentAt || ""),
+      snsConsentVersion: String(r.snsConsentVersion || ""),
+      videoConsent: snsConsentOf(r),
+      videoConsentAt: String(r.snsConsentAt || r.videoConsentAt || ""),
       updatedAt: String(r.updated_at || ""),
     })),
   };

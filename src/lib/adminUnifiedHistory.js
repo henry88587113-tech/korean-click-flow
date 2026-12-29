@@ -25,7 +25,7 @@ import {
 } from "./kc2027Growth.js";
 import { SITE_META, emailToKey, gameLabelOf } from "./unifiedHistory.js";
 import { cleanEmail } from "./recruit2027.js";
-import { CLASS60_SKILLS, CLASS60_HOMEWORK_GAME_LABELS } from "./class60Flow.js";
+import { CLASS60_SKILLS, CLASS60_HOMEWORK_GAME_LABELS, snsConsentOf } from "./class60Flow.js";
 
 /** 연구 엔진(generate_growth_report.py)과 같은 테스트 키 규칙 */
 export const TEST_KEY_RE = /^c_(lingolive|test|qa|demo|sample)/i;
@@ -689,8 +689,12 @@ export function normalizeClass60ReviewDoc(r = {}) {
     shareConsent: r.share_consent === true,
     videoUrl: hasVideo ? String(r.homeworkVideoUrl).trim() : "",
     videoGameTag: Object.prototype.hasOwnProperty.call(CLASS60_HOMEWORK_GAME_LABELS, String(r.homeworkGameTag || "")) ? String(r.homeworkGameTag) : "",
-    videoConsent: r.videoConsent === true,
-    videoConsentAt: String(r.videoConsentAt || ""),
+    // 📢 SNS 홍보 활용 동의 — 새 snsConsent 우선, 옛 문서(videoConsent 만)도 같은 뜻으로 읽는다 · 기본 false
+    snsConsent: snsConsentOf(r),
+    snsConsentAt: String(r.snsConsentAt || r.videoConsentAt || ""),
+    snsConsentVersion: String(r.snsConsentVersion || ""),
+    videoConsent: snsConsentOf(r),
+    videoConsentAt: String(r.snsConsentAt || r.videoConsentAt || ""),
     updatedAt: String(r.updated_at || ""),
   };
 }
@@ -741,6 +745,8 @@ export function attachClass60ToRows(rows = [], sessionReviews = [], nowMs = Date
       avgDifficulty: avg(dif),
       videoLinks: list.filter((r) => !!r.videoUrl).length,
       videoConsent: list.filter((r) => !!r.videoUrl && r.videoConsent).length,
+      snsConsent: list.filter((r) => !!r.videoUrl && r.snsConsent).length,
+      videoPrivate: list.filter((r) => !!r.videoUrl && !r.snsConsent).length,
       reviews: list,
     };
     // 최근 활동일 = 게임 세션 ∪ 60분 수업 후기

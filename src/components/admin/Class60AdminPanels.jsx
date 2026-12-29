@@ -191,12 +191,12 @@ export function Class60ReviewFeed({ reviews = [], nowMs = Date.now(), unavailabl
   const summary = useMemo(() => summarizeClass60Reviews(reviews || [], { nowMs }), [reviews, nowMs]);
   const list = useMemo(() => {
     let arr = summary.recent || [];
-    if (consentOnly) arr = arr.filter((r) => r.videoUrl && r.videoConsent);
+    if (consentOnly) arr = arr.filter((r) => r.videoUrl && r.snsConsent);
     if (gameTag !== "all") arr = arr.filter((r) => r.videoUrl && r.videoGameTag === gameTag);
     return arr;
   }, [summary, consentOnly, gameTag]);
   const videoConsentTotal = useMemo(
-    () => summarizeClass60Reviews(reviews || [], { nowMs }).videoConsentCount,
+    () => summarizeClass60Reviews(reviews || [], { nowMs }).snsConsentCount,
     [reviews, nowMs]
   );
 
@@ -209,8 +209,8 @@ export function Class60ReviewFeed({ reviews = [], nowMs = Date.now(), unavailabl
             kc2027_session_reviews · 읽기 전용 · 학생이 누른 별점·후기·영상 링크(동의 시 🟢)
           </p>
         </div>
-        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-700">
-          🎬 활용 동의 {videoConsentTotal}건
+        <span data-testid="class60-admin-sns-total" className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-700">
+          📢 SNS 동의 {videoConsentTotal}건
         </span>
       </div>
 
@@ -223,7 +223,9 @@ export function Class60ReviewFeed({ reviews = [], nowMs = Date.now(), unavailabl
           ["평균 만족도", summary.avgSatisfaction == null ? "—" : `${summary.avgSatisfaction}/5`],
           ["평균 난이도", summary.avgDifficulty == null ? "—" : `${summary.avgDifficulty}/5`],
           ["익명 후기 동의", summary.consentCount],
-          ["🎬 영상 링크", `${summary.videoLinkCount} (동의 ${summary.videoConsentCount})`],
+          ["🎬 영상 링크", summary.videoLinkCount],
+          ["📢 SNS 동의", summary.snsConsentCount],
+          ["🔒 비공개", summary.videoPrivateCount],
         ].map(([label, value]) => (
           <div key={label} className="rounded-lg bg-slate-50 px-2 py-1.5 text-center">
             <div className="text-[10px] font-bold text-slate-500">{label}</div>
@@ -242,7 +244,7 @@ export function Class60ReviewFeed({ reviews = [], nowMs = Date.now(), unavailabl
             consentOnly ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
           }`}
         >
-          🟢 영상 동의 완료만
+          📢 SNS 동의
         </button>
         <select
           aria-label="게임 태그 필터"
@@ -274,7 +276,7 @@ export function Class60ReviewFeed({ reviews = [], nowMs = Date.now(), unavailabl
       ) : (
         <ul className="mt-2.5 space-y-2" data-testid="class60-admin-list">
           {list.map((r) => (
-            <li key={r.id} data-testid="class60-admin-item" data-consent={r.videoConsent ? "1" : "0"} data-game={r.videoGameTag || ""} className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+            <li key={r.id} data-testid="class60-admin-item" data-consent={r.snsConsent ? "1" : "0"} data-sns={r.snsConsent ? "1" : "0"} data-game={r.videoGameTag || ""} className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
               <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-extrabold text-slate-700">
                 <span className="text-slate-800">{r.name}</span>
                 <span className="rounded-full border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-600">{r.classId === "INTERMEDIATE" ? "중급" : "초급"}</span>
@@ -293,10 +295,10 @@ export function Class60ReviewFeed({ reviews = [], nowMs = Date.now(), unavailabl
                   <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-extrabold text-slate-600 ring-1 ring-slate-200">
                     {homeworkGameLabelOf(r.videoGameTag) || "게임 태그 없음"}
                   </span>
-                  {r.videoConsent ? (
-                    <span data-testid="class60-admin-video-consent" className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">🟢 영상 활용 동의</span>
+                  {r.snsConsent ? (
+                    <span data-testid="class60-admin-sns-badge" data-sns="1" className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10.5px] font-extrabold text-white">📢 SNS 동의</span>
                   ) : (
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10.5px] font-extrabold text-slate-600">⚪ 영상 동의 없음</span>
+                    <span data-testid="class60-admin-sns-badge" data-sns="0" className="rounded-full bg-slate-200 px-2 py-0.5 text-[10.5px] font-extrabold text-slate-600">🔒 비공개</span>
                   )}
                 </div>
               ) : (
@@ -399,9 +401,9 @@ export function StudentClass60Block({ row }) {
                     <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-slate-600 ring-1 ring-slate-200">
                       {homeworkGameLabelOf(r.videoGameTag) || "게임"}
                     </span>
-                    {r.videoConsent
-                      ? <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">🟢 활용 동의</span>
-                      : <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-600">⚪ 동의 없음</span>}
+                    {r.snsConsent
+                      ? <span data-testid="class60-admin-sns-badge" data-sns="1" className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">📢 SNS 동의</span>
+                      : <span data-testid="class60-admin-sns-badge" data-sns="0" className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-600">🔒 비공개</span>}
                   </div>
                 ) : null}
               </li>

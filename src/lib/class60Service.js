@@ -15,6 +15,7 @@ import {
   buildSessionReview,
   validateSessionReview,
   validateHomeworkVideoUrl,
+  isHomeworkVideoMissing,
 } from "./class60Flow";
 
 export { CLASS60_COLLECTION };
@@ -37,9 +38,9 @@ export async function loadMyClass60Reviews(uid) {
 }
 
 /**
- * 오늘 후기 저장 (별점 2개 필수 · 후기 글·영상 링크는 선택 · 익명 동의 기본 false)
+ * 오늘 후기 저장 (별점 2개 필수 · 🎬 실제 게임 플레이 15~30초 영상 링크 필수 · 📢 SNS 동의 기본 false)
  * @param {object} p { uid, email, displayName, level, day, dayKey, weekKey, difficulty, satisfaction,
- *                     reviewText, stepsDone, shareConsent, homeworkVideoUrl, videoConsent }
+ *                     reviewText, stepsDone, shareConsent, homeworkVideoUrl, snsConsent }
  * @returns {Promise<{ok:boolean, id?:string, review?:object, error?:string}>}
  */
 export async function saveClass60Review(payload = {}) {
@@ -47,6 +48,8 @@ export async function saveClass60Review(payload = {}) {
   if (!uid) return { ok: false, error: "not-authenticated" };
   const rated = validateSessionReview({ difficulty: payload.difficulty, satisfaction: payload.satisfaction });
   if (!rated.ok) return { ok: false, error: `missing-rating:${rated.errors.join(",")}` };
+  // 🎬 영상 숙제는 필수 — 빈 링크는 저장하지 않는다(화면에서는 부드러운 안내 문구)
+  if (isHomeworkVideoMissing(payload.homeworkVideoUrl)) return { ok: false, error: "missing-video" };
   const video = validateHomeworkVideoUrl(payload.homeworkVideoUrl);
   if (!video.ok) return { ok: false, error: `invalid-video-url:${video.error}` };
 

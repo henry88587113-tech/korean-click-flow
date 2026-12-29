@@ -138,7 +138,13 @@ function Class60Line({ row }) {
       </span>
       <span title="Pre 대비 최신 레벨테스트 향상폭">Pre→최신 Δ {gain}</span>
       <span title="마지막 활동일">🕒 {days}</span>
-      {c60.videoLinks ? <span className="text-sky-700" title="제출한 게임 영상 숙제 링크">🎬 {c60.videoLinks}{c60.videoConsent ? ` (동의 ${c60.videoConsent})` : ""}</span> : null}
+      {c60.videoLinks ? (
+        <span className="inline-flex flex-wrap items-center gap-1" title="제출한 실제 게임 영상 숙제 — SNS 동의/비공개">
+          <span className="text-sky-700">🎬 {c60.videoLinks}</span>
+          <span data-testid="uh-class60-sns-badge" data-sns="1" className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700">📢 SNS 동의 {c60.snsConsent || 0}</span>
+          <span data-testid="uh-class60-private-badge" data-sns="0" className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-600">🔒 비공개 {c60.videoPrivate || 0}</span>
+        </span>
+      ) : null}
     </div>
   );
 }
