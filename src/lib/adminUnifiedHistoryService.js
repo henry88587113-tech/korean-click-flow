@@ -78,7 +78,7 @@ async function listKcfCollection(name) {
 
 /** 관리자 탭 1회 조회 — 새로고침 버튼을 누를 때만 실행 */
 export async function loadAdminUnifiedHistory() {
-  const [histRes, applications, users, approvals, penalties] = await Promise.all([
+  const [histRes, applications, users, approvals, penalties, sessionReviews] = await Promise.all([
     fetchStudentHistoryDocs()
       .then((docs) => ({ ok: true, docs, error: "" }))
       .catch((e) => ({ ok: false, docs: [], error: String((e && e.message) || e || "load_failed") })),
@@ -86,6 +86,8 @@ export async function loadAdminUnifiedHistory() {
     listKcfCollection("users"),
     listKcfCollection("kcc_2027_approvals"),
     listKcfCollection("kct_penalties"),
+    // 🎬 60분 수업 후기 · 영상 숙제 링크 (kc2027_session_reviews — 읽기 공개 · 읽기 전용)
+    listKcfCollection("kc2027_session_reviews"),
   ]);
   return {
     historyDocs: histRes.docs,
@@ -94,6 +96,7 @@ export async function loadAdminUnifiedHistory() {
     users: users || [],
     approvals: approvals || [],
     penalties: penalties || null,
+    sessionReviews: sessionReviews || null,
     fetchedAt: Date.now(),
   };
 }

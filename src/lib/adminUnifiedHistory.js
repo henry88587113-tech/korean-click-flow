@@ -25,6 +25,7 @@ import {
 } from "./kc2027Growth.js";
 import { SITE_META, emailToKey, gameLabelOf } from "./unifiedHistory.js";
 import { cleanEmail } from "./recruit2027.js";
+import { CLASS60_SKILLS, CLASS60_HOMEWORK_GAME_LABELS } from "./class60Flow.js";
 
 /** 연구 엔진(generate_growth_report.py)과 같은 테스트 키 규칙 */
 export const TEST_KEY_RE = /^c_(lingolive|test|qa|demo|sample)/i;
@@ -151,6 +152,7 @@ export function buildStudentRows(src = {}) {
   const users = Array.isArray(src.users) ? src.users : [];
   const approvals = Array.isArray(src.approvals) ? src.approvals : [];
   const penalties = Array.isArray(src.penalties) ? src.penalties : null;
+  const sessionReviews = Array.isArray(src.sessionReviews) ? src.sessionReviews : [];
   const nowMs = Number.isFinite(Number(src.nowMs)) ? Number(src.nowMs) : Date.now();
 
   /* 1) student_history — 테스트 키는 빼고 키별로 */
@@ -327,6 +329,13 @@ export function buildStudentRows(src = {}) {
       daysSinceLast,
       sessions: recentSessions,
     });
+  }
+
+  /* 7) 🎬 60분 수업 후기(kc2027_session_reviews) 를 학생 줄에 붙인다 — uid 우선, 없으면 이메일 */
+  attachClass60ToRows(rows, sessionReviews, nowMs);
+
+  for (const row of rows) {
+    row.traffic = trafficLightOf(row);
   }
 
   rows.sort((a, b) => b.growth.items - a.growth.items || b.growth.count - a.growth.count || String(a.name).localeCompare(String(b.name), "ko"));
@@ -525,3 +534,223 @@ export function buildCsv(rows = []) {
 
 /** 테스트 표시용 날짜(YYYY.MM.DD) — 재수출 */
 export { formatTestDate };
+
+/* ═════════════════════════ 📊 관리자 분석 확장 (2026-12-29) ═════════════════════════
+ *  · 5가지 핵심 실력 분포 · 12주 궤적(Pre→Mid 1→Mid 2→Post) · 신호등 필터 · 60분 수업 후기·영상 숙제
+ *  · 모두 순수 함수 (브라우저/Node 공용) · 가짜 숫자 0 (기록이 없으면 null/0 + honest label)
+ */
+
+/** 5가지 핵심 실력 (관리자 화면 라벨) */
+export const SKILL_DEFS = CLASS60_SKILLS.map((s, i) => ({
+  id: s.id,
+  emoji: s.emoji,
+  label: ["발음", "읽기", "말하기", "어휘·타이핑", "문장나열·3D"][i] || s.id,
+}));
+
+const SKILL_GAME_SETS = {
+  pronunciation: ["hangul_roulette", "pronunciation", "shadowing"],
+  reading: ["reading", "listening", "listen_and_repeat", "listen_repeat", "listen_repeat_book", "listening_dictation", "dictation"],
+  speaking: ["speaking", "tikitaka", "tikkitaka", "buddy_chat", "ai_tutor", "ko_en_speak"],
+  vocab: ["lingo_match", "word_rain", "word_defense", "word_match", "word_puzzle", "word_rush", "spelling", "image_word_typing", "typing", "verb_typing", "vocab_match", "vocab-match", "synonym_hunt", "synonym-hunt", "context_vocab", "context-vocab", "initial_consonant_ai", "image-click"],
+  sentence3d: ["fill_blank", "fill-blank", "sentence_order", "sentence-order", "sentence_transform", "wrong_sentence", "sentence_chain_ai", "escape", "escape_room", "scramble", "twentyq", "topik_exam", "mock_exam", "pattern", "pattern-training", "pattern_expansion", "pattern-expansion", "card_flip", "card-flip"],
+};
+
+/** 세션 1개 → 5가지 핵심 실력 중 하나 (이 Wheels 데이터는 근사 분류 · 모르면 null) */
+export function skillOfSession(s) {
+  if (!s || typeof s !== "object") return null;
+  const site = String(s.site || "");
+  const game = String(s.game || "").toLowerCase();
+  for (const skill of Object.keys(SKILL_GAME_SETS)) {
+    if (SKILL_GAME_SETS[skill].includes(game)) return skill;
+  }
+  if (site === "readclick") return "reading";
+  if (site === "drive_tikitaka") return "speaking";
+  if (site === "malmun3d" || site === "playon3d") return "sentence3d";
+  if (site === "battlelingo") return "sentence3d";
+  return null;
+}
+
+/** 세션 목록 → 5가지 실력별 판 수 */
+export function skillBreakdownOfSessions(sessions = []) {
+  const out = { pronunciation: 0, reading: 0, speaking: 0, vocab: 0, sentence3d: 0, unknown: 0 };
+  for (const s of Array.isArray(sessions) ? sessions : []) {
+    const k = skillOfSession(s);
+    if (k) out[k] += 1;
+    else out.unknown += 1;
+  }
+  out.total = out.pronunciation + out.reading + out.speaking + out.vocab + out.sentence3d;
+  return out;
+}
+
+/** 전체 코호트 5가지 실력 활동 분포 (판 수 · 비율 %) */
+export function computeSkillActivity(rows = []) {
+  const counts = { pronunciation: 0, reading: 0, speaking: 0, vocab: 0, sentence3d: 0 };
+  for (const r of Array.isArray(rows) ? rows : []) {
+    for (const s of r.sessions || []) {
+      const k = skillOfSession(s);
+      if (k) counts[k] += 1;
+    }
+  }
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  return {
+    counts,
+    total,
+    items: SKILL_DEFS.map((d) => ({
+      ...d,
+      count: counts[d.id],
+      pct: total > 0 ? Math.round((counts[d.id] / total) * 100) : 0,
+    })),
+  };
+}
+
+/** 12주 궤적 단계 — Pre → Mid 1 → Mid 2 → Post */
+export const TRAJECTORY_STAGES = [
+  { id: "pre", label: "Pre" },
+  { id: "mid4", label: "Mid 1" },
+  { id: "mid8", label: "Mid 2" },
+  { id: "post12", label: "Post" },
+];
+
+/** 코호트 레벨테스트 평균 궤적 — 전체 + 초급/중급 분리 · 응시 0명이면 waiting */
+export function summarizeCohortTrajectory(rows = []) {
+  const list = Array.isArray(rows) ? rows : [];
+  const stat = (stage, where) => {
+    let sum = 0;
+    let n = 0;
+    for (const r of list) {
+      if (where && !where(r)) continue;
+      const t = r && r.levelTests && r.levelTests[stage];
+      const acc = t ? Number(t.accuracy) : NaN;
+      if (Number.isFinite(acc)) {
+        sum += acc;
+        n += 1;
+      }
+    }
+    return { avg: n > 0 ? Math.round((sum / n) * 10) / 10 : null, n };
+  };
+  const stages = TRAJECTORY_STAGES.map((st) => {
+    const all = stat(st.id);
+    const beg = stat(st.id, (r) => r.classId === "BEGINNER");
+    const intl = stat(st.id, (r) => r.classId === "INTERMEDIATE");
+    return {
+      id: st.id,
+      label: st.label,
+      avg: all.avg,
+      n: all.n,
+      waiting: all.n === 0,
+      byClass: { BEGINNER: beg, INTERMEDIATE: intl },
+    };
+  });
+  return {
+    stages,
+    hasAny: stages.some((s) => s.n > 0),
+    hasClassSplit: stages.some((s) => s.byClass.BEGINNER.n > 0 && s.byClass.INTERMEDIATE.n > 0),
+  };
+}
+
+/** 🚦 신호등 — 한 번에 도움이 필요한 학생만 골라 보기 */
+export const TRAFFIC_DEFS = [
+  { id: "all", emoji: "🧭", label: "전체" },
+  { id: "green", emoji: "🟢", label: "향상 중" },
+  { id: "yellow", emoji: "🟡", label: "정체·활동 부족" },
+  { id: "red", emoji: "🔴", label: "3일↑ 미접속·위험" },
+];
+
+/** 학생 1명의 신호등 — 🔴 3일↑(또는 기록 없음) → 🟢 향상폭>0 → 🟡 그 외 */
+export function trafficLightOf(row = {}) {
+  const days = row.daysSinceLast;
+  if (days == null || days >= 3) return { id: "red", emoji: "🔴", label: "3일↑ 미접속·위험" };
+  if (row.gain && Number(row.gain.gainPp) > 0) return { id: "green", emoji: "🟢", label: "향상 중" };
+  return { id: "yellow", emoji: "🟡", label: "정체·활동 부족" };
+}
+
+/** 신호등 필터 (단일 선택 · all 은 전체) */
+export function filterRowsByTraffic(rows = [], trafficId = "all") {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!trafficId || trafficId === "all") return list;
+  return list.filter((r) => (r.traffic ? r.traffic.id : trafficLightOf(r).id) === trafficId);
+}
+
+/** 60분 수업 후기 문서 정리 (관리자 화면 표시용) */
+export function normalizeClass60ReviewDoc(r = {}) {
+  const hasVideo = /^https:\/\//i.test(String(r.homeworkVideoUrl || "").trim());
+  return {
+    id: String(r.id || r.__id || ""),
+    owner_user_id: String(r.owner_user_id || ""),
+    email: cleanEmail(r.email || ""),
+    name: String(r.display_name || r.email || "—"),
+    classId: normalizeClassId(r.class_id) || "",
+    day: [1, 2, 3].includes(Number(r.day)) ? Number(r.day) : 1,
+    dayKey: String(r.day_key || ""),
+    weekKey: String(r.week_key || ""),
+    difficulty: Math.max(0, Math.min(5, Number(r.difficulty) || 0)),
+    satisfaction: Math.max(0, Math.min(5, Number(r.satisfaction) || 0)),
+    text: String(r.review_text || ""),
+    shareConsent: r.share_consent === true,
+    videoUrl: hasVideo ? String(r.homeworkVideoUrl).trim() : "",
+    videoGameTag: Object.prototype.hasOwnProperty.call(CLASS60_HOMEWORK_GAME_LABELS, String(r.homeworkGameTag || "")) ? String(r.homeworkGameTag) : "",
+    videoConsent: r.videoConsent === true,
+    videoConsentAt: String(r.videoConsentAt || ""),
+    updatedAt: String(r.updated_at || ""),
+  };
+}
+
+/** 🎬 숙제 영상 게임 태그 → 사람이 읽는 이름 */
+export function homeworkGameLabelOf(tag) {
+  return CLASS60_HOMEWORK_GAME_LABELS[String(tag || "")] || "";
+}
+
+/** 학생 줄(rows)에 60분 수업 후기(세션 수·영상 링크·후기 목록)를 붙이고 최근 활동일을 합친다 */
+export function attachClass60ToRows(rows = [], sessionReviews = [], nowMs = Date.now()) {
+  const reviews = (Array.isArray(sessionReviews) ? sessionReviews : []).map(normalizeClass60ReviewDoc);
+  const byUid = new Map();
+  const byEmail = new Map();
+  const byKey = new Map();
+  for (const r of reviews) {
+    if (r.owner_user_id) {
+      const arr = byUid.get(r.owner_user_id) || [];
+      arr.push(r);
+      byUid.set(r.owner_user_id, arr);
+    }
+    if (r.email) {
+      const arr = byEmail.get(r.email) || [];
+      arr.push(r);
+      byEmail.set(r.email, arr);
+      const k = emailToKey(r.email);
+      if (k) {
+        const kb = byKey.get(k) || [];
+        kb.push(r);
+        byKey.set(k, kb);
+      }
+    }
+  }
+  for (const row of Array.isArray(rows) ? rows : []) {
+    let mine = row.uid ? byUid.get(String(row.uid)) : null;
+    if (!mine && row.email) mine = byEmail.get(cleanEmail(row.email)) || null;
+    if (!mine && row.key) mine = byKey.get(String(row.key)) || null;
+    const list = (mine || []).slice().sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    const sat = list.map((r) => r.satisfaction).filter((n) => n >= 1);
+    const dif = list.map((r) => r.difficulty).filter((n) => n >= 1);
+    const avg = (arr) => (arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null);
+    const lastAt = list[0] ? list[0].updatedAt : "";
+    row.class60 = {
+      sessions: list.length,
+      lastAt,
+      lastDay: lastAt ? kstDayOf(Date.parse(lastAt)) : "",
+      avgSatisfaction: avg(sat),
+      avgDifficulty: avg(dif),
+      videoLinks: list.filter((r) => !!r.videoUrl).length,
+      videoConsent: list.filter((r) => !!r.videoUrl && r.videoConsent).length,
+      reviews: list,
+    };
+    // 최근 활동일 = 게임 세션 ∪ 60분 수업 후기
+    const prevMs = Date.parse(row.lastAt || "");
+    const revMs = Date.parse(lastAt || "");
+    if (Number.isFinite(revMs) && (!Number.isFinite(prevMs) || revMs > prevMs)) {
+      row.lastAt = lastAt;
+      row.lastDay = row.class60.lastDay;
+      row.daysSinceLast = daysSinceKst(lastAt, nowMs);
+    }
+  }
+  return rows;
+}

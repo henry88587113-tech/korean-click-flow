@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   BarChart3,
   ChevronDown,
-  ChevronUp,
   Download,
   FlaskConical,
   Gamepad2,
@@ -21,15 +20,23 @@ import {
   APP_TILE_SHORT,
   FILTER_DEFS,
   SORT_DEFS,
+  TRAFFIC_DEFS,
   buildCsv,
   buildStudentRows,
   filterRows,
+  filterRowsByTraffic,
   formatKstDateTime,
   formatTestDate,
   kstDayOf,
   sortRows,
   summarizeCohort,
 } from "@/lib/adminUnifiedHistory";
+import {
+  Class60ReviewFeed,
+  CohortTrajectoryChart,
+  SkillActivityBars,
+  StudentClass60Block,
+} from "@/components/admin/Class60AdminPanels";
 
 /**
  * 📊 전체 학생 통합 이력 (5대 앱 합산) — 관리자 · #/admin?section=unified-history
@@ -98,7 +105,41 @@ function RowBadges({ row }) {
           ⚠ {row.penalty.label}
         </span>
       ) : null}
+      {row.traffic ? (
+        <span
+          data-testid="uh-traffic-badge"
+          data-traffic={row.traffic.id}
+          title={`신호등 — ${row.traffic.label}`}
+          className={cls(
+            "rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold",
+            row.traffic.id === "green"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : row.traffic.id === "yellow"
+                ? "border-amber-200 bg-amber-50 text-amber-700"
+                : "border-rose-200 bg-rose-50 text-rose-700"
+          )}
+        >
+          {row.traffic.emoji} {row.traffic.label}
+        </span>
+      ) : null}
     </span>
+  );
+}
+
+/** 교실 60분 수업 핵심 지표 한 줄 — 60분 세션 수 · Pre→최신 Δ · 마지막 활동 */
+function Class60Line({ row }) {
+  const c60 = row.class60 || { sessions: 0 };
+  const gain = row.gain ? `${row.gain.gainPp > 0 ? "+" : ""}${row.gain.gainPp}%p` : "—";
+  const days = row.daysSinceLast == null ? "기록 없음" : row.daysSinceLast === 0 ? "오늘" : `${row.daysSinceLast}일 전`;
+  return (
+    <div data-testid="uh-class60-line" data-sessions={c60.sessions || 0} className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-slate-500">
+      <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 font-extrabold text-emerald-700" title="주 3회×60분 수업 후기 저장 수">
+        🎓 60분 {c60.sessions || 0}회
+      </span>
+      <span title="Pre 대비 최신 레벨테스트 향상폭">Pre→최신 Δ {gain}</span>
+      <span title="마지막 활동일">🕒 {days}</span>
+      {c60.videoLinks ? <span className="text-sky-700" title="제출한 게임 영상 숙제 링크">🎬 {c60.videoLinks}{c60.videoConsent ? ` (동의 ${c60.videoConsent})` : ""}</span> : null}
+    </div>
   );
 }
 
@@ -254,6 +295,8 @@ function StudentDetail({ row }) {
         </section>
       </div>
 
+      <StudentClass60Block row={row} />
+
       <section className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
         <h4 className="text-xs font-extrabold text-slate-700">
           📅 최근 20세션
@@ -327,11 +370,12 @@ function StudentRow({ row, expanded, onToggle }) {
             <StatBox label="학습 분" value={g.minutes} />
           </div>
           <div className="mt-2"><AppChips row={row} /></div>
+          <Class60Line row={row} />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
             <ExamStrip row={row} />
             <span className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-bold text-blue-600">
-              {expanded ? "접기" : "자세히"}
-              {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              자세히 보기
+              <ChevronDown className="h-3.5 w-3.5" />
             </span>
           </div>
         </div>
@@ -350,17 +394,16 @@ function StudentRow({ row, expanded, onToggle }) {
             <div className="text-[11px] font-semibold tabular-nums text-slate-500">정확도 {accText} · {g.minutes}분</div>
             <div className="text-[11px] font-semibold text-slate-400">최근 {recentText}</div>
           </div>
-          <div className="min-w-0"><AppChips row={row} /></div>
+          <div className="min-w-0"><AppChips row={row} /><Class60Line row={row} /></div>
           <div>
             <ExamStrip row={row} />
             <div className="mt-1 flex w-fit items-center gap-0.5 text-[11px] font-bold text-blue-600">
-              {expanded ? "접기" : "상세 보기"}
-              {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              자세히 보기
+              <ChevronDown className="h-3.5 w-3.5" />
             </div>
           </div>
         </div>
       </button>
-      {expanded ? <StudentDetail row={row} /> : null}
     </div>
   );
 }
@@ -369,6 +412,7 @@ export default function UnifiedHistorySection() {
   const [state, setState] = useState({ loading: true, error: "", data: null });
   const [sort, setSort] = useState("items");
   const [filter, setFilter] = useState("all");
+  const [traffic, setTraffic] = useState("all");
   const [query, setQuery] = useState("");
   const [openKey, setOpenKey] = useState("");
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -397,14 +441,28 @@ export default function UnifiedHistorySection() {
   const meta = built.meta || {};
   const cohort = useMemo(() => summarizeCohort(rows, meta), [rows, meta]);
   const visible = useMemo(
-    () => sortRows(filterRows(rows, { filter, q: query }), sort),
-    [rows, filter, query, sort]
+    () => sortRows(filterRowsByTraffic(filterRows(rows, { filter, q: query }), traffic), sort),
+    [rows, filter, query, traffic, sort]
   );
   const filterCounts = useMemo(() => {
     const out = {};
     for (const f of FILTER_DEFS) out[f.id] = filterRows(rows, { filter: f.id, q: query }).length;
     return out;
   }, [rows, query]);
+  const trafficCounts = useMemo(() => {
+    const base = filterRows(rows, { filter, q: query });
+    const out = {};
+    for (const d of TRAFFIC_DEFS) out[d.id] = filterRowsByTraffic(base, d.id).length;
+    return out;
+  }, [rows, filter, query]);
+  const openRow = useMemo(() => rows.find((r) => r.key === openKey) || null, [rows, openKey]);
+
+  useEffect(() => {
+    if (!openKey) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setOpenKey(""); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openKey]);
 
   const handleCsv = () => {
     try {
@@ -516,6 +574,35 @@ export default function UnifiedHistorySection() {
           ))}
         </div>
 
+        {/* 🚦 신호등 필터 — 한 번에 도움이 필요한 학생만 골라 보기 */}
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="신호등 필터" data-testid="uh-traffic-pills">
+          {TRAFFIC_DEFS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              data-testid={`uh-traffic-${d.id}`}
+              aria-pressed={traffic === d.id ? "true" : "false"}
+              onClick={() => setTraffic(d.id)}
+              className={cls(
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-extrabold transition",
+                traffic === d.id
+                  ? d.id === "green"
+                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    : d.id === "yellow"
+                      ? "border-amber-500 bg-amber-500 text-white"
+                      : d.id === "red"
+                        ? "border-rose-600 bg-rose-600 text-white"
+                        : "border-slate-700 bg-slate-700 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              )}
+            >
+              <span aria-hidden="true">{d.emoji}</span>
+              {d.label}
+              <span className="tabular-nums opacity-70">{trafficCounts[d.id] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500" data-testid="uh-summary">
           <span>표시 <b className="text-slate-700">{visible.length}명</b> / 전체 <b className="text-slate-700">{rows.length}명</b></span>
           <span>·</span>
@@ -561,6 +648,15 @@ export default function UnifiedHistorySection() {
         ))}
         {cohort.appTotals.other > 0 ? <span className="tabular-nums">기타(영고 등) <b className="text-slate-800">{cohort.appTotals.other}</b></span> : null}
       </div>
+
+      {/* 📈 반 전체 성장 궤적 + 🎯 5가지 핵심 실력 활동 분포 (인라인 SVG · ₩0) */}
+      <div className="grid gap-3 lg:grid-cols-2" data-testid="uh-analytics-charts">
+        <CohortTrajectoryChart rows={rows} />
+        <SkillActivityBars rows={rows} />
+      </div>
+
+      {/* ⭐ 60분 수업 후기 · 🎬 게임 영상 숙제 링크 피드 */}
+      <Class60ReviewFeed reviews={state.data && Array.isArray(state.data.sessionReviews) ? state.data.sessionReviews : []} nowMs={nowMs} unavailable={!!state.data && state.data.sessionReviews === null} />
 
       {state.error ? (
         <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-800" data-testid="uh-error">
@@ -608,6 +704,42 @@ export default function UnifiedHistorySection() {
             ))}
           </div>
         </>
+      ) : null}
+
+      {/* 📋 학생 상세 Drawer (모바일 바텀시트 · 데스크톱 오른쪽 시트) */}
+      {openRow ? (
+        <div
+          data-testid="uh-detail-overlay"
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/50 sm:items-stretch sm:justify-end"
+          onClick={() => setOpenKey("")}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${openRow.name} 상세`}
+            data-testid="uh-detail-modal"
+            className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:h-full sm:max-h-none sm:w-[min(680px,94vw)] sm:rounded-none sm:rounded-l-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-base font-extrabold text-slate-800">{openRow.name}</p>
+                <p className="truncate text-[11px] text-slate-500">{openRow.email || openRow.key}</p>
+              </div>
+              <button
+                type="button"
+                data-testid="uh-detail-close"
+                onClick={() => setOpenKey("")}
+                className="min-h-[38px] shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+              >
+                ✕ 닫기
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <StudentDetail row={openRow} />
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {csvSavedAt ? (

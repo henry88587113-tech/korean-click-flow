@@ -59,6 +59,7 @@ import Phase3EntryCards from "@/components/student/Phase3EntryCards";
 import MissedStudyAlertCard from "@/components/student/MissedStudyAlertCard";
 import TopikMockGuideCard from "@/components/student/TopikMockGuideCard";
 import LearningNavigationSection from "@/components/student/LearningNavigationSection";
+import Class60Section from "@/components/student/Class60Section";
 import MyGrowthSection from "@/components/student/MyGrowthSection";
 
 const VALID_TAB_KEYS = new Set(MY_LEARNING_TABS.map((t) => t.key));
@@ -193,6 +194,8 @@ function StudentDashboardContent({ searchParams, setSearchParams }) {
         </div>
 
         <div>
+          {/* 🎓 2027 레벨별 주 3회 × 60분 자동 수업 + ⭐ 오늘 한 줄 후기 + 🎬 게임 영상 숙제 링크 (마이페이지 맨 위) */}
+          <Class60Section />
           {/* 🧭 2027 학습 내비게이션 — 밀린 숙제 배너 · Day1→2→3→목 Zoom→3D 시험 · 오늘의 15분 3단계 · 주간 필수 미션 · 오답→웹진 · 권한 분리 */}
           <LearningNavigationSection />
           {/* 📈 2027 Wave 3-B — 나의 향상 그래프(주차별 정확도·풀이량 · Pre→Mid→Post · 5대 앱 합산) + 🔬 익명 연구 활용 동의(기본 false) */}

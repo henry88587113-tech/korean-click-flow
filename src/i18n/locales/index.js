@@ -36,6 +36,7 @@ import { P24_TRANSLATIONS } from "../p24-lingo-translations";
 import { P25_TRANSLATIONS } from "../p25-learning-nav-translations";
 import { P26_TRANSLATIONS } from "../p26-research-growth-translations";
 import { P27_TRANSLATIONS } from "../p27-hangul-roulette-translations";
+import { P28_TRANSLATIONS } from "../p28-class60-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -113,13 +114,15 @@ for (const lang of Object.keys(rawLocales)) {
   const p26 = P26_TRANSLATIONS[lang] ? { p26: P26_TRANSLATIONS[lang] } : {};
   // 🎡 2026-12-28 한글 소리 룰렛 (가나다 휠) 정식 탑재 — { p27: { roulette } }
   const p27 = P27_TRANSLATIONS[lang] ? { p27: P27_TRANSLATIONS[lang] } : {};
+  // 🎓 2026-12-29 레벨별 주 3회 × 60분 자동 수업 + ⭐ 오늘 한 줄 후기 + 🎬 게임 영상 숙제 링크 — { p28: { class60 } }
+  const p28 = P28_TRANSLATIONS[lang] ? { p28: P28_TRANSLATIONS[lang] } : {};
   // ⚔️ 실시간 대결방 · 16:9 중계화면 — { battle: {...} } 형태로 병합한다.
   const battle = BATTLE_TRANSLATIONS[lang] || {};
   // 공용 UI 문구(헤더 앱 다운로드 버튼 등) — { ui: { appInstall: {...} } } 형태로 병합한다.
   const ui = UI_TRANSLATIONS[lang] || {};
   mergedLocales[lang] = [
     rawLocales[lang], PREMIUM_TRANSLATIONS[lang] || {}, p5, aboutV2, tv,
-    p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26, p27, battle, ui,
+    p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26, p27, p28, battle, ui,
   ].reduce((acc, part) => deepMerge(acc, part), {});
 }
 

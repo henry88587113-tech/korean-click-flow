@@ -865,4 +865,22 @@ console.log('== 17) 📊 관리자 「전체 학생 통합 이력 (5대 앱 합�
   }
 }
 
+console.log("== 18) 🎓 레벨별 주 3회 × 60분 자동 수업 + ⭐ 후기 + 🎬 게임 영상 숙제 + 관리자 분석 회귀 테스트");
+{
+  // 2026-12-29 신규 — 60분 5단계 플랜 · KC2027-STD-V1 레벨 감지 · Day 1/2/3 로테이션 · 별점 후기·영상 링크·동의(기본 false)
+  //                  · 5가지 핵심 실력 · 12주 마일스톤 · 관리자 궤적 SVG·실력 분포·🚦신호등·Drawer·후기 피드 · i18n p28 · SW v1.1.68
+  const run = spawnSync(process.execPath, ['qa-gate/class60-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🎓 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('주 3회 × 60분 자동 수업', `회귀 테스트 실패 — ${lines.join(' / ') || 'class60-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

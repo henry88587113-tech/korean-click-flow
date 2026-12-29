@@ -238,7 +238,7 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
   const missing = [...used].filter((k) => get(P26_TRANSLATIONS.ko, k.replace(/^p26\./, "")) === undefined || get(P26_TRANSLATIONS.en, k.replace(/^p26\./, "")) === undefined);
   ok("⑤ 쓰는 키 전부 ko/en 존재(누락 0)", missing.length === 0, missing.slice(0, 8).join(","));
   const idx = read("src/i18n/locales/index.js");
-  ok("⑤ locales/index.js 에 P26 병합", idx.includes("P26_TRANSLATIONS") && /p25, p26(, p27)?, battle/.test(idx));
+  ok("⑤ locales/index.js 에 P26 병합", idx.includes("P26_TRANSLATIONS") && /p25, p26(, p27)?(, p28)?, battle/.test(idx));
   // 새 화면에 하드코딩 한글 라벨 0 (MyGrowthSection · Kc2027LevelTestPage 는 t() 만 사용)
   for (const f of ["src/components/student/MyGrowthSection.jsx", "src/pages/Kc2027LevelTestPage.jsx"]) {
     const s = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
