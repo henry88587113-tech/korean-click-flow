@@ -54,6 +54,7 @@ const TOKEN_KEY = 'bmn_install_token_v1'; // siteVisitCounter·appInstallCounter
 const SID_KEY = 'bmn_act_sid_v1';
 const DONE_KEY = 'bmn_act_done_v1';
 const COUNT_KEY = 'bmn_act_count_v1';
+const SRC_KEY = 'bmn_src_v1'; // 유입 경로 꼬리표(?from=/?utm_source=) — 탭(세션) 첫 진입 1회 기억
 const MAX_EVENTS_PER_SESSION = 20;
 const EXCLUDE_KEY = 'bmn_exclude_visit';
 const EXCLUDE_UA_RE = /HeadlessChrome|Playwright|Puppeteer|bot|crawler|spider/i;
@@ -138,6 +139,63 @@ export function deviceOf() {
     /* 무시 */
   }
   return 'desktop';
+}
+
+/**
+ * 2026-12-30 익명 3칸 — 시간대(국가 추정) · 언어 · 유입 경로(?from=/?utm_source=)
+ *  · IP 주소·정밀 위치·쿠키 추적은 쓰지 않는다. 브라우저가 스스로 알려 주는 값만 남긴다.
+ *  · tz   : Intl 시간대 이름 (예: Africa/Lagos → 나이지리아 · Asia/Seoul → 한국) 최대 48자
+ *  · lang : navigator.language (예: en-NG · ko-KR · my-MM · vi-VN) 최대 16자
+ *  · src  : 주소의 ?from= / ?utm_source= (영문·숫자·_·- 만, 최대 32자) — 탭 첫 진입 1회 sessionStorage 기억
+ */
+export function visitorTz() {
+  try {
+    return String(Intl.DateTimeFormat().resolvedOptions().timeZone || '').replace(/[^A-Za-z0-9_+\-/]/g, '').slice(0, 48);
+  } catch (e) {
+    return '';
+  }
+}
+
+export function visitorLang() {
+  try {
+    return String(navigator.language || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16);
+  } catch (e) {
+    return '';
+  }
+}
+
+export function sanitizeSrc(v) {
+  return String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+}
+
+/** 유입 경로 꼬리표 — 이 탭에서 처음 본 값을 sessionStorage 에 기억해 화면 이동 후에도 유지한다. */
+export function captureSrc() {
+  try {
+    const saved = sanitizeSrc(sessionStorage.getItem(SRC_KEY) || '');
+    if (saved) return saved;
+  } catch (e) {
+    /* 무시 */
+  }
+  let v = '';
+  try {
+    const sp = new URLSearchParams(location.search || '');
+    v = sp.get('from') || sp.get('utm_source') || '';
+    if (!v && location.hash && location.hash.indexOf('?') >= 0) {
+      const hs = new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1));
+      v = hs.get('from') || hs.get('utm_source') || '';
+    }
+  } catch (e) {
+    v = '';
+  }
+  v = sanitizeSrc(v);
+  if (v) {
+    try {
+      sessionStorage.setItem(SRC_KEY, v);
+    } catch (e) {
+      /* 무시 */
+    }
+  }
+  return v;
 }
 
 function newSid() {
@@ -298,6 +356,12 @@ async function send(event, route) {
     bucket: { stringValue: `${site}|${day}|${event}` },
   };
   if (from) fields.from = { stringValue: from };
+  const tz = visitorTz();
+  const lang = visitorLang();
+  const src = captureSrc();
+  if (tz) fields.tz = { stringValue: tz };
+  if (lang) fields.lang = { stringValue: lang };
+  if (src) fields.src = { stringValue: src };
   const body = {
     writes: [
       {
@@ -419,6 +483,9 @@ export function installLiveActivity(opts = {}) {
     site: cfg.site,
     excluded,
     from: captureFrom(cfg.site),
+    tz: visitorTz(),
+    lang: visitorLang(),
+    src: captureSrc(),
     route: currentRoute,
     track: (event, route) => (excluded ? Promise.resolve({ ok: false, skipped: 'automated' }) : trackLiveActivity(event, route)),
   };

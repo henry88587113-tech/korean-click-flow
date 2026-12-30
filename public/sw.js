@@ -1,6 +1,8 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-30 수정 (v1.1.77) — 🌍 live_activity 익명 3칸: 시간대 tz(국가 추정 · 예 Africa/Lagos→나이지리아) · 언어 lang(en-NG·ko-KR) · 유입경로 src(?from=/?utm_source= · 탭 첫 진입 1회 기억) — IP 저장 0% · 기존 필드는 그대로
+
    ⚠️ 2026-12-30 수정 (v1.1.76) — 🎬 2027 자동 수업 숙제: 실제 게임 플레이 15~30초 영상 필수 + 📢 SNS 홍보 활용 동의 체크박스:
      · 5단계 숙제에 초1·70대도 3초에 이해하는 3줄 안내(① 15~30초 화면 녹화·폰 촬영 ② 얼굴 안 나와도 OK ③ 영상 파일 또는 Google Drive/YouTube 링크)
      · 영상 링크가 비어 있으면 저장 불가 — 부드러운 안내 문구('영상 숙제가 아직 비어 있어요') · 저장 버튼 안내
@@ -179,7 +181,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.76';
+const CACHE = 'malmunclick-v1.1.77';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
