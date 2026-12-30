@@ -1,5 +1,5 @@
 /**
- * recruit2027.js — 🎓 코리언클릭 국제교육원 2027 학생 모집 (2026-12-17 ~ 2027-01-02)
+ * recruit2027.js — 🎓 코리언클릭 국제교육원 2027 학생 모집 (2026-12-17 ~ 2027-01-10)
  *
  * 화면(Recruit2027Page · HomeRecruit2027Banner · Recruit2027Section · ClassroomMilestoneCard)과
  * 따로 떼어 시험할 수 있는 순수 함수만 모아 둔다.
@@ -51,9 +51,10 @@ export const RECRUIT_APPLICATIONS_COLLECTION = "recruit_applications_2027";
 export const RECRUIT_MILESTONES_COLLECTION = "classroom_milestones";
 
 export const RECRUIT_2027_START_DATE = "2026-12-17";
-export const RECRUIT_2027_DEADLINE_DATE = "2027-01-02";
+/** 2026-12-30 성헌님 지시: 모집 마감을 2027-01-10 (23:59 KST)으로 연장 */
+export const RECRUIT_2027_DEADLINE_DATE = "2027-01-10";
 export const RECRUIT_2027_START_ISO = "2026-12-17T00:00:00+09:00";
-export const RECRUIT_2027_DEADLINE_ISO = "2027-01-02T23:59:59+09:00";
+export const RECRUIT_2027_DEADLINE_ISO = "2027-01-10T23:59:59+09:00";
 export const RECRUIT_2027_SITE_URL = "https://henry88587113-tech.github.io/korean-click-flow/";
 export const RECRUIT_2027_CAPACITY = 40; // 초급반 20명 + 중급반 20명
 
@@ -181,7 +182,7 @@ export function kstDayIndex(ms) {
 
 /**
  * 모집 카운트다운.
- *  - daysLeft: 한국시간 달력 기준 남은 날 수 (2026-12-17 → 2027-01-02 = 16 → "D-16")
+ *  - daysLeft: 한국시간 달력 기준 남은 날 수 (2026-12-17 → 2027-01-10 = 24 → "D-24")
  *  - dLabel  : "D-12" | "D-DAY" | "CLOSED" (화면에서 t("p12.recruit.closed") 로 번역)
  *  - days/hours/minutes/seconds: 마감까지 실제 남은 시간
  */
@@ -322,7 +323,7 @@ export function buildRecruitGuideText(app = {}, siteUrl = RECRUIT_2027_SITE_URL)
     `[3] 레벨테스트: ${base}#/kc2027-level-test (2027 입학 레벨테스트 · 30문항 · 약 15분)\n` +
     `[4] 수업 흐름: 월·수·금 웹진 교재 + 말문 월드 3D 게임 공부 → 목요일 선생님과 Zoom 카훗식 게임 시험!\n` +
     `[5] 3·6·12개월 변화 기록: 마이페이지에 변화 영상을 차례로 남겨 주세요.\n\n` +
-    `모집 마감: 2027년 1월 2일! 궁금한 점은 언제든 편하게 물어보세요. 😊`
+    `모집 마감: 2027년 1월 10일! 궁금한 점은 언제든 편하게 물어보세요. 😊`
   );
 }
 
@@ -385,12 +386,34 @@ export function scoreProgressionLine(stamps = []) {
   return { count: list.length, first: list[0].score, best: Math.max(...list.map((s) => s.score)), last: list[list.length - 1].score };
 }
 
-/** 지원서 상태·반 필터 (관리자 접수판) */
-export function filterRecruitApplications(rows = [], { status = "all", classFilter = "all" } = {}) {
+/** 🇲🇲 미얀마 트랙 판별 — #/recruit-mm 신청은 track:"myanmar_2027", 예전 신청은 country 값(Myanmar · 오타 Myany · မြန်မာ · Burma) */
+export const RECRUIT_MYANMAR_TRACK = "myanmar_2027";
+
+export function isMyanmarCountry(country) {
+  return /myan|burma|မြန်မ/i.test(String(country || ""));
+}
+
+export function isMyanmarApplication(row) {
+  const r = row || {};
+  return r.track === RECRUIT_MYANMAR_TRACK || isMyanmarCountry(r.country);
+}
+
+/** 🇲🇲 미얀마 신청 별도 집계 — 전체 · 접수(received) · 반려(rejected) · 그 외 진행 중 */
+export function summarizeMyanmarApplications(rows = []) {
+  const list = (Array.isArray(rows) ? rows : []).filter(isMyanmarApplication);
+  const rejected = list.filter((r) => r.status === RECRUIT_STATUS_REJECTED).length;
+  const received = list.filter((r) => (r.status || "received") === "received").length;
+  return { total: list.length, received, rejected, inProgress: list.length - received - rejected };
+}
+
+/** 지원서 상태·반·트랙 필터 (관리자 접수판) — trackFilter: "all" | "myanmar" | "main" */
+export function filterRecruitApplications(rows = [], { status = "all", classFilter = "all", trackFilter = "all" } = {}) {
   return (Array.isArray(rows) ? rows : []).filter((r) => {
     if (status !== "all" && (r.status || "received") !== status) return false;
     if (classFilter === "none") return !r.class_id;
     if (classFilter !== "all" && r.class_id !== classFilter) return false;
+    if (trackFilter === "myanmar" && !isMyanmarApplication(r)) return false;
+    if (trackFilter === "main" && isMyanmarApplication(r)) return false;
     return true;
   });
 }

@@ -38,22 +38,22 @@ import locales from "@/i18n/locales";
 import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
 
 describe("2027 모집 카운트다운 (KST)", () => {
-  it("모집 기간은 2026-12-17 ~ 2027-01-02", () => {
+  it("모집 기간은 2026-12-17 ~ 2027-01-10", () => {
     expect(Date.parse(RECRUIT_2027_START_ISO)).toBe(Date.parse("2026-12-17T00:00:00+09:00"));
-    expect(Date.parse(RECRUIT_2027_DEADLINE_ISO)).toBe(Date.parse("2027-01-02T23:59:59+09:00"));
+    expect(Date.parse(RECRUIT_2027_DEADLINE_ISO)).toBe(Date.parse("2027-01-10T23:59:59+09:00"));
   });
 
-  it("12월 21일 13:03 KST → D-12", () => {
+  it("12월 21일 13:03 KST → D-20", () => {
     const cd = computeRecruitCountdown(Date.parse("2026-12-21T13:03:00+09:00"));
     expect(cd.closed).toBe(false);
-    expect(cd.daysLeft).toBe(12);
-    expect(cd.dLabel).toBe("D-12");
-    expect(cd.days).toBe(12);
+    expect(cd.daysLeft).toBe(20);
+    expect(cd.dLabel).toBe("D-20");
+    expect(cd.days).toBe(20);
   });
 
   it("마감일 당일은 D-DAY, 다음 날은 CLOSED", () => {
-    expect(computeRecruitCountdown(Date.parse("2027-01-02T09:00:00+09:00")).dLabel).toBe("D-DAY");
-    const closed = computeRecruitCountdown(Date.parse("2027-01-03T00:00:01+09:00"));
+    expect(computeRecruitCountdown(Date.parse("2027-01-10T09:00:00+09:00")).dLabel).toBe("D-DAY");
+    const closed = computeRecruitCountdown(Date.parse("2027-01-11T00:00:01+09:00"));
     expect(closed.closed).toBe(true);
     expect(closed.dLabel).toBe("CLOSED");
   });
@@ -134,7 +134,7 @@ describe("지원서 · 성장 기록", () => {
 
   it("관리자 안내 문구에 이름·접수번호·앱설치·푸시·Zoom·마감이 들어간다", () => {
     const text = buildRecruitGuideText({ name: "테스트학생", app_code: "KCF-2027-AB12", class_id: "beginner", level_test_score: 72 });
-    ["테스트학생님", "KCF-2027-AB12", "초급반", "앱을 설치", "푸시", "Zoom", "2027년 1월 2일"].forEach((needle) => expect(text).toContain(needle));
+    ["테스트학생님", "KCF-2027-AB12", "초급반", "앱을 설치", "푸시", "Zoom", "2027년 1월 10일"].forEach((needle) => expect(text).toContain(needle));
     expect(text).not.toContain("undefined");
   });
 

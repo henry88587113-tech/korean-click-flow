@@ -10,12 +10,15 @@
  * → 지원서 제출은 로그인 후 진행(입력 내용은 초안으로 보존), 관리자만 전체 접수판을 수정·삭제한다.
  */
 import {
+  and,
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   limit,
+  or,
   query,
   setDoc,
   updateDoc,
@@ -25,6 +28,8 @@ import { db } from "@/lib/firebase";
 import {
   RECRUIT_APPLICATIONS_COLLECTION,
   RECRUIT_MILESTONES_COLLECTION,
+  RECRUIT_MYANMAR_TRACK,
+  RECRUIT_STATUS_REJECTED,
   buildApplicationCode,
   cleanEmail,
   normalizeGrowth,
@@ -177,6 +182,43 @@ export async function loadMyMilestones({ uid, email, sid }) {
     introVideoUrl: normalizeVideoUrl(app && app.intro_video_url),
     growth,
   };
+}
+
+/* ───────────────────────────── 🇲🇲 미얀마 별도 집계 (공개 숫자) ───────────────────────────── */
+
+/**
+ * 미얀마로 세는 국가 표기 — isMyanmarApplication() 의 country 기준(/myan|burma|မြန်မ/i)과
+ * 같은 뜻의 대표값들. 기존 신청의 오타 "Myany"(Khine Thazin)도 포함한다.
+ */
+const MYANMAR_COUNTRY_KEYS = ["Myanmar", "Myany", "myanmar", "MYANMAR", "မြန်မာ", "မြန်မ", "Burma", "burma"];
+
+/** track:"myanmar_2027" 또는 country 가 미얀마 표기인 신청 (OR 필터) */
+function myanmarOrFilter() {
+  return or(
+    where("track", "==", RECRUIT_MYANMAR_TRACK),
+    ...MYANMAR_COUNTRY_KEYS.map((c) => where("country", "==", c))
+  );
+}
+
+/**
+ * 🇲🇲 미얀마 신청 인원 집계 — 문서를 내려받지 않고 서버 집계(count)만 읽는다.
+ *   · 개인 이름·이메일은 읽지도 내보내지도 않는다 (숫자만).
+ *   · total(전체) · rejected(반려) · active(반려 제외 = 현재 신청) — 실패하면 null(화면에서 조용히 숨김).
+ */
+export async function loadMyanmarRecruitCounts() {
+  try {
+    const col = collection(db, RECRUIT_APPLICATIONS_COLLECTION);
+    const myanmar = myanmarOrFilter();
+    const [allSnap, rejectedSnap] = await Promise.all([
+      getCountFromServer(query(col, myanmar)),
+      getCountFromServer(query(col, and(myanmar, where("status", "==", RECRUIT_STATUS_REJECTED)))),
+    ]);
+    const total = Number(allSnap.data().count) || 0;
+    const rejected = Number(rejectedSnap.data().count) || 0;
+    return { total, rejected, active: Math.max(0, total - rejected) };
+  } catch (e) {
+    return null;
+  }
 }
 
 /* ───────────────────────────── 관리자 전용 ───────────────────────────── */

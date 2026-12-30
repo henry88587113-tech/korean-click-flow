@@ -16,7 +16,7 @@ import {
   isValidVideoUrl,
   pad2,
 } from "@/lib/recruit2027";
-import { loadMyRecruitApplication, submitRecruitApplication } from "@/lib/recruit2027Service";
+import { loadMyRecruitApplication, loadMyanmarRecruitCounts, submitRecruitApplication } from "@/lib/recruit2027Service";
 import { syncResearchMirror } from "@/lib/kc2027ResearchService";
 
 /**
@@ -132,6 +132,20 @@ export default function RecruitMyanmarPage() {
     return () => clearInterval(id);
   }, []);
   const cd = useMemo(() => computeRecruitCountdown(now), [now]);
+
+  /* 🇲🇲 현재 미얀마 신청 인원 — 서버 집계 숫자만(개인명·이메일 0 노출), 읽기 실패 시 조용히 숨김 */
+  const [applicantCount, setApplicantCount] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    loadMyanmarRecruitCounts()
+      .then((c) => {
+        if (alive && c && Number.isFinite(Number(c.active))) setApplicantCount(Number(c.active));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const [form, setForm] = useState(() => emptyForm(userEmail));
   const [restored, setRestored] = useState(false);
@@ -369,6 +383,15 @@ export default function RecruitMyanmarPage() {
                 </div>
               )}
               <p data-testid="recruit-mm-capacity" className="break-keep text-[11px] font-bold text-amber-50">{t("p31.mm.capacityNote")}</p>
+              {applicantCount != null ? (
+                <p
+                  data-testid="recruit-mm-live-count"
+                  data-count={applicantCount}
+                  className="break-keep rounded-full bg-emerald-400 px-3 py-1 text-[11px] font-black text-emerald-950 shadow"
+                >
+                  {t("p31.mm.liveCount", { n: applicantCount })}
+                </p>
+              ) : null}
             </div>
 
             <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">

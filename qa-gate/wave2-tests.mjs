@@ -1,6 +1,6 @@
 // 2026-12-28 🏗️ 2027 Wave 2 (말문 내비 · 가림 수리 · 모집일 통일 · 영어 잔존 · BGM 3배) 회귀 테스트
 //   node qa-gate/wave2-tests.mjs
-//  ① 모집 기간 표기 2026-12-17 ~ 2027-01-02 통일 (코드 상수 · 10개 언어 번역 · 배너)
+//  ① 모집 기간 표기 2026-12-17 ~ 2027-01-10 통일 (코드 상수 · 10개 언어 번역 · 배너) — 2026-12-30 마감 연장
 //  ② 플로팅 버튼(💬·🐛) 자동 숨김 판정 (게임·퀴즈·학습 라우트)
 //  ③ 배경음악 3배 증폭판(bgmEngine) · 라우트 분위기/양보(링고 iframe 이중 BGM 방지)
 //  ④ 학생 마이페이지 '학습 내비게이션' 순수 로직 (밀린 숙제 · 5칸 상태 · 오늘의 15분 3단계 · 주간 미션 · 오답→웹진 · 권한 분리)
@@ -25,18 +25,19 @@ const ok = (name, cond, detail = "") => {
   const R = await import("../src/lib/recruit2027.js");
   assert.equal(R.RECRUIT_2027_START_DATE, "2026-12-17");
   assert.equal(Date.parse(R.RECRUIT_2027_START_ISO), Date.parse("2026-12-17T00:00:00+09:00"));
-  assert.equal(R.RECRUIT_2027_DEADLINE_DATE, "2027-01-02");
+  assert.equal(R.RECRUIT_2027_DEADLINE_DATE, "2027-01-10");
   const p12 = read("src/i18n/p12-recruit2027-translations.js");
-  ok("① p12 번역에 2026-12-17 ~ 2027-01-02", p12.includes("2026-12-17 ~ 2027-01-02"));
+  ok("① p12 번역에 2026-12-17 ~ 2027-01-10", p12.includes("2026-12-17 ~ 2027-01-10"));
+  ok("① p12 번역에 옛 마감일 2027-01-02 없음", !p12.includes("2027-01-02"));
   ok("① p12 번역에 옛 2026-12-21 없음", !p12.includes("2026-12-21"));
   ok("① p12 번역에 옛 12/21 · Dec 21 · 21/12 없음", !/12\/21|Dec 21|21\/12|21-12-2026|21 Des|21 dic|21 ديسمبر|21 ธ\.ค\.|21 दिस/.test(p12));
   const banner = read("src/components/home/HomeRecruit2027Banner.jsx");
-  ok("① 홈 배너 2026-12-17 표기", banner.includes("2026-12-17 ~ 2027-01-02") && !banner.includes("2026-12-21"));
+  ok("① 홈 배너 2026-12-17 ~ 2027-01-10 표기", banner.includes("2026-12-17 ~ 2027-01-10") && !banner.includes("2026-12-21"));
   const page = read("src/pages/Recruit2027Page.jsx");
   ok("① 모집 페이지 주석/표기 12-17", !page.includes("2026-12-21"));
-  // 카운트다운: 12/17 시작 이후 정상 D-day(마감 1/2 까지 12일 남음 at 12-21)
+  // 카운트다운: 12/17 시작 이후 정상 D-day(마감 1/10 까지 20일 남음 at 12-21)
   const cd = R.computeRecruitCountdown(Date.parse("2026-12-21T13:03:00+09:00"));
-  ok("① 카운트다운 D-12 유지", cd.daysLeft === 12 && cd.dLabel === "D-12" && cd.notStarted === false);
+  ok("① 카운트다운 D-20 유지", cd.daysLeft === 20 && cd.dLabel === "D-20" && cd.notStarted === false);
   const before = R.computeRecruitCountdown(Date.parse("2026-12-16T12:00:00+09:00"));
   ok("① 12-16 은 시작 전(notStarted)", before.notStarted === true);
 }

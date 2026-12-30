@@ -68,26 +68,26 @@ function check(name, fn) {
 }
 
 /* ── 1) 모집 기간 · D-day ── */
-check("모집 기간 상수: 2026-12-21 ~ 2027-01-02 (KST)", () => {
-  assert.equal(Date.parse(RECRUIT_2027_START_ISO), Date.parse("2026-12-21T00:00:00+09:00"));
-  assert.equal(Date.parse(RECRUIT_2027_DEADLINE_ISO), Date.parse("2027-01-02T23:59:59+09:00"));
+check("모집 기간 상수: 2026-12-17 ~ 2027-01-10 (KST)", () => {
+  assert.equal(Date.parse(RECRUIT_2027_START_ISO), Date.parse("2026-12-17T00:00:00+09:00"));
+  assert.equal(Date.parse(RECRUIT_2027_DEADLINE_ISO), Date.parse("2027-01-10T23:59:59+09:00"));
 });
 
-check("2026-12-21 13:03 KST → D-12 · 카운트다운 숫자", () => {
+check("2026-12-21 13:03 KST → D-20 · 카운트다운 숫자", () => {
   const now = Date.parse("2026-12-21T13:03:00+09:00");
   const cd = computeRecruitCountdown(now);
   assert.equal(cd.closed, false);
   assert.equal(cd.notStarted, false);
-  assert.equal(cd.daysLeft, 12);
-  assert.equal(cd.dLabel, "D-12");
-  assert.equal(cd.days, 12);
+  assert.equal(cd.daysLeft, 20);
+  assert.equal(cd.dLabel, "D-20");
+  assert.equal(cd.days, 20);
   assert.equal(cd.hours, 10);
   assert.equal(cd.minutes, 56);
 });
 
-check("2027-01-02 당일 → D-DAY · 2027-01-03 → 마감(CLOSED)", () => {
-  assert.equal(computeRecruitCountdown(Date.parse("2027-01-02T09:00:00+09:00")).dLabel, "D-DAY");
-  const closed = computeRecruitCountdown(Date.parse("2027-01-03T00:00:01+09:00"));
+check("2027-01-10 당일 → D-DAY · 2027-01-11 → 마감(CLOSED)", () => {
+  assert.equal(computeRecruitCountdown(Date.parse("2027-01-10T09:00:00+09:00")).dLabel, "D-DAY");
+  const closed = computeRecruitCountdown(Date.parse("2027-01-11T00:00:01+09:00"));
   assert.equal(closed.closed, true);
   assert.equal(closed.dLabel, "CLOSED");
   assert.equal(closed.days, 0);
@@ -190,7 +190,7 @@ check("normalizeGrowth: 3·6·12개월 기본 모양 · 링크 정규화 · 메�
 
 check("관리자 안내/앱설치 푸시 문구에 이름·접수번호·앱설치·푸시·Zoom·마감이 들어간다", () => {
   const text = buildRecruitGuideText({ name: "테스트학생", app_code: "KCF-2027-AB12", class_id: "beginner", level_test_score: 72 });
-  ["테스트학생님", "KCF-2027-AB12", "초급반", "레벨테스트 72점", "앱을 설치", "푸시", "Zoom", "2027년 1월 2일", "#/register", "#/korean-level-test"].forEach((needle) => {
+  ["테스트학생님", "KCF-2027-AB12", "초급반", "레벨테스트 72점", "앱을 설치", "푸시", "Zoom", "2027년 1월 10일", "#/register", "#/kc2027-level-test"].forEach((needle) => {
     assert.ok(text.includes(needle), `missing: ${needle}`);
   });
   assert.ok(!text.includes("undefined"));
@@ -360,7 +360,7 @@ check("p12 치환 자리표시자 없음 · en 2027 제목/기간/도움말 포�
     });
   });
   assert.ok(P12_TRANSLATIONS.ko.recruit.title.includes("2027년 코리언클릭 국제교육원 수업 진행 방식 변경 안내 & 학생 모집"));
-  assert.ok(P12_TRANSLATIONS.ko.recruit.periodValue.includes("2026-12-21 ~ 2027-01-02"));
+  assert.ok(P12_TRANSLATIONS.ko.recruit.periodValue.includes("2026-12-17 ~ 2027-01-10"));
   assert.ok(P12_TRANSLATIONS.ko.recruit.videoHelper.includes("스마트폰으로 30~60초 자기소개 찍어서 링크만 붙여넣어 주세요!"));
 });
 

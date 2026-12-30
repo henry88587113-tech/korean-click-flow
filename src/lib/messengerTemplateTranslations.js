@@ -58,17 +58,17 @@ export const TEMPLATE_TRANSLATIONS = {
     "ar": "أحسنت في الدراسة اليوم! إن استمرارك في العمل بانتظام رائع حقًا. استمر في التقدم، فكل التوفيق لك! 👏"
   },
   "certificate": {
-    "ko": "2027 코리언클릭 국제교육원 1년 과정 수료증 안내가 곧 올라와요. 2027 정식 승인 학생은 학생증과 수료증을 받을 수 있어요. 2027 모집 신청은 1월 2일까지예요!",
-    "en": "Information about the 2027 KoreanClick International Education Center 1-year course certificate will be posted soon! 📜 Officially approved 2027 students can receive their student ID and certificate. 🎓 Applications for the 2027 intake are open until January 2nd! 🗓️",
-    "vi": "Thông báo về Giấy chứng nhận hoàn thành khóa học 1 năm của Viện Giáo dục Quốc tế KoreanClick 2027 sắp được đăng lên rồi nhé. Các học sinh được phê duyệt chính thức năm 2027 có thể nhận thẻ học sinh và giấy chứng nhận. Đăng ký tuyển sinh năm 2027 hạn chót là đến ngày 2 tháng 1 nhé! 🎓",
-    "id": "2027 Korean Click International Education Center akan segera mengunggah sertifikat program 1 tahun. Mahasiswa yang resmi terdaftar pada tahun 2027 dapat menerima kartu mahasiswa dan sertifikat kelulusan. Pendaftaran untuk tahun 2027 dibuka hingga 2 Januari!",
-    "hi": "2027 कोरियनक्लिक अंतरराष्ट्रीय शिक्षा संस्थान के एक वर्ष के पाठ्यक्रम के प्रमाणपत्र की सूचना जल्द ही उपलब्ध होगी। 2027 के आधिकारिक स्वीकृत छात्रों को छात्र पहचान पत्र और प्रमाणपत्र दोनों प्राप्त होंगे। 2027 के लिए भर्ती आवेदन 1 जनवरी तक स्वीकार किए जाएंगे! 🎓✨",
-    "my": "2027 ခုနှစ် KoreanClick နိုင်ငံတကာ ပညာရေးဌာနရဲ့ ၁ နှစ်တာ သင်တန်း ပြီးမြောက်အောင်မြင်ကြောင်း လက်မှတ်နဲ့ ပတ်သက်တဲ့ အချက်အလက်တွေ မကြာခင် တင်ပေးပါမယ်။ 2027 ခုနှစ်အတွက် တရားဝင် ခွင့်ပြုချက်ရရှိထားတဲ့ ကျောင်းသား/သူတွေဟာ ကျောင်းသားကတ်နဲ့ သင်တန်းဆርਟੀဖီကိတ်ကို ရရှိနိုင်ပါတယ်။ 2027 ခုနှစ် စာရင်းသွင်းလျှောက်ထားမှုကတော့ ဇန်နဝါရီလ ၂ ရက်နေ့အထိ ဖြစ်ပါတယ်! 😊",
-    "ja": "2027年のコリアンクリック国際教育院の1年コース修了証の案内がまもなく掲載されます。2027年に正式に承認された学生は、学生証と修了証を受け取ることができます。2027年の募集申し込みは1月2日までです！",
-    "zh": "2027年 KoreanClick国际教育院一年课程完成证书即将公布。2027年正式批准的学生将获得学生证和完成证书。2027年招生申请截止至1月2日！😊",
-    "es": "Pronto se publicará información sobre el certificado del curso de 1 año del Instituto de Educación Internacional KoreanClick 2027. Los estudiantes oficialmente aprobados para 2027 podrán recibir su carné de estudiante y su certificado. ¡Las solicitudes de inscripción para 2027 cierran el 2 de enero! 🏫✨",
-    "th": "เรียนนักเรียนที่รัก,\n\nประกาศเกี่ยวกับใบรับรองการสำเร็จหลักสูตร 1 ปีของ KoreanClick International Education Center ปี 2027 จะอัปโหลดเร็ว ๆ นี้ นักเรียนที่ได้รับการอนุมัติอย่างเป็นทางการในปี 2027 จะสามารถรับบัตรนักเรียนและใบรับรองการสำเร็จได้ การสมัครเข้าร่วมโครงการสำหรับปี 2027 จะเปิดรับจนถึงวันที่ 2 มกราคมเท่านั้น! 🎉",
-    "ar": "سوف يتم نشر إرشادات شهادة إكمال دورة عام 2027 في كورياكلِيك قريبًا 😊. الطلاب الذين تم اعتمادهم رسميًا في عام 2027 سيحصلون على بطاقة الطالب وشهادة الإكمال 📜. يُرجى التقديم للالتحاق بالبرنامج حتى 2 يناير 2027. شكرًا لكم!"
+    "ko": "2027 코리언클릭 국제교육원 1년 과정 수료증 안내가 곧 올라와요. 2027 정식 승인 학생은 학생증과 수료증을 받을 수 있어요. 2027 모집 신청은 1월 10일까지예요!",
+    "en": "Information about the 2027 KoreanClick International Education Center 1-year course certificate will be posted soon! 📜 Officially approved 2027 students can receive their student ID and certificate. 🎓 Applications for the 2027 intake are open until January 10th! 🗓️",
+    "vi": "Thông báo về Giấy chứng nhận hoàn thành khóa học 1 năm của Viện Giáo dục Quốc tế KoreanClick 2027 sắp được đăng lên rồi nhé. Các học sinh được phê duyệt chính thức năm 2027 có thể nhận thẻ học sinh và giấy chứng nhận. Đăng ký tuyển sinh năm 2027 hạn chót là đến ngày 10 tháng 1 nhé! 🎓",
+    "id": "2027 Korean Click International Education Center akan segera mengunggah sertifikat program 1 tahun. Mahasiswa yang resmi terdaftar pada tahun 2027 dapat menerima kartu mahasiswa dan sertifikat kelulusan. Pendaftaran untuk tahun 2027 dibuka hingga 10 Januari!",
+    "hi": "2027 कोरियनक्लिक अंतरराष्ट्रीय शिक्षा संस्थान के एक वर्ष के पाठ्यक्रम के प्रमाणपत्र की सूचना जल्द ही उपलब्ध होगी। 2027 के आधिकारिक स्वीकृत छात्रों को छात्र पहचान पत्र और प्रमाणपत्र दोनों प्राप्त होंगे। 2027 के लिए भर्ती आवेदन 10 जनवरी तक स्वीकार किए जाएंगे! 🎓✨",
+    "my": "2027 ခုနှစ် KoreanClick နိုင်ငံတကာ ပညာရေးဌာနရဲ့ ၁ နှစ်တာ သင်တန်း ပြီးမြောက်အောင်မြင်ကြောင်း လက်မှတ်နဲ့ ပတ်သက်တဲ့ အချက်အလက်တွေ မကြာခင် တင်ပေးပါမယ်။ 2027 ခုနှစ်အတွက် တရားဝင် ခွင့်ပြုချက်ရရှိထားတဲ့ ကျောင်းသား/သူတွေဟာ ကျောင်းသားကတ်နဲ့ သင်တန်းဆርਟੀဖီကိတ်ကို ရရှိနိုင်ပါတယ်။ 2027 ခုနှစ် စာရင်းသွင်းလျှောက်ထားမှုကတော့ ဇန်နဝါရီလ ၁၀ ရက်နေ့အထိ ဖြစ်ပါတယ်! 😊",
+    "ja": "2027年のコリアンクリック国際教育院の1年コース修了証の案内がまもなく掲載されます。2027年に正式に承認された学生は、学生証と修了証を受け取ることができます。2027年の募集申し込みは1月10日までです！",
+    "zh": "2027年 KoreanClick国际教育院一年课程完成证书即将公布。2027年正式批准的学生将获得学生证和完成证书。2027年招生申请截止至1月10日！😊",
+    "es": "Pronto se publicará información sobre el certificado del curso de 1 año del Instituto de Educación Internacional KoreanClick 2027. Los estudiantes oficialmente aprobados para 2027 podrán recibir su carné de estudiante y su certificado. ¡Las solicitudes de inscripción para 2027 cierran el 10 de enero! 🏫✨",
+    "th": "เรียนนักเรียนที่รัก,\n\nประกาศเกี่ยวกับใบรับรองการสำเร็จหลักสูตร 1 ปีของ KoreanClick International Education Center ปี 2027 จะอัปโหลดเร็ว ๆ นี้ นักเรียนที่ได้รับการอนุมัติอย่างเป็นทางการในปี 2027 จะสามารถรับบัตรนักเรียนและใบรับรองการสำเร็จได้ การสมัครเข้าร่วมโครงการสำหรับปี 2027 จะเปิดรับจนถึงวันที่ 10 มกราคมเท่านั้น! 🎉",
+    "ar": "سوف يتم نشر إرشادات شهادة إكمال دورة عام 2027 في كورياكلِيك قريبًا 😊. الطلاب الذين تم اعتمادهم رسميًا في عام 2027 سيحصلون على بطاقة الطالب وشهادة الإكمال 📜. يُرجى التقديم للالتحاق بالبرنامج حتى 10 يناير 2027. شكرًا لكم!"
   },
   "speaking": {
     "ko": "오늘 한영 입트임으로 3분만 연습해 봐요! 5문장만 말해도 실력이 쑥 늘어요. 🎙️",

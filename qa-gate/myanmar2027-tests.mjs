@@ -5,7 +5,8 @@
  *   · 과대 표기·금지 표현 0 ("국가공인" · "취업 보장" · "주무부처" · "e스포츠")
  *   · 신청서 저장 태그 (track:"myanmar_2027" · src:"mm" · lang:"my") · /recruit-2027 무손상
  *   · 라우트 · Zoom 미얀마어 참여 · 5종 무료 학습 · NG vs MM 대항전 골든 타임
- *   · SW malmunclick-v1.1.78 이상 · 유료 API 0 (₩0)
+ *   · ⏰ 마감 2027-01-10 연장 (D-11) · 🇲🇲 미얀마 별도 집계 (관리자 카드·1탭 필터 · 공개 실시간 숫자 · 개인정보 0)
+ *   · SW malmunclick-v1.1.79 · 유료 API 0 (₩0)
  *
  *   node qa-gate/myanmar2027-tests.mjs
  */
@@ -129,11 +130,104 @@ const original = src("pages/Recruit2027Page.jsx");
 /* ⑥ SW · ₩0 */
 {
   const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑥ SW malmunclick-v1.1.78 이상", !!m && Number(m[1]) >= 78, m && m[0]);
+  ok("⑥ SW malmunclick-v1.1.79 이상", !!m && Number(m[1]) >= 79, m && m[0]);
   ok("⑥ SW 변경 주석 — 미얀마 2027 페이지", sw.includes("미얀마 2027 전용 모집·신청 페이지") && sw.includes("recruit-mm"));
+  ok("⑥ SW 변경 주석 — v1.1.79 마감 연장·미얀마 별도 집계", sw.includes("v1.1.79") && sw.includes("2027-01-10") && sw.includes("미얀마 별도"));
   const paidRe = /generativelanguage|openai\.com|gemini|stripe|firebase\/storage|uploadBytes|getDownloadURL/i;
   ok("⑥ 유료 API · Storage 업로드 0 (₩0)", !paidRe.test(page) && !paidRe.test(p31));
   ok("⑥ Noto Sans Myanmar 사용 (my lang CSS 기존 그대로)", src("index.css").includes("Noto Sans Myanmar"));
+}
+
+/* ⑦ ⏰ 모집 마감 2027-01-10 (23:59 KST) 연장 — 2026-12-30 성헌님 지시 */
+{
+  const R = await import("../src/lib/recruit2027.js");
+  ok(
+    "⑦ 마감 상수 2027-01-10 23:59 KST",
+    R.RECRUIT_2027_DEADLINE_DATE === "2027-01-10" && Date.parse(R.RECRUIT_2027_DEADLINE_ISO) === Date.parse("2027-01-10T23:59:59+09:00")
+  );
+  ok(
+    "⑦ 시작 상수 2026-12-17 유지",
+    R.RECRUIT_2027_START_DATE === "2026-12-17" && Date.parse(R.RECRUIT_2027_START_ISO) === Date.parse("2026-12-17T00:00:00+09:00")
+  );
+  const d11 = R.computeRecruitCountdown(Date.parse("2026-12-30T11:30:00+09:00"));
+  ok("⑦ 2026-12-30 11:30 KST → D-11", d11.dLabel === "D-11" && d11.daysLeft === 11 && d11.closed === false);
+  ok(
+    "⑦ 2027-01-10 당일 D-DAY · 2027-01-11 CLOSED · 2027-01-02 는 아직 열림",
+    R.computeRecruitCountdown(Date.parse("2027-01-10T09:00:00+09:00")).dLabel === "D-DAY" &&
+      R.computeRecruitCountdown(Date.parse("2027-01-11T00:00:01+09:00")).closed === true &&
+      R.computeRecruitCountdown(Date.parse("2027-01-02T12:00:00+09:00")).closed === false
+  );
+  ok("⑦ 관리자 안내 문구 마감 2027년 1월 10일", R.buildRecruitGuideText({ name: "테스트" }).includes("2027년 1월 10일"));
+  const p12 = src("i18n/p12-recruit2027-translations.js");
+  ok("⑦ p12 10개 언어 2027-01-10 · 옛 2027-01-02 0", p12.includes("2027-01-10") && !p12.includes("2027-01-02"));
+  ok(
+    "⑦ p12 옛 날짜 표기(1월 2일·Jan 2·1月2日·02/01/2027 등) 0",
+    !/1월 2일|Jan 2\b|1月2日|02\/01\/2027|02-01-2027|2 Januari|2 ene\b|2 ม\.ค\. 2027|2 जनवरी|حتى 2 يناير|2 มกราคมเท่านั้น/.test(p12)
+  );
+  ok(
+    "⑦ p31 3개 언어 마감 2027-01-10 · 옛 2027-01-02 0",
+    ["ko", "en", "my"].every((l) => P31_TRANSLATIONS[l].mm.periodValue.includes("2027-01-10") && P31_TRANSLATIONS[l].mm.footerNote.includes("2027-01-10")) &&
+      !p31.includes("2027-01-02")
+  );
+  ok("⑦ 홈 배너 2026-12-17 ~ 2027-01-10", src("components/home/HomeRecruit2027Banner.jsx").includes("2026-12-17 ~ 2027-01-10"));
+  const adminSrc = src("components/admin/Recruit2027Section.jsx");
+  ok("⑦ 관리자 마감 카드 상수 사용 · 옛 2027-01-02 0", adminSrc.includes("마감 {RECRUIT_2027_DEADLINE_DATE}") && !adminSrc.includes("2027-01-02"));
+}
+
+/* ⑧ 🇲🇲 미얀마 별도 집계 — 관리자 카드·1탭 필터 · 공개 페이지 실시간 숫자(개인정보 0) */
+{
+  const R = await import("../src/lib/recruit2027.js");
+  const adminSrc = src("components/admin/Recruit2027Section.jsx");
+  ok("⑧ track myanmar_2027 → 미얀마", R.isMyanmarApplication({ track: "myanmar_2027", country: "Korea" }) === true);
+  ok(
+    "⑧ country Myanmar · Myany · မြန်မာ · Burma → 미얀마",
+    ["Myanmar", "Myany", "မြန်မာ", "Burma"].every((c) => R.isMyanmarApplication({ country: c }) === true)
+  );
+  ok(
+    "⑧ Nigeria 등 다른 나라는 미얀마 아님",
+    ["Nigeria", "India", "Ghana", "Togo", "", undefined].every((c) => R.isMyanmarApplication({ country: c }) === false)
+  );
+  const fixture = [
+    { id: "1", track: "myanmar_2027", country: "Myanmar", status: "received" },
+    { id: "2", country: "Myanmar", status: "received" },
+    { id: "3", country: "Myany", status: "rejected" },
+    { id: "4", track: "myanmar_2027", country: "Myanmar", status: "assigned" },
+    { id: "5", country: "Nigeria", status: "received" },
+  ];
+  const s = R.summarizeMyanmarApplications(fixture);
+  ok("⑧ 미얀마 별도 집계 (total 4 · received 2 · rejected 1 · inProgress 1)", s.total === 4 && s.received === 2 && s.rejected === 1 && s.inProgress === 1);
+  ok(
+    "⑧ 미얀마 1탭 필터 — trackFilter myanmar(4) · main(1) · all(5)",
+    R.filterRecruitApplications(fixture, { trackFilter: "myanmar" }).length === 4 &&
+      R.filterRecruitApplications(fixture, { trackFilter: "main" }).length === 1 &&
+      R.filterRecruitApplications(fixture, {}).length === 5
+  );
+  ok("⑧ 상태 필터와 함께 동작 (미얀마 + 반려 = 1)", R.filterRecruitApplications(fixture, { trackFilter: "myanmar", status: "rejected" }).length === 1);
+  ok(
+    "⑧ 관리자 KPI 카드 recruit-kpi-myanmar — 접수·전체·반려 분리 표시",
+    adminSrc.includes("recruit-kpi-myanmar") &&
+      adminSrc.includes("recruit-kpi-myanmar-received") &&
+      adminSrc.includes("recruit-kpi-myanmar-all") &&
+      adminSrc.includes("recruit-kpi-myanmar-rejected") &&
+      adminSrc.includes("🇲🇲 미얀마 별도")
+  );
+  ok("⑧ 관리자 1탭 필터 recruit-filter-track-myanmar", adminSrc.includes("recruit-filter-track-myanmar") && adminSrc.includes("🇲🇲 미얀마만") && /setTrackFilter/.test(adminSrc));
+  ok("⑧ 관리자 행 배지 recruit-myanmar-badge", adminSrc.includes("recruit-myanmar-badge") && adminSrc.includes("isMyanmarApplication(row)"));
+  ok("⑧ 서비스 loadMyanmarRecruitCounts — 서버 집계 getCountFromServer(문서 미다운로드)", service.includes("getCountFromServer") && service.includes("loadMyanmarRecruitCounts") && service.includes("RECRUIT_MYANMAR_TRACK"));
+  ok(
+    "⑧ 공개 페이지가 loadMyanmarRecruitCounts 호출 · 숫자만 표시(recruit-mm-live-count)",
+    page.includes("loadMyanmarRecruitCounts") && page.includes("recruit-mm-live-count") && page.includes("p31.mm.liveCount") && /\{ n: applicantCount \}/.test(page)
+  );
+  ok("⑧ 공개 집계 실패 시 조용히 숨김 (null 이면 미표시)", page.includes("applicantCount != null") && /return null/.test(service));
+  ok("⑧ 공개 페이지에 신청자 이름·이메일 목록 표시 0 (숫자만)", !/applicantCount\.(name|email|rows|list|docs)/.test(page));
+  ok(
+    "⑧ liveCount 문구 3개 언어 (ko·en·my) + {n}",
+    ["ko", "en", "my"].every((l) => typeof P31_TRANSLATIONS[l].mm.liveCount === "string" && P31_TRANSLATIONS[l].mm.liveCount.includes("{n}"))
+  );
+  ok(
+    "⑧ 정원 40명 안내 유지 (3개 언어)",
+    /40명/.test(P31_TRANSLATIONS.ko.mm.capacityNote) && /40 seats/.test(P31_TRANSLATIONS.en.mm.capacityNote) && /၄၀/.test(P31_TRANSLATIONS.my.mm.capacityNote)
+  );
 }
 
 if (fails.length) {
