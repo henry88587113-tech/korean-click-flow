@@ -927,4 +927,22 @@ console.log("== 19) 🎬 2027 시작 안내 영상(90초) 배너 회귀 테스�
   }
 }
 
+console.log("== 20) 🇲🇲 미얀마 2027 전용 모집·신청 페이지 (#/recruit-mm) 회귀 테스트");
+{
+  // 2026-12-30 신규 — p31.mm.* (my·ko·en) · 등록민간자격 법적 경계(2022-005474 · 공인 아님 · 취업 약속 아님)
+  //                  · track:"myanmar_2027" · src:"mm" · lang:"my" 태그 · /recruit-2027 무손상 · SW v1.1.78
+  const run = spawnSync(process.execPath, ['qa-gate/myanmar2027-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🇲🇲 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미얀마 2027 모집 페이지', `회귀 테스트 실패 — ${lines.join(' / ') || 'myanmar2027-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

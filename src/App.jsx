@@ -39,6 +39,8 @@ const BuddyChatPage = lazy(() => import('@/pages/BuddyChatPage'));
 const CareerCenterPage = lazy(() => import('@/pages/CareerCenterPage'));
 const AdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
 const Recruit2027Page = lazy(() => import('@/pages/Recruit2027Page'));
+// 🇲🇲 2026-12-30 코리언클릭 미얀마 2027 · 말하기·자격증·취업 도전반 — 미얀마어 기본 전용 신청 페이지 (#/recruit-mm)
+const RecruitMyanmarPage = lazy(() => import('@/pages/RecruitMyanmarPage'));
 const Kc2027LevelTestPage = lazy(() => import('@/pages/Kc2027LevelTestPage'));
 const LevelAssessmentIntro = lazy(() => import('@/pages/LevelAssessmentIntro'));
 const LevelAssessmentRunner = lazy(() => import('@/pages/LevelAssessmentRunner'));
@@ -357,6 +359,8 @@ const AuthenticatedApp = () => {
       <Route path="/classroom" element={<ClassroomPage />} />
       <Route path="/sentence-guide" element={<SentenceGuidePage />} />
       <Route path="/recruit-2027" element={<Recruit2027Page />} />
+      {/* 🇲🇲 미얀마 2027 전용 모집·신청 — 미얀마어 기본(한·영 토글) · 기존 recruit_applications_2027 에 track/src/lang 태그 저장 */}
+      <Route path="/recruit-mm" element={<RecruitMyanmarPage />} />
       <Route path="/classes" element={<ClassGuidePage />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>

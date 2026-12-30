@@ -72,7 +72,7 @@ export async function loadMyRecruitApplication(uid, email) {
  *  · 로그인한 사용자는 owner_user_id 를 넣어 본인 소유로 저장한다.
  *  · 비로그인도 시도한다(향후 규칙에 recruit_applications_2027 이 applyCols 로 열리면 그대로 저장, 아니면 권한 오류 → 화면에서 로그인 안내).
  */
-export async function submitRecruitApplication({ uid, email, form = {}, language = "ko" }) {
+export async function submitRecruitApplication({ uid, email, form = {}, language = "ko", track = "", src = "", lang = "" }) {
   const id = `app_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const now = nowIso();
   const docData = {
@@ -91,6 +91,10 @@ export async function submitRecruitApplication({ uid, email, form = {}, language
     start_confirm: !!form.start_confirm,
     push_ack: !!form.push_ack,
     language: String(language || "ko"),
+    // 🇲🇲 미얀마 전용 신청(#/recruit-mm)만 넘기는 태그 — 기존 /recruit-2027 문서에는 붙지 않는다.
+    ...(track ? { track: String(track) } : {}),
+    ...(src ? { src: String(src) } : {}),
+    ...(lang ? { lang: String(lang) } : {}),
     status: "received",
     level_test_score: null,
     class_id: "",

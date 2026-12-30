@@ -39,6 +39,7 @@ import { P27_TRANSLATIONS } from "../p27-hangul-roulette-translations";
 import { P28_TRANSLATIONS } from "../p28-class60-translations";
 import { P29_TRANSLATIONS } from "../p29-onboarding-video-translations";
 import { P30_TRANSLATIONS } from "../p30-visitor-catch-translations";
+import { P31_TRANSLATIONS } from "../p31-myanmar2027-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -132,6 +133,8 @@ for (const lang of Object.keys(rawLocales)) {
   ].reduce((acc, part) => deepMerge(acc, part), {});
   // 🎯 2026-12-29 방문자 잡기 홈 (1버튼 + 4큰카드 + 더보기) — 기존 병합 배열은 그대로 두고 p30 만 이어서 deep-merge 한다.
   if (P30_TRANSLATIONS[lang]) mergedLocales[lang] = deepMerge(mergedLocales[lang], p30);
+  // 🇲🇲 2026-12-30 코리언클릭 미얀마 2027 도전반 (#/recruit-mm) — my · ko · en 3개 언어만 병합한다.
+  if (P31_TRANSLATIONS[lang]) mergedLocales[lang] = deepMerge(mergedLocales[lang], { p31: P31_TRANSLATIONS[lang] });
 }
 
 export default mergedLocales;
