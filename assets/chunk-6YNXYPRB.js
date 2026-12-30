@@ -1,1 +1,5 @@
-import{b as S,c as d,d as m}from"./chunk-SNQ4KT7I.js";import{f as w}from"./chunk-7GJPPET2.js";import{a as b}from"./chunk-SX27OR7Z.js";import{d as x,e as h}from"./chunk-7N33IFQP.js";h();var t=x(b(),1);function k(r,{auto:u=!0,liveMatch:e=!1,ready:c=!0}={}){let{lang:f}=w(),o=!!d(r),[n,s]=(0,t.useState)(!1),i=(0,t.useRef)(!1);i.current=n;let l=(0,t.useRef)(new Set);(0,t.useEffect)(()=>{!o||!c||l.current.has(r)||(l.current.add(r),m({gameKey:r,liveMatch:e,auto:u})&&s(!0))},[o,c,r,e,u]);let a=(0,t.useCallback)(()=>{o&&s(!0)},[o]),p=(0,t.useCallback)(()=>s(!1),[]),T=(0,t.useMemo)(()=>S("help",f),[f]);return(0,t.useMemo)(()=>({gameKey:r,hasTutorial:o,open:n,isOpenRef:i,openTutorial:a,closeTutorial:p,helpLabel:T}),[r,o,n,a,p,T])}function B(r,u){let e=(0,t.useRef)(0);(0,t.useEffect)(()=>{if(r){e.current||(e.current=Date.now());return}e.current&&u?.current&&(u.current+=Date.now()-e.current),e.current=0},[r,u])}export{k as a,B as b};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export const a=void 0;
+export const b=void 0;

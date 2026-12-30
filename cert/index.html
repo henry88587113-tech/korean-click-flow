@@ -165,6 +165,40 @@
       font-size: 13px;
       color: #475569;
     }
+    /* 🏅 아무나 받지 못하는 자격증 — 선별 발급 · 실력 향상 동기 부여 공지 카드 (한·영 · 2026-12-30) */
+    .boost-card {
+      background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 45%, #ffedd5 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      color: #78350f;
+      box-shadow: var(--shadow);
+    }
+    .boost-card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #78350f;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+    }
+    .boost-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.7;
+      font-weight: 600;
+      word-break: keep-all;
+    }
+    .boost-card .boost-line {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #f59e0b;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+    }
     .notice-bar {
       background: var(--warn-bg);
       border: 1.5px solid var(--warn-line);
@@ -444,6 +478,22 @@
       </p>
     </section>
 
+    <!-- 🏅 아무나 받지 못하는 자격증 — 선별 발급 · 실력 향상 동기 부여 공지 카드 -->
+    <section class="boost-card" id="selective-award" data-testid="cert-boost-card" aria-label="선별 발급 안내">
+      <h2>
+        <span class="ko">🏅 아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!</span>
+        <span class="en">🏅 Earned, Not Handed Out — Only for Those Who Prove Real Progress</span>
+      </h2>
+      <p>
+        <span class="ko">이 자격증은 단순 등록만으로 발급하지 않습니다. 코리언클릭 교육 시스템으로 꾸준히 출석하고, 실제 실력 향상(사전→사후)과 평가를 통과한 우수 수료생에게만 선별 발급하는 특별한 기록입니다. (등록민간자격 「한국어활용전문가」 제2022-005474호 · pqi.or.kr 공식 조회 · 공인자격 아님 · 취업을 약속하지 않습니다)</span>
+        <span class="en">This certificate is NOT given to everyone. It is selectively awarded only to dedicated graduates who stay consistent in KoreanClick, complete evaluations, and show real Before→After improvement. (Registered Private Qualification “Korean Language Utilization Specialist” No. 2022-005474 · verifiable at pqi.or.kr · not a national license · does not promise a job)</span>
+      </p>
+      <p class="boost-line">
+        <span class="ko">끝까지 해낸 사람만 가질 수 있는 이름 — 지금 도전하고, 2027 국가대표에도 이름을 올리세요! · 2027 시범 응시료 ₩0</span>
+        <span class="en">Make your résumé stand out — train hard, prove your growth, and compete for the National Team! · 2027 pilot exam fee ₩0</span>
+      </p>
+    </section>
+
     <div class="free-bar">
       <span class="ko">🎉 2027년 시범 운영 기간 — 교육비 0원 · 응시료 0원 · 교재비 0원 · 발급비 0원 · <strong>총비용 0원</strong> (전액 무료)</span>
       <span class="en">🎉 2027 pilot period — Training ₩0 · Exam ₩0 · Materials ₩0 · Issuance ₩0 · <strong>Total ₩0</strong> (free of charge)</span>
@@ -577,7 +627,7 @@
       </div>
       <div class="faq-item">
         <div class="faq-q"><span class="ko">Q. 외국인 학습자도 응시할 수 있나요?</span><span class="en">Q. Can international learners apply?</span></div>
-        <p class="faq-a"><span class="ko">네. 세부 응시 자격과 일정은 확정되는 대로 본 페이지와 코리언클릭 톡 공지로 안내합니다.</span><span class="en">Yes. Detailed eligibility and exam dates will be announced here and in KoreanClick Talk.</span></p>
+        <p class="faq-a"><span class="ko">네. 다만 단순 등록만으로 발급되지는 않습니다 — 출석·실력 향상(사전→사후)·평가 기준을 통과한 우수 수료생에게만 선별 발급됩니다. 세부 응시 자격과 일정은 확정되는 대로 본 페이지와 코리언클릭 톡 공지로 안내합니다.</span><span class="en">Yes. But it is not issued just for registering — it is selectively awarded only to top graduates who meet attendance, Before→After progress and evaluation standards. Detailed eligibility and exam dates will be announced here and in KoreanClick Talk.</span></p>
       </div>
       <div class="faq-item">
         <div class="faq-q"><span class="ko">Q. 취득하면 어디에 활용할 수 있나요?</span><span class="en">Q. Where can I use it?</span></div>
