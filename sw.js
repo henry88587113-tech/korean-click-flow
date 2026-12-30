@@ -1,6 +1,12 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-30 수정 (v1.1.80) — 🛠️ #/recruit-mm 전역 언어 오염 긴급 수리 (미얀마어로 대문까지 바뀌던 버그):
+     · 원인: RecruitMyanmarPage 가 열리자마자·토글할 때마다 전역 I18nContext 언어를 'my' 로 덮어써 localStorage(malmoonclick_lang_v1)까지 my 로 저장 → 대문(/)이 미얀마어로 표시됨
+     · 수정: 페이지 전용 로컬 상태 pageLang(기본 my · ?lang=ko|en|my) + p31.mm.* / p12.recruit.* 사전 직접 조회(translateForPage)로 렌더 — 전역 언어 설정 함수 호출 0 · localStorage 언어 키 쓰기 0 · documentElement.lang 변경 0
+     · 이제 #/recruit-mm 은 미얀마어로 보이고, 대문(/)·헤더는 사용자의 기존 언어(예: 한국어) 그대로 유지
+     · 신청 태그(track:myanmar_2027 · src:mm · lang:my) · qa-gate myanmar2027-tests.mjs 회귀 검사 추가(전역 언어 오염 0)
+
    ⚠️ 2026-12-30 수정 (v1.1.79) — ⏰ 2027 모집 마감 2027-01-10 연장 + 🇲🇲 미얀마 별도 집계:
      · 모집 마감 2027-01-02 → 2027-01-10 (23:59 KST) — #/recruit-2027 · #/recruit-mm · 홈 배너 · 10개 언어 · 관리자 마감 카드
      · #/recruit-mm 에 「🇲🇲 현재 미얀마 신청 N명 (정원 40명 중)」 실시간 숫자 — Firestore 서버 집계(count)만 읽어 개인명·이메일 0 노출 · 실패 시 조용히 숨김
@@ -195,7 +201,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.79';
+const CACHE = 'malmunclick-v1.1.80';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
