@@ -552,7 +552,9 @@ export default function ImageWordTypingGameRunner({ config }) {
             </button>
             {hintOpen ? (
               <ul className="mt-2 grid grid-cols-2 gap-1.5" data-testid="iw-hint-list">
-                {currentWords.map((word) => {
+                {/* 2026-12-31 뮤즈 FAIL: 제목은 "목표 단어 4개 초성 힌트"인데 사진의 단어 24개를 전부 나열했다 →
+                    목표 개수(maxFindForImage)만큼만 보여 준다(나머지는 힌트 목록에서 뺀다). */}
+                {currentWords.slice(0, Math.max(1, maxFindForImage)).map((word) => {
                   const done = foundWords.includes(word);
                   return (
                     <li

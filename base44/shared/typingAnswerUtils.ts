@@ -35,6 +35,15 @@ export function normalizeTypingAnswer(value: unknown): string {
   return noPunct;
 }
 
+/** 짧은 쪽 글자가 긴 쪽 안에 같은 순서로 들어 있는지(글자 누락인지, 다른 단어인지 구분) */
+function isSubsequence(shortText: string, longText: string): boolean {
+  let i = 0;
+  for (let j = 0; j < longText.length && i < shortText.length; j += 1) {
+    if (shortText[i] === longText[j]) i += 1;
+  }
+  return i === shortText.length;
+}
+
 export interface TypingAnswerComparison {
   isCorrect: boolean;
   normalizedUserAnswer: string;
@@ -92,11 +101,23 @@ export function compareTypingAnswers({
     errorType = "wrong_order";
     errorDetail = "글자 순서가 다릅니다.";
   } else if (normalizedUserAnswer.length < normalizedCorrectAnswer.length) {
-    errorType = "missing_character";
-    errorDetail = "글자가 누락되었습니다.";
+    // 2026-12-31 뮤즈 FAIL: 정답 문장을 다른 단어로 바꿔 쓴 오답(예: 정답 '…먹어요'에 '먹다')에게
+    // "글자가 누락되었습니다"라고 하면 틀린 설명이었다 → 진짜로 글자만 빠진 경우(같은 순서로 다 들어 있음)에만 누락이라 한다.
+    if (isSubsequence(normalizedUserAnswer, normalizedCorrectAnswer)) {
+      errorType = "missing_character";
+      errorDetail = "글자가 누락되었습니다.";
+    } else {
+      errorType = "typo_or_order";
+      errorDetail = "정답과 다른 단어·문장입니다. 정답 문장을 다시 확인해 주세요.";
+    }
   } else if (normalizedUserAnswer.length > normalizedCorrectAnswer.length) {
-    errorType = "extra_character";
-    errorDetail = "글자가 추가되었습니다.";
+    if (isSubsequence(normalizedCorrectAnswer, normalizedUserAnswer)) {
+      errorType = "extra_character";
+      errorDetail = "글자가 추가되었습니다.";
+    } else {
+      errorType = "typo_or_order";
+      errorDetail = "정답과 다른 단어·문장입니다. 정답 문장을 다시 확인해 주세요.";
+    }
   }
 
   return {
