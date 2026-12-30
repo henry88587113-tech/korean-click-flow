@@ -1,6 +1,14 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-30 수정 (v1.1.78) — 🇲🇲 미얀마 2027 전용 모집·신청 페이지 (#/recruit-mm):
+     · 미얀마어(မြန်မာ) 기본 표시 + 한국어 · English 토글 3개 (p31.mm.* i18n) · Noto Sans Myanmar 웹폰트
+     · 무료 AI 학습·말하기 5종(읽기클릭 · 말문클릭 · 한영 입트임 · 코리언클릭 톡 · 3분 보이스 짝꿍) 카드
+     · Zoom 수업에서 미얀마어로 편하게 참여하는 에듀스포츠 게임 3단계 안내(초1·70대도 3초 이해)
+     · 1년 수료증(빨간 직인) & 등록민간자격 한국어활용전문가(2022-005474 · pqi.or.kr 조회) · 법적 안내(공인 아님 · 취업 약속 아님)
+     · 🇳🇬 나이지리아 vs 🇲🇲 미얀마 미니 에듀스포츠 대항전 예고 (4팀 vs 4팀 · 30분 · 한국 21:00 = 미얀마 18:30 = 나이지리아 13:00)
+     · 신청 완료 시 기존 recruit_applications_2027 에 track:"myanmar_2027" · src:"mm" · lang:"my" 태그 저장 · /recruit-2027 무손상
+
    ⚠️ 2026-12-30 수정 (v1.1.77) — 🌍 live_activity 익명 3칸: 시간대 tz(국가 추정 · 예 Africa/Lagos→나이지리아) · 언어 lang(en-NG·ko-KR) · 유입경로 src(?from=/?utm_source= · 탭 첫 진입 1회 기억) — IP 저장 0% · 기존 필드는 그대로
 
    ⚠️ 2026-12-30 수정 (v1.1.76) — 🎬 2027 자동 수업 숙제: 실제 게임 플레이 15~30초 영상 필수 + 📢 SNS 홍보 활용 동의 체크박스:
@@ -181,7 +189,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.77';
+const CACHE = 'malmunclick-v1.1.78';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
