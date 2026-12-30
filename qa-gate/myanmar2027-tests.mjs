@@ -9,6 +9,7 @@
  *   · SW malmunclick-v1.1.80 · 유료 API 0 (₩0)
  *   · 🛠️ 2026-12-30 긴급 수리 (v1.1.80) — #/recruit-mm 이 전역 앱 언어를 미얀마어(my)로 오염시키지 않는다 (pageLang 로컬 상태 · 전역 setLanguage 0 · localStorage 언어 키 쓰기 0)
  *   · 🏅 2026-12-30 (v1.1.81) — 「아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!」 선별 발급·동기 부여 공지 카드 (자격증 섹션 상단 · p31.mm.boost* 3개 언어)
+ *   · 📊 2026-12-30 (v1.1.82) — 관리자 2027 모집현황 🌍 글로벌 팀 · 🇲🇲 미얀마 팀 분리 KPI 카드 + 트랙 필터 3버튼 (합계 = 전체)
  *
  *   node qa-gate/myanmar2027-tests.mjs
  */
@@ -195,6 +196,7 @@ const original = src("pages/Recruit2027Page.jsx");
   const R = await import("../src/lib/recruit2027.js");
   const adminSrc = src("components/admin/Recruit2027Section.jsx");
   ok("⑧ track myanmar_2027 → 미얀마", R.isMyanmarApplication({ track: "myanmar_2027", country: "Korea" }) === true);
+  ok("⑧ src mm · lang my → 미얀마", R.isMyanmarApplication({ src: "mm" }) === true && R.isMyanmarApplication({ lang: "my" }) === true);
   ok(
     "⑧ country Myanmar · Myany · မြန်မာ · Burma → 미얀마",
     ["Myanmar", "Myany", "မြန်မာ", "Burma"].every((c) => R.isMyanmarApplication({ country: c }) === true)
@@ -212,23 +214,72 @@ const original = src("pages/Recruit2027Page.jsx");
   ];
   const s = R.summarizeMyanmarApplications(fixture);
   ok("⑧ 미얀마 별도 집계 (total 4 · received 2 · rejected 1 · inProgress 1)", s.total === 4 && s.received === 2 && s.rejected === 1 && s.inProgress === 1);
+  const g = R.summarizeGlobalApplications(fixture);
+  ok("⑧ 글로벌 팀 집계 (total 1 · received 1 · rejected 0 · inProgress 0)", g.total === 1 && g.received === 1 && g.rejected === 0 && g.inProgress === 0);
+  const tr = R.summarizeRecruitTracks(fixture);
   ok(
-    "⑧ 미얀마 1탭 필터 — trackFilter myanmar(4) · main(1) · all(5)",
-    R.filterRecruitApplications(fixture, { trackFilter: "myanmar" }).length === 4 &&
+    "⑧ 합계 검증 — 글로벌 1 + 미얀마 4 === 전체 5",
+    tr.all.total === 5 && tr.global.total === 1 && tr.myanmar.total === 4 && tr.global.total + tr.myanmar.total === tr.all.total
+  );
+  ok(
+    "⑧ 트랙 1탭 필터 — trackFilter global(1) · myanmar(4) · main 별칭(1) · all(5)",
+    R.filterRecruitApplications(fixture, { trackFilter: "global" }).length === 1 &&
+      R.filterRecruitApplications(fixture, { trackFilter: "myanmar" }).length === 4 &&
       R.filterRecruitApplications(fixture, { trackFilter: "main" }).length === 1 &&
       R.filterRecruitApplications(fixture, {}).length === 5
   );
-  ok("⑧ 상태 필터와 함께 동작 (미얀마 + 반려 = 1)", R.filterRecruitApplications(fixture, { trackFilter: "myanmar", status: "rejected" }).length === 1);
   ok(
-    "⑧ 관리자 KPI 카드 recruit-kpi-myanmar — 접수·전체·반려 분리 표시",
-    adminSrc.includes("recruit-kpi-myanmar") &&
-      adminSrc.includes("recruit-kpi-myanmar-received") &&
-      adminSrc.includes("recruit-kpi-myanmar-all") &&
-      adminSrc.includes("recruit-kpi-myanmar-rejected") &&
-      adminSrc.includes("🇲🇲 미얀마 별도")
+    "⑧ 상태 필터와 함께 동작 (글로벌 + 반려 = 0 · 미얀마 + 반려 = 1)",
+    R.filterRecruitApplications(fixture, { trackFilter: "global", status: "rejected" }).length === 0 &&
+      R.filterRecruitApplications(fixture, { trackFilter: "myanmar", status: "rejected" }).length === 1
   );
-  ok("⑧ 관리자 1탭 필터 recruit-filter-track-myanmar", adminSrc.includes("recruit-filter-track-myanmar") && adminSrc.includes("🇲🇲 미얀마만") && /setTrackFilter/.test(adminSrc));
+  ok(
+    "⑧ 관리자 KPI 카드 — 전체 지원자 · 🌍 글로벌 팀 · 🇲🇲 미얀마 팀 + 접수·전체·반려",
+    [
+      "recruit-kpi-total",
+      "recruit-kpi-total-count",
+      "recruit-kpi-total-global",
+      "recruit-kpi-total-myanmar",
+      "recruit-kpi-global",
+      "recruit-kpi-global-total",
+      "recruit-kpi-global-received",
+      "recruit-kpi-global-all",
+      "recruit-kpi-global-rejected",
+      "recruit-kpi-myanmar",
+      "recruit-kpi-myanmar-total",
+      "recruit-kpi-myanmar-received",
+      "recruit-kpi-myanmar-all",
+      "recruit-kpi-myanmar-rejected",
+      "전체 지원자",
+      "🌍 글로벌 팀",
+      "🇲🇲 미얀마 팀",
+    ].every((t) => adminSrc.includes(t))
+  );
+  ok(
+    "⑧ 관리자 카드 1탭 토글 — 글로벌·미얀마 각각 data-active + 다시 누르면 전체",
+    /data-testid="recruit-kpi-global"[\s\S]{0,300}prev === "global" \? "all" : "global"/.test(adminSrc) &&
+      /data-testid="recruit-kpi-myanmar"[\s\S]{0,300}prev === "myanmar" \? "all" : "myanmar"/.test(adminSrc)
+  );
+  ok(
+    "⑧ 관리자 트랙 필터 3버튼 — 전체 · 🌍 글로벌 팀 · 🇲🇲 미얀마 팀 + 인원수",
+    adminSrc.includes("recruit-filter-track-all") &&
+      adminSrc.includes("recruit-filter-track-global") &&
+      adminSrc.includes("recruit-filter-track-myanmar") &&
+      adminSrc.includes("`전체 (${kpi.total})`") &&
+      adminSrc.includes("`🌍 글로벌 팀 (${globalTeam.total})`") &&
+      adminSrc.includes("`🇲🇲 미얀마 팀 (${myanmar.total})`") &&
+      /setTrackFilter/.test(adminSrc)
+  );
+  ok("⑧ 관리자 옛 「미얀마만」 단일 버튼 0", !adminSrc.includes("미얀마만"));
   ok("⑧ 관리자 행 배지 recruit-myanmar-badge", adminSrc.includes("recruit-myanmar-badge") && adminSrc.includes("isMyanmarApplication(row)"));
+  {
+    const swm = /const CACHE = 'malmunclick-v1\.1\.(\d+)'/.exec(sw);
+    ok(
+      "⑧ SW malmunclick-v1.1.82 — 글로벌 팀 · 미얀마 팀 분리 표시",
+      !!swm && Number(swm[1]) >= 82 && sw.includes("v1.1.82") && sw.includes("글로벌 팀") && sw.includes("미얀마 팀"),
+      swm && swm[0]
+    );
+  }
   ok("⑧ 서비스 loadMyanmarRecruitCounts — 서버 집계 getCountFromServer(문서 미다운로드)", service.includes("getCountFromServer") && service.includes("loadMyanmarRecruitCounts") && service.includes("RECRUIT_MYANMAR_TRACK"));
   ok(
     "⑧ 공개 페이지가 loadMyanmarRecruitCounts 호출 · 숫자만 표시(recruit-mm-live-count)",

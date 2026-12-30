@@ -395,25 +395,46 @@ export function isMyanmarCountry(country) {
 
 export function isMyanmarApplication(row) {
   const r = row || {};
-  return r.track === RECRUIT_MYANMAR_TRACK || isMyanmarCountry(r.country);
+  return r.track === RECRUIT_MYANMAR_TRACK || r.src === "mm" || r.lang === "my" || isMyanmarCountry(r.country);
 }
 
-/** 🇲🇲 미얀마 신청 별도 집계 — 전체 · 접수(received) · 반려(rejected) · 그 외 진행 중 */
-export function summarizeMyanmarApplications(rows = []) {
-  const list = (Array.isArray(rows) ? rows : []).filter(isMyanmarApplication);
+/** 트랙 한 묶음 집계 — 전체 · 접수(received) · 반려(rejected) · 그 외 진행 중 */
+function summarizeRecruitTrack(list = []) {
   const rejected = list.filter((r) => r.status === RECRUIT_STATUS_REJECTED).length;
   const received = list.filter((r) => (r.status || "received") === "received").length;
   return { total: list.length, received, rejected, inProgress: list.length - received - rejected };
 }
 
-/** 지원서 상태·반·트랙 필터 (관리자 접수판) — trackFilter: "all" | "myanmar" | "main" */
+/** 🇲🇲 미얀마 신청 별도 집계 — 전체 · 접수(received) · 반려(rejected) · 그 외 진행 중 */
+export function summarizeMyanmarApplications(rows = []) {
+  const list = (Array.isArray(rows) ? rows : []).filter(isMyanmarApplication);
+  return summarizeRecruitTrack(list);
+}
+
+/** 🌍 글로벌 팀(미얀마 제외) 별도 집계 — 전체 · 접수(received) · 반려(rejected) · 그 외 진행 중 */
+export function summarizeGlobalApplications(rows = []) {
+  const list = (Array.isArray(rows) ? rows : []).filter((r) => !isMyanmarApplication(r));
+  return summarizeRecruitTrack(list);
+}
+
+/** 🌍 글로벌 팀 · 🇲🇲 미얀마 팀 분리 집계 — global.total + myanmar.total === all.total */
+export function summarizeRecruitTracks(rows = []) {
+  const list = Array.isArray(rows) ? rows : [];
+  return {
+    all: summarizeRecruitTrack(list),
+    global: summarizeRecruitTrack(list.filter((r) => !isMyanmarApplication(r))),
+    myanmar: summarizeRecruitTrack(list.filter(isMyanmarApplication)),
+  };
+}
+
+/** 지원서 상태·반·트랙 필터 (관리자 접수판) — trackFilter: "all" | "global" | "myanmar" ("main" = "global" 별칭) */
 export function filterRecruitApplications(rows = [], { status = "all", classFilter = "all", trackFilter = "all" } = {}) {
   return (Array.isArray(rows) ? rows : []).filter((r) => {
     if (status !== "all" && (r.status || "received") !== status) return false;
     if (classFilter === "none") return !r.class_id;
     if (classFilter !== "all" && r.class_id !== classFilter) return false;
     if (trackFilter === "myanmar" && !isMyanmarApplication(r)) return false;
-    if (trackFilter === "main" && isMyanmarApplication(r)) return false;
+    if ((trackFilter === "global" || trackFilter === "main") && isMyanmarApplication(r)) return false;
     return true;
   });
 }

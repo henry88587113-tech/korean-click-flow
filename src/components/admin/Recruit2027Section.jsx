@@ -17,6 +17,7 @@ import {
   participationLabel,
   rejectReasonLabel,
   statusLabel,
+  summarizeGlobalApplications,
   summarizeMyanmarApplications,
   summarizeRecruitApplications,
 } from "@/lib/recruit2027";
@@ -90,7 +91,7 @@ export default function Recruit2027Section() {
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [classFilter, setClassFilter] = useState("all");
-  /** 🇲🇲 미얀마 별도 보기 — "all" | "myanmar" (카드·필터 버튼 1탭으로 토글) */
+  /** 🌍 글로벌 팀 / 🇲🇲 미얀마 팀 분리 보기 — "all" | "global" | "myanmar" (카드 1탭 토글 · 필터 버튼 3개) */
   const [trackFilter, setTrackFilter] = useState("all");
   const [busyId, setBusyId] = useState("");
   const [notice, setNotice] = useState({ id: "", text: "" });
@@ -135,6 +136,7 @@ export default function Recruit2027Section() {
 
   const cd = useMemo(() => computeRecruitCountdown(now), [now]);
   const kpi = useMemo(() => summarizeRecruitApplications(rows), [rows]);
+  const globalTeam = useMemo(() => summarizeGlobalApplications(rows), [rows]);
   const myanmar = useMemo(() => summarizeMyanmarApplications(rows), [rows]);
   const filtered = useMemo(
     () => filterRecruitApplications(rows, { status: statusFilter, classFilter, trackFilter }),
@@ -250,21 +252,54 @@ export default function Recruit2027Section() {
 
   return (
     <div data-testid="recruit2027-admin" className="space-y-5">
-      {/* 마감 KPI 스트립 — 총 지원자 옆에 🇲🇲 미얀마 별도 카드(1탭 = 미얀마만 보기) */}
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-        {kpiCard("recruit-kpi-total", "총 지원자", kpi.total, "border-amber-300")}
+      {/* 마감 KPI 스트립 — 전체 지원자 · 🌍 글로벌 팀 · 🇲🇲 미얀마 팀 나란히 (카드 1탭 = 해당 팀만 보기, 다시 누르면 전체) */}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
+        <div data-testid="recruit-kpi-total" className="rounded-2xl border-2 border-amber-300 bg-white px-4 py-3 shadow-sm">
+          <p className="text-[11px] font-black text-slate-500">전체 지원자</p>
+          <p className="mt-0.5 text-2xl font-black text-slate-900">
+            <span data-testid="recruit-kpi-total-count">{kpi.total}</span>
+            <span className="ml-0.5 text-sm font-black text-slate-400">명</span>
+          </p>
+          <p className="text-[10.5px] font-bold text-slate-500">
+            🌍 글로벌 <b data-testid="recruit-kpi-total-global" className="text-sky-700">{globalTeam.total}</b> + 🇲🇲 미얀마{" "}
+            <b data-testid="recruit-kpi-total-myanmar" className="text-amber-700">{myanmar.total}</b>
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="recruit-kpi-global"
+          data-active={trackFilter === "global" ? "1" : "0"}
+          aria-pressed={trackFilter === "global"}
+          onClick={() => setTrackFilter((prev) => (prev === "global" ? "all" : "global"))}
+          title="누르면 글로벌 팀(미얀마 제외)만 보기 (다시 누르면 전체)"
+          className={`rounded-2xl border-2 bg-white px-4 py-3 text-left shadow-sm transition ${
+            trackFilter === "global" ? "border-sky-500 ring-2 ring-sky-200" : "border-sky-200 hover:border-sky-400"
+          }`}
+        >
+          <p className="text-[11px] font-black text-sky-700">🌍 글로벌 팀</p>
+          <p className="mt-0.5 text-2xl font-black text-slate-900">
+            <span data-testid="recruit-kpi-global-total">{globalTeam.total}</span>
+            <span className="ml-0.5 text-sm font-black text-slate-400">명</span>
+          </p>
+          <p className="text-[10.5px] font-bold text-slate-500">
+            접수 <b data-testid="recruit-kpi-global-received" className="text-emerald-700">{globalTeam.received}</b> · 전체{" "}
+            <b data-testid="recruit-kpi-global-all" className="text-slate-800">{globalTeam.total}</b> · 반려{" "}
+            <b data-testid="recruit-kpi-global-rejected" className="text-rose-700">{globalTeam.rejected}</b>
+            {globalTeam.inProgress > 0 ? ` · 진행 ${globalTeam.inProgress}` : ""}
+          </p>
+        </button>
         <button
           type="button"
           data-testid="recruit-kpi-myanmar"
           data-active={trackFilter === "myanmar" ? "1" : "0"}
           aria-pressed={trackFilter === "myanmar"}
           onClick={() => setTrackFilter((prev) => (prev === "myanmar" ? "all" : "myanmar"))}
-          title="누르면 미얀마 신청만 보기 (다시 누르면 전체)"
+          title="누르면 미얀마 팀만 보기 (다시 누르면 전체)"
           className={`rounded-2xl border-2 bg-white px-4 py-3 text-left shadow-sm transition ${
             trackFilter === "myanmar" ? "border-amber-500 ring-2 ring-amber-200" : "border-amber-200 hover:border-amber-400"
           }`}
         >
-          <p className="text-[11px] font-black text-amber-700">🇲🇲 미얀마 별도</p>
+          <p className="text-[11px] font-black text-amber-700">🇲🇲 미얀마 팀</p>
           <p className="mt-0.5 text-2xl font-black text-slate-900">
             <span data-testid="recruit-kpi-myanmar-total">{myanmar.total}</span>
             <span className="ml-0.5 text-sm font-black text-slate-400">명</span>
@@ -325,18 +360,25 @@ export default function Recruit2027Section() {
           </button>
         ))}
         <span className="ml-2 text-[11px] font-black text-slate-500">트랙</span>
-        <button
-          type="button"
-          data-testid="recruit-filter-track-myanmar"
-          data-active={trackFilter === "myanmar" ? "1" : "0"}
-          aria-pressed={trackFilter === "myanmar"}
-          onClick={() => setTrackFilter((prev) => (prev === "myanmar" ? "all" : "myanmar"))}
-          className={`rounded-full px-3 py-1.5 text-[11.5px] font-black transition ${
-            trackFilter === "myanmar" ? "bg-amber-600 text-white shadow" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-          }`}
-        >
-          🇲🇲 미얀마만 ({myanmar.total})
-        </button>
+        {[
+          { id: "all", label: `전체 (${kpi.total})`, testid: "recruit-filter-track-all", active: "bg-slate-800 text-white shadow" },
+          { id: "global", label: `🌍 글로벌 팀 (${globalTeam.total})`, testid: "recruit-filter-track-global", active: "bg-sky-600 text-white shadow" },
+          { id: "myanmar", label: `🇲🇲 미얀마 팀 (${myanmar.total})`, testid: "recruit-filter-track-myanmar", active: "bg-amber-600 text-white shadow" },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            data-testid={t.testid}
+            data-active={trackFilter === t.id ? "1" : "0"}
+            aria-pressed={trackFilter === t.id}
+            onClick={() => setTrackFilter(t.id)}
+            className={`rounded-full px-3 py-1.5 text-[11.5px] font-black transition ${
+              trackFilter === t.id ? t.active : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
         <button
           type="button"
           data-testid="recruit-refresh"
@@ -362,7 +404,13 @@ export default function Recruit2027Section() {
         <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm font-bold text-slate-400">지원서를 불러오는 중…</p>
       ) : filtered.length === 0 ? (
         <p data-testid="recruit-admin-empty" className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm font-bold text-slate-500">
-          {rows.length === 0 ? "아직 접수된 지원서가 없어요." : trackFilter === "myanmar" && myanmar.total === 0 ? "🇲🇲 미얀마 신청은 아직 없어요." : "이 필터에 맞는 지원서가 없어요."}
+          {rows.length === 0
+            ? "아직 접수된 지원서가 없어요."
+            : trackFilter === "myanmar" && myanmar.total === 0
+              ? "🇲🇲 미얀마 팀 신청은 아직 없어요."
+              : trackFilter === "global" && globalTeam.total === 0
+                ? "🌍 글로벌 팀 신청은 아직 없어요."
+                : "이 필터에 맞는 지원서가 없어요."}
         </p>
       ) : (
         <div className="space-y-3">

@@ -1,6 +1,12 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-30 수정 (v1.1.82) — 📊 관리자 2027 모집현황 글로벌 팀 · 미얀마 팀 분리 표시:
+     · 상단 KPI 스트립: 전체 지원자 옆에 「🌍 글로벌 팀 N명」 · 「🇲🇲 미얀마 팀 N명」 나란히 (각 접수·전체·반려) · 카드 1탭 = 해당 팀만 보기 / 다시 누르면 전체
+     · 하단 트랙 필터 3버튼 통일: 전체 (N) · 🌍 글로벌 팀 (N) · 🇲🇲 미얀마 팀 (N)
+     · 판별: isMyanmarApplication(track:myanmar_2027 · src:mm · lang:my · country Myanmar/Myany 등) → 미얀마 팀, 나머지 → 글로벌 팀 (global.total + myanmar.total === 전체 total)
+     · Firestore 쓰기·삭제 0건 · 전역 언어 무오염 · 유료 API 0 (₩0)
+
    ⚠️ 2026-12-30 수정 (v1.1.81) — 🏅 「아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!」 선별 발급 · 실력 향상 동기 부여 공지 카드:
      · #/recruit-mm 자격증 섹션 상단 + #/recruit-2027 상단(특징 하이라이트 아래) + /cert/ 상단에 골드/앰버 공지 카드 추가
      · 문구: 단순 등록만으로 발급하지 않음 · 코리언클릭 시스템으로 꾸준히 출석 · 실제 실력 향상(사전→사후)·평가를 통과한 우수 수료생에게만 선별 발급
@@ -209,7 +215,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.81';
+const CACHE = 'malmunclick-v1.1.82';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
