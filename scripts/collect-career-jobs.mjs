@@ -311,12 +311,14 @@ async function collectJobs(ctx) {
     });
   }
 
-  // 마감 임박 → 최신 순
+  // 마감 임박 → 최신 순 (동점이면 회사·공고명 순으로 고정 — 매일 같은 결과로 순서 고정)
   jobs.sort((a, b) => {
     const da = a.deadline || "9999-12-31";
     const db = b.deadline || "9999-12-31";
     if (da !== db) return da.localeCompare(db);
-    return String(b.posted_at || "").localeCompare(String(a.posted_at || ""));
+    const posted = String(b.posted_at || "").localeCompare(String(a.posted_at || ""));
+    if (posted) return posted;
+    return `${a.company}|${a.title}|${a.source_url}`.localeCompare(`${b.company}|${b.title}|${b.source_url}`);
   });
   const capped = jobs.slice(0, MAX_JOBS);
   return { jobs: capped, fetched: rows.length, total, unique: byKey.size, dropped: rows.length - capped.length };
