@@ -330,9 +330,9 @@ check("변화 기록 4칸: 0개월(입학 영상) → 3 → 6 → 12개월", () 
 const LANGS = ["ko", "en", "my", "hi", "vi", "id", "th", "es", "ar", "ja"];
 const varsOf = (s) => (String(s).match(/\{(\w+)\}/g) || []).sort().join(",");
 
-check("p12 10개 언어: ko 와 같은 131개 키 · 빈 값 없음 · 키 노출 없음", () => {
+check("p12 10개 언어: ko 와 같은 134개 키 · 빈 값 없음 · 키 노출 없음", () => {
   const koKeys = Object.keys(P12_TRANSLATIONS.ko.recruit).sort();
-  assert.equal(koKeys.length, 131);
+  assert.equal(koKeys.length, 134);
   assert.deepEqual(Object.keys(P12_TRANSLATIONS).sort(), [...LANGS].sort());
   LANGS.forEach((code) => {
     const keys = Object.keys(P12_TRANSLATIONS[code].recruit).sort();

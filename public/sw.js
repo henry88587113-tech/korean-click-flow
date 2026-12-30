@@ -1,6 +1,14 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-30 수정 (v1.1.81) — 🏅 「아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!」 선별 발급 · 실력 향상 동기 부여 공지 카드:
+     · #/recruit-mm 자격증 섹션 상단 + #/recruit-2027 상단(특징 하이라이트 아래) + /cert/ 상단에 골드/앰버 공지 카드 추가
+     · 문구: 단순 등록만으로 발급하지 않음 · 코리언클릭 시스템으로 꾸준히 출석 · 실제 실력 향상(사전→사후)·평가를 통과한 우수 수료생에게만 선별 발급
+     · 법적 경계 유지: 등록민간자격 한국어활용전문가 제2022-005474호 · pqi.or.kr 공식 조회 · 공인자격 아님 · 취업을 약속하지 않음
+     · i18n: p31.mm.boost*(my·ko·en 3개 언어) + p12.recruit.boost*(10개 언어) · 기존 cert2Free·certDiffDesc 를 「선별 발급 (2027 시범 응시료 ₩0)」 톤으로 정돈
+     · #/recruit-mm 전역 언어 오염 수리(v1.1.80) 그대로 유지 — 페이지 전용 pageLang · 전역 setLanguage 0 · localStorage 언어 키 쓰기 0
+     · 신청서 저장·외부 발송·유료 API 0 (₩0) · qa-gate cert-boost-tests.mjs 추가
+
    ⚠️ 2026-12-30 수정 (v1.1.80) — 🛠️ #/recruit-mm 전역 언어 오염 긴급 수리 (미얀마어로 대문까지 바뀌던 버그):
      · 원인: RecruitMyanmarPage 가 열리자마자·토글할 때마다 전역 I18nContext 언어를 'my' 로 덮어써 localStorage(malmoonclick_lang_v1)까지 my 로 저장 → 대문(/)이 미얀마어로 표시됨
      · 수정: 페이지 전용 로컬 상태 pageLang(기본 my · ?lang=ko|en|my) + p31.mm.* / p12.recruit.* 사전 직접 조회(translateForPage)로 렌더 — 전역 언어 설정 함수 호출 0 · localStorage 언어 키 쓰기 0 · documentElement.lang 변경 0
@@ -201,7 +209,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.80';
+const CACHE = 'malmunclick-v1.1.81';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

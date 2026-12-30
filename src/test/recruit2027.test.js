@@ -175,7 +175,7 @@ describe("i18n 10개 언어 — p12 모집 · p11 신규 키", () => {
 
   it("p12: 모든 언어가 ko 와 같은 키 목록 · 빈 값 없음", () => {
     expect(Object.keys(P12_TRANSLATIONS).sort()).toEqual(langCodes);
-    expect(koKeys.length).toBe(131);
+    expect(koKeys.length).toBe(134);
     langCodes.forEach((code) => {
       expect(Object.keys(P12_TRANSLATIONS[code].recruit).sort(), code).toEqual(koKeys);
       koKeys.forEach((k) => {
@@ -220,6 +220,22 @@ describe("i18n 10개 언어 — p12 모집 · p11 신규 키", () => {
     Object.entries(P12_TRANSLATIONS.en.recruit).forEach(([k, v]) => {
       expect(/[가-힣]/.test(v), `en.${k}`).toBe(false);
     });
+  });
+
+  it("p12 선별 발급·동기 부여 공지 카드(boost 3키) — 10개 언어 · 법적 경계 포함", () => {
+    langCodes.forEach((code) => {
+      const r = P12_TRANSLATIONS[code].recruit;
+      ["boostTitle", "boostBody", "boostLine"].forEach((k) => {
+        expect(typeof r[k], `${code}.${k}`).toBe("string");
+        expect(r[k].trim().length, `${code}.${k}`).toBeGreaterThan(10);
+      });
+      expect(r.boostBody, code).toContain("2022-005474");
+      expect(r.boostBody, code).toContain("pqi.or.kr");
+    });
+    expect(P12_TRANSLATIONS.ko.recruit.boostTitle).toBe("🏅 아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!");
+    expect(P12_TRANSLATIONS.ko.recruit.boostBody).toContain("선별 발급");
+    expect(P12_TRANSLATIONS.en.recruit.boostTitle).toBe("🏅 Earned, Not Handed Out — Only for Those Who Prove Real Progress");
+    expect(P12_TRANSLATIONS.en.recruit.boostLine).toContain("National Team");
   });
 
   it("모집 페이지 언어 빠른 선택바 — ko·en·my 바로 노출 + 나머지 7개 = 전체 10개 언어", () => {

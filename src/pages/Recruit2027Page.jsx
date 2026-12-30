@@ -4,6 +4,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
 import RecruitLangBar from "@/components/recruit/RecruitLangBar";
+import { FlagText } from "@/components/battle/FlagName";
 import { useAuth } from "@/lib/AuthContext";
 import { useI18n } from "@/i18n/I18nContext";
 import {
@@ -474,6 +475,21 @@ export default function Recruit2027Page() {
               className="mt-2 inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full bg-white px-2.5 py-1 text-start text-[11px] font-black text-amber-800 ring-1 ring-amber-200"
             >
               {t("p12.recruit.featureShadowBadge")}
+            </p>
+          </div>
+        </section>
+
+        {/* 🏅 아무나 받지 못하는 자격증 — 희소 선별 발급 + 실력 향상 동기 부여 공지 카드 (2026-12-30 지시 · v1.1.81 · 10개 언어 p12.recruit.boost*) */}
+        <section id="recruit-boost" data-testid="recruit-boost-card" className="mx-auto mt-6 max-w-5xl px-4">
+          <div className="rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 p-4 shadow-md md:p-5">
+            <p data-testid="recruit-boost-title" className="break-keep text-start text-base font-black leading-snug text-amber-950 md:text-lg">
+              {t("p12.recruit.boostTitle")}
+            </p>
+            <p data-testid="recruit-boost-body" className="mt-2 break-keep text-start text-xs font-semibold leading-relaxed text-amber-900 md:text-sm">
+              {t("p12.recruit.boostBody")}
+            </p>
+            <p data-testid="recruit-boost-line" className="mt-2 break-keep rounded-2xl bg-amber-500 px-3 py-2 text-start text-xs font-black leading-relaxed text-white shadow-sm md:text-sm">
+              <FlagText text={t("p12.recruit.boostLine")} />
             </p>
           </div>
         </section>

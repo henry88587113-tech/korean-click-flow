@@ -522,6 +522,22 @@ export default function RecruitMyanmarPage() {
           <h2 className="break-keep text-xl font-black text-slate-900 md:text-2xl">{pt("p31.mm.certTitle")}</h2>
           <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{pt("p31.mm.certSub")}</p>
 
+          {/* 🏅 아무나 받지 못하는 자격증 — 희소 선별 발급 + 실력 향상 동기 부여 공지 카드 (2026-12-30 지시 · v1.1.81) */}
+          <div
+            data-testid="recruit-mm-boost-card"
+            className="mt-4 rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 p-4 shadow-md md:p-5"
+          >
+            <p data-testid="recruit-mm-boost-title" className="break-keep text-base font-black leading-snug text-amber-950 md:text-lg">
+              {pt("p31.mm.boostTitle")}
+            </p>
+            <p data-testid="recruit-mm-boost-body" className="mt-2 break-keep text-xs font-semibold leading-relaxed text-amber-900 md:text-sm">
+              {pt("p31.mm.boostBody")}
+            </p>
+            <p data-testid="recruit-mm-boost-line" className="mt-2 break-keep rounded-2xl bg-amber-500 px-3 py-2 text-xs font-black leading-relaxed text-white shadow-sm md:text-sm">
+              <FlagText text={pt("p31.mm.boostLine")} />
+            </p>
+          </div>
+
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {/* 1년 수료증 */}
             <div data-testid="recruit-mm-cert-completion" className="rounded-2xl border-2 border-rose-200 bg-white p-4 shadow-sm md:p-5">

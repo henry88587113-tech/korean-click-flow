@@ -8,6 +8,7 @@
  *   · ⏰ 마감 2027-01-10 연장 (D-11) · 🇲🇲 미얀마 별도 집계 (관리자 카드·1탭 필터 · 공개 실시간 숫자 · 개인정보 0)
  *   · SW malmunclick-v1.1.80 · 유료 API 0 (₩0)
  *   · 🛠️ 2026-12-30 긴급 수리 (v1.1.80) — #/recruit-mm 이 전역 앱 언어를 미얀마어(my)로 오염시키지 않는다 (pageLang 로컬 상태 · 전역 setLanguage 0 · localStorage 언어 키 쓰기 0)
+ *   · 🏅 2026-12-30 (v1.1.81) — 「아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!」 선별 발급·동기 부여 공지 카드 (자격증 섹션 상단 · p31.mm.boost* 3개 언어)
  *
  *   node qa-gate/myanmar2027-tests.mjs
  */
@@ -144,6 +145,7 @@ const original = src("pages/Recruit2027Page.jsx");
 {
   const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
   ok("⑥ SW malmunclick-v1.1.80 이상", !!m && Number(m[1]) >= 80, m && m[0]);
+  ok("⑥ SW 변경 주석 — v1.1.81 선별 발급 공지 카드", sw.includes("v1.1.81") && sw.includes("선별 발급") && sw.includes("boost"));
   ok("⑥ SW 변경 주석 — 미얀마 2027 페이지", sw.includes("미얀마 2027 전용 모집·신청 페이지") && sw.includes("recruit-mm"));
   ok("⑥ SW 변경 주석 — v1.1.79 마감 연장·미얀마 별도 집계", sw.includes("v1.1.79") && sw.includes("2027-01-10") && sw.includes("미얀마 별도"));
   ok("⑥ SW 변경 주석 — v1.1.80 전역 언어 오염 수리", sw.includes("v1.1.80") && sw.includes("전역 언어 오염") && sw.includes("pageLang"));
@@ -242,6 +244,24 @@ const original = src("pages/Recruit2027Page.jsx");
     "⑧ 정원 40명 안내 유지 (3개 언어)",
     /40명/.test(P31_TRANSLATIONS.ko.mm.capacityNote) && /40 seats/.test(P31_TRANSLATIONS.en.mm.capacityNote) && /၄၀/.test(P31_TRANSLATIONS.my.mm.capacityNote)
   );
+}
+
+/* ⑨ 🏅 2026-12-30 (v1.1.81) — 선별 발급·실력 향상 동기 부여 공지 카드 (자격증 섹션 상단) */
+{
+  const ko = P31_TRANSLATIONS.ko.mm;
+  const en = P31_TRANSLATIONS.en.mm;
+  const my = P31_TRANSLATIONS.my.mm;
+  ok("⑨ p31 3개 언어 boostTitle·boostBody·boostLine 존재", [ko, en, my].every((d) => d.boostTitle && d.boostBody && d.boostLine));
+  ok("⑨ ko 제목 — 아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!", ko.boostTitle === "🏅 아무나 받지 못하는 자격증 — 진짜 해낸 사람에게만!");
+  ok("⑨ ko 본문 — 선별 발급 · 실력 향상(사전→사후) · 평가 · 2022-005474 · pqi.or.kr", /선별 발급/.test(ko.boostBody) && /실력 향상\(사전→사후\)/.test(ko.boostBody) && /2022-005474/.test(ko.boostBody) && /pqi\.or\.kr/.test(ko.boostBody));
+  ok("⑨ en 제목 — Earned, Not Handed Out", en.boostTitle === "🏅 Earned, Not Handed Out — Only for Those Who Prove Real Progress");
+  ok("⑨ my 본문 — 미얀마 문자 · 2022-005474 · pqi.or.kr", /[\u1000-\u109F]/.test(my.boostBody) && my.boostBody.includes("2022-005474") && my.boostBody.includes("pqi.or.kr"));
+  ok("⑨ #/recruit-mm — 골드 공지 카드가 자격증 섹션 · 1년 수료증 카드 앞", page.includes('data-testid="recruit-mm-boost-card"') && page.indexOf('data-testid="recruit-mm-boost-card"') > page.indexOf('data-testid="recruit-mm-cert"') && page.indexOf('data-testid="recruit-mm-boost-card"') < page.indexOf('data-testid="recruit-mm-cert-completion"'));
+  ok("⑨ #/recruit-mm — pt('p31.mm.boostTitle/boostBody/boostLine') 렌더", page.includes('pt("p31.mm.boostTitle")') && page.includes('pt("p31.mm.boostBody")') && page.includes('pt("p31.mm.boostLine")'));
+  ok("⑨ 기존 자격증 문구 — 선별 발급 톤 (cert2Free · certDiffDesc)", /선별 발급/.test(ko.cert2Free) && /선별 발급/.test(ko.certDiffDesc) && /selectively awarded/.test(en.certDiffDesc) && /ရွေးချယ်ထုတ်ပေး/.test(my.cert2Free));
+  const forbidden2 = ["국가공인", "취업 보장", "취업보장", "누구나 발급", "job guarantee", "guaranteed employment"];
+  const hit2 = forbidden2.filter((w) => (p31 + page).includes(w));
+  ok("⑨ 공지 카드에 과대·금지 표현 0", hit2.length === 0, hit2.join(", "));
 }
 
 if (fails.length) {
