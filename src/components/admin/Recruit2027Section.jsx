@@ -66,6 +66,15 @@ async function copyText(text) {
   }
 }
 
+/** 국기 이모지만 전용 컬러 글꼴(.kcf-flag)로 — 일부 기기에서 국기가 글자로 보이는 것을 막는다 */
+function KcfFlag({ children }) {
+  return (
+    <span className="kcf-flag" aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
 const emptyGrowthForm = () => ({
   m3: { video_url: "", note: "" },
   m6: { video_url: "", note: "" },
@@ -261,7 +270,8 @@ export default function Recruit2027Section() {
             <span className="ml-0.5 text-sm font-black text-slate-400">명</span>
           </p>
           <p className="text-[10.5px] font-bold text-slate-500">
-            🌍 글로벌 <b data-testid="recruit-kpi-total-global" className="text-sky-700">{globalTeam.total}</b> + 🇲🇲 미얀마{" "}
+            <KcfFlag>🌍</KcfFlag> 글로벌 <b data-testid="recruit-kpi-total-global" className="text-sky-700">{globalTeam.total}</b> +{" "}
+            <KcfFlag>🇲🇲</KcfFlag> 미얀마{" "}
             <b data-testid="recruit-kpi-total-myanmar" className="text-amber-700">{myanmar.total}</b>
           </p>
         </div>
@@ -276,7 +286,9 @@ export default function Recruit2027Section() {
             trackFilter === "global" ? "border-sky-500 ring-2 ring-sky-200" : "border-sky-200 hover:border-sky-400"
           }`}
         >
-          <p className="text-[11px] font-black text-sky-700">🌍 글로벌 팀</p>
+          <p className="text-[11px] font-black text-sky-700">
+            <KcfFlag>🌍</KcfFlag> 글로벌 팀
+          </p>
           <p className="mt-0.5 text-2xl font-black text-slate-900">
             <span data-testid="recruit-kpi-global-total">{globalTeam.total}</span>
             <span className="ml-0.5 text-sm font-black text-slate-400">명</span>
@@ -299,7 +311,9 @@ export default function Recruit2027Section() {
             trackFilter === "myanmar" ? "border-amber-500 ring-2 ring-amber-200" : "border-amber-200 hover:border-amber-400"
           }`}
         >
-          <p className="text-[11px] font-black text-amber-700">🇲🇲 미얀마 팀</p>
+          <p className="text-[11px] font-black text-amber-700">
+            <KcfFlag>🇲🇲</KcfFlag> 미얀마 팀
+          </p>
           <p className="mt-0.5 text-2xl font-black text-slate-900">
             <span data-testid="recruit-kpi-myanmar-total">{myanmar.total}</span>
             <span className="ml-0.5 text-sm font-black text-slate-400">명</span>
@@ -362,8 +376,8 @@ export default function Recruit2027Section() {
         <span className="ml-2 text-[11px] font-black text-slate-500">트랙</span>
         {[
           { id: "all", label: `전체 (${kpi.total})`, testid: "recruit-filter-track-all", active: "bg-slate-800 text-white shadow" },
-          { id: "global", label: `🌍 글로벌 팀 (${globalTeam.total})`, testid: "recruit-filter-track-global", active: "bg-sky-600 text-white shadow" },
-          { id: "myanmar", label: `🇲🇲 미얀마 팀 (${myanmar.total})`, testid: "recruit-filter-track-myanmar", active: "bg-amber-600 text-white shadow" },
+          { id: "global", flag: "🌍", label: `글로벌 팀 (${globalTeam.total})`, testid: "recruit-filter-track-global", active: "bg-sky-600 text-white shadow" },
+          { id: "myanmar", flag: "🇲🇲", label: `미얀마 팀 (${myanmar.total})`, testid: "recruit-filter-track-myanmar", active: "bg-amber-600 text-white shadow" },
         ].map((t) => (
           <button
             key={t.id}
@@ -376,6 +390,11 @@ export default function Recruit2027Section() {
               trackFilter === t.id ? t.active : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
+            {t.flag ? (
+              <>
+                <KcfFlag>{t.flag}</KcfFlag>{" "}
+              </>
+            ) : null}
             {t.label}
           </button>
         ))}

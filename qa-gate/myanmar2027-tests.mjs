@@ -251,9 +251,12 @@ const original = src("pages/Recruit2027Page.jsx");
       "recruit-kpi-myanmar-all",
       "recruit-kpi-myanmar-rejected",
       "전체 지원자",
-      "🌍 글로벌 팀",
-      "🇲🇲 미얀마 팀",
-    ].every((t) => adminSrc.includes(t))
+      "글로벌 팀",
+      "미얀마 팀",
+      "kcf-flag",
+    ].every((t) => adminSrc.includes(t)) &&
+      adminSrc.includes("🌍") &&
+      adminSrc.includes("🇲🇲")
   );
   ok(
     "⑧ 관리자 카드 1탭 토글 — 글로벌·미얀마 각각 data-active + 다시 누르면 전체",
@@ -266,8 +269,10 @@ const original = src("pages/Recruit2027Page.jsx");
       adminSrc.includes("recruit-filter-track-global") &&
       adminSrc.includes("recruit-filter-track-myanmar") &&
       adminSrc.includes("`전체 (${kpi.total})`") &&
-      adminSrc.includes("`🌍 글로벌 팀 (${globalTeam.total})`") &&
-      adminSrc.includes("`🇲🇲 미얀마 팀 (${myanmar.total})`") &&
+      adminSrc.includes("`글로벌 팀 (${globalTeam.total})`") &&
+      adminSrc.includes("`미얀마 팀 (${myanmar.total})`") &&
+      adminSrc.includes('flag: "🌍"') &&
+      adminSrc.includes('flag: "🇲🇲"') &&
       /setTrackFilter/.test(adminSrc)
   );
   ok("⑧ 관리자 옛 「미얀마만」 단일 버튼 0", !adminSrc.includes("미얀마만"));
