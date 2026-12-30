@@ -1,1 +1,12 @@
-import{N as n}from"./chunk-BOJOBZSB.js";import{e as a}from"./chunk-7N33IFQP.js";a();function s(t){return t&&typeof t=="object"&&"data"in t?t.data:t}async function x(t){let o=await n.functions.invoke("toggleTextbookBookmark",{textbook_id:t});return s(o)}async function y(t={}){let o={};t.slug&&(o.slug=t.slug),Array.isArray(t.textbookIds)&&(o.textbook_ids=t.textbookIds);let e=await n.functions.invoke("getMyTextbookLearningState",o);return s(e)}async function b({slug:t,textbookId:o,sessionKey:e}){let i=await n.functions.invoke("startTextbookStudySession",{slug:t||"",textbook_id:o||"",session_key:e});return s(i)}async function f(t,{resume:o=!1}={}){let e=await n.functions.invoke("heartbeatTextbookStudySession",{session_key:t,resume:o});return s(e)}async function d(t){let o=await n.functions.invoke("endTextbookStudySession",{session_key:t});return s(o)}async function g({slug:t,textbookId:o}={}){let e=await n.functions.invoke("markTextbookComplete",{slug:t||"",textbook_id:o||""});return s(e)}async function p({slug:t,textbookId:o,page:e,pageCount:i,pagesRead:r}){let c=await n.functions.invoke("recordTextbookPage",{slug:t||"",textbook_id:o||"",page:e||0,page_count:i||0,pages_read:Array.isArray(r)?r:[],pageCount:i||0,pagesRead:Array.isArray(r)?r:[]});return s(c)}async function T(){let t=await n.functions.invoke("getMyTextbooks",{});return s(t)}async function S({page:t=1,pageSize:o=20,studentId:e=""}={}){let i=await n.functions.invoke("getAdminTextbookLearningStats",{page:t,page_size:o,student_id:e||""});return s(i)}export{x as a,y as b,b as c,f as d,d as e,g as f,p as g,T as h,S as i};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export const a=void 0;
+export const b=void 0;
+export const c=void 0;
+export const d=void 0;
+export const e=void 0;
+export const f=void 0;
+export const g=void 0;
+export const h=void 0;
+export const i=void 0;
