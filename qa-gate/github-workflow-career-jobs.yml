@@ -1,0 +1,67 @@
+# 이 파일은 GitHub Actions 워크플로우 원본입니다.
+# 쓰는 방법: 저장소의 .github/workflows/career-jobs-daily.yml 로 복사한 뒤 커밋·푸시하세요.
+#   (Pickle GitHub App 에 "Workflows" 권한이 없어 대신 올릴 수 없었습니다.
+#    GitHub 웹 UI 에서 New file → .github/workflows/career-jobs-daily.yml 에 붙여 넣어도 됩니다.)
+
+name: career-jobs-daily
+
+# 💼 말문클릭 취업센터 — 자동 수집 (경기데이터드림 openapi.gg.go.kr · ₩0)
+#
+#   1) GGJOBABARECRUSTM (PBANC_CONT=외국인 · pSize=500 전체 페이지) → auto.json   (외국인 채용 공고)
+#   2) JobFndtnSportPolocy + JobFndtnPublJob                       → support.json (지원정책·비자·교원)
+#   3) ForeignerResidentCenter + MultipleCulturesFamilySupport    → centers.json (외국인·다문화 센터 45곳 · 대표자/센터장 실명 제외)
+#
+#   매일 06:00 KST 자동 실행 — cron "0 21 * * *" = 21:00 UTC = 다음날 06:00 KST
+#   시크릿: GG_OPENAPI_KEY (경기데이터드림 인증키) — 값은 코드·로그·JSON 어디에도 남지 않는다.
+#   키가 없으면 수집 스크립트가 안전하게 종료 0 (기존 JSON 유지).
+
+on:
+  schedule:
+    - cron: "0 21 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Collect career center JSON (경기도 잡아바 · 키 없으면 종료 0 · ₩0)
+        run: node scripts/collect-career-jobs.mjs
+        env:
+          GG_OPENAPI_KEY: ${{ secrets.GG_OPENAPI_KEY }}
+
+      - name: Commit to main + gh-pages
+        run: |
+          set -e
+          git config user.name "career-jobs-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/content/career-jobs/auto.json public/content/career-jobs/support.json public/content/career-jobs/centers.json
+          if git diff --cached --quiet; then
+            echo "career-jobs JSON 변경 없음 — 커밋 생략"
+            exit 0
+          fi
+          git commit -m "chore(career): 취업센터 자동 갱신 $(date -u +%F)"
+          git push
+          # gh-pages 에도 같은 JSON 만 복사(재빌드 없이 라이브 반영)
+          git fetch origin gh-pages
+          git worktree add /tmp/ghp origin/gh-pages
+          mkdir -p /tmp/ghp/content/career-jobs
+          cp public/content/career-jobs/auto.json public/content/career-jobs/support.json public/content/career-jobs/centers.json /tmp/ghp/content/career-jobs/
+          cd /tmp/ghp
+          git add content/career-jobs/auto.json content/career-jobs/support.json content/career-jobs/centers.json
+          if git diff --cached --quiet; then
+            echo "gh-pages 변경 없음 — 커밋 생략"
+            exit 0
+          fi
+          git commit -m "chore(career): 취업센터 자동 JSON $(date -u +%F)"
+          git push origin HEAD:gh-pages
