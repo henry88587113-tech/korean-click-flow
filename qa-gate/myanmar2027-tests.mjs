@@ -6,7 +6,8 @@
  *   · 신청서 저장 태그 (track:"myanmar_2027" · src:"mm" · lang:"my") · /recruit-2027 무손상
  *   · 라우트 · Zoom 미얀마어 참여 · 5종 무료 학습 · NG vs MM 대항전 골든 타임
  *   · ⏰ 마감 2027-01-10 연장 (D-11) · 🇲🇲 미얀마 별도 집계 (관리자 카드·1탭 필터 · 공개 실시간 숫자 · 개인정보 0)
- *   · SW malmunclick-v1.1.79 · 유료 API 0 (₩0)
+ *   · SW malmunclick-v1.1.80 · 유료 API 0 (₩0)
+ *   · 🛠️ 2026-12-30 긴급 수리 (v1.1.80) — #/recruit-mm 이 전역 앱 언어를 미얀마어(my)로 오염시키지 않는다 (pageLang 로컬 상태 · 전역 setLanguage 0 · localStorage 언어 키 쓰기 0)
  *
  *   node qa-gate/myanmar2027-tests.mjs
  */
@@ -110,9 +111,21 @@ const original = src("pages/Recruit2027Page.jsx");
 {
   ok("④ App.jsx 라우트 /recruit-mm", /path="\/recruit-mm"/.test(app) && /RecruitMyanmarPage/.test(app));
   ok("④ 기존 /recruit-2027 라우트 보존", /path="\/recruit-2027"/.test(app) && /Recruit2027Page/.test(app));
-  ok("④ 미얀마어 기본 (MM_LANGS · RECRUIT_MM_LANG = \"my\")", /MM_LANGS = \["my", "ko", "en"\]/.test(page) && /RECRUIT_MM_LANG = "my"/.test(page) && /setLanguage\(want\)/.test(page));
+  ok("④ 미얀마어 기본 (MM_LANGS · RECRUIT_MM_LANG = \"my\" · 페이지 전용 pageLang 초기값)", /MM_LANGS = \["my", "ko", "en"\]/.test(page) && /RECRUIT_MM_LANG = "my"/.test(page) && /const \[pageLang, setPageLang\] = useState\(\(\) => \(MM_LANGS\.includes\(queryLang\) \? queryLang : RECRUIT_MM_LANG\)\)/.test(page));
   ok("④ 한·영·미얀마어 토글 버튼 (data-testid)", page.includes("recruit-mm-lang-toggle") && page.includes("`recruit-mm-lang-${item.code}`") && page.includes('{ code: "my", label: "မြန်မာ" }') && page.includes('{ code: "ko", label: "한국어" }') && page.includes('{ code: "en", label: "English" }'));
   ok("④ ?from= 쿼리 허용 (HashRouter useSearchParams)", page.includes("useSearchParams"));
+}
+
+/* ④-b 🛠️ 2026-12-30 긴급 수리 (v1.1.80) — #/recruit-mm 은 전역 앱 언어를 미얀마어로 덮어쓰지 않는다 */
+{
+  ok("④-b 전역 setLanguage 호출 0 (전역 I18nContext 언어를 건드리지 않음)", !/setLanguage/.test(page));
+  ok("④-b useI18n 사용 0 — 페이지 전용 pageLang + translateForPage 로만 렌더", !/useI18n\s*\(/.test(page) && !/from "@\/i18n\/I18nContext"/.test(page) && page.includes("translateForPage(pageLang, key, vars)"));
+  ok("④-b p31.mm.* / p12.recruit.* 사전 직접 조회 (locales 병합 사전)", page.includes('import locales from "@/i18n/locales"') && page.includes("locales[code] || {}") && page.includes("p31.mm."));
+  ok("④-b localStorage 언어 키 쓰기 0", !/malmoonclick_lang_v1|malmoonclick_lang_manual_v1/.test(page) && !/localStorage\.setItem\(\s*["'`](lang|malmoonclick_lang)/.test(page));
+  ok("④-b documentElement.lang 건드리지 않음 (html 언어 그대로)", !/document\.documentElement|applyHtmlDirLang/.test(page));
+  ok("④-b 토글은 setPageLang 만 (onClick → setPageLang(item.code))", page.includes("onClick={() => setPageLang(item.code)}") && page.includes("const on = pageLang === item.code"));
+  ok("④-b ?lang=ko|en|my 쿼리로 시작 언어 지원 (queryLang)", page.includes('searchParams.get("lang")') && page.includes("MM_LANGS.includes(queryLang)") && page.includes("setPageLang(queryLang)"));
+  ok("④-b data-lang · main lang 은 pageLang", page.includes("data-lang={pageLang} lang={pageLang}"));
 }
 
 /* ⑤ 신청서 → recruit_applications_2027 태그 저장 · 기존 /recruit-2027 무손상 */
@@ -130,9 +143,10 @@ const original = src("pages/Recruit2027Page.jsx");
 /* ⑥ SW · ₩0 */
 {
   const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑥ SW malmunclick-v1.1.79 이상", !!m && Number(m[1]) >= 79, m && m[0]);
+  ok("⑥ SW malmunclick-v1.1.80 이상", !!m && Number(m[1]) >= 80, m && m[0]);
   ok("⑥ SW 변경 주석 — 미얀마 2027 페이지", sw.includes("미얀마 2027 전용 모집·신청 페이지") && sw.includes("recruit-mm"));
   ok("⑥ SW 변경 주석 — v1.1.79 마감 연장·미얀마 별도 집계", sw.includes("v1.1.79") && sw.includes("2027-01-10") && sw.includes("미얀마 별도"));
+  ok("⑥ SW 변경 주석 — v1.1.80 전역 언어 오염 수리", sw.includes("v1.1.80") && sw.includes("전역 언어 오염") && sw.includes("pageLang"));
   const paidRe = /generativelanguage|openai\.com|gemini|stripe|firebase\/storage|uploadBytes|getDownloadURL/i;
   ok("⑥ 유료 API · Storage 업로드 0 (₩0)", !paidRe.test(page) && !paidRe.test(p31));
   ok("⑥ Noto Sans Myanmar 사용 (my lang CSS 기존 그대로)", src("index.css").includes("Noto Sans Myanmar"));

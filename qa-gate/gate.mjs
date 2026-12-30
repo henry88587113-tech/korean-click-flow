@@ -932,6 +932,7 @@ console.log("== 20) 🇲🇲 미얀마 2027 전용 모집·신청 페이지 (#/r
   // 2026-12-30 신규 — p31.mm.* (my·ko·en) · 등록민간자격 법적 경계(2022-005474 · 공인 아님 · 취업 약속 아님)
   //                  · track:"myanmar_2027" · src:"mm" · lang:"my" 태그 · /recruit-2027 무손상 · SW v1.1.79
   // 2026-12-30 — ⏰ 마감 2027-01-10 연장 · 🇲🇲 미얀마 별도 집계(관리자 카드·1탭 필터 · 공개 실시간 숫자)
+  // 2026-12-30 — 🛠️ v1.1.80 #/recruit-mm 전역 언어 오염 긴급 수리 (pageLang 로컬 상태 · 전역 setLanguage 0 · localStorage 언어 키 유지)
   const run = spawnSync(process.execPath, ['qa-gate/myanmar2027-tests.mjs'], {
     cwd: new URL('..', import.meta.url).pathname,
     encoding: 'utf8',

@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { FlagText } from "@/components/battle/FlagName";
 import { useAuth } from "@/lib/AuthContext";
-import { useI18n } from "@/i18n/I18nContext";
+import locales from "@/i18n/locales";
 import {
   RECRUIT_LEVEL_KEY_MAP,
   RECRUIT_LEVEL_KEYS,
@@ -21,7 +21,8 @@ import { syncResearchMirror } from "@/lib/kc2027ResearchService";
 
 /**
  * 🇲🇲 #/recruit-mm — 코리언클릭 미얀마 2027 · 말하기·자격증·취업 도전반
- *   · 미얀마어(မြန်မာ) 기본 표시 + 한국어/English 토글 (p31.mm.* 3개 언어)
+ *   · 미얀마어(မြန်မာ) 기본 표시 + 한국어/English 토글 (p31.mm.* 3개 언어) — 페이지 전용 로컬 상태 pageLang 만 사용
+ *   · ⚠️ 전역 앱 언어(I18nContext · localStorage 언어 키 · documentElement.lang)는 절대 바꾸지 않는다 (v1.1.80 긴급 수리)
  *   · 신청서는 기존 recruit_applications_2027 컬렉션에 track:"myanmar_2027" · src:"mm" · lang:"my" 태그로 저장
  *   · 기존 /recruit-2027 페이지·서비스는 그대로 (이 페이지가 넘겨준 값이 있을 때만 태그 필드가 붙는다)
  *   · 법적 경계: 등록민간자격(2022-005474) · 국가가 인정한 공인자격 아님 · 취업 약속 아님을 투명하게 표기
@@ -106,25 +107,46 @@ function clearDraft() {
   }
 }
 
+/* 🇲🇲 이 페이지 전용 번역(로컬) — 전역 I18nContext(localStorage 언어 키)는 읽지도 쓰지도 않는다.
+   p31.mm.*(my·ko·en) 와 신청서 라벨 p12.recruit.* 를 pageLang 사전에서 직접 조회한다.
+   (예전엔 전역 언어 설정 함수로 전역 언어를 'my' 로 덮어써서 대문까지 미얀마어로 바뀌는 버그가 있었다 — 2026-12-30 긴급 수리 · v1.1.80) */
+function pageDeepGet(obj, key) {
+  const parts = String(key).split(".");
+  let cur = obj;
+  for (const p of parts) {
+    if (cur == null || typeof cur !== "object") return undefined;
+    cur = cur[p];
+  }
+  return cur;
+}
+
+function pageInterpolate(str, vars) {
+  if (typeof str !== "string" || !vars) return str;
+  return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+}
+
+function translateForPage(lang, key, vars) {
+  for (const code of [lang, "en", "ko"]) {
+    const val = pageDeepGet(locales[code] || {}, key);
+    if (typeof val === "string" && val) return pageInterpolate(val, vars);
+  }
+  return key;
+}
+
 export default function RecruitMyanmarPage() {
-  const { t, lang, setLanguage } = useI18n();
   const { user, isAuthenticated } = useAuth();
   const [searchParams] = useSearchParams();
   const uid = isAuthenticated ? user?.id || "" : "";
   const userEmail = user?.email || "";
 
-  const mmLang = MM_LANGS.includes(lang) ? lang : RECRUIT_MM_LANG;
-
-  /* 미얀마어 기본 표시 — 처음 열 때 ?lang=ko|en|my 가 없으면 my 로 맞춘다 (한 번만) */
-  const langInit = useRef(false);
+  /* 이 페이지 언어는 pageLang 로컬 상태만 사용한다 — 전역 I18nContext·localStorage 언어 키는 절대 건드리지 않음!
+     기본은 미얀마어(my), ?lang=ko|en|my 쿼리로 시작 언어를 고를 수 있다. */
+  const queryLang = String(searchParams.get("lang") || "").toLowerCase();
+  const [pageLang, setPageLang] = useState(() => (MM_LANGS.includes(queryLang) ? queryLang : RECRUIT_MM_LANG));
   useEffect(() => {
-    if (langInit.current) return;
-    langInit.current = true;
-    const q = String(searchParams.get("lang") || "").toLowerCase();
-    const want = MM_LANGS.includes(q) ? q : RECRUIT_MM_LANG;
-    if (lang !== want) setLanguage(want);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (MM_LANGS.includes(queryLang)) setPageLang(queryLang);
+  }, [queryLang]);
+  const pt = useCallback((key, vars) => translateForPage(pageLang, key, vars), [pageLang]);
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -292,8 +314,8 @@ export default function RecruitMyanmarPage() {
       <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-base font-black text-white shadow">
         {n}
       </span>
-      <h3 className="mt-2 break-keep text-sm font-black leading-snug text-slate-900">{t(`p31.mm.${titleKey}`)}</h3>
-      <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{t(`p31.mm.${descKey}`)}</p>
+      <h3 className="mt-2 break-keep text-sm font-black leading-snug text-slate-900">{pt(`p31.mm.${titleKey}`)}</h3>
+      <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{pt(`p31.mm.${descKey}`)}</p>
       {id ? <span className="sr-only">{id}</span> : null}
     </li>
   );
@@ -301,7 +323,7 @@ export default function RecruitMyanmarPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50">
       <SiteHeader />
-      <main data-testid="recruit-mm-page" data-lang={mmLang} data-track={RECRUIT_MM_TRACK}>
+      <main data-testid="recruit-mm-page" data-lang={pageLang} lang={pageLang} data-track={RECRUIT_MM_TRACK}>
         {/* ── 히어로 ─────────────────────────────────────────────── */}
         <section className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 pb-10 pt-8 text-white md:pb-14 md:pt-12">
           <div className="mx-auto max-w-5xl px-4 text-center">
@@ -309,7 +331,7 @@ export default function RecruitMyanmarPage() {
             <div
               data-testid="recruit-mm-lang-toggle"
               role="group"
-              aria-label={t("p31.mm.langLabel")}
+              aria-label={pt("p31.mm.langLabel")}
               className="mb-3 inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl bg-white/95 p-1.5 shadow-lg ring-2 ring-white/90 backdrop-blur"
             >
               {[
@@ -317,7 +339,7 @@ export default function RecruitMyanmarPage() {
                 { code: "ko", label: "한국어" },
                 { code: "en", label: "English" },
               ].map((item) => {
-                const on = mmLang === item.code;
+                const on = pageLang === item.code;
                 return (
                   <button
                     key={item.code}
@@ -326,7 +348,7 @@ export default function RecruitMyanmarPage() {
                     data-testid={`recruit-mm-lang-${item.code}`}
                     data-active={on ? "1" : "0"}
                     aria-pressed={on}
-                    onClick={() => setLanguage(item.code)}
+                    onClick={() => setPageLang(item.code)}
                     className={
                       on
                         ? "min-h-[36px] rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-black text-white shadow md:text-sm"
@@ -343,19 +365,19 @@ export default function RecruitMyanmarPage() {
               data-testid="recruit-mm-badge"
               className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-[11px] font-black backdrop-blur"
             >
-              <FlagText text={t("p31.mm.heroBadge")} />
+              <FlagText text={pt("p31.mm.heroBadge")} />
             </span>
             <h1
               data-testid="recruit-mm-title"
               className="mx-auto mt-3 max-w-4xl break-keep text-2xl font-black leading-tight tracking-tight md:text-4xl md:leading-tight"
             >
-              {t("p31.mm.title")}
+              {pt("p31.mm.title")}
             </h1>
             <p
               data-testid="recruit-mm-sub"
               className="mx-auto mt-3 max-w-3xl break-keep text-sm font-semibold leading-relaxed text-amber-50 md:text-base"
             >
-              {t("p31.mm.sub")}
+              {pt("p31.mm.sub")}
             </p>
 
             {/* 모집 기간 + 실시간 카운트다운 (기존 recruit-2027 과 같은 키 p12.recruit.countdown*) */}
@@ -366,30 +388,30 @@ export default function RecruitMyanmarPage() {
             >
               <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-black">
                 <span className="rounded-full bg-white px-3 py-1 text-orange-700">
-                  ⏰ {t("p12.recruit.periodLabel")}: {t("p31.mm.periodValue")}
+                  ⏰ {pt("p12.recruit.periodLabel")}: {pt("p31.mm.periodValue")}
                 </span>
                 <span data-testid="recruit-dday" className="rounded-full bg-rose-600 px-3 py-1 text-white shadow">
-                  {cd.closed ? t("p12.recruit.closed") : cd.dLabel === "D-DAY" ? t("p12.recruit.dDay") : cd.dLabel}
+                  {cd.closed ? pt("p12.recruit.closed") : cd.dLabel === "D-DAY" ? pt("p12.recruit.dDay") : cd.dLabel}
                 </span>
               </div>
               {cd.closed ? (
-                <p className="text-xs font-black text-amber-100" data-testid="recruit-countdown-closed">{t("p12.recruit.countdownClosed")}</p>
+                <p className="text-xs font-black text-amber-100" data-testid="recruit-countdown-closed">{pt("p12.recruit.countdownClosed")}</p>
               ) : (
                 <div className="flex flex-wrap items-center justify-center gap-1.5" data-testid="recruit-countdown">
-                  <CountdownBox value={cd.days} label={t("p12.recruit.countdownDays")} testId="recruit-cd-days" />
-                  <CountdownBox value={pad2(cd.hours)} label={t("p12.recruit.countdownHours")} testId="recruit-cd-hours" />
-                  <CountdownBox value={pad2(cd.minutes)} label={t("p12.recruit.countdownMinutes")} testId="recruit-cd-minutes" />
-                  <CountdownBox value={pad2(cd.seconds)} label={t("p12.recruit.countdownSeconds")} testId="recruit-cd-seconds" />
+                  <CountdownBox value={cd.days} label={pt("p12.recruit.countdownDays")} testId="recruit-cd-days" />
+                  <CountdownBox value={pad2(cd.hours)} label={pt("p12.recruit.countdownHours")} testId="recruit-cd-hours" />
+                  <CountdownBox value={pad2(cd.minutes)} label={pt("p12.recruit.countdownMinutes")} testId="recruit-cd-minutes" />
+                  <CountdownBox value={pad2(cd.seconds)} label={pt("p12.recruit.countdownSeconds")} testId="recruit-cd-seconds" />
                 </div>
               )}
-              <p data-testid="recruit-mm-capacity" className="break-keep text-[11px] font-bold text-amber-50">{t("p31.mm.capacityNote")}</p>
+              <p data-testid="recruit-mm-capacity" className="break-keep text-[11px] font-bold text-amber-50">{pt("p31.mm.capacityNote")}</p>
               {applicantCount != null ? (
                 <p
                   data-testid="recruit-mm-live-count"
                   data-count={applicantCount}
                   className="break-keep rounded-full bg-emerald-400 px-3 py-1 text-[11px] font-black text-emerald-950 shadow"
                 >
-                  {t("p31.mm.liveCount", { n: applicantCount })}
+                  {pt("p31.mm.liveCount", { n: applicantCount })}
                 </p>
               ) : null}
             </div>
@@ -401,7 +423,7 @@ export default function RecruitMyanmarPage() {
                 onClick={() => scrollTo(formRef)}
                 className="rounded-2xl bg-white px-5 py-3 text-sm font-black text-orange-700 shadow-md transition hover:-translate-y-0.5"
               >
-                {t("p31.mm.ctaApply")}
+                {pt("p31.mm.ctaApply")}
               </button>
               <button
                 type="button"
@@ -409,7 +431,7 @@ export default function RecruitMyanmarPage() {
                 onClick={() => scrollTo(videoRef)}
                 className="rounded-2xl border-2 border-white/70 px-5 py-3 text-sm font-black text-white transition hover:bg-white/10"
               >
-                {t("p31.mm.ctaVideo")}
+                {pt("p31.mm.ctaVideo")}
               </button>
             </div>
           </div>
@@ -417,17 +439,17 @@ export default function RecruitMyanmarPage() {
 
         {/* ── 1) 무료 AI 맞춤형 학습 + 말하기 5종 ─────────────────── */}
         <section id="recruit-mm-learn" className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-mm-learn">
-          <h2 className="break-keep text-xl font-black text-slate-900 md:text-2xl">{t("p31.mm.learnTitle")}</h2>
-          <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{t("p31.mm.learnSub")}</p>
+          <h2 className="break-keep text-xl font-black text-slate-900 md:text-2xl">{pt("p31.mm.learnTitle")}</h2>
+          <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{pt("p31.mm.learnSub")}</p>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {LEARNING_CARDS.map((card) => (
               <li key={card.id} data-testid={`recruit-mm-card-${card.id}`} className="flex flex-col rounded-2xl border-2 border-amber-200 bg-white p-4 shadow-sm">
                 <h3 className="break-keep text-base font-black leading-snug text-slate-900">
-              {t(`p31.mm.${card.titleKey}`)}
+              {pt(`p31.mm.${card.titleKey}`)}
             </h3>
-                <p className="mt-1 flex-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{t(`p31.mm.${card.descKey}`)}</p>
+                <p className="mt-1 flex-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{pt(`p31.mm.${card.descKey}`)}</p>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">{t(`p31.mm.${card.tagKey}`)}</span>
+                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">{pt(`p31.mm.${card.tagKey}`)}</span>
                   <a
                     href={card.href}
                     target="_blank"
@@ -435,7 +457,7 @@ export default function RecruitMyanmarPage() {
                     data-testid={`recruit-mm-card-link-${card.id}`}
                     className="text-xs font-black text-amber-700 underline underline-offset-2 hover:text-amber-900"
                   >
-                    {t("p31.mm.openLink")}
+                    {pt("p31.mm.openLink")}
                   </a>
                 </div>
               </li>
@@ -446,15 +468,15 @@ export default function RecruitMyanmarPage() {
         {/* ── 2) Zoom 수업 · 미얀마어로 편하게 에듀스포츠 게임 ─────── */}
         <section id="recruit-mm-zoom" className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-mm-zoom">
           <div className="rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-5 md:p-6">
-            <h2 className="break-keep text-lg font-black leading-snug text-slate-900 md:text-xl">{t("p31.mm.zoomTitle")}</h2>
-            <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{t("p31.mm.zoomSub")}</p>
+            <h2 className="break-keep text-lg font-black leading-snug text-slate-900 md:text-xl">{pt("p31.mm.zoomTitle")}</h2>
+            <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{pt("p31.mm.zoomSub")}</p>
             <ol className="mt-4 grid gap-3 md:grid-cols-3">
               <StepCard n={1} titleKey="zoomStep1Title" descKey="zoomStep1Desc" />
               <StepCard n={2} titleKey="zoomStep2Title" descKey="zoomStep2Desc" />
               <StepCard n={3} titleKey="zoomStep3Title" descKey="zoomStep3Desc" />
             </ol>
             <p data-testid="recruit-mm-zoom-note" className="mt-3 break-keep rounded-xl bg-white px-3 py-2 text-xs font-bold text-emerald-900 ring-1 ring-emerald-200">
-              {t("p31.mm.zoomNote")}
+              {pt("p31.mm.zoomNote")}
             </p>
           </div>
         </section>
@@ -463,8 +485,8 @@ export default function RecruitMyanmarPage() {
         <section id="recruit-mm-video" ref={videoRef} className="mx-auto mt-8 max-w-5xl scroll-mt-24 px-4" data-testid="recruit-mm-video">
           <div className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-3">
-              <h2 className="text-base font-black text-slate-900 md:text-lg">{t("p31.mm.videoTitle")}</h2>
-              <p className="mt-0.5 break-keep text-xs font-semibold text-slate-500">{t("p31.mm.videoSub")}</p>
+              <h2 className="text-base font-black text-slate-900 md:text-lg">{pt("p31.mm.videoTitle")}</h2>
+              <p className="mt-0.5 break-keep text-xs font-semibold text-slate-500">{pt("p31.mm.videoSub")}</p>
             </div>
             {videoInfo.watchUrl && videoInfo.kind === "youtube" ? (
               <div className="aspect-video w-full bg-black">
@@ -472,7 +494,7 @@ export default function RecruitMyanmarPage() {
                   data-testid="recruit-mm-video-frame"
                   data-video-id={videoInfo.videoId || ""}
                   src={videoInfo.embedUrl}
-                  title={t("p31.mm.videoTitle")}
+                  title={pt("p31.mm.videoTitle")}
                   className="h-full w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
@@ -488,7 +510,7 @@ export default function RecruitMyanmarPage() {
                   data-testid="recruit-mm-video-link"
                   className="text-[11px] font-bold text-slate-400 underline-offset-2 hover:text-slate-600 hover:underline"
                 >
-                  {t("p31.mm.videoOpen")}
+                  {pt("p31.mm.videoOpen")}
                 </a>
               </div>
             ) : null}
@@ -497,58 +519,58 @@ export default function RecruitMyanmarPage() {
 
         {/* ── 3) 수료증 & 등록민간자격 ─────────────────────────────── */}
         <section id="recruit-mm-cert" className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-mm-cert">
-          <h2 className="break-keep text-xl font-black text-slate-900 md:text-2xl">{t("p31.mm.certTitle")}</h2>
-          <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{t("p31.mm.certSub")}</p>
+          <h2 className="break-keep text-xl font-black text-slate-900 md:text-2xl">{pt("p31.mm.certTitle")}</h2>
+          <p className="mt-1 break-keep text-sm font-semibold text-slate-600">{pt("p31.mm.certSub")}</p>
 
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {/* 1년 수료증 */}
             <div data-testid="recruit-mm-cert-completion" className="rounded-2xl border-2 border-rose-200 bg-white p-4 shadow-sm md:p-5">
-              <h3 className="break-keep text-base font-black leading-snug text-rose-800">{t("p31.mm.cert1Title")}</h3>
-              <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{t("p31.mm.cert1Desc")}</p>
+              <h3 className="break-keep text-base font-black leading-snug text-rose-800">{pt("p31.mm.cert1Title")}</h3>
+              <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{pt("p31.mm.cert1Desc")}</p>
               <ul className="mt-2 space-y-1 text-xs font-bold text-slate-700">
-                <li className="break-keep">{t("p31.mm.cert1Line1")}</li>
-                <li className="break-keep">{t("p31.mm.cert1Line2")}</li>
-                <li className="break-keep">{t("p31.mm.cert1Line3")}</li>
+                <li className="break-keep">{pt("p31.mm.cert1Line1")}</li>
+                <li className="break-keep">{pt("p31.mm.cert1Line2")}</li>
+                <li className="break-keep">{pt("p31.mm.cert1Line3")}</li>
               </ul>
               <p className="mt-2 break-keep rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-800 ring-1 ring-rose-200">
-                {t("p31.mm.cert1Note")}
+                {pt("p31.mm.cert1Note")}
               </p>
             </div>
 
             {/* 등록민간자격 한국어활용전문가 */}
             <div data-testid="recruit-mm-cert-qualification" className="rounded-2xl border-2 border-indigo-200 bg-white p-4 shadow-sm md:p-5">
-              <h3 className="break-keep text-base font-black leading-snug text-indigo-800">{t("p31.mm.cert2Title")}</h3>
-              <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{t("p31.mm.cert2Desc")}</p>
+              <h3 className="break-keep text-base font-black leading-snug text-indigo-800">{pt("p31.mm.cert2Title")}</h3>
+              <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-slate-600">{pt("p31.mm.cert2Desc")}</p>
               <dl className="mt-2 space-y-1.5 text-xs">
                 <div className="flex flex-wrap gap-x-2">
-                  <dt className="font-black text-slate-700">{t("p31.mm.cert2NoLabel")}</dt>
-                  <dd data-testid="recruit-mm-qual-no" className="font-black text-indigo-800">{t("p31.mm.cert2NoValue")}</dd>
+                  <dt className="font-black text-slate-700">{pt("p31.mm.cert2NoLabel")}</dt>
+                  <dd data-testid="recruit-mm-qual-no" className="font-black text-indigo-800">{pt("p31.mm.cert2NoValue")}</dd>
                 </div>
-                <div className="break-keep font-semibold text-slate-600">{t("p31.mm.cert2Issuer")}</div>
+                <div className="break-keep font-semibold text-slate-600">{pt("p31.mm.cert2Issuer")}</div>
                 <div>
-                  <dt className="inline font-black text-slate-700">{t("p31.mm.cert2LookupLabel")}:</dt>{" "}
-                  <dd className="inline break-keep font-semibold text-slate-600">{t("p31.mm.cert2LookupValue")}</dd>
+                  <dt className="inline font-black text-slate-700">{pt("p31.mm.cert2LookupLabel")}:</dt>{" "}
+                  <dd className="inline break-keep font-semibold text-slate-600">{pt("p31.mm.cert2LookupValue")}</dd>
                 </div>
               </dl>
               <p className="mt-2 break-keep rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-bold text-indigo-800 ring-1 ring-indigo-200">
-                {t("p31.mm.cert2Free")}
+                {pt("p31.mm.cert2Free")}
               </p>
             </div>
           </div>
 
           {/* 수료증 vs 자격증 */}
           <div data-testid="recruit-mm-cert-diff" className="mt-3 rounded-2xl bg-sky-50 px-4 py-3 ring-1 ring-sky-200">
-            <p className="text-sm font-black text-sky-900">{t("p31.mm.certDiffTitle")}</p>
-            <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-sky-800">{t("p31.mm.certDiffDesc")}</p>
+            <p className="text-sm font-black text-sky-900">{pt("p31.mm.certDiffTitle")}</p>
+            <p className="mt-1 break-keep text-xs font-semibold leading-relaxed text-sky-800">{pt("p31.mm.certDiffDesc")}</p>
           </div>
 
           {/* 법적 안내 (과대 표기 금지 — 등록민간자격 · 공인 아님 · 취업 약속 아님) */}
           <div data-testid="recruit-mm-legal" className="mt-3 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3">
-            <p className="text-sm font-black text-amber-900">{t("p31.mm.certLegalTitle")}</p>
+            <p className="text-sm font-black text-amber-900">{pt("p31.mm.certLegalTitle")}</p>
             <ul className="mt-1 space-y-1 text-[11.5px] font-bold leading-relaxed text-amber-900">
-              <li className="break-keep">{t("p31.mm.certLegal1")}</li>
-              <li className="break-keep">{t("p31.mm.certLegal2")}</li>
-              <li className="break-keep">{t("p31.mm.certLegal3")}</li>
+              <li className="break-keep">{pt("p31.mm.certLegal1")}</li>
+              <li className="break-keep">{pt("p31.mm.certLegal2")}</li>
+              <li className="break-keep">{pt("p31.mm.certLegal3")}</li>
             </ul>
           </div>
 
@@ -558,14 +580,14 @@ export default function RecruitMyanmarPage() {
               data-testid="recruit-mm-cert-link"
               className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-black text-white shadow hover:bg-indigo-700"
             >
-              {t("p31.mm.certDetailBtn")}
+              {pt("p31.mm.certDetailBtn")}
             </a>
             <Link
               to="/career-center"
               data-testid="recruit-mm-career-link"
               className="rounded-xl border-2 border-indigo-300 bg-white px-4 py-2.5 text-xs font-black text-indigo-800 hover:bg-indigo-50"
             >
-              {t("p31.mm.careerBtn")}
+              {pt("p31.mm.careerBtn")}
             </Link>
           </div>
         </section>
@@ -574,31 +596,31 @@ export default function RecruitMyanmarPage() {
         <section id="recruit-mm-match" className="mx-auto mt-8 max-w-5xl px-4" data-testid="recruit-mm-match">
           <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-5 text-white shadow-md md:p-6">
             <span data-testid="recruit-mm-match-badge" className="inline-flex rounded-full bg-emerald-400/20 px-3 py-1 text-[11px] font-black text-emerald-200 ring-1 ring-emerald-300/40">
-              {t("p31.mm.matchBadge")}
+              {pt("p31.mm.matchBadge")}
             </span>
             <h2 data-testid="recruit-mm-match-title" className="mt-2 break-keep text-lg font-black leading-snug md:text-2xl">
-              <FlagText text={t("p31.mm.matchTitle")} />
+              <FlagText text={pt("p31.mm.matchTitle")} />
             </h2>
-            <p className="mt-1 break-keep text-sm font-semibold text-indigo-100">{t("p31.mm.matchSub")}</p>
+            <p className="mt-1 break-keep text-sm font-semibold text-indigo-100">{pt("p31.mm.matchSub")}</p>
 
             <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-black">
-              <span className="rounded-full bg-white/10 px-3 py-1 text-white ring-1 ring-white/20">{t("p31.mm.matchTeams")}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1 text-white ring-1 ring-white/20">{pt("p31.mm.matchTeams")}</span>
             </div>
 
-            <p className="mt-4 text-xs font-black text-amber-200">{t("p31.mm.matchTime")}</p>
+            <p className="mt-4 text-xs font-black text-amber-200">{pt("p31.mm.matchTime")}</p>
             <div data-testid="recruit-mm-match-times" className="mt-2 grid gap-2 sm:grid-cols-3">
-              <span data-testid="recruit-mm-time-kst" className="rounded-xl bg-white/10 px-3 py-2 text-center text-sm font-black text-white ring-1 ring-white/20"><span className="kcf-flag" aria-hidden="true">🇰🇷</span> {t("p31.mm.matchKst")}</span>
-              <span data-testid="recruit-mm-time-mmt" className="rounded-xl bg-amber-400 px-3 py-2 text-center text-sm font-black text-slate-900 shadow"><span className="kcf-flag" aria-hidden="true">🇲🇲</span> {t("p31.mm.matchMmt")}</span>
-              <span data-testid="recruit-mm-time-wat" className="rounded-xl bg-emerald-400/90 px-3 py-2 text-center text-sm font-black text-slate-900"><span className="kcf-flag" aria-hidden="true">🇳🇬</span> {t("p31.mm.matchWat")}</span>
+              <span data-testid="recruit-mm-time-kst" className="rounded-xl bg-white/10 px-3 py-2 text-center text-sm font-black text-white ring-1 ring-white/20"><span className="kcf-flag" aria-hidden="true">🇰🇷</span> {pt("p31.mm.matchKst")}</span>
+              <span data-testid="recruit-mm-time-mmt" className="rounded-xl bg-amber-400 px-3 py-2 text-center text-sm font-black text-slate-900 shadow"><span className="kcf-flag" aria-hidden="true">🇲🇲</span> {pt("p31.mm.matchMmt")}</span>
+              <span data-testid="recruit-mm-time-wat" className="rounded-xl bg-emerald-400/90 px-3 py-2 text-center text-sm font-black text-slate-900"><span className="kcf-flag" aria-hidden="true">🇳🇬</span> {pt("p31.mm.matchWat")}</span>
             </div>
 
             <ul className="mt-4 space-y-1 text-xs font-bold text-indigo-100">
-              <li className="break-keep">{t("p31.mm.matchRule1")}</li>
-              <li className="break-keep">{t("p31.mm.matchRule2")}</li>
-              <li className="break-keep">{t("p31.mm.matchRule3")}</li>
+              <li className="break-keep">{pt("p31.mm.matchRule1")}</li>
+              <li className="break-keep">{pt("p31.mm.matchRule2")}</li>
+              <li className="break-keep">{pt("p31.mm.matchRule3")}</li>
             </ul>
             <p data-testid="recruit-mm-match-soon" className="mt-3 break-keep rounded-xl bg-white/10 px-3 py-2 text-[11px] font-bold text-amber-100 ring-1 ring-white/15">
-              {t("p31.mm.matchSoon")}
+              {pt("p31.mm.matchSoon")}
             </p>
           </div>
         </section>
@@ -608,10 +630,10 @@ export default function RecruitMyanmarPage() {
           <div ref={confirmRef} className="scroll-mt-24">
             {confirmed ? (
               <div data-testid="recruit-confirm" className="rounded-3xl border-2 border-emerald-300 bg-white p-6 shadow-md md:p-8">
-                <h2 className="text-xl font-black text-emerald-700 md:text-2xl">{t("p12.recruit.confirmTitle")}</h2>
-                <p className="mt-1 text-sm font-semibold text-slate-600">{t("p12.recruit.confirmSub")}</p>
+                <h2 className="text-xl font-black text-emerald-700 md:text-2xl">{pt("p12.recruit.confirmTitle")}</h2>
+                <p className="mt-1 text-sm font-semibold text-slate-600">{pt("p12.recruit.confirmSub")}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200">
-                  <span className="text-xs font-black text-emerald-800">{t("p12.recruit.confirmIdLabel")}</span>
+                  <span className="text-xs font-black text-emerald-800">{pt("p12.recruit.confirmIdLabel")}</span>
                   <b data-testid="recruit-confirm-code" className="rounded-lg bg-white px-3 py-1 text-lg font-black tracking-wider text-emerald-700 ring-1 ring-emerald-300">
                     {confirmed.app_code}
                   </b>
@@ -620,39 +642,39 @@ export default function RecruitMyanmarPage() {
                     <span className="kcf-flag" aria-hidden="true">🇲🇲</span> {confirmed.track || RECRUIT_MM_TRACK} · {confirmed.src || RECRUIT_MM_SRC} · {confirmed.lang || RECRUIT_MM_LANG}
                   </span>
                 </div>
-                <h3 className="mt-5 text-sm font-black text-slate-800">{t("p12.recruit.confirmNextTitle")}</h3>
+                <h3 className="mt-5 text-sm font-black text-slate-800">{pt("p12.recruit.confirmNextTitle")}</h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
                   <Link
                     to="/kc2027-level-test"
                     data-testid="recruit-confirm-level"
                     className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600"
                   >
-                    {t("p12.recruit.confirmBtnLevel")}
+                    {pt("p12.recruit.confirmBtnLevel")}
                   </Link>
                   <Link
                     to="/register"
                     data-testid="recruit-confirm-join"
                     className="rounded-xl bg-indigo-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-indigo-600"
                   >
-                    {t("p12.recruit.confirmBtnJoin")}
+                    {pt("p12.recruit.confirmBtnJoin")}
                   </Link>
                   <Link
                     to="/career-center"
                     className="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-2.5 text-center text-xs font-black text-emerald-800 hover:bg-emerald-100"
                   >
-                    {t("p31.mm.careerBtn")}
+                    {pt("p31.mm.careerBtn")}
                   </Link>
                 </div>
-                <p className="mt-3 break-keep text-xs font-semibold text-slate-500">{t("p12.recruit.confirmNote")}</p>
+                <p className="mt-3 break-keep text-xs font-semibold text-slate-500">{pt("p12.recruit.confirmNote")}</p>
                 <div className="mt-4">
-                  <Link to="/" className="text-xs font-black text-slate-500 hover:text-slate-700">{t("p12.recruit.confirmBtnHome")}</Link>
+                  <Link to="/" className="text-xs font-black text-slate-500 hover:text-slate-700">{pt("p12.recruit.confirmBtnHome")}</Link>
                 </div>
               </div>
             ) : existing ? (
               <div data-testid="recruit-existing" className="rounded-3xl border-2 border-emerald-300 bg-white p-6 shadow-md md:p-8">
-                <h2 className="text-xl font-black text-emerald-700 md:text-2xl">{t("p12.recruit.alreadyTitle")}</h2>
+                <h2 className="text-xl font-black text-emerald-700 md:text-2xl">{pt("p12.recruit.alreadyTitle")}</h2>
                 <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200">
-                  <span className="text-xs font-black text-emerald-800">{t("p12.recruit.confirmIdLabel")}</span>
+                  <span className="text-xs font-black text-emerald-800">{pt("p12.recruit.confirmIdLabel")}</span>
                   <b data-testid="recruit-existing-code" className="rounded-lg bg-white px-3 py-1 text-lg font-black tracking-wider text-emerald-700 ring-1 ring-emerald-300">
                     {existing.app_code || existing.id}
                   </b>
@@ -665,90 +687,90 @@ export default function RecruitMyanmarPage() {
                         : "rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-blue-700 ring-1 ring-blue-200"
                     }
                   >
-                    {t("p12.recruit.appStatusLabel")}: {t(`p12.recruit.${STATUS_LABEL_KEY[existing.status || "received"] || "statusReceived"}`)}
+                    {pt("p12.recruit.appStatusLabel")}: {pt(`p12.recruit.${STATUS_LABEL_KEY[existing.status || "received"] || "statusReceived"}`)}
                   </span>
                   {existing.participation_2026 ? (
                     <span data-testid="recruit-existing-participation" className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">
-                      {t(`p12.recruit.${PARTICIPATION_LABEL_KEY[existing.participation_2026] || "participationActive"}`)}
+                      {pt(`p12.recruit.${PARTICIPATION_LABEL_KEY[existing.participation_2026] || "participationActive"}`)}
                     </span>
                   ) : null}
                 </div>
                 {existing.status === "rejected" ? (
                   <div data-testid="recruit-existing-rejected" className="mt-3 rounded-2xl border-2 border-rose-200 bg-rose-50 p-4">
-                    <p className="text-sm font-black text-rose-800">⚠️ {t("p12.recruit.rejectedTitle")}</p>
-                    <p className="mt-1 break-keep text-xs font-semibold text-rose-700">{t("p12.recruit.rejectedDesc")}</p>
+                    <p className="text-sm font-black text-rose-800">⚠️ {pt("p12.recruit.rejectedTitle")}</p>
+                    <p className="mt-1 break-keep text-xs font-semibold text-rose-700">{pt("p12.recruit.rejectedDesc")}</p>
                     <p data-testid="recruit-existing-reject-reason" className="mt-2 rounded-xl bg-white px-3 py-2 text-xs font-black text-rose-800 ring-1 ring-rose-200">
-                      {t("p12.recruit.rejectReasonLabel")}:{" "}
+                      {pt("p12.recruit.rejectReasonLabel")}:{" "}
                       {existing.reject_reason === "custom" || !REJECT_REASON_LABEL_KEY[existing.reject_reason]
-                        ? existing.reject_reason_text || t("p12.recruit.rejectReasonCustom")
-                        : t(`p12.recruit.${REJECT_REASON_LABEL_KEY[existing.reject_reason]}`)}
+                        ? existing.reject_reason_text || pt("p12.recruit.rejectReasonCustom")
+                        : pt(`p12.recruit.${REJECT_REASON_LABEL_KEY[existing.reject_reason]}`)}
                     </p>
                   </div>
                 ) : null}
-                <p className="mt-3 text-sm font-semibold text-slate-600">{t("p12.recruit.alreadyNext")}</p>
+                <p className="mt-3 text-sm font-semibold text-slate-600">{pt("p12.recruit.alreadyNext")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-3">
                   <Link to="/kc2027-level-test" data-testid="recruit-existing-level" className="rounded-xl bg-amber-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-amber-600">
-                    {t("p12.recruit.confirmBtnLevel")}
+                    {pt("p12.recruit.confirmBtnLevel")}
                   </Link>
                   <Link to="/register" className="rounded-xl bg-indigo-500 px-3 py-2.5 text-center text-xs font-black text-white shadow hover:bg-indigo-600">
-                    {t("p12.recruit.confirmBtnJoin")}
+                    {pt("p12.recruit.confirmBtnJoin")}
                   </Link>
                   <Link to="/career-center" className="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-2.5 text-center text-xs font-black text-emerald-800 hover:bg-emerald-100">
-                    {t("p31.mm.careerBtn")}
+                    {pt("p31.mm.careerBtn")}
                   </Link>
                 </div>
               </div>
             ) : (
               <div className="rounded-3xl border-2 border-amber-300 bg-white p-6 shadow-md md:p-8">
-                <h2 data-testid="recruit-mm-form-heading" className="text-xl font-black text-slate-900 md:text-2xl">{t("p31.mm.formHeading")}</h2>
-                <p className="mt-1 break-keep text-sm font-semibold text-slate-500">{t("p31.mm.formIntro")}</p>
+                <h2 data-testid="recruit-mm-form-heading" className="text-xl font-black text-slate-900 md:text-2xl">{pt("p31.mm.formHeading")}</h2>
+                <p className="mt-1 break-keep text-sm font-semibold text-slate-500">{pt("p31.mm.formIntro")}</p>
                 {restored ? (
                   <p data-testid="recruit-draft-restored" className="mt-3 rounded-xl bg-sky-50 px-3 py-2 text-xs font-black text-sky-800 ring-1 ring-sky-200">
-                    {t("p12.recruit.draftRestored")}
+                    {pt("p12.recruit.draftRestored")}
                   </p>
                 ) : null}
                 {checking ? <p className="mt-2 text-xs font-semibold text-slate-400">…</p> : null}
 
                 <form onSubmit={handleSubmit} className="mt-4 grid gap-3 md:grid-cols-2" data-testid="recruit-form" noValidate>
                   <label className="block">
-                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelName")} *</span>
+                    <span className="mb-1 block text-xs font-black text-slate-700">{pt("p12.recruit.labelName")} *</span>
                     <input
                       type="text"
                       dir="auto"
                       data-testid="recruit-input-name"
                       value={form.name}
                       onChange={(e) => setField("name", e.target.value)}
-                      placeholder={t("p12.recruit.phName")}
+                      placeholder={pt("p12.recruit.phName")}
                       className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelEmail")} *</span>
+                    <span className="mb-1 block text-xs font-black text-slate-700">{pt("p12.recruit.labelEmail")} *</span>
                     <input
                       type="email"
                       dir="auto"
                       data-testid="recruit-input-email"
                       value={form.email}
                       onChange={(e) => setField("email", e.target.value)}
-                      placeholder={t("p12.recruit.phEmail")}
+                      placeholder={pt("p12.recruit.phEmail")}
                       className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelContact")}</span>
+                    <span className="mb-1 block text-xs font-black text-slate-700">{pt("p12.recruit.labelContact")}</span>
                     <input
                       type="text"
                       dir="auto"
                       data-testid="recruit-input-contact"
                       value={form.contact}
                       onChange={(e) => setField("contact", e.target.value)}
-                      placeholder={t("p12.recruit.phContact")}
+                      placeholder={pt("p12.recruit.phContact")}
                       className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
                     />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block">
-                      <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelCountry")} *</span>
+                      <span className="mb-1 block text-xs font-black text-slate-700">{pt("p12.recruit.labelCountry")} *</span>
                       <input
                         type="text"
                         dir="auto"
@@ -760,7 +782,7 @@ export default function RecruitMyanmarPage() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelTimezone")}</span>
+                      <span className="mb-1 block text-xs font-black text-slate-700">{pt("p12.recruit.labelTimezone")}</span>
                       <input
                         type="text"
                         dir="auto"
@@ -773,7 +795,7 @@ export default function RecruitMyanmarPage() {
                     </label>
                   </div>
                   <label className="block">
-                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelLevel")}</span>
+                    <span className="mb-1 block text-xs font-black text-slate-700">{pt("p12.recruit.labelLevel")}</span>
                     <select
                       data-testid="recruit-input-level"
                       value={form.korean_level}
@@ -782,19 +804,19 @@ export default function RecruitMyanmarPage() {
                     >
                       <option value="">—</option>
                       {RECRUIT_LEVEL_KEYS.map((k) => (
-                        <option key={k} value={k}>{t(`p12.recruit.${RECRUIT_LEVEL_KEY_MAP[k]}`)}</option>
+                        <option key={k} value={k}>{pt(`p12.recruit.${RECRUIT_LEVEL_KEY_MAP[k]}`)}</option>
                       ))}
                     </select>
                   </label>
                   <label className="block">
-                    <span className="mb-1 block text-xs font-black text-slate-700">{t("p12.recruit.labelGoal")}</span>
+                    <span className="mb-1 block text-xs font-black text-slate-700">{pt("p12.recruit.labelGoal")}</span>
                     <input
                       type="text"
                       dir="auto"
                       data-testid="recruit-input-goal"
                       value={form.goal}
                       onChange={(e) => setField("goal", e.target.value)}
-                      placeholder={t("p12.recruit.phGoal")}
+                      placeholder={pt("p12.recruit.phGoal")}
                       className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
                     />
                   </label>
@@ -802,7 +824,7 @@ export default function RecruitMyanmarPage() {
                   {/* 2026년도 수업 참여 질문 (필수 · 3개 선택지) + 주황 경고 박스 */}
                   <div data-testid="recruit-participation" className="rounded-2xl border-2 border-orange-200 bg-orange-50/60 p-3.5 md:col-span-2">
                     <p id="recruit-participation-label" className="break-keep text-xs font-black text-slate-800">
-                      {t("p12.recruit.labelParticipation2026")} *
+                      {pt("p12.recruit.labelParticipation2026")} *
                     </p>
                     <div role="radiogroup" aria-labelledby="recruit-participation-label" className="mt-2 grid gap-2 sm:grid-cols-3">
                       {RECRUIT_PARTICIPATION_OPTIONS.map((option) => {
@@ -826,31 +848,31 @@ export default function RecruitMyanmarPage() {
                               onChange={() => setField("participation_2026", option.id)}
                               className="h-4 w-4 accent-orange-500"
                             />
-                            <span className="break-keep">{t(`p12.recruit.${PARTICIPATION_LABEL_KEY[option.id]}`)}</span>
+                            <span className="break-keep">{pt(`p12.recruit.${PARTICIPATION_LABEL_KEY[option.id]}`)}</span>
                           </label>
                         );
                       })}
                     </div>
                     <p data-testid="recruit-participation-warning" className="mt-2 break-keep rounded-xl border-2 border-orange-300 bg-orange-100 px-3 py-2 text-xs font-black text-orange-800">
-                      {t("p12.recruit.participationWarn")}
+                      {pt("p12.recruit.participationWarn")}
                     </p>
                   </div>
 
                   <div className="rounded-2xl border-2 border-amber-200 bg-amber-50/60 p-3.5 md:col-span-2">
                     <label className="block">
-                      <span className="mb-1 block text-xs font-black text-slate-800">🎬 {t("p12.recruit.labelVideo")} *</span>
+                      <span className="mb-1 block text-xs font-black text-slate-800">🎬 {pt("p12.recruit.labelVideo")} *</span>
                       <input
                         type="url"
                         dir="auto"
                         data-testid="recruit-input-video"
                         value={form.intro_video_url}
                         onChange={(e) => setField("intro_video_url", e.target.value)}
-                        placeholder={t("p12.recruit.phVideo")}
+                        placeholder={pt("p12.recruit.phVideo")}
                         className="w-full rounded-xl border-2 border-amber-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-amber-400"
                       />
                     </label>
-                    <p className="mt-1.5 break-keep text-xs font-black text-amber-900" data-testid="recruit-video-helper">{t("p12.recruit.videoHelper")}</p>
-                    <p className="mt-0.5 break-keep text-[11px] font-semibold text-amber-800/90">{t("p12.recruit.videoWhy")}</p>
+                    <p className="mt-1.5 break-keep text-xs font-black text-amber-900" data-testid="recruit-video-helper">{pt("p12.recruit.videoHelper")}</p>
+                    <p className="mt-0.5 break-keep text-[11px] font-semibold text-amber-800/90">{pt("p12.recruit.videoWhy")}</p>
                   </div>
 
                   <label className="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5 md:col-span-2">
@@ -861,7 +883,7 @@ export default function RecruitMyanmarPage() {
                       onChange={(e) => setField("start_confirm", e.target.checked)}
                       className="mt-0.5 h-4 w-4 accent-amber-500"
                     />
-                    <span className="break-keep text-xs font-bold text-slate-700">{t("p12.recruit.checkStart")}</span>
+                    <span className="break-keep text-xs font-bold text-slate-700">{pt("p12.recruit.checkStart")}</span>
                   </label>
                   <label className="flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 md:col-span-2">
                     <input
@@ -871,25 +893,25 @@ export default function RecruitMyanmarPage() {
                       onChange={(e) => setField("push_ack", e.target.checked)}
                       className="mt-0.5 h-4 w-4 accent-emerald-500"
                     />
-                    <span className="break-keep text-xs font-bold text-emerald-900">🔔 {t("p12.recruit.checkPush")}</span>
+                    <span className="break-keep text-xs font-bold text-emerald-900">🔔 {pt("p12.recruit.checkPush")}</span>
                   </label>
 
                   {error ? (
                     <p data-testid="recruit-form-error" className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 ring-1 ring-rose-200 md:col-span-2">
-                      ⚠️ {t(`p12.recruit.${error}`)}
+                      ⚠️ {pt(`p12.recruit.${error}`)}
                     </p>
                   ) : null}
 
                   {gate ? (
                     <div data-testid="recruit-login-gate" className="rounded-2xl border-2 border-sky-300 bg-sky-50 p-4 md:col-span-2">
-                      <p className="text-sm font-black text-sky-900">🔑 {t("p12.recruit.loginGateTitle")}</p>
-                      <p className="mt-1 break-keep text-xs font-semibold text-sky-800">{t("p12.recruit.loginGateDesc")}</p>
+                      <p className="text-sm font-black text-sky-900">🔑 {pt("p12.recruit.loginGateTitle")}</p>
+                      <p className="mt-1 break-keep text-xs font-semibold text-sky-800">{pt("p12.recruit.loginGateDesc")}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Link to={loginHref} data-testid="recruit-login-btn" className="rounded-xl bg-sky-600 px-3 py-2 text-xs font-black text-white shadow hover:bg-sky-700">
-                          {t("p12.recruit.loginGateBtn")}
+                          {pt("p12.recruit.loginGateBtn")}
                         </Link>
                         <Link to={registerHref} data-testid="recruit-register-btn" className="rounded-xl border-2 border-sky-300 bg-white px-3 py-2 text-xs font-black text-sky-800 hover:bg-sky-100">
-                          {t("p12.recruit.loginGateRegister")}
+                          {pt("p12.recruit.loginGateRegister")}
                         </Link>
                       </div>
                     </div>
@@ -902,7 +924,7 @@ export default function RecruitMyanmarPage() {
                       disabled={submitting}
                       className="w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3.5 text-sm font-black text-white shadow-md transition hover:brightness-105 disabled:opacity-60"
                     >
-                      {submitting ? t("p12.recruit.submitting") : t("p12.recruit.submit")}
+                      {submitting ? pt("p12.recruit.submitting") : pt("p12.recruit.submit")}
                     </button>
                   </div>
                 </form>
@@ -912,7 +934,7 @@ export default function RecruitMyanmarPage() {
         </section>
 
         <div className="pb-10 text-center text-[11px] font-bold text-slate-400" data-testid="recruit-mm-footer-note">
-          {t("p31.mm.footerNote")}
+          {pt("p31.mm.footerNote")}
         </div>
       </main>
       <SiteFooter />
