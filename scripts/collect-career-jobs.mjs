@@ -396,7 +396,8 @@ async function collectCenters(ctx) {
     const sigungu = str(row.SIGUN_NM, 20);
     const name = str(`${sigungu} 외국인주민센터`, 60);
     const address = str(row.REFINE_ROADNM_ADDR || row.REFINE_LOTNO_ADDR, 120);
-    const phone = str(row.CONTCT_NO, 30);
+    // ⚠️ 센터 전화번호는 안내 목적의 공개 번호 — stripContactText(전화 제거)를 쓰지 않고 숫자·- 만 남겨 저장한다.
+    const phone = String(row.CONTCT_NO || "").replace(/[^\d()+\-]/g, "").slice(0, 30);
     if (!name) continue;
     const id = `ctr_${shortHash(`foreigner|${name}|${address}|${phone}`)}`;
     if (seen.has(id)) continue;
@@ -423,7 +424,7 @@ async function collectCenters(ctx) {
     if (!name) continue;
     const sigungu = str(row.SIGUN_NM, 20);
     const address = str(row.REFINE_ROADNM_ADDR || row.REFINE_LOTNO_ADDR, 120);
-    const phone = str(row.CONTCT_NO, 30);
+    const phone = String(row.CONTCT_NO || "").replace(/[^\d()+\-]/g, "").slice(0, 30);
     const id = `ctr_${shortHash(`family|${name}|${address}|${phone}`)}`;
     if (seen.has(id)) continue;
     seen.add(id);

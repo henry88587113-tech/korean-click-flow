@@ -78,7 +78,7 @@ const koCareer = P18_TRANSLATIONS.ko.career;
   ok("③ 필드 화이트리스트만 (기관명·시군·주소·전화)", centers.centers.every((c) => Object.keys(c).every((k) => allow.has(k))));
   const ctrText = JSON.stringify(centers);
   ok("③ 대표자/센터장 실명 필드 0 (REPRSNTV_NM·CENTRCHEF_NM)", !/REPRSNTV|CENTRCHEF|대표자|센터장/i.test(ctrText));
-  ok("③ 전화·주소 필드 — 전화 숫자만(tel 안전)", centers.centers.every((c) => !c.phone || /^[\d()+-]+$/.test(c.phone)) && centers.centers.every((c) => c.address.length > 0));
+  ok("③ 전화·주소 필드 — 전화 숫자만(tel 안전) · 45곳 전화번호 있음", centers.centers.every((c) => c.phone && /^[\d()+-]+$/.test(c.phone)) && centers.centers.every((c) => c.address.length > 0));
   ok("③ 시군 필터 가능 — 시군 >= 20곳", new Set(centers.centers.map((c) => c.sigungu).filter(Boolean)).size >= 20);
 }
 
