@@ -966,4 +966,23 @@ console.log("== 21) 🏅 「아무나 받지 못하는 자격증」 선별 발�
   }
 }
 
+console.log("== 22) 💼 취업센터 경기데이터드림 실측 데이터 · 상단 4탭 회귀 테스트");
+{
+  // 2026-12-30 신규 — auto.json(외국인 채용 86건) · support.json(지원정책·비자·교원 14건) · centers.json(센터 45곳 · 대표자/센터장 실명 0)
+  //                  · 상단 4탭(외국인 채용 · 지원정책·비자·교원 · 외국인·다문화 센터 · 해외·원격 공식 링크) · 시군 필터
+  //                  · 키 노출 0%(openapi.gg.go.kr·KEY= 없음) · 기존 법적 고지 유지 · 금지어 0 · SW v1.1.83
+  const run = spawnSync(process.execPath, ['qa-gate/career-center-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^💼 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('취업센터 경기데이터드림 4탭', `회귀 테스트 실패 — ${lines.join(' / ') || 'career-center-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

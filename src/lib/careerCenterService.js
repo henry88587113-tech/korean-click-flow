@@ -31,11 +31,15 @@ import {
 } from "./approval2027.js";
 import {
   CAREER_AUTO_JOBS_PATH,
+  CAREER_CENTERS_PATH,
+  CAREER_SUPPORT_PATH,
   evaluateTalent,
   findContactLeaks,
   normalizeCareerProfile,
+  normalizeCenter,
   normalizeInquiry,
   normalizeJob,
+  normalizeSupportItem,
   sanitizeCareerProfile,
   storedProfileToCard,
   topikEstimateOf,
@@ -224,6 +228,37 @@ export async function loadAutoJobs() {
   } catch (e) {
     return [];
   }
+}
+
+/** 정적 JSON(content/career-jobs/*.json) 불러오기 — 시간 단위 캐시 버스트 · 실패 시 빈 배열 */
+async function loadCareerJson(pathname, listKey) {
+  try {
+    const base = (typeof document !== "undefined" && document.baseURI) ? document.baseURI : "https://malmoonclick.com/";
+    const stamp = new Date().toISOString().slice(0, 13);
+    const url = new URL(`${pathname}?v=${stamp}`, base).href;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data && data[listKey]) ? data[listKey] : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+/** 🛂 자동 수집 지원정책·비자·교원 (support.json) */
+export async function loadCareerSupport() {
+  const rows = await loadCareerJson(CAREER_SUPPORT_PATH, "items");
+  return rows
+    .map((row, i) => normalizeSupportItem(row, (row && row.id) || `sup_${i}`))
+    .filter(Boolean);
+}
+
+/** 🏠 외국인·다문화 센터 45곳 (centers.json — 기관명·시군·주소·전화만) */
+export async function loadCareerCenters() {
+  const rows = await loadCareerJson(CAREER_CENTERS_PATH, "centers");
+  return rows
+    .map((row, i) => normalizeCenter(row, (row && row.id) || `ctr_${i}`))
+    .filter(Boolean);
 }
 
 export async function adminSaveJob(input, id = "") {

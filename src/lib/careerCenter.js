@@ -278,6 +278,82 @@ export const CAREER_CERT_HREF = "./cert/";
 
 /** 자동 수집 공고 JSON 주소 (정적 파일 · ₩0) */
 export const CAREER_AUTO_JOBS_PATH = "content/career-jobs/auto.json";
+/** 자동 수집 지원정책·비자·교원 JSON 주소 (정적 파일 · ₩0) */
+export const CAREER_SUPPORT_PATH = "content/career-jobs/support.json";
+/** 외국인·다문화 센터 JSON 주소 (정적 파일 · ₩0 · 대표자/센터장 실명 없음) */
+export const CAREER_CENTERS_PATH = "content/career-jobs/centers.json";
+
+/** 해외·원격 공식 무료 링크 4곳 (공식 사이트만 · 취업 알선/약속 아님 · 2026-12-30 HTTP 200 확인) */
+export const CAREER_GLOBAL_LINKS = [
+  {
+    id: "worldjob",
+    url: "https://www.worldjob.or.kr",
+    nameKey: "p18.career.globalWorldjobName",
+    descKey: "p18.career.globalWorldjobDesc",
+  },
+  {
+    id: "kotra",
+    url: "https://www.kotra.or.kr/subList/41000069001",
+    nameKey: "p18.career.globalKotraName",
+    descKey: "p18.career.globalKotraDesc",
+  },
+  {
+    id: "hrdkorea",
+    url: "https://www.hrdkorea.or.kr/1/4/1",
+    nameKey: "p18.career.globalHrdName",
+    descKey: "p18.career.globalHrdDesc",
+  },
+  {
+    id: "work24",
+    url: "https://www.work24.go.kr",
+    nameKey: "p18.career.globalWork24Name",
+    descKey: "p18.career.globalWork24Desc",
+  },
+];
+
+/** 지원정책·비자·교원 공고 1건 정리 (support.json items) */
+export function normalizeSupportItem(raw, id = "") {
+  if (!raw || typeof raw !== "object") return null;
+  const title = String(raw.title || "").trim().slice(0, 120);
+  if (!title) return null;
+  const url = normalizeVideoUrl(raw.url);
+  if (!url) return null;
+  return {
+    id: String(id || raw.id || ""),
+    kind: raw.kind === "policy" ? "policy" : "public",
+    title,
+    org: String(raw.org || "").trim().slice(0, 60),
+    region: String(raw.region || "").trim().slice(0, 20),
+    start: String(raw.start || "").trim().slice(0, 20),
+    deadline: String(raw.deadline || "").trim().slice(0, 20),
+    url,
+  };
+}
+
+/** 외국인·다문화 센터 1곳 정리 (centers.json centers — 기관명·시군·주소·전화만) */
+export function normalizeCenter(raw, id = "") {
+  if (!raw || typeof raw !== "object") return null;
+  const name = String(raw.name || "").trim().slice(0, 60);
+  if (!name) return null;
+  const phoneRaw = String(raw.phone || "").trim().slice(0, 30);
+  const phone = phoneRaw.replace(/[^\d()+\-]/g, "");
+  return {
+    id: String(id || raw.id || ""),
+    kind: raw.kind === "foreigner" ? "foreigner" : "family",
+    name,
+    sigungu: String(raw.sigungu || "").trim().slice(0, 20),
+    address: String(raw.address || "").trim().slice(0, 120),
+    phone,
+    phoneDisplay: phoneRaw,
+  };
+}
+
+/** "경기 화성시" / "경기 남양주시,의정부시" → "화성시" / "남양주시" (시군 필터용) */
+export function sigunguOf(region) {
+  const s = String(region || "").trim().replace(/^경기도?\s*/, "");
+  if (!s) return "";
+  return s.split(/[,\s]+/)[0].trim();
+}
 
 export function normalizeVisaTag(tag) {
   const s = String(tag == null ? "" : tag).trim();

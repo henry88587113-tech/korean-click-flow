@@ -1,0 +1,148 @@
+{
+ "updatedAt": "2026-12-30T18:50:18+09:00",
+ "source": "gg_jobaba",
+ "sourceName": "경기도 잡아바",
+ "count": 14,
+ "items": [
+  {
+   "id": "sup_0a3c2c2c73",
+   "kind": "policy",
+   "title": "경기도외국인일자리지원센터 운영 외국인 구직자 모집(Gyeonggido Foreigner Job Support Center)",
+   "org": "경기도일자리재단",
+   "region": "",
+   "start": "2025-05-19",
+   "deadline": "2026-12-31",
+   "url": "https://job.gg.go.kr/jobSprt/detail.do?seq=2411"
+  },
+  {
+   "id": "sup_e43d155bf9",
+   "kind": "policy",
+   "title": "숙련기능인력 비자(E-7-4) 및 지역특화 숙련기능인력 비자(E-7-4R)",
+   "org": "경기도청",
+   "region": "",
+   "start": "",
+   "deadline": "",
+   "url": "https://job.gg.go.kr/jobSprt/detail.do?seq=2371"
+  },
+  {
+   "id": "sup_6e9076472b",
+   "kind": "policy",
+   "title": "외국인 계절근로자 프로그램",
+   "org": "법무부",
+   "region": "",
+   "start": "",
+   "deadline": "",
+   "url": "https://job.gg.go.kr/jobSprt/detail.do?seq=764"
+  },
+  {
+   "id": "sup_065afe4860",
+   "kind": "policy",
+   "title": "외국인 근로자 권익보호 및 고충상담",
+   "org": "외국인력상담센터",
+   "region": "",
+   "start": "",
+   "deadline": "",
+   "url": "https://job.gg.go.kr/jobSprt/detail.do?seq=766"
+  },
+  {
+   "id": "sup_9666c67df3",
+   "kind": "policy",
+   "title": "외국인근로자 등 의료지원사업",
+   "org": "경기도의료원",
+   "region": "",
+   "start": "",
+   "deadline": "",
+   "url": "https://job.gg.go.kr/jobSprt/detail.do?seq=765"
+  },
+  {
+   "id": "sup_86bd4cbdd4",
+   "kind": "public",
+   "title": "[시흥시] 옥터초등학교병설유치원 2027학년도 방과후 특성화강사(한국어 놀이) 위탁 재공고",
+   "org": "경기도교육청",
+   "region": "시흥시",
+   "start": "2026-12-23",
+   "deadline": "2026-12-30",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=94004"
+  },
+  {
+   "id": "sup_6376e421e1",
+   "kind": "public",
+   "title": "[의왕시] 모락초등학교 2027학년도 원어민영어보조교사 채용 공고",
+   "org": "경기도교육청",
+   "region": "의왕시",
+   "start": "2026-12-24",
+   "deadline": "2026-12-30",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=94126"
+  },
+  {
+   "id": "sup_20a6ea02f4",
+   "kind": "public",
+   "title": "2027년 상반기 세종학당 국외 파견 한국어 교원 채용 공고",
+   "org": "세종학당재단",
+   "region": "",
+   "start": "2026-12-15",
+   "deadline": "2026-12-30",
+   "url": "https://www.ksif.or.kr"
+  },
+  {
+   "id": "sup_bcaeee37b3",
+   "kind": "public",
+   "title": "[파주시] 경기도평생교육진흥원 경기미래교육 파주캠퍼스 원어민 강사 채용 공고",
+   "org": "(재)경기도평생교육진흥원",
+   "region": "파주시",
+   "start": "2026-11-09",
+   "deadline": "2026-12-31",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=88017"
+  },
+  {
+   "id": "sup_e8aa849156",
+   "kind": "public",
+   "title": "[군포시] 군포시가족센터 2027년 한국어교육 강사 모집 공고",
+   "org": "군포시가족센터",
+   "region": "군포시",
+   "start": "2026-12-22",
+   "deadline": "2027-01-06",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=93775"
+  },
+  {
+   "id": "sup_edb0876bc2",
+   "kind": "public",
+   "title": "[성남시] 성남시가족센터 2027년 한국어교육 강사 통합 모집 공고",
+   "org": "성남시가족센터",
+   "region": "성남시",
+   "start": "2026-12-24",
+   "deadline": "2027-01-07",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=94151"
+  },
+  {
+   "id": "sup_41731356b4",
+   "kind": "public",
+   "title": "[오산시] 오산시가족센터 2026년 종사자(통번역지원사(베트남)) 채용 공고",
+   "org": "오산시가족센터",
+   "region": "오산시",
+   "start": "2026-12-24",
+   "deadline": "2027-01-07",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=94152"
+  },
+  {
+   "id": "sup_11f92dd586",
+   "kind": "public",
+   "title": "[화성시] 화성시가족센터 직원 채용 공고(언어발달지도사 다문화가족 자녀 기초학습지원)",
+   "org": "화성시가족센터",
+   "region": "화성시",
+   "start": "2026-12-23",
+   "deadline": "2027-01-07",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=93934"
+  },
+  {
+   "id": "sup_a5b4442342",
+   "kind": "public",
+   "title": "[수원시] 수원외국어고등학교 2027학년도 원어민 보조교사(영어) 채용 공고",
+   "org": "경기도교육청",
+   "region": "수원시",
+   "start": "2026-12-24",
+   "deadline": "2027-01-08",
+   "url": "https://job.gg.go.kr/pblcEmpmn/publicJobDetail.do?seq=94135"
+  }
+ ]
+}

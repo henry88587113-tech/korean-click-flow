@@ -8,6 +8,7 @@ import {
   CAREER_CATEGORIES,
   CAREER_CERT_HREF,
   CAREER_CONDITIONS,
+  CAREER_GLOBAL_LINKS,
   CAREER_PORTALS,
   CAREER_PRACTICE_PATH,
   KOREAN_LEVELS,
@@ -21,10 +22,13 @@ import {
   kstTodayString,
   mergeJobs,
   regionGroupOf,
+  sigunguOf,
 } from "@/lib/careerCenter";
 import {
   computeMyCareerSnapshot,
   loadAutoJobs,
+  loadCareerCenters,
+  loadCareerSupport,
   loadJobs,
   loadMyCareerProfile,
   loadPublicTalentPool,
@@ -60,6 +64,12 @@ export default function CareerCenterPage() {
   const [visaFilter, setVisaFilter] = useState("all");
   // 마감된 공고는 기본 숨김 — 체크하면 다시 보임
   const [includeClosed, setIncludeClosed] = useState(false);
+  // 🔎 상단 4탭 — ①외국인 채용 ②지원정책·비자·교원 ③외국인·다문화 센터 ④해외·원격 공식 링크
+  const [tab, setTab] = useState("jobs");
+  const [supportItems, setSupportItems] = useState([]);
+  const [centers, setCenters] = useState([]);
+  const [sigunguFilter, setSigunguFilter] = useState("all");
+  const [centerSigungu, setCenterSigungu] = useState("all");
 
   const [inquiryTalent, setInquiryTalent] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -75,14 +85,18 @@ export default function CareerCenterPage() {
   const loadPublic = useCallback(async () => {
     setLoading(true);
     try {
-      const [talent, manualJobs, autoJobs] = await Promise.all([
+      const [talent, manualJobs, autoJobs, support, centerList] = await Promise.all([
         loadPublicTalentPool(),
         loadJobs(),
         loadAutoJobs(),
+        loadCareerSupport(),
+        loadCareerCenters(),
       ]);
       setPool(talent || []);
       // 자동 수집(auto.json) + 관리자 수동 공고 통합 — 같은 공고는 수동 공고가 이긴다
       setJobs(mergeJobs(autoJobs || [], manualJobs || []));
+      setSupportItems(support || []);
+      setCenters(centerList || []);
     } finally {
       setLoading(false);
     }
@@ -120,7 +134,7 @@ export default function CareerCenterPage() {
 
   const countries = useMemo(() => countryOptions(jobs), [jobs]);
   const todayKst = kstTodayString();
-  const visibleJobs = useMemo(
+  const baseVisibleJobs = useMemo(
     () => filterJobs(jobs, {
       category: catFilter,
       country: countryFilter,
@@ -132,12 +146,44 @@ export default function CareerCenterPage() {
     }),
     [jobs, catFilter, countryFilter, levelFilter, regionFilter, visaFilter, includeClosed, todayKst]
   );
-  const activePillCount = [levelFilter, regionFilter, visaFilter].filter((v) => v !== "all").length;
+  // 🏙️ 시군 필터 ("경기 화성시" → "화성시") — 지역 알약(경기/서울…)과 별개로 한 시군만 고를 수 있다.
+  const sigunguOptions = useMemo(() => {
+    const m = new Map();
+    jobs.forEach((j) => { const sg = sigunguOf(j.region); if (sg) m.set(sg, (m.get(sg) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], "ko"));
+  }, [jobs]);
+  const visibleJobs = useMemo(
+    () => (sigunguFilter === "all" ? baseVisibleJobs : baseVisibleJobs.filter((j) => sigunguOf(j.region) === sigunguFilter)),
+    [baseVisibleJobs, sigunguFilter]
+  );
+
+  // 🛂 지원정책·비자·교원 / 🏠 외국인·다문화 센터
+  const policyItems = useMemo(() => supportItems.filter((x) => x.kind === "policy"), [supportItems]);
+  const publicItems = useMemo(() => supportItems.filter((x) => x.kind === "public"), [supportItems]);
+  const centerSigunguOptions = useMemo(() => {
+    const m = new Map();
+    centers.forEach((c) => { if (c.sigungu) m.set(c.sigungu, (m.get(c.sigungu) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "ko"));
+  }, [centers]);
+  const visibleCenters = useMemo(
+    () => (centerSigungu === "all" ? centers : centers.filter((c) => c.sigungu === centerSigungu)),
+    [centers, centerSigungu]
+  );
+
+  const activePillCount = [levelFilter, regionFilter, visaFilter].filter((v) => v !== "all").length + (sigunguFilter !== "all" ? 1 : 0);
   const resetPills = () => {
     setLevelFilter("all");
     setRegionFilter("all");
     setVisaFilter("all");
+    setSigunguFilter("all");
   };
+  // 🔎 상단 4탭 — 초1·70대도 3초에 고르는 큰 버튼 (건수 배지는 탭 안에서 바로 보인다)
+  const TABS = [
+    { id: "jobs", emoji: "💼", labelKey: "p18.career.tabJobs", count: jobs.length },
+    { id: "support", emoji: "🛂", labelKey: "p18.career.tabSupport", count: supportItems.length },
+    { id: "centers", emoji: "🏠", labelKey: "p18.career.tabCenters", count: centers.length },
+    { id: "global", emoji: "🌍", labelKey: "p18.career.tabGlobal", count: null },
+  ];
   const renderPillRow = (rowId, emoji, titleKey, options, value, onChange) => (
     <div data-testid={`career-pill-row-${rowId}`} className="mt-3">
       <p className="text-xs font-black text-slate-600">{emoji} {t(titleKey)}</p>
@@ -250,75 +296,41 @@ export default function CareerCenterPage() {
           <a href={CAREER_CERT_HREF} target="_blank" rel="noreferrer" data-testid="career-cert-link" className="ml-1 inline-block break-keep font-black text-indigo-700 underline">{t("p18.career.certGuideLink")}</a>
         </div>
 
-        {/* ① 검증된 2027 인재 */}
-        <section data-testid="career-talents" className="mt-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-black text-slate-900">🏅 {t("p18.career.talentTitle")}</h2>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-violet-700 ring-1 ring-violet-200">{t("p18.career.talentCount", { n: pool.length })}</span>
+        {/* 🔎 상단 4탭 — 초1·70대도 3초에 고르는 큰 버튼 */}
+        <section data-testid="career-explore" className="mt-6">
+          <p className="text-center text-sm font-black text-slate-800">{t("p18.career.tabsTitle")}</p>
+          <div role="tablist" aria-label={t("p18.career.tabsTitle")} className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
+            {TABS.map((tb) => {
+              const on = tab === tb.id;
+              return (
+                <button
+                  key={tb.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on ? "true" : "false"}
+                  data-testid={`career-tab-${tb.id}`}
+                  data-active={on ? "1" : "0"}
+                  onClick={() => setTab(tb.id)}
+                  className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-2 text-center transition ${on ? "border-violet-600 bg-violet-600 text-white shadow" : "border-slate-200 bg-white text-slate-700 hover:border-violet-300"}`}
+                >
+                  <span className="text-xl leading-none">{tb.emoji}</span>
+                  <span className="break-keep text-[13px] font-black leading-tight">{t(tb.labelKey)}</span>
+                  {tb.count !== null ? (
+                    <span data-testid={`career-tab-count-${tb.id}`} className={`rounded-full px-2 text-[11px] font-black ${on ? "bg-white/25 text-white" : "bg-violet-50 text-violet-700"}`}>{t("p18.career.tabCountUnit", { n: tb.count })}</span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
-          {loading ? (
-            <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-bold text-slate-400">…</div>
-          ) : pool.length === 0 ? (
-            <div data-testid="career-talent-empty" className="mt-3 rounded-2xl border border-dashed border-violet-200 bg-white p-6 text-center text-sm font-bold text-slate-500">{t("p18.career.talentEmpty")}</div>
-          ) : (
-            <div className="mt-3 grid gap-3 md:grid-cols-2">
-              {pool.map((card) => (
-                <article key={card.uid} data-testid="career-talent-card" data-uid={card.uid} className="flex flex-col rounded-2xl border-2 border-violet-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="truncate text-lg font-black text-slate-900">{card.display_name}</h3>
-                      <p className="mt-0.5 text-xs font-bold text-slate-500">{t("p18.career.nationalityLabel")}: {card.nationality || "—"}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 text-[10.5px] font-black text-violet-700">{card.grade} {gradeLabelOf(card.grade, card.grade_label)}</span>
-                  </div>
 
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {(card.fields || []).map((f) => {
-                      const c = CAREER_CATEGORIES.find((x) => x.id === f);
-                      return <span key={f} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">{c ? `${c.emoji} ${t(c.key)}` : f}</span>;
-                    })}
-                  </div>
-
-                  <div className="mt-2 text-xs font-bold text-slate-600">
-                    {t("p18.career.topikLabel")}: <span className="font-black text-violet-700">{topikLabelOf(card.topik_estimate)}</span>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap gap-1.5" data-testid="career-talent-badges">
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black text-emerald-700">{t("p18.career.studyDaysBadge", { n: card.badges.study_days })}</span>
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black text-emerald-700">{t("p18.career.coursesBadge", { n: card.badges.completed_courses })}</span>
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-black text-amber-800">{t("p18.career.attendanceBadge", { n: card.badges.attendance_rate_pct })}</span>
-                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10.5px] font-black text-sky-700">{t("p18.career.examBadge", { n: card.badges.exam_score })}</span>
-                  </div>
-
-                  <div className="mt-3">
-                    {card.intro_video_url && describeVideoLink(card.intro_video_url).kind !== "empty" ? (
-                      <a href={card.intro_video_url} target="_blank" rel="noreferrer" data-testid="career-talent-video" className="text-xs font-black text-indigo-600 underline">🎬 {t("p18.career.introVideo")} ↗</a>
-                    ) : (
-                      <span className="text-xs font-bold text-slate-400">🎬 {t("p18.career.noVideo")}</span>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    data-testid="career-inquiry-open"
-                    onClick={() => openInquiry(card)}
-                    className="mt-3 min-h-[48px] w-full rounded-2xl bg-violet-600 px-4 text-sm font-black text-white shadow hover:bg-violet-700"
-                  >
-                    📨 {t("p18.career.inquiryBtn")}
-                  </button>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ② 구인구직 공고 보드 */}
-        <section data-testid="career-jobs" className="mt-8">
+          {tab === "jobs" ? (
+        <section data-testid="career-jobs" className="mt-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="text-lg font-black text-slate-900">📢 {t("p18.career.jobsTitle")}</h2>
               <p className="mt-0.5 break-keep text-xs font-bold text-slate-500">{t("p18.career.jobsDesc")}</p>
             </div>
+            <span data-testid="career-jobs-count" className="rounded-full bg-violet-100 px-3 py-1 text-xs font-black text-violet-800">{t("p18.career.tabCountUnit", { n: visibleJobs.length })}</span>
           </div>
 
           {/* 🗣️📍🛂 3개 큰 알약 필터 (초1도 1탭) — 한 줄에 하나만, 줄끼리는 AND */}
@@ -330,6 +342,20 @@ export default function CareerCenterPage() {
             {renderPillRow("level", "🗣️", "p18.career.levelTitle", KOREAN_LEVELS, levelFilter, setLevelFilter)}
             {renderPillRow("region", "📍", "p18.career.regionTitle", REGION_GROUPS, regionFilter, setRegionFilter)}
             {renderPillRow("visa", "🛂", "p18.career.visaTitle", VISA_GROUPS, visaFilter, setVisaFilter)}
+            {/* 🏙️ 시군 고르기 — 경기 31개 시군 중 한 곳만 골라 보기 */}
+            <div data-testid="career-sigungu-row" className="mt-3">
+              <label htmlFor="career-sigungu" className="text-xs font-black text-slate-600">🏙️ {t("p18.career.sigunguTitle")}</label>
+              <select
+                id="career-sigungu"
+                data-testid="career-sigungu-filter"
+                value={sigunguFilter}
+                onChange={(e) => setSigunguFilter(e.target.value)}
+                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-black text-slate-800 md:max-w-sm"
+              >
+                <option value="all">{t("p18.career.sigunguAll")} ({jobs.length})</option>
+                {sigunguOptions.map(([sg, n]) => <option key={sg} value={sg}>{sg} ({n})</option>)}
+              </select>
+            </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
               {activePillCount > 0 ? (
                 <button
@@ -432,6 +458,130 @@ export default function CareerCenterPage() {
             </div>
           )}
         </section>
+          ) : null}
+
+          {tab === "support" ? (
+            <div data-testid="career-panel-support" data-count={supportItems.length} className="mt-4 rounded-3xl border-2 border-violet-200 bg-white p-4 shadow-sm md:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">{t("p18.career.supportTitle")}</h2>
+                  <p className="mt-0.5 break-keep text-xs font-bold text-slate-500">{t("p18.career.supportDesc")}</p>
+                </div>
+                <span data-testid="career-support-count" className="rounded-full bg-violet-100 px-3 py-1 text-xs font-black text-violet-800">{t("p18.career.supportCount", { n: supportItems.length })}</span>
+              </div>
+              {loading ? (
+                <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-bold text-slate-400">…</div>
+              ) : supportItems.length === 0 ? (
+                <div data-testid="career-support-empty" className="mt-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm font-bold text-slate-500">{t("p18.career.supportEmpty")}</div>
+              ) : (
+                <div className="mt-3 space-y-4">
+                  {[
+                    { key: "policy", titleKey: "p18.career.supportPolicyTitle", items: policyItems },
+                    { key: "public", titleKey: "p18.career.supportPublicTitle", items: publicItems },
+                  ].map((group) => (group.items.length === 0 ? null : (
+                    <div key={group.key} data-testid={`career-support-group-${group.key}`} data-count={group.items.length}>
+                      <h3 className="text-sm font-black text-slate-800">{t(group.titleKey)} <span className="text-violet-700">({group.items.length})</span></h3>
+                      <div className="mt-2 grid gap-2 md:grid-cols-2">
+                        {group.items.map((it) => (
+                          <article key={it.id} data-testid="career-support-card" data-kind={it.kind} className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                            <h4 className="break-keep text-sm font-black text-slate-900">{it.title}</h4>
+                            <p className="mt-1 break-keep text-[11px] font-bold text-slate-500">{it.org}{it.region ? ` · 📍 ${it.region}` : ""}</p>
+                            <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+                              {it.deadline ? (
+                                <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-black text-rose-600">{t("p18.career.jobDeadline", { date: it.deadline })}</span>
+                              ) : (
+                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-black text-emerald-700">{t("p18.career.supportAlways")}</span>
+                              )}
+                              <a href={it.url} target="_blank" rel="noreferrer" data-testid="career-support-link" className="inline-flex min-h-[40px] items-center text-xs font-black text-indigo-600 underline">{t("p18.career.jobApply")}</a>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    </div>
+                  )))}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {tab === "centers" ? (
+            <div data-testid="career-panel-centers" data-count={visibleCenters.length} className="mt-4 rounded-3xl border-2 border-violet-200 bg-white p-4 shadow-sm md:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">{t("p18.career.centersTitle")}</h2>
+                  <p className="mt-0.5 break-keep text-xs font-bold text-slate-500">{t("p18.career.centersDesc")}</p>
+                </div>
+                <span data-testid="career-centers-count" className="rounded-full bg-violet-100 px-3 py-1 text-xs font-black text-violet-800">{t("p18.career.centersCount", { n: centers.length })}</span>
+              </div>
+              <label htmlFor="career-center-sigungu" className="mt-3 block text-xs font-black text-slate-600">📍 {t("p18.career.sigunguTitle")}</label>
+              <select
+                id="career-center-sigungu"
+                data-testid="career-center-sigungu-filter"
+                value={centerSigungu}
+                onChange={(e) => setCenterSigungu(e.target.value)}
+                className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-black text-slate-800 md:max-w-sm"
+              >
+                <option value="all">{t("p18.career.sigunguAll")} ({centers.length})</option>
+                {centerSigunguOptions.map(([sg, n]) => <option key={sg} value={sg}>{sg} ({n})</option>)}
+              </select>
+              {loading ? (
+                <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-bold text-slate-400">…</div>
+              ) : visibleCenters.length === 0 ? (
+                <div data-testid="career-centers-empty" className="mt-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm font-bold text-slate-500">{t("p18.career.centerEmpty")}</div>
+              ) : (
+                <div className="mt-3 grid gap-2 md:grid-cols-2">
+                  {visibleCenters.map((c) => (
+                    <article key={c.id} data-testid="career-center-card" data-kind={c.kind} data-sigungu={c.sigungu} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`rounded-full px-2 py-0.5 text-[10.5px] font-black ${c.kind === "foreigner" ? "bg-sky-100 text-sky-700" : "bg-emerald-100 text-emerald-700"}`}>
+                          {c.kind === "foreigner" ? `🏠 ${t("p18.career.centerKindForeigner")}` : `👪 ${t("p18.career.centerKindFamily")}`}
+                        </span>
+                        {c.sigungu ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">📍 {c.sigungu}</span> : null}
+                      </div>
+                      <h3 className="mt-2 break-keep text-base font-black text-slate-900">{c.name}</h3>
+                      <p className="mt-1 break-keep text-xs font-semibold text-slate-600">{c.address}</p>
+                      {c.phone ? (
+                        <a href={`tel:${c.phone}`} data-testid="career-center-phone" className="mt-2 inline-flex min-h-[44px] w-fit items-center rounded-xl bg-violet-600 px-3 text-sm font-black text-white hover:bg-violet-700">
+                          📞 {c.phoneDisplay} · {t("p18.career.centerCall")}
+                        </a>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {tab === "global" ? (
+            <div data-testid="career-panel-global" className="mt-4 rounded-3xl border-2 border-violet-200 bg-white p-4 shadow-sm md:p-5">
+              <h2 className="text-lg font-black text-slate-900">{t("p18.career.globalTitle")}</h2>
+              <p className="mt-0.5 break-keep text-xs font-bold text-slate-500">{t("p18.career.globalDesc")}</p>
+              <div data-testid="career-global-notice" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold leading-relaxed text-amber-900">
+                {t("p18.career.globalNotice")}
+              </div>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {CAREER_GLOBAL_LINKS.map((g) => (
+                  <article key={g.id} data-testid={`career-global-card-${g.id}`} className="flex flex-col rounded-2xl border-2 border-slate-200 bg-white p-4 shadow-sm">
+                    <h3 className="break-keep text-base font-black text-slate-900">{t(g.nameKey)}</h3>
+                    <p className="mt-1 break-keep text-xs font-semibold text-slate-600">{t(g.descKey)}</p>
+                    <div className="mt-auto pt-3">
+                      <a
+                        href={g.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        data-testid={`career-global-link-${g.id}`}
+                        data-url={g.url}
+                        className="inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-4 text-xs font-black text-white hover:bg-slate-700"
+                      >
+                        {t("p18.career.globalGo")}
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
 
         {/* ② 공식 외국인 채용 포털 5곳 바로가기 (outbound link · ₩0 · 2026-12-29 HTTP 200 확인) */}
         <section data-testid="career-portals" className="mt-8">
@@ -464,6 +614,68 @@ export default function CareerCenterPage() {
               </article>
             ))}
           </div>
+        </section>
+
+        {/* ① 검증된 2027 인재 */}
+        <section data-testid="career-talents" className="mt-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-black text-slate-900">🏅 {t("p18.career.talentTitle")}</h2>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-violet-700 ring-1 ring-violet-200">{t("p18.career.talentCount", { n: pool.length })}</span>
+          </div>
+          {loading ? (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-bold text-slate-400">…</div>
+          ) : pool.length === 0 ? (
+            <div data-testid="career-talent-empty" className="mt-3 rounded-2xl border border-dashed border-violet-200 bg-white p-6 text-center text-sm font-bold text-slate-500">{t("p18.career.talentEmpty")}</div>
+          ) : (
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              {pool.map((card) => (
+                <article key={card.uid} data-testid="career-talent-card" data-uid={card.uid} className="flex flex-col rounded-2xl border-2 border-violet-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-black text-slate-900">{card.display_name}</h3>
+                      <p className="mt-0.5 text-xs font-bold text-slate-500">{t("p18.career.nationalityLabel")}: {card.nationality || "—"}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 text-[10.5px] font-black text-violet-700">{card.grade} {gradeLabelOf(card.grade, card.grade_label)}</span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(card.fields || []).map((f) => {
+                      const c = CAREER_CATEGORIES.find((x) => x.id === f);
+                      return <span key={f} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-black text-slate-600">{c ? `${c.emoji} ${t(c.key)}` : f}</span>;
+                    })}
+                  </div>
+
+                  <div className="mt-2 text-xs font-bold text-slate-600">
+                    {t("p18.career.topikLabel")}: <span className="font-black text-violet-700">{topikLabelOf(card.topik_estimate)}</span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap gap-1.5" data-testid="career-talent-badges">
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black text-emerald-700">{t("p18.career.studyDaysBadge", { n: card.badges.study_days })}</span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-black text-emerald-700">{t("p18.career.coursesBadge", { n: card.badges.completed_courses })}</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-black text-amber-800">{t("p18.career.attendanceBadge", { n: card.badges.attendance_rate_pct })}</span>
+                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10.5px] font-black text-sky-700">{t("p18.career.examBadge", { n: card.badges.exam_score })}</span>
+                  </div>
+
+                  <div className="mt-3">
+                    {card.intro_video_url && describeVideoLink(card.intro_video_url).kind !== "empty" ? (
+                      <a href={card.intro_video_url} target="_blank" rel="noreferrer" data-testid="career-talent-video" className="text-xs font-black text-indigo-600 underline">🎬 {t("p18.career.introVideo")} ↗</a>
+                    ) : (
+                      <span className="text-xs font-bold text-slate-400">🎬 {t("p18.career.noVideo")}</span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="career-inquiry-open"
+                    onClick={() => openInquiry(card)}
+                    className="mt-3 min-h-[48px] w-full rounded-2xl bg-violet-600 px-4 text-sm font-black text-white shadow hover:bg-violet-700"
+                  >
+                    📨 {t("p18.career.inquiryBtn")}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* ④ 내 인재 카드 설정 (로그인한 학생) */}
