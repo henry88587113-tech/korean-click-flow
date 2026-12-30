@@ -1,13 +1,41 @@
-import{e as R}from"./chunk-7N33IFQP.js";R();var T={en:"https://youtu.be/6AqOvrW7dl4",my:"https://youtu.be/VnxPrl653PY"},C=T.en||"",U=["en","my"];function z(t){return String(t||"").toLowerCase()==="my"?"my":"en"}function G(t){let e=U.includes(t)?t:"en",n=e==="en"?"my":"en",r=T||{};return r[e]||r[n]||C||""}var B="recruit_applications_2027",Z="classroom_milestones";var H="2027-01-10",v="2026-12-17T00:00:00+09:00",L="2027-01-10T23:59:59+09:00",b="https://henry88587113-tech.github.io/korean-click-flow/";var _=[{id:"received",label:"\uC811\uC218"},{id:"video_checked",label:"\uC601\uC0C1 \uD655\uC778"},{id:"level_tested",label:"\uB808\uBCA8\uD14C\uC2A4\uD2B8"},{id:"assigned",label:"\uBC18 \uBC30\uC815 \uC644\uB8CC"},{id:"on_hold",label:"\uBCF4\uB958"},{id:"rejected",label:"\uBC18\uB824"}],J=_.map(t=>t.id),N="rejected";function F(t){return(_.find(e=>e.id===t)||_[0]).label}var S=[{id:"active",label:"\uC219\uC81C\uC640 \uCD9C\uC11D\uC744 \uAC70\uC758 \uD588\uB2E4"},{id:"inactive",label:"\uC548 \uD588\uB2E4"},{id:"new_student",label:"\uC2E0\uC785\uC0DD\uC774\uB2E4"}],$=S.map(t=>t.id);function W(t){let e=String(t||"");return $.includes(e)?e:""}function Q(t){let e=S.find(n=>n.id===t);return e?e.label:"\uBBF8\uC751\uB2F5"}var f=[{id:"homework_missing",label:"\uC219\uC81C \uBBF8\uC81C\uCD9C",en:"Homework not submitted"},{id:"absences_2026",label:"2026\uB144\uB3C4 \uACB0\uC11D \uB204\uC801",en:"Repeated absences in 2026"},{id:"custom",label:"\uC9C1\uC811 \uC785\uB825",en:""}],q=f.map(t=>t.id);function k(t,e=""){let n=f.find(r=>r.id===t);return n?n.id==="custom"&&String(e||"").trim()||n.label:String(e||"").trim()}function M(t,e=""){let n=f.find(r=>r.id===t);return n?n.id==="custom"?String(e||"").trim()||"Custom reason":n.en:String(e||"").trim()||"Application criteria not met"}function X(t={},e="",n=""){let r=String(t.name||"").trim(),o=t.app_code||t.id||"",i=k(e,n)||"\uC548\uB0B4 \uAE30\uC900\uC5D0 \uD574\uB2F9",s=M(e,n),c=`\uC548\uB155\uD558\uC138\uC694, ${r?`${r}\uB2D8`:"\uC9C0\uC6D0\uC790\uB2D8"}. \uCF54\uB9AC\uC5B8\uD074\uB9AD \uAD6D\uC81C\uAD50\uC721\uC6D0 2027 \uBAA8\uC9D1 \uC2E0\uCCAD\uC774 \uBC18\uB824\uB418\uC5C8\uC2B5\uB2C8\uB2E4.${o?` (\uC811\uC218\uBC88\uD638: ${o})`:""} \uBC18\uB824 \uC0AC\uC720: ${i}`,m=`Hello${r?` ${r}`:""}, your KoreanClick International Education Institute 2027 application has been rejected.${o?` (ID: ${o})`:""} Reason: ${s}`;return`${c}
-${m}`}var h=[{id:"",label:"\uBBF8\uBC30\uC815"},{id:"beginner",label:"\uCD08\uAE09\uBC18"},{id:"intermediate",label:"\uC911\uAE09\uBC18"}];function O(t){return(h.find(e=>e.id===t)||h[0]).label}var tt=[{id:"all",label:"\uC804\uCCB4 \uBC18"},{id:"beginner",label:"\uCD08\uAE09\uBC18"},{id:"intermediate",label:"\uC911\uAE09\uBC18"},{id:"none",label:"\uBBF8\uBC30\uC815"}],et=["first","greeting","sentences","conversation","intermediate"],nt={first:"levelFirst",greeting:"levelGreeting",sentences:"levelSentences",conversation:"levelConversation",intermediate:"levelIntermediate"},rt=[{id:"m0",months:0,titleKey:"p11.classroom.msM0"},{id:"m3",months:3,titleKey:"p11.classroom.msM3"},{id:"m6",months:6,titleKey:"p11.classroom.msM6"},{id:"m12",months:12,titleKey:"p11.classroom.msM12"}],w=540*60*1e3,a=1440*60*1e3;function I(t){return Math.floor((Number(t)+w)/a)}function ot(t=Date.now(),{startMs:e=Date.parse(v),deadlineMs:n=Date.parse(L)}={}){let r=Number(t)||0,o=n-r,i=r<e,s=o<=0,c=Math.max(0,o),m=Math.floor(c/a),x=Math.floor(c%a/36e5),g=Math.floor(c%36e5/6e4),y=Math.floor(c%6e4/1e3),d=Math.max(0,I(n)-I(r)),A=s?"CLOSED":d===0?"D-DAY":`D-${d}`;return{nowMs:r,startMs:e,deadlineMs:n,remainMs:o,notStarted:i,closed:s,days:m,hours:x,minutes:g,seconds:y,daysLeft:d,dLabel:A}}function it(t){return String(Math.max(0,Number(t)||0)).padStart(2,"0")}function u(t){let e=String(t||"").trim();if(!e)return"";if(!/^https?:\/\//i.test(e))if(/^(www\.|youtu\.be\/|youtube\.com\/|m\.youtube\.com\/|drive\.google\.com\/|loom\.com\/|vimeo\.com\/|tiktok\.com\/|vm\.tiktok\.com\/)/i.test(e))e=`https://${e}`;else return"";try{let n=new URL(e);return n.protocol!=="http:"&&n.protocol!=="https:"?"":n.toString()}catch{return""}}function st(t){return!!u(t)}function ct(t){return/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(t||"").trim())}var E=/^[A-Za-z0-9_-]{6,}$/;function lt(t){let e=u(t);if(!e)return{kind:"empty",watchUrl:"",embedUrl:""};let n;try{n=new URL(e)}catch{return{kind:"empty",watchUrl:"",embedUrl:""}}let r=n.hostname.replace(/^www\./i,"").toLowerCase();if(r==="youtu.be"){let o=n.pathname.replace(/^\//,"").split("/")[0];if(E.test(o))return{kind:"youtube",watchUrl:e,embedUrl:`https://www.youtube.com/embed/${o}`,videoId:o}}if(r==="youtube.com"||r==="m.youtube.com"||r==="music.youtube.com"){let o=n.searchParams.get("v")||"";if(!o){let i=n.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]+)/);i&&(o=i[1])}if(E.test(o))return{kind:"youtube",watchUrl:e,embedUrl:`https://www.youtube.com/embed/${o}`,videoId:o}}if(r==="drive.google.com"){let o=n.pathname.match(/\/file\/d\/([A-Za-z0-9_-]+)/);if(o)return{kind:"gdrive",watchUrl:e,embedUrl:`https://drive.google.com/file/d/${o[1]}/preview`}}return/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(n.pathname)?{kind:"video",watchUrl:e,embedUrl:e}:{kind:"link",watchUrl:e,embedUrl:""}}function at(t){return String(t||"").trim().toLowerCase()}function ut(t=Math.random){let e="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",n="";for(let r=0;r<4;r+=1)n+=e[Math.floor((Number(t())||0)*e.length)%e.length];return`KCF-2027-${n}`}function mt(t){let e=t&&typeof t=="object"?t:{},n=r=>({video_url:u(r&&r.video_url),note:String(r&&r.note||"").trim(),updated_at:String(r&&r.updated_at||"")});return{m3:n(e.m3),m6:n(e.m6),m12:n(e.m12)}}function dt(t={},e=b){let n=String(t.name||"").trim(),r=n?`${n}\uB2D8, \uC548\uB155\uD558\uC138\uC694!`:"\uC548\uB155\uD558\uC138\uC694!",o=t.class_id?O(t.class_id):"\uBC18\uC740 \uB808\uBCA8\uD14C\uC2A4\uD2B8 \uD6C4 \uBC30\uC815",i=t.app_code||t.id||"",s=String(e||b).replace(/\/?$/,"/");return`${r} \uCF54\uB9AC\uC5B8\uD074\uB9AD \uAD6D\uC81C\uAD50\uC721\uC6D0 2027 \uC218\uC5C5 \uC548\uB0B4\uC785\uB2C8\uB2E4. \u{1F393}
-${i?`\uC811\uC218\uBC88\uD638: ${i}
-`:""}\uBC30\uC815: ${o}${t.level_test_score!=null&&t.level_test_score!==""?` (\uB808\uBCA8\uD14C\uC2A4\uD2B8 ${t.level_test_score}\uC810)`:""}
-
-[1] \uB9D0\uBB38\uD074\uB9AD \uC571\uC744 \uC124\uCE58\uD558\uACE0 \uC54C\uB9BC(\uD478\uC2DC)\uC744 \uAF2D \uD5C8\uC6A9\uD574 \uC8FC\uC138\uC694! \u{1F4F1}
-    \u2192 \uC571\uC744 \uC124\uCE58\uD574\uC57C \uC218\uC5C5\xB7\uC2DC\uD5D8\xB7\uBCF4\uAC15 \uC54C\uB9BC \uD478\uC2DC\uAC00 \uD734\uB300\uD3F0\uC73C\uB85C \uC635\uB2C8\uB2E4.
-[2] \uB9D0\uBB38\uD074\uB9AD \uAC00\uC785: ${s}#/register
-[3] \uB808\uBCA8\uD14C\uC2A4\uD2B8: ${s}#/kc2027-level-test (2027 \uC785\uD559 \uB808\uBCA8\uD14C\uC2A4\uD2B8 \xB7 30\uBB38\uD56D \xB7 \uC57D 15\uBD84)
-[4] \uC218\uC5C5 \uD750\uB984: \uC6D4\xB7\uC218\xB7\uAE08 \uC6F9\uC9C4 \uAD50\uC7AC + \uB9D0\uBB38 \uC6D4\uB4DC 3D \uAC8C\uC784 \uACF5\uBD80 \u2192 \uBAA9\uC694\uC77C \uC120\uC0DD\uB2D8\uACFC Zoom \uCE74\uD6D7\uC2DD \uAC8C\uC784 \uC2DC\uD5D8!
-[5] 3\xB76\xB712\uAC1C\uC6D4 \uBCC0\uD654 \uAE30\uB85D: \uB9C8\uC774\uD398\uC774\uC9C0\uC5D0 \uBCC0\uD654 \uC601\uC0C1\uC744 \uCC28\uB840\uB85C \uB0A8\uACA8 \uC8FC\uC138\uC694.
-
-\uBAA8\uC9D1 \uB9C8\uAC10: 2027\uB144 1\uC6D4 10\uC77C! \uAD81\uAE08\uD55C \uC810\uC740 \uC5B8\uC81C\uB4E0 \uD3B8\uD558\uAC8C \uBB3C\uC5B4\uBCF4\uC138\uC694. \u{1F60A}`}var D=30.4375*a;function P(t,e){let n=Number(t)||0,r=Number(e)||0;return!n||!r||r<n?0:(r-n)/D}function V(){return{count:0,avg:0,best:0,first:0,last:0}}function l(t){if(!t.length)return V();let e=t.reduce((n,r)=>n+r,0);return{count:t.length,avg:Math.round(e/t.length),best:Math.max(...t),first:t[0],last:t[t.length-1]}}function _t(t=[],e=0){let n=(Array.isArray(t)?t:[]).map(o=>({score:Number(o&&o.score)||0,at:Date.parse(o&&(o.completed_at||o.created_date)||"")||0})).filter(o=>o.at>0).sort((o,i)=>o.at-i.at),r={m0:[],m3:[],m6:[],m12:[]};for(let o of n){let i=e?P(e,o.at):0,s=i<3?"m0":i<6?"m3":i<12?"m6":"m12";r[s].push(o.score)}return{m0:l(r.m0),m3:l(r.m3),m6:l(r.m6),m12:l(r.m12)}}function pt(t=[]){let e=(Array.isArray(t)?t:[]).map(n=>({score:Number(n&&n.score)||0,at:Date.parse(n&&(n.completed_at||n.created_date)||"")||0})).filter(n=>n.at>0).sort((n,r)=>n.at-r.at);return e.length?{count:e.length,first:e[0].score,best:Math.max(...e.map(n=>n.score)),last:e[e.length-1].score}:null}var K="myanmar_2027";function Y(t){return/myan|burma|မြန်မ/i.test(String(t||""))}function p(t){let e=t||{};return e.track===K||Y(e.country)}function ft(t=[]){let e=(Array.isArray(t)?t:[]).filter(p),n=e.filter(o=>o.status===N).length,r=e.filter(o=>(o.status||"received")==="received").length;return{total:e.length,received:r,rejected:n,inProgress:e.length-r-n}}function Rt(t=[],{status:e="all",classFilter:n="all",trackFilter:r="all"}={}){return(Array.isArray(t)?t:[]).filter(o=>e!=="all"&&(o.status||"received")!==e?!1:n==="none"?!o.class_id:!(n!=="all"&&o.class_id!==n||r==="myanmar"&&!p(o)||r==="main"&&p(o)))}function bt(t=[]){let e=Array.isArray(t)?t:[];return{total:e.length,videos:e.filter(n=>!!u(n.intro_video_url)).length,levelTested:e.filter(n=>n.level_test_score!=null&&n.level_test_score!=="").length,assigned:e.filter(n=>n.class_id==="beginner"||n.class_id==="intermediate").length}}export{U as a,z as b,G as c,B as d,Z as e,H as f,_ as g,N as h,F as i,S as j,W as k,Q as l,f as m,k as n,X as o,h as p,O as q,tt as r,et as s,nt as t,rt as u,ot as v,it as w,u as x,st as y,ct as z,lt as A,at as B,ut as C,mt as D,dt as E,_t as F,pt as G,K as H,p as I,ft as J,Rt as K,bt as L};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export const a=void 0;
+export const b=void 0;
+export const c=void 0;
+export const d=void 0;
+export const e=void 0;
+export const f=void 0;
+export const g=void 0;
+export const h=void 0;
+export const i=void 0;
+export const j=void 0;
+export const k=void 0;
+export const l=void 0;
+export const m=void 0;
+export const n=void 0;
+export const o=void 0;
+export const p=void 0;
+export const q=void 0;
+export const r=void 0;
+export const s=void 0;
+export const t=void 0;
+export const u=void 0;
+export const v=void 0;
+export const w=void 0;
+export const x=void 0;
+export const y=void 0;
+export const z=void 0;
+export const A=void 0;
+export const B=void 0;
+export const C=void 0;
+export const D=void 0;
+export const E=void 0;
+export const F=void 0;
+export const G=void 0;
+export const H=void 0;
+export const I=void 0;
+export const J=void 0;
+export const K=void 0;
+export const L=void 0;
