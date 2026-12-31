@@ -23,7 +23,7 @@ export default function SiteFooter() {
   const SUPPORT_SOON = [t("home.faqTitle")];
 
   return (
-    <footer className="border-t border-slate-100 bg-white py-12">
+    <footer className="border-t border-slate-100 bg-white py-12 pb-56 md:pb-12">
       <div className="mx-auto max-w-6xl px-4">
         <div className="grid gap-10 md:grid-cols-4">
           {/* 브랜드 */}
@@ -159,22 +159,27 @@ export default function SiteFooter() {
             </p>
             <p className="text-[12px] font-medium leading-relaxed text-slate-400">
               주소 경기도 고양시 덕양구
+            </p>
+            <p className="text-[12px] font-medium leading-relaxed text-slate-400">
+              <span className="whitespace-nowrap">
+                {t("footer.contactPhone")}{" "}
+                <a
+                  href="tel:+821033378858"
+                  className="font-semibold text-slate-500 hover:text-blue-600"
+                >
+                  010-3337-8858
+                </a>
+              </span>
               <span className="mx-1.5 text-slate-300"> | </span>
-              {t("footer.contactPhone")}{" "}
-              <a
-                href="tel:+821033378858"
-                className="font-semibold text-slate-500 hover:text-blue-600"
-              >
-                010-3337-8858
-              </a>
-              <span className="mx-1.5 text-slate-300"> | </span>
-              {t("footer.contactEmail")}{" "}
-              <a
-                href="mailto:henry88587113@gmail.com"
-                className="break-all font-semibold text-slate-500 hover:text-blue-600"
-              >
-                henry88587113@gmail.com
-              </a>
+              <span className="whitespace-nowrap">
+                {t("footer.contactEmail")}{" "}
+                <a
+                  href="mailto:henry88587113@gmail.com"
+                  className="break-all font-semibold text-slate-500 hover:text-blue-600"
+                >
+                  henry88587113@gmail.com
+                </a>
+              </span>
             </p>
           </div>
         </div>
