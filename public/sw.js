@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-31 수정 (v1.1.86) — 🔊 일상 짝꿍 동사 룰렛 100쌍 회전음·정답 자동 발음 업그레이드 (public/games/collocation-roulette.html · ₩0 · 외부 요청 0):
+     · 룰렛 회전 효과음(Web Audio 합성): 칸이 바뀔 때마다 틱!(점점 느려지는 감속) → 멈출 때 뙁!·딩! · 정답 딩동!(2음) · 오답 띠용~(부드러운 하강음)
+     · 헤더 🔊/🔇 효과음 토글(기본 ON · localStorage collocation100.kcf.v1 에 sfx 저장) · 끄면 자동 효과음·자동 읽기 모두 끔(수동 듣기 버튼은 그대로)
+     · 정답·오답 직후 0.35초 뒤 바른 짝꿍 문장 자동 읽기(speechSynthesis · ko-KR / 한·영 동시는 한국어 → 0.45초 쉼 → en-US · cancel 직후 70ms 가드)
+     · 기존 기능·기본 ko·저장키 collocation100.kcf.v1 유지
    ⚠️ 2026-12-31 수정 (v1.1.85) — 🎰🔄🗣️ 신규 룰렛·입트임 게임 3종 정식 탑재 (게임 허브 NEW 카드 · ₩0 · 외부 요청 0):
      · 🎰 일상 짝꿍 동사 룰렛 100쌍 (#/games/collocation-roulette · public/games/collocation-roulette.html · 기본 ko · localStorage collocation100.kcf.v1)
      · 🗣️ 4단계 자동 입트임 드릴 (#/games/pattern-drill · public/games/pattern-drill.html · 480문장 · 기본 ko · 🎤 무료 말하기 체크(Web Speech) + 70% 미만 자동 [발음 다시 공부] · 80% 이상 졸업 · patternDrill.pronWeak.v1)
@@ -235,7 +240,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.85';
+const CACHE = 'malmunclick-v1.1.86';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
