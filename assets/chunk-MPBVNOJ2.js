@@ -1,1 +1,4 @@
-import{b as l}from"./chunk-7YGYLZ4X.js";import{N as i}from"./chunk-FYXASISU.js";import{a as p}from"./chunk-SX27OR7Z.js";import{d as h,e as f}from"./chunk-7N33IFQP.js";f();var t=h(p(),1);function E(){let{user:a}=l(),[d,e]=(0,t.useState)(null),[m,c]=(0,t.useState)(!0),[y,n]=(0,t.useState)(!1),r=(0,t.useRef)(0),s=(0,t.useCallback)(async()=>{let u=++r.current;c(!0),n(!1);try{if(!a){e(null);return}let o=(await i.functions.invoke("getMyStudentCardStatus",{}))?.data;if(u!==r.current)return;if(!o||o.error){n(!0),e(null);return}e(o)}catch{u===r.current&&n(!0)}finally{u===r.current&&c(!1)}},[a]);return(0,t.useEffect)(()=>{s()},[s]),{data:d,loading:m,error:y,refetch:s}}export{E as a};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export const a=void 0;
