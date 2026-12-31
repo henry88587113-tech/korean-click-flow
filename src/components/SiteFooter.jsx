@@ -174,10 +174,10 @@ export default function SiteFooter() {
               <span className="whitespace-nowrap">
                 {t("footer.contactEmail")}{" "}
                 <a
-                  href="mailto:henry88587113@gmail.com"
+                  href="mailto:contact@battlelingo.com"
                   className="break-all font-semibold text-slate-500 hover:text-blue-600"
                 >
-                  henry88587113@gmail.com
+                  contact@battlelingo.com
                 </a>
               </span>
             </p>
