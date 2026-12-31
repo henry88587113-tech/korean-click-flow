@@ -2394,6 +2394,9 @@
     "failed": "Tautan tidak bisa disalin. Salin URL di bilah alamat saja."
   },
   "footer": {
-    "policyTitle": "Ketentuan & kebijakan"
+    "policyTitle": "Ketentuan & kebijakan",
+    "contactPhone": "Telepon kontak",
+    "contactEmail": "Email kontak",
+    "brandLine": "BaeumNuri · KoreanClick International Education Center"
   }
 }

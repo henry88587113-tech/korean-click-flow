@@ -2432,6 +2432,9 @@
     "failed": "Couldn't copy the link. Please copy the address bar URL instead."
   },
   "footer": {
-    "policyTitle": "Terms & policies"
+    "policyTitle": "Terms & policies",
+    "contactPhone": "Contact phone",
+    "contactEmail": "Contact email",
+    "brandLine": "BaeumNuri · KoreanClick International Education Center"
   }
 }

@@ -2434,6 +2434,9 @@
     "failed": "링크를 복사하지 못했습니다. 주소창의 주소를 복사해 공유해 주세요."
   },
   "footer": {
-    "policyTitle": "약관·정책"
+    "policyTitle": "약관·정책",
+    "contactPhone": "문의 전화",
+    "contactEmail": "문의 메일",
+    "brandLine": "배움누리 · 코리언클릭 국제교육원"
   }
 }

@@ -2394,6 +2394,9 @@
     "failed": "လင့်ခ် ကူးယူ၍ မရပါ။ လိပ်စာဘားရှိ URL ကို ကူးယူပါ။"
   },
   "footer": {
-    "policyTitle": "စည်းကမ်းနှင့် မူဝါဒများ"
+    "policyTitle": "စည်းကမ်းနှင့် မူဝါဒများ",
+    "contactPhone": "ဆက်သွယ်ရန် ဖုန်း",
+    "contactEmail": "ဆက်သွယ်ရန် အီးမေးလ်",
+    "brandLine": "BaeumNuri · KoreanClick International Education Center"
   }
 }

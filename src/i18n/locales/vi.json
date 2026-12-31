@@ -2394,6 +2394,9 @@
     "failed": "Không sao chép được liên kết. Hãy sao chép địa chỉ trên thanh địa chỉ."
   },
   "footer": {
-    "policyTitle": "Điều khoản & chính sách"
+    "policyTitle": "Điều khoản & chính sách",
+    "contactPhone": "Điện thoại liên hệ",
+    "contactEmail": "Email liên hệ",
+    "brandLine": "BaeumNuri · KoreanClick International Education Center"
   }
 }

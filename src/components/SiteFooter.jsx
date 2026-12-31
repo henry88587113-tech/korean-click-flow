@@ -147,6 +147,9 @@ export default function SiteFooter() {
         {/* 사업자 정보 */}
         <div className="mt-6 border-t border-slate-100 pt-5">
           <div className="flex flex-col gap-1 text-center md:text-left">
+            <p className="text-[12px] font-bold leading-relaxed text-slate-500">
+              {t("footer.brandLine")}
+            </p>
             <p className="text-[12px] font-medium leading-relaxed text-slate-400">
               상호명 링고클릭
               <span className="mx-1.5 text-slate-300"> | </span>
@@ -157,12 +160,20 @@ export default function SiteFooter() {
             <p className="text-[12px] font-medium leading-relaxed text-slate-400">
               주소 경기도 고양시 덕양구
               <span className="mx-1.5 text-slate-300"> | </span>
-              전화번호{" "}
+              {t("footer.contactPhone")}{" "}
               <a
-                href="tel:01033378858"
-                className="text-slate-400 hover:text-slate-500"
+                href="tel:+821033378858"
+                className="font-semibold text-slate-500 hover:text-blue-600"
               >
                 010-3337-8858
+              </a>
+              <span className="mx-1.5 text-slate-300"> | </span>
+              {t("footer.contactEmail")}{" "}
+              <a
+                href="mailto:henry88587113@gmail.com"
+                className="break-all font-semibold text-slate-500 hover:text-blue-600"
+              >
+                henry88587113@gmail.com
               </a>
             </p>
           </div>

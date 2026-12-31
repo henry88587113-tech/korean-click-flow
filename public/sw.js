@@ -1,6 +1,9 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-31 수정 (v1.1.87) — 📞 하단 푸터 문의 연락처·브랜드 표기 (SiteFooter · 10개 언어 라벨 · 레이아웃 변경 없음):
+     · 문의 전화 010-3337-8858 (tel:+821033378858 · 기존 tel:01033378858 → 국제표기로 통일) · 문의 메일 henry88587113@gmail.com (mailto)
+     · 배움누리 · 코리언클릭 국제교육원 (영문 화면 BaeumNuri · KoreanClick International Education Center) — 사업자 정보 블록에 1줄 추가
    ⚠️ 2026-12-31 수정 (v1.1.86) — 🔊 일상 짝꿍 동사 룰렛 100쌍 회전음·정답 자동 발음 업그레이드 (public/games/collocation-roulette.html · ₩0 · 외부 요청 0):
      · 룰렛 회전 효과음(Web Audio 합성): 칸이 바뀔 때마다 틱!(점점 느려지는 감속) → 멈출 때 뙁!·딩! · 정답 딩동!(2음) · 오답 띠용~(부드러운 하강음)
      · 헤더 🔊/🔇 효과음 토글(기본 ON · localStorage collocation100.kcf.v1 에 sfx 저장) · 끄면 자동 효과음·자동 읽기 모두 끔(수동 듣기 버튼은 그대로)
@@ -240,7 +243,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.86';
+const CACHE = 'malmunclick-v1.1.87';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

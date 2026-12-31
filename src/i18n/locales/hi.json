@@ -2394,6 +2394,9 @@
     "failed": "लिंक कॉपी नहीं हो सका। कृपया एड्रेस बार का URL कॉपी करें।"
   },
   "footer": {
-    "policyTitle": "नियम और नीतियां"
+    "policyTitle": "नियम और नीतियां",
+    "contactPhone": "संपर्क फ़ोन",
+    "contactEmail": "संपर्क ईमेल",
+    "brandLine": "BaeumNuri · KoreanClick International Education Center"
   }
 }

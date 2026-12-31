@@ -2394,6 +2394,9 @@
     "failed": "リンクをコピーできませんでした。アドレスバーのURLをコピーしてください。"
   },
   "footer": {
-    "policyTitle": "規約・ポリシー"
+    "policyTitle": "規約・ポリシー",
+    "contactPhone": "お問い合わせ電話",
+    "contactEmail": "お問い合わせメール",
+    "brandLine": "BaeumNuri · KoreanClick International Education Center"
   }
 }

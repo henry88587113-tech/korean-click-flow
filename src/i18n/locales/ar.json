@@ -2394,6 +2394,9 @@
     "failed": "تعذّر نسخ الرابط. يرجى نسخ العنوان من شريط العنوان."
   },
   "footer": {
-    "policyTitle": "الشروط والسياسات"
+    "policyTitle": "الشروط والسياسات",
+    "contactPhone": "هاتف الاستفسار",
+    "contactEmail": "بريد الاستفسار",
+    "brandLine": "BaeumNuri · KoreanClick International Education Center"
   }
 }
