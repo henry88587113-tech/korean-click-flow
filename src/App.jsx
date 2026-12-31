@@ -68,6 +68,8 @@ const WordDefensePage = lazy(() => import('@/pages/WordDefensePage'));
 // 🧩 링고 매치 · 🌧️ 링고 클릭: 워드 레인 — 2026-12-28 정식 탑재 (주은 님 기획 v2 · MP3 138개 · BGM ₩0)
 const LingoGamePage = lazy(() => import('@/pages/LingoGamePage'));
 const HangulRoulettePage = lazy(() => import('@/pages/HangulRoulettePage'));
+// 🎰 일상 짝꿍 동사 룰렛 100쌍 · 🗣️ 4단계 자동 입트임 드릴 · 🔄 한국어 동사 활용 룰렛 — 2026-12-31 정식 탑재
+const RouletteGamePage = lazy(() => import('@/pages/RouletteGamePage'));
 // 🐝 한·영 스펠링 비 (Spelling Bee) — 2026-12-29 정식 탑재 (한국어 60 + English 60 · 공용 엔진 · 정적 MP3 240 · 통합 이력)
 const SpellingBeePage = lazy(() => import('@/pages/SpellingBeePage'));
 const WrongNotebookPage = lazy(() => import('@/pages/WrongNotebookPage'));
@@ -240,6 +242,10 @@ const AuthenticatedApp = () => {
       <Route path="/games/lingo-match" element={<LingoGamePage game="lingo-match" />} />
       <Route path="/games/word-rain" element={<LingoGamePage game="word-rain" />} />
       <Route path="/games/hangul-roulette" element={<HangulRoulettePage />} />
+      {/* 🎰 일상 짝꿍 동사 룰렛 100쌍 · 🗣️ 4단계 자동 입트임 드릴 · 🔄 한국어 동사 활용 룰렛 — 2026-12-31 정식 탑재 */}
+      <Route path="/games/collocation-roulette" element={<RouletteGamePage game="collocation-roulette" />} />
+      <Route path="/games/pattern-drill" element={<RouletteGamePage game="pattern-drill" />} />
+      <Route path="/games/verb-roulette" element={<RouletteGamePage game="verb-roulette" />} />
       {/* 🐝 한·영 스펠링 비 (Spelling Bee) — 2026-12-29 정식 탑재 */}
       <Route path="/games/spelling-bee" element={<SpellingBeePage />} />
       {/* sentence_transform compatibility routes.

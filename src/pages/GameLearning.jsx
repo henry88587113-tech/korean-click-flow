@@ -256,6 +256,83 @@ export default function GameLearning() {
           </div>
         </section>
 
+        {/* 🎰 일상 짝꿍 동사 룰렛 100쌍 · 🗣️ 4단계 자동 입트임 드릴 · 🔄 한국어 동사 활용 룰렛 — 2026-12-31 정식 탑재 */}
+        <section className="mx-auto max-w-6xl px-4 pt-8" data-testid="games-new-roulette-section">
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              {
+                key: "collocation-roulette",
+                emoji: "🎰",
+                ko: "일상 짝꿍 동사 룰렛 100쌍",
+                en: "Everyday Collocation Roulette · 100 pairs",
+                badgeKo: "룰렛 · 100쌍",
+                badgeEn: "Roulette · 100 pairs",
+                descKo: "명사 + 동사 짝꿍 100쌍을 룰렛으로! ⭕ 맞아요 / ❌ 어색해요 판정과 초1도 아는 1줄 팁 · ⭐ 100칸 별판",
+                descEn: "Spin 100 everyday noun + verb pairs, judge ⭕ / ❌ and get a one-line tip · ⭐ 100-cell star board",
+                card: "border-indigo-200 bg-gradient-to-br from-indigo-50 via-violet-50 to-white hover:border-indigo-400",
+                icon: "from-indigo-400 to-violet-600",
+                badge: "bg-indigo-600",
+                btn: "bg-indigo-600 group-hover:bg-indigo-700",
+              },
+              {
+                key: "pattern-drill",
+                emoji: "🗣️",
+                ko: "4단계 자동 입트임 드릴",
+                en: "4-Step Automatic Speaking Drill",
+                badgeKo: "480문장 · 🎤 발음 체크",
+                badgeEn: "480 sentences · mic check",
+                descKo: "동사 고정 → 명사 교체 → 시제 확장 → 스피드 톡! 🎤 말하기 체크로 발음이 흔들린 문장은 자동으로 [발음 다시 공부]에 모여요",
+                descEn: "Fixed verb → swap nouns → tenses → speed talk! The 🎤 mic check moves shaky sentences to Pronunciation Re-study",
+                card: "border-pink-200 bg-gradient-to-br from-pink-50 via-rose-50 to-white hover:border-pink-400",
+                icon: "from-pink-400 to-rose-600",
+                badge: "bg-pink-600",
+                btn: "bg-pink-600 group-hover:bg-pink-700",
+              },
+              {
+                key: "verb-roulette",
+                emoji: "🔄",
+                ko: "한국어 동사 활용 룰렛",
+                en: "Korean Verb Conjugation Roulette",
+                badgeKo: "동사 10 × 6활용",
+                badgeEn: "10 verbs × 6 forms",
+                descKo: "가다·오다·먹다… 10동사 × 6활용 60칸 룰렛 · 소리 퀴즈 · 따라하기 · ⭐ 60칸 도장",
+                descEn: "10 verbs × 6 forms = 60 cells, sound quiz, repeat-along and a ⭐ 60-cell stamp board",
+                card: "border-sky-200 bg-gradient-to-br from-sky-50 via-cyan-50 to-white hover:border-sky-400",
+                icon: "from-sky-400 to-cyan-600",
+                badge: "bg-sky-600",
+                btn: "bg-sky-600 group-hover:bg-sky-700",
+              },
+            ].map((g) => (
+              <Link
+                key={g.key}
+                to={`/games/${g.key}`}
+                data-testid={`games-${g.key}-entry`}
+                aria-label={isKoUi ? `${g.ko} 시작하기` : `Start ${g.en}`}
+                className={`group flex h-full flex-col rounded-2xl border-2 p-5 transition hover:shadow-lg ${g.card}`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-2xl ${g.icon}`}>
+                    {g.emoji}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white ${g.badge}`}>
+                        {isKoUi ? g.badgeKo : g.badgeEn}
+                      </span>
+                      <span className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-0.5 text-[11px] font-black text-white">NEW</span>
+                    </div>
+                    <h3 className="mt-1 break-keep text-base font-black text-slate-800">{isKoUi ? g.ko : g.en}</h3>
+                  </div>
+                </div>
+                <p className="mt-2 flex-1 break-keep text-sm leading-relaxed text-slate-600">{isKoUi ? g.descKo : g.descEn}</p>
+                <span className={`mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition ${g.btn}`}>
+                  {isKoUi ? "시작하기" : "Start"} <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {/* 🎡 한글 소리 룰렛 (가나다 휠) — 2026-12-28 정식 탑재 · 입문자 추천 NEW 카드 */}
         <section className="mx-auto max-w-6xl px-4 pt-8" data-testid="games-hangul-roulette-section">
           <Link

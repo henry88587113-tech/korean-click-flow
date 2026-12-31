@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-31 수정 (v1.1.85) — 🎰🔄🗣️ 신규 룰렛·입트임 게임 3종 정식 탑재 (게임 허브 NEW 카드 · ₩0 · 외부 요청 0):
+     · 🎰 일상 짝꿍 동사 룰렛 100쌍 (#/games/collocation-roulette · public/games/collocation-roulette.html · 기본 ko · localStorage collocation100.kcf.v1)
+     · 🗣️ 4단계 자동 입트임 드릴 (#/games/pattern-drill · public/games/pattern-drill.html · 480문장 · 기본 ko · 🎤 무료 말하기 체크(Web Speech) + 70% 미만 자동 [발음 다시 공부] · 80% 이상 졸업 · patternDrill.pronWeak.v1)
+     · 🔄 한국어 동사 활용 룰렛 (#/games/verb-roulette · public/games/verb-roulette.html · ?lang=ko · 10동사 × 6활용 60칸 · 원어민 MP3 · ⭐ 도장)
+     · 같은 출처 iframe 래퍼 RouletteGamePage.jsx · BGM 양보에 3종 추가 · 금지어 0
    ⚠️ 2026-12-31 수정 (v1.1.84) — 🛠️ 뮤즈 자동검수 FAIL 31건 중 말문클릭 13건:
      · 타이핑 오답 사유 — 정답을 다른 단어로 바꾼 오답(먹다 등)에 "글자가 누락되었습니다" 대신 "정답과 다른 단어·문장입니다"
        (진짜 글자 누락·추가일 때만 누락/추가 문구 · typingAnswerUtils isSubsequence)
@@ -230,7 +235,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.84';
+const CACHE = 'malmunclick-v1.1.85';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

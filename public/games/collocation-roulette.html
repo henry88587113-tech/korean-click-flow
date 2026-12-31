@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>일상 짝꿍 동사 룰렛 · 100쌍 (한·영)</title>
+<meta name="description" content="일상생활 짝꿍 동사(연어) 100쌍을 한국어·영어 룰렛으로 익히는 무료 학습 게임. 설치 없이 브라우저에서, 소리도 무료.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23fff'%3E%F0%9F%8E%B0%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#221c40; --muted:#6f6a89; --line:#e8e4f7;
+    --pri:#4f46e5; --pri2:#7c3aed; --gold:#f59e0b;
+    --good:#04875f; --goodbg:#d9f7ec; --bad:#c81e4a; --badbg:#ffe1e8;
+    --card:#ffffff; --shadow:0 10px 26px rgba(53,40,120,.10), 0 2px 6px rgba(53,40,120,.06);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden]{ display:none !important; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink); min-height:100vh; -webkit-text-size-adjust:100%;
+    background:
+      radial-gradient(820px 420px at 8% -8%, #ffe9c7 0%, rgba(255,233,199,0) 62%),
+      radial-gradient(760px 420px at 102% 0%, #e0e5ff 0%, rgba(224,229,255,0) 58%),
+      linear-gradient(180deg,#fffaf3 0%, #f5f6ff 46%, #eefaf7 100%);
+    background-attachment:fixed;
+  }
+  .wrap{ width:100%; max-width:520px; margin:0 auto; padding:12px 14px 26px; }
+  /* 화면이 길면 세로 가운데(넘칠 땐 위에서부터) */
+  body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
+  .wrap{ margin:auto; }
+  @media (min-width:900px){
+    .wrap{ max-width:1060px; padding:24px 26px 32px; display:grid; align-content:start;
+           grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);
+           grid-template-areas:"hdr hdr" "lang lang" "chips chips" "prog prog" "board side" "tools side" "foot side";
+           column-gap:20px; row-gap:0; }
+    .hdr{ grid-area:hdr; } .langbar{ grid-area:lang; } .chips{ grid-area:chips; }
+    .prog{ grid-area:prog; } .board{ grid-area:board; align-self:start; }
+    .tools{ grid-area:tools; align-self:start; } .foot{ grid-area:foot; align-self:start; }
+    .hintcard, .result{ grid-area:side; align-self:start; margin-top:4px; }
+    .board{ min-height:212px; }              /* 판정 전·후 카드 높이가 튀지 않게 */
+    .chips{ flex-wrap:wrap; overflow:visible; -webkit-mask-image:none; mask-image:none; padding-bottom:4px; }
+    .verdict{ font-size:16px; }
+    .corr .bad, .corr .good{ font-size:16.5px; }
+    .tip{ font-size:15px; }
+    .pline b{ font-size:16.5px; }
+    .speaks button{ font-size:13.5px; padding:12px 6px; }
+    .next{ font-size:19px; }
+    .tools button{ font-size:13px; }
+    .hintcard p{ font-size:14px; }
+  }
+
+  /* ── header ── */
+  .hdr{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .logo{ width:42px; height:42px; flex:0 0 42px; border-radius:14px; display:grid; place-items:center; font-size:22px;
+         background:linear-gradient(150deg,#4f46e5,#7c3aed); box-shadow:0 6px 14px rgba(79,70,229,.32); }
+  .bt{ min-width:0; }
+  .bt h1{ margin:0; font-size:19px; line-height:1.15; letter-spacing:-.4px; }
+  .bt p{ margin:2px 0 0; font-size:11.5px; color:var(--muted); font-weight:700; letter-spacing:.2px; }
+  @media (min-width:900px){ .bt h1{ font-size:25px; } .logo{ width:50px;height:50px;flex-basis:50px;font-size:26px;border-radius:16px } }
+  .iconbtn{ width:40px;height:40px; flex:0 0 40px; border-radius:13px; border:1.5px solid var(--line); background:#fff;
+            font-size:17px; cursor:pointer; color:var(--ink); box-shadow:0 2px 6px rgba(53,40,120,.06); }
+  .iconbtn:active{ transform:scale(.96); }
+
+  /* ── language bar ── */
+  .langbar{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:#fff; padding:5px; border-radius:16px;
+            border:1.5px solid var(--line); box-shadow:var(--shadow); margin-bottom:9px; }
+  .langbar button{ border:0; background:transparent; padding:9px 4px; border-radius:12px; font-size:13px; font-weight:800;
+                   color:var(--muted); cursor:pointer; font-family:inherit; letter-spacing:-.2px; transition:.16s; }
+  .langbar button.on{ background:linear-gradient(150deg,var(--pri),var(--pri2)); color:#fff; box-shadow:0 5px 12px rgba(79,70,229,.28); }
+  @media (min-width:900px){ .langbar button{ font-size:15px; padding:11px 4px; } }
+
+  /* ── theme chips ── */
+  .chips{ display:flex; gap:7px; overflow-x:auto; padding:2px 2px 8px; margin:0 -2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chips{ -webkit-mask-image:linear-gradient(90deg,#000 0,#000 92%,rgba(0,0,0,0) 100%);
+          mask-image:linear-gradient(90deg,#000 0,#000 92%,rgba(0,0,0,0) 100%); }
+  .chip{ flex:0 0 auto; border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:999px;
+         padding:7px 11px; font-size:12.5px; font-weight:800; cursor:pointer; font-family:inherit; white-space:nowrap;
+         box-shadow:0 2px 5px rgba(53,40,120,.05); transition:.16s; }
+  .chip .n{ font-size:10.5px; color:var(--muted); font-weight:800; margin-left:2px; }
+  .chip.on{ background:linear-gradient(150deg,#111033,#37307a); color:#fff; border-color:transparent; }
+  .chip.on .n{ color:#c9c4ff; }
+  .chip.wrongnote.on{ background:linear-gradient(150deg,#c81e4a,#e11d48); }
+  @media (min-width:900px){ .chip{ font-size:14px; padding:8px 14px; } }
+
+  /* ── progress ── */
+  .prog{ display:flex; align-items:center; gap:9px; margin:2px 2px 10px; }
+  .progbar{ flex:1; height:9px; border-radius:99px; background:#e6e2f6; overflow:hidden; }
+  .progbar i{ display:block; height:100%; width:0%; border-radius:99px;
+              background:linear-gradient(90deg,#f59e0b,#4f46e5); transition:width .35s ease; }
+  .progtxt{ font-size:12px; font-weight:900; color:var(--pri); white-space:nowrap; }
+  .progtxt .muted{ color:var(--muted); font-weight:800; margin-left:6px; }
+
+  /* ── board ── */
+  .board{ background:var(--card); border-radius:24px; padding:13px 12px 12px; border:1.5px solid var(--line);
+          box-shadow:var(--shadow); }
+  .reels{ display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; gap:7px; }
+  .reel{ position:relative; border-radius:19px; padding:8px 7px 9px; display:flex; flex-direction:column;
+         align-items:center; justify-content:center; min-height:104px; overflow:hidden; }
+  .reel.noun{ background:linear-gradient(170deg,#fff8ea,#ffefd2); border:1.5px solid #fbe0ae; }
+  .reel.verb{ background:linear-gradient(170deg,#f5f2ff,#eae5ff); border:1.5px solid #dcd5fe; }
+  .reel::after{ content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+                background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0) 34%); }
+  .rlab{ position:relative; z-index:1; font-size:10px; font-weight:900; letter-spacing:1.4px; color:#8b84a8; margin-bottom:2px; }
+  .slotwrap{ position:relative; z-index:1; width:100%; display:grid; place-items:center; padding:1px 0; }
+  .slot{ display:block; font-size:clamp(19px,5.9vw,27px); font-weight:900; letter-spacing:-.7px; line-height:1.16;
+         text-align:center; word-break:keep-all; overflow-wrap:anywhere; color:#1c1636; }
+  .slot.dim{ color:#b6afd2; }
+  .slot.rolling{ filter:blur(.7px); opacity:.62; }
+  .rsub{ position:relative; z-index:1; font-size:11px; font-weight:800; color:#857ea6; margin-top:3px; min-height:14px;
+         text-align:center; letter-spacing:-.2px; overflow-wrap:anywhere; }
+  body.lang-en .slot{ font-size:clamp(16px,4.9vw,23px); letter-spacing:-.3px; }
+  .op{ display:grid; place-items:center; font-size:18px; font-weight:900; color:#c9c3e4; padding:0 1px; }
+  @media (min-height:780px) and (max-width:899px){
+    .reel{ min-height:124px; }
+    .spin{ padding:19px 10px; }
+    .hintcard{ padding:14px 15px; }
+  }
+  @media (min-width:900px){
+    .reel{ min-height:128px; border-radius:22px; }
+    .slot{ font-size:33px; } body.lang-en .slot{ font-size:27px; }
+    .rlab{ font-size:11px; } .rsub{ font-size:13px; }
+  }
+
+  /* ── spin / judge / quiz ── */
+  .spin{ width:100%; margin-top:11px; border:0; border-radius:18px; padding:17px 10px; cursor:pointer;
+         font-family:inherit; font-size:19px; font-weight:900; letter-spacing:-.4px; color:#fff;
+         background:linear-gradient(150deg,#4f46e5,#7c3aed); box-shadow:0 10px 22px rgba(79,70,229,.30); transition:.15s; }
+  .spin:active{ transform:translateY(1px) scale(.995); }
+  .spin:disabled{ opacity:.55; box-shadow:none; cursor:default; }
+  .judge{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:11px; }
+  .judge button{ border:0; border-radius:18px; padding:16px 6px; cursor:pointer; font-family:inherit;
+                 font-size:18px; font-weight:900; color:#fff; letter-spacing:-.3px; transition:.15s; }
+  .judge .yes{ background:linear-gradient(150deg,#059669,#0ea472); box-shadow:0 9px 20px rgba(5,150,105,.28); }
+  .judge .no{ background:linear-gradient(150deg,#e11d48,#f43f5e); box-shadow:0 9px 20px rgba(225,29,72,.26); }
+  .judge button:active{ transform:translateY(1px) scale(.995); }
+  .quiz{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:11px; }
+  .quiz button{ border:1.5px solid #dcd5fe; background:#f7f5ff; color:#231c46; border-radius:15px; padding:15px 6px;
+                font-family:inherit; font-size:16px; font-weight:900; cursor:pointer; letter-spacing:-.3px;
+                overflow-wrap:anywhere; word-break:keep-all; transition:.14s; }
+  .quiz button:active{ background:#ece7ff; transform:scale(.985); }
+  .ask{ margin:9px 2px 0; text-align:center; font-size:12.5px; font-weight:800; color:var(--muted); }
+  .tools button:first-child{ background:linear-gradient(150deg,#fffaef,#fff2d8); border-color:#f7dfae; color:#8a5a00; }
+  @media (min-width:900px){ .tools{ grid-template-columns:1fr 1fr 1fr 1fr; }
+    .spin{ font-size:21px; padding:19px; } .judge button{ font-size:20px; padding:18px; } .quiz button{ font-size:18px; } }
+
+  .hintcard{ margin-top:12px; background:linear-gradient(160deg,#f4f2ff,#eef8f6); border:1.5px solid #e6e1fb;
+             border-radius:20px; padding:12px 14px; }
+  .hintcard p{ margin:3px 0; font-size:13px; font-weight:700; color:#4a4370; letter-spacing:-.2px; }
+  .hintcard b{ color:var(--pri); }
+  .hintcard .hint-sub{ margin-top:7px; font-size:12px; color:#8d87a8; font-weight:700; }
+
+  /* ── result ── */
+  .result{ margin-top:12px; background:#fff; border-radius:22px; padding:13px 13px 13px; border:1.5px solid var(--line);
+           box-shadow:var(--shadow); scroll-margin-top:12px; }
+  .result.pop{ animation:pop .26s ease-out; }
+  @keyframes pop{ from{ transform:scale(.985); opacity:.4 } to{ transform:scale(1); opacity:1 } }
+  .vrow{ display:flex; justify-content:center; margin-bottom:9px; }
+  .verdict{ font-size:15px; font-weight:900; padding:7px 14px; border-radius:999px; letter-spacing:-.2px; }
+  .verdict.ok{ background:var(--goodbg); color:var(--good); }
+  .verdict.ng{ background:var(--badbg); color:var(--bad); }
+  .corr{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:7px; margin-bottom:9px; }
+  .corr .bad, .corr .good{ font-size:15px; font-weight:900; padding:7px 11px; border-radius:13px; letter-spacing:-.4px;
+                           overflow-wrap:anywhere; word-break:keep-all; }
+  .corr .bad{ background:var(--badbg); color:var(--bad); }
+  .corr .good{ background:var(--goodbg); color:var(--good); }
+  .corr .arw{ font-size:15px; font-weight:900; color:#a9a2c6; }
+  .tip{ margin:0 0 10px; font-size:13.5px; line-height:1.5; color:#443d67; text-align:center; font-weight:600; }
+  .tip b{ color:var(--gold); }
+  .tipko{ display:block; margin-top:4px; font-size:12px; color:var(--muted); }
+  .pairbox{ background:#fbfaff; border:1.5px dashed #e0daf6; border-radius:16px; padding:9px 11px; }
+  .pline{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:2px 0; }
+  .plab{ flex:0 0 auto; font-size:10px; font-weight:900; letter-spacing:.6px; color:#fff; background:#b7aef0;
+         border-radius:7px; padding:2px 6px; }
+  .pline b{ font-size:15px; font-weight:900; letter-spacing:-.4px; overflow-wrap:anywhere; }
+  .pron{ font-size:11.5px; font-weight:800; color:#7a729c; background:#efeaff; border-radius:8px; padding:2px 7px; }
+  .speaks{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px; }
+  .speaks button{ border:1.5px solid var(--line); background:#fff; color:#2a2350; border-radius:13px; padding:11px 5px;
+                  font-family:inherit; font-size:12.5px; font-weight:900; cursor:pointer; letter-spacing:-.2px; transition:.14s; }
+  .speaks button:active{ background:#f1eeff; }
+  .speaks .mic{ grid-column:1 / -1; background:linear-gradient(150deg,#fff7e6,#ffeccd); border-color:#f7dfae; color:#8a5a00; }
+  .speaks .mic.rec{ background:linear-gradient(150deg,#ffe1e8,#ffd0dc); border-color:#f9bccb; color:#a3123c; }
+  .next{ width:100%; margin-top:10px; border:0; border-radius:17px; padding:16px 10px; cursor:pointer; font-family:inherit;
+         font-size:18px; font-weight:900; color:#fff; letter-spacing:-.3px;
+         background:linear-gradient(150deg,#241d5c,#4f46e5); box-shadow:0 9px 20px rgba(35,28,90,.24); }
+  .next:active{ transform:translateY(1px) scale(.995); }
+
+  /* ── tools ── */
+  .tools{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:12px; }
+  .tools button{ border:1.5px solid var(--line); background:#fff; color:#332b5c; border-radius:13px; padding:11px 5px;
+                 font-family:inherit; font-size:12px; font-weight:900; cursor:pointer; letter-spacing:-.2px;
+                 box-shadow:0 2px 6px rgba(53,40,120,.05); }
+  .tools button:active{ background:#f3f0ff; }
+  .tools button.arm{ background:#ffe1e8; border-color:#f6bccb; color:#a3123c; }
+  .foot{ margin:12px 2px 0; text-align:center; font-size:11px; color:#8d87a8; font-weight:700; line-height:1.5; }
+
+  /* ── guide overlay ── */
+  .overlay{ position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+            padding:16px; background:rgba(26,20,58,.55); backdrop-filter:blur(3px); }
+  .overlay.show{ display:flex; }
+  .gcard{ position:relative; width:100%; max-width:392px; background:#fff; border-radius:24px; padding:20px 17px 17px;
+          box-shadow:0 22px 50px rgba(20,14,50,.35); animation:pop .24s ease-out; }
+  @media (min-width:900px){ .gcard{ max-width:440px; padding:24px 22px 20px; } }
+  .gcard .x{ position:absolute; top:11px; right:11px; width:32px;height:32px;border-radius:10px; border:1.5px solid var(--line);
+             background:#fff; font-size:14px; color:#6f6a89; cursor:pointer; }
+  .gcard h2{ margin:0 0 12px; font-size:20px; letter-spacing:-.5px; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+  .gcard h2 span{ font-size:11.5px; font-weight:900; color:var(--pri); background:#eeebff; padding:3px 8px; border-radius:999px; }
+  .steps{ display:grid; gap:8px; }
+  .step{ display:flex; align-items:center; gap:10px; background:#fbfaff; border:1.5px solid #eee9fb; border-radius:16px; padding:10px 11px; }
+  .step .num{ flex:0 0 26px; width:26px;height:26px;border-radius:9px; display:grid; place-items:center; font-size:13px; font-weight:900;
+              color:#fff; background:linear-gradient(150deg,var(--pri),var(--pri2)); }
+  .step > div{ min-width:0; flex:1; }
+  .step b{ display:block; font-size:14px; letter-spacing:-.3px; }
+  .step small{ display:block; font-size:11.5px; color:var(--muted); font-weight:700; margin-top:1px; overflow-wrap:anywhere; }
+  .step .demo{ flex:0 0 auto; font-size:13px; font-weight:900; color:#4f46e5; background:#eeebff; border-radius:10px; padding:6px 9px; }
+  .gcard .big{ width:100%; margin-top:14px; border:0; border-radius:17px; padding:16px; cursor:pointer; font-family:inherit;
+               font-size:19px; font-weight:900; color:#fff; background:linear-gradient(150deg,#4f46e5,#7c3aed);
+               box-shadow:0 10px 22px rgba(79,70,229,.30); }
+  .gcard .big:active{ transform:translateY(1px) scale(.995); }
+  .ghint{ margin:9px 0 0; text-align:center; font-size:11px; color:#8d87a8; font-weight:700; }
+
+  /* ── 별판 ── */
+  .boardcard{ max-width:430px; max-height:88vh; overflow:auto; }
+  .bgrid{ display:grid; gap:6px; }
+  .brow{ display:grid; grid-template-columns:20px repeat(10,1fr); gap:3px; align-items:center; }
+  .brow .em{ font-size:11px; text-align:center; }
+  .bcell{ aspect-ratio:1/1; border-radius:7px; border:1px solid #e8e4f7; background:#f7f5ff; padding:0;
+          display:grid; place-items:center; font-size:10px; font-weight:900; color:#b3acce; cursor:pointer; }
+  .bcell.on{ background:#fff4d6; border-color:#f2cf86; color:#b47800; }
+  .bcell.ng{ background:#ffe9ee; border-color:#f6c2d0; color:#c81e4a; }
+  .bcell:active{ transform:scale(.94); }
+  .bshow{ margin:10px 0 0; min-height:20px; text-align:center; font-size:13px; font-weight:800; color:#3b3370; }
+  @media (min-width:900px){ .bcell{ font-size:12px; } .brow{ gap:4px; } }
+
+  /* ── toast ── */
+  .toast{ position:fixed; left:50%; bottom:18px; transform:translate(-50%,16px); max-width:min(92vw,460px);
+          background:rgba(26,20,58,.94); color:#fff; font-size:13px; font-weight:800; line-height:1.45; text-align:center;
+          padding:11px 15px; border-radius:14px; opacity:0; pointer-events:none; transition:.22s; z-index:80; }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hdr">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🎰</span>
+      <div class="bt">
+        <h1>일상 짝꿍 동사 룰렛</h1>
+        <p>100쌍 · 한국어 ↔ 영어</p>
+      </div>
+    </div>
+    <button class="iconbtn" id="helpBtn" type="button" aria-label="사용법 보기">❓</button>
+  </header>
+
+  <nav class="langbar" id="langBar" role="tablist" aria-label="언어 선택">
+    <button type="button" data-lang="ko" data-testid="lang-ko" role="tab">🇰🇷 한국어</button>
+    <button type="button" data-lang="en" data-testid="lang-en" role="tab">🇺🇸 English</button>
+    <button type="button" data-lang="both" data-testid="lang-both" role="tab">🔄 한·영</button>
+  </nav>
+
+  <div class="chips" id="themeBar" role="tablist" aria-label="테마 고르기"></div>
+
+  <div class="prog">
+    <div class="progbar" aria-hidden="true"><i id="progBar"></i></div>
+    <div class="progtxt"><span id="progTxt" data-testid="progress">0 / 100</span><span class="muted" id="progSub"></span></div>
+  </div>
+
+  <section class="board">
+    <div class="reels">
+      <div class="reel noun">
+        <span class="rlab">명사</span>
+        <div class="slotwrap"><span class="slot" id="slotNoun">신발을</span></div>
+        <span class="rsub" id="subNoun"></span>
+      </div>
+      <div class="op" aria-hidden="true">+</div>
+      <div class="reel verb">
+        <span class="rlab">동사</span>
+        <div class="slotwrap"><span class="slot dim" id="slotVerb">?</span></div>
+        <span class="rsub" id="subVerb"></span>
+      </div>
+    </div>
+
+    <button class="spin" id="spinBtn" type="button" data-testid="spin">🎰 룰렛 돌리기</button>
+
+    <div class="judge" id="judgeRow" hidden>
+      <button class="yes" id="yesBtn" type="button" data-testid="judge-yes">⭕ 맞아요!</button>
+      <button class="no" id="noBtn" type="button" data-testid="judge-no">❌ 어색해요!</button>
+    </div>
+
+    <p class="ask" id="askLine" hidden>이 명사와 짝이 맞는 동사를 골라 보세요</p>
+    <div class="quiz" id="quizRow" hidden></div>
+  </section>
+
+  <div class="hintcard" id="hintCard">
+    <p><b>⭕ 맞아요</b> = 한국인이 실제로 쓰는 말</p>
+    <p><b>❌ 어색해요</b> = 실제로는 안 쓰는 말</p>
+    <p class="hint-sub">틀려도 괜찮아요. 바른 말을 바로 보여 줘요!</p>
+  </div>
+
+  <section class="result" id="result" data-testid="result" hidden aria-live="polite">
+    <div class="vrow"><span class="verdict ok" id="verdict" data-testid="verdict">🎉 정답이에요!</span></div>
+    <div class="corr" id="corr" data-testid="correction"></div>
+    <p class="tip" id="tip" data-testid="tip"></p>
+    <div class="pairbox">
+      <div class="pline"><span class="plab">한</span><b id="koLine">신발을 신다</b></div>
+      <div class="pline"><span class="plab">EN</span><b id="enLine">put on shoes</b><span class="pron" id="pron">풋 온 슈즈</span></div>
+    </div>
+    <div class="speaks" id="speakRow">
+      <button type="button" data-spk="ko" data-rate="1" data-testid="speak-ko">🔊 한국어</button>
+      <button type="button" data-spk="ko" data-rate="0.7" data-testid="speak-ko-slow">🐢 한국어 천천히</button>
+      <button type="button" data-spk="en" data-rate="1" data-testid="speak-en">🔊 English</button>
+      <button type="button" data-spk="en" data-rate="0.7" data-testid="speak-en-slow">🐢 English 천천히</button>
+      <button type="button" class="mic" id="micBtn" data-testid="mic">🎤 따라 말하기</button>
+    </div>
+    <button class="next" id="nextBtn" type="button" data-testid="next">➡️ 다음</button>
+  </section>
+
+  <div class="tools">
+    <button type="button" id="boardBtn" data-testid="star-board">⭐ 별판</button>
+    <button type="button" id="modeBtn" data-testid="mode" aria-pressed="false">🎯 4지선다</button>
+    <button type="button" id="wrongBtn" data-testid="wrong-note">📕 오답노트 0</button>
+    <button type="button" id="resetBtn" data-testid="reset">↺ 기록 지우기</button>
+  </div>
+
+  <p class="foot">무료 · 설치 없이 브라우저에서 · 소리는 기기 음성(₩0)</p>
+</div>
+
+<!-- 시작 직후 3단계 안내 카드 -->
+<div class="overlay show" id="guide" data-testid="guide" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="gcard">
+    <button class="x" id="guideX" type="button" aria-label="닫기">✕</button>
+    <h2 id="gTitle">이렇게 해요! <span>3단계면 끝</span></h2>
+    <div class="steps">
+      <div class="step">
+        <span class="num">1</span>
+        <div><b>명사가 먼저 나와요</b><small>예) 신발을 · 약을 · 이를</small></div>
+        <span class="demo">신발을</span>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <div><b>룰렛을 돌려요</b><small>🎰 동사가 하나 딱 멈춰요</small></div>
+        <span class="demo">🎰</span>
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <div><b>맞으면 ⭕, 어색하면 ❌</b><small>틀리면 바른 말을 바로 알려 줘요</small></div>
+        <span class="demo">⭕ ❌</span>
+      </div>
+    </div>
+    <button class="big" id="startBtn" type="button" data-testid="guide-start">시작!</button>
+    <p class="ghint">한국어 · English · 한·영 동시, 3가지로 연습할 수 있어요</p>
+  </div>
+</div>
+
+<!-- ⭐ 100칸 별판 -->
+<div class="overlay" id="starBoard" data-testid="star-board-panel" role="dialog" aria-modal="true" aria-labelledby="sbTitle">
+  <div class="gcard boardcard">
+    <button class="x" id="starBoardX" type="button" aria-label="닫기">✕</button>
+    <h2 id="sbTitle">⭐ 별판 <span id="sbCount">0 / 100</span></h2>
+    <div class="bgrid" id="boardGrid"></div>
+    <p class="bshow" id="boardShow">칸을 누르면 그 짝꿍이 보여요</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var DATA = {"name":"일상 짝꿍 동사 룰렛 100쌍 (한·영)","version":"1.0","generated":"2026-12-31","count":100,"themes":[{"id":"wear","emoji":"👟","ko":"착용","en":"Wearing things","short":"착용","count":10},{"id":"morning","emoji":"🪥","ko":"아침 루틴","en":"Morning routine","short":"아침","count":10},{"id":"food","emoji":"🍚","ko":"식사·주방","en":"Food & kitchen","short":"식사","count":10},{"id":"house","emoji":"🧹","ko":"집안일·청소","en":"Housework","short":"집안일","count":10},{"id":"school","emoji":"📚","ko":"학교·공부","en":"School & study","short":"학교","count":10},{"id":"work","emoji":"☎️","ko":"직장·약속","en":"Work & plans","short":"직장","count":10},{"id":"move","emoji":"🚌","ko":"교통·외출","en":"Getting around","short":"교통","count":10},{"id":"shop","emoji":"💳","ko":"쇼핑·돈","en":"Shopping & money","short":"쇼핑","count":10},{"id":"health","emoji":"💪","ko":"건강·운동","en":"Health & exercise","short":"건강","count":10},{"id":"mind","emoji":"💛","ko":"감정·관계","en":"Feelings & people","short":"감정","count":10}],"pairs":[{"id":"wear-01","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"신발을","verb":"신다","full":"신발을 신다"},"en":{"obj":"shoes","verb":"put on","full":"put on shoes","pron":"풋 온 슈즈"},"wrong_ko":["입다","쓰다","끼다"],"wrong_en":["cook","print","swim"],"wrong_verb_ko":"입다","wrong_verb_en":"cook","tip_ko":"'신발'에는 '신다'! 발에 신는 동사예요.","tip_en":"Shoes go on your feet: put on shoes."},{"id":"wear-02","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"옷을","verb":"입다","full":"옷을 입다"},"en":{"obj":"clothes","verb":"put on","full":"put on clothes","pron":"풋 온 클로우즈"},"wrong_ko":["신다","메다","차다"],"wrong_en":["mop","sing","count"],"wrong_verb_ko":"신다","wrong_verb_en":"mop","tip_ko":"'옷'은 몸을 감싸니 '입다'. '신다'는 발, '차다'는 시계예요.","tip_en":"We put on clothes in the morning."},{"id":"wear-03","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"모자를","verb":"쓰다","full":"모자를 쓰다"},"en":{"obj":"a hat","verb":"put on","full":"put on a hat","pron":"풋 온 어 햇"},"wrong_ko":["신다","끼다","매다"],"wrong_en":["fly","sleep","dance"],"wrong_verb_ko":"신다","wrong_verb_en":"fly","tip_ko":"'모자'는 머리에 올리니 '쓰다'. 영어는 put on a hat.","tip_en":"Put on a hat when it is sunny."},{"id":"wear-04","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"반지를","verb":"끼다","full":"반지를 끼다"},"en":{"obj":"a ring","verb":"put on","full":"put on a ring","pron":"풋 온 어 링"},"wrong_ko":["입다","신다","쓰다"],"wrong_en":["eat","drive","dig"],"wrong_verb_ko":"입다","wrong_verb_en":"eat","tip_ko":"'반지'는 손가락에 쏙 '끼다'. '쓰다'는 모자에 써요.","tip_en":"Put a ring on your finger."},{"id":"wear-05","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"장갑을","verb":"끼다","full":"장갑을 끼다"},"en":{"obj":"gloves","verb":"put on","full":"put on gloves","pron":"풋 온 글러브즈"},"wrong_ko":["입다","신다","차다"],"wrong_en":["clap","type","feed"],"wrong_verb_ko":"입다","wrong_verb_en":"clap","tip_ko":"'장갑'은 손에 '끼다'. 영어는 put on gloves.","tip_en":"Put on gloves when it is cold."},{"id":"wear-06","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"시계를","verb":"차다","full":"시계를 차다"},"en":{"obj":"a watch","verb":"put on","full":"put on a watch","pron":"풋 온 어 와치"},"wrong_ko":["입다","끼다","메다"],"wrong_en":["sleep","mail","print"],"wrong_verb_ko":"입다","wrong_verb_en":"sleep","tip_ko":"'시계'는 손목에 '차다'. '끼다'는 반지에 써요.","tip_en":"Put on a watch on your wrist."},{"id":"wear-07","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"넥타이를","verb":"매다","full":"넥타이를 매다"},"en":{"obj":"a tie","verb":"put on","full":"put on a tie","pron":"풋 온 어 타이"},"wrong_ko":["신다","입다","두르다"],"wrong_en":["dance","mop","water"],"wrong_verb_ko":"신다","wrong_verb_en":"dance","tip_ko":"'넥타이'는 묶어서 '매다'. '차다'는 시계예요.","tip_en":"Tie your necktie: put on a tie."},{"id":"wear-08","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"가방을","verb":"메다","full":"가방을 메다"},"en":{"obj":"a backpack","verb":"put on","full":"put on a backpack","pron":"풋 온 어 백팩"},"wrong_ko":["입다","두르다","차다"],"wrong_en":["dig","sing","cook"],"wrong_verb_ko":"입다","wrong_verb_en":"dig","tip_ko":"'가방'은 어깨에 '메다'. 영어는 put on a backpack.","tip_en":"Put on your backpack before school."},{"id":"wear-09","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"벨트를","verb":"매다","full":"벨트를 매다"},"en":{"obj":"a belt","verb":"put on","full":"put on a belt","pron":"풋 온 어 벨트"},"wrong_ko":["신다","입다","끼다"],"wrong_en":["type","sleep","iron"],"wrong_verb_ko":"신다","wrong_verb_en":"type","tip_ko":"'벨트'도 허리에 묶으니 '매다'. '차다'는 시계예요.","tip_en":"Put on a belt with your jeans."},{"id":"wear-10","theme":"wear","theme_ko":"착용","theme_emoji":"👟","ko":{"noun":"목도리를","verb":"두르다","full":"목도리를 두르다"},"en":{"obj":"a scarf","verb":"put on","full":"put on a scarf","pron":"풋 온 어 스카프"},"wrong_ko":["신다","메다","쓰다"],"wrong_en":["count","dance","sweep"],"wrong_verb_ko":"신다","wrong_verb_en":"count","tip_ko":"'목도리'는 목에 빙 둘러 '두르다'.","tip_en":"Put on a scarf in winter."},{"id":"morning-01","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"이를","verb":"닦다","full":"이를 닦다"},"en":{"obj":"your teeth","verb":"brush","full":"brush your teeth","pron":"브러시 유어 티스"},"wrong_ko":["씻다","빗다","바르다"],"wrong_en":["wash","comb","type"],"wrong_verb_ko":"씻다","wrong_verb_en":"wash","tip_ko":"'이'는 칫솔로 '닦다'. '씻다'는 손에 써요.","tip_en":"Brush your teeth twice a day."},{"id":"morning-02","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"세수를","verb":"하다","full":"세수를 하다"},"en":{"obj":"your face","verb":"wash","full":"wash your face","pron":"워시 유어 페이스"},"wrong_ko":["닦다","빗다","깎다"],"wrong_en":["brush","count","print"],"wrong_verb_ko":"닦다","wrong_verb_en":"brush","tip_ko":"얼굴을 물로 씻으면 '세수를 하다'.","tip_en":"Wash your face with water."},{"id":"morning-03","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"머리를","verb":"감다","full":"머리를 감다"},"en":{"obj":"your hair","verb":"wash","full":"wash your hair","pron":"워시 유어 헤어"},"wrong_ko":["바르다","신다","끼다"],"wrong_en":["paint","type","count"],"wrong_verb_ko":"바르다","wrong_verb_en":"paint","tip_ko":"'머리'는 물로 '감다'. 영어는 wash your hair.","tip_en":"Wash your hair in the shower."},{"id":"morning-04","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"머리를","verb":"빗다","full":"머리를 빗다"},"en":{"obj":"your hair","verb":"comb","full":"comb your hair","pron":"코움 유어 헤어"},"wrong_ko":["두르다","먹다","바르다"],"wrong_en":["eat","print","drive"],"wrong_verb_ko":"두르다","wrong_verb_en":"eat","tip_ko":"'머리'는 빗으로 '빗다'. '감다'는 물로 씻는 거예요.","tip_en":"Comb your hair before school."},{"id":"morning-05","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"손을","verb":"씻다","full":"손을 씻다"},"en":{"obj":"your hands","verb":"wash","full":"wash your hands","pron":"워시 유어 핸즈"},"wrong_ko":["빗다","감다","깎다"],"wrong_en":["brush","count","sleep"],"wrong_verb_ko":"빗다","wrong_verb_en":"brush","tip_ko":"'손'은 물로 '씻다'. '닦다'는 물기 없이 훔치는 거예요.","tip_en":"Wash your hands before you eat."},{"id":"morning-06","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"로션을","verb":"바르다","full":"로션을 바르다"},"en":{"obj":"lotion","verb":"put on","full":"put on lotion","pron":"풋 온 로션"},"wrong_ko":["씻다","닦다","먹다"],"wrong_en":["eat","print","mail"],"wrong_verb_ko":"씻다","wrong_verb_en":"eat","tip_ko":"피부에 펴서 붙이면 '바르다'.","tip_en":"Put on lotion after a shower."},{"id":"morning-07","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"손톱을","verb":"깎다","full":"손톱을 깎다"},"en":{"obj":"your nails","verb":"cut","full":"cut your nails","pron":"컷 유어 네일즈"},"wrong_ko":["닦다","빗다","감다"],"wrong_en":["brush","sing","print"],"wrong_verb_ko":"닦다","wrong_verb_en":"brush","tip_ko":"'손톱'은 가위로 '깎다'. '빗다'는 머리에 써요.","tip_en":"Cut your nails when they get long."},{"id":"morning-08","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"거울을","verb":"보다","full":"거울을 보다"},"en":{"obj":"the mirror","verb":"look in","full":"look in the mirror","pron":"룩 인 더 미러"},"wrong_ko":["빗다","신다","먹다"],"wrong_en":["eat","sleep","print"],"wrong_verb_ko":"빗다","wrong_verb_en":"eat","tip_ko":"'거울'은 눈으로 '보다'.","tip_en":"Look in the mirror and smile."},{"id":"morning-09","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"샤워를","verb":"하다","full":"샤워를 하다"},"en":{"obj":"a shower","verb":"take","full":"take a shower","pron":"테이크 어 샤워"},"wrong_ko":["닦다","먹다","신다"],"wrong_en":["do","eat","count"],"wrong_verb_ko":"닦다","wrong_verb_en":"do","tip_ko":"'샤워'는 '하다'. 영어는 take a shower.","tip_en":"Take a shower before bed."},{"id":"morning-10","theme":"morning","theme_ko":"아침 루틴","theme_emoji":"🪥","ko":{"noun":"코를","verb":"풀다","full":"코를 풀다"},"en":{"obj":"your nose","verb":"blow","full":"blow your nose","pron":"블로우 유어 노즈"},"wrong_ko":["빗다","감다","마시다"],"wrong_en":["brush","count","fold"],"wrong_verb_ko":"빗다","wrong_verb_en":"brush","tip_ko":"'코'는 휴지로 '풀다'. '감다'는 머리에 써요.","tip_en":"Blow your nose with a tissue."},{"id":"food-01","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"밥을","verb":"먹다","full":"밥을 먹다"},"en":{"obj":"rice","verb":"eat","full":"eat rice","pron":"잇 라이스"},"wrong_ko":["마시다","끓이다","썰다"],"wrong_en":["drink","drive","print"],"wrong_verb_ko":"마시다","wrong_verb_en":"drink","tip_ko":"'밥'은 '먹다'. '마시다'는 물에 써요.","tip_en":"We eat rice every day."},{"id":"food-02","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"물을","verb":"마시다","full":"물을 마시다"},"en":{"obj":"water","verb":"drink","full":"drink water","pron":"드링크 워터"},"wrong_ko":["씹다","굽다","짓다"],"wrong_en":["eat","print","fold"],"wrong_verb_ko":"씹다","wrong_verb_en":"eat","tip_ko":"'물'은 '마시다'. 씹지 않고 넘겨요.","tip_en":"Drink water when you are thirsty."},{"id":"food-03","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"국을","verb":"끓이다","full":"국을 끓이다"},"en":{"obj":"soup","verb":"boil","full":"boil soup","pron":"보일 수프"},"wrong_ko":["굽다","마시다","썰다"],"wrong_en":["bake","mail","count"],"wrong_verb_ko":"굽다","wrong_verb_en":"bake","tip_ko":"'국'은 냄비에 '끓이다'. '굽다'는 불 위에 올리는 거예요.","tip_en":"Boil soup in a pot."},{"id":"food-04","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"계란을","verb":"굽다","full":"계란을 굽다"},"en":{"obj":"an egg","verb":"fry","full":"fry an egg","pron":"프라이 언 에그"},"wrong_ko":["끓이다","마시다","짓다"],"wrong_en":["drink","sweep","type"],"wrong_verb_ko":"끓이다","wrong_verb_en":"drink","tip_ko":"'계란'은 프라이팬에 '굽다'.","tip_en":"Fry an egg for breakfast."},{"id":"food-05","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"양파를","verb":"썰다","full":"양파를 썰다"},"en":{"obj":"onions","verb":"slice","full":"slice onions","pron":"슬라이스 어니언즈"},"wrong_ko":["끓이다","마시다","빗다"],"wrong_en":["paint","mail","clap"],"wrong_verb_ko":"끓이다","wrong_verb_en":"paint","tip_ko":"칼로 잘게 자르면 '썰다'.","tip_en":"Slice onions with a knife."},{"id":"food-06","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"상을","verb":"차리다","full":"상을 차리다"},"en":{"obj":"the table","verb":"set","full":"set the table","pron":"셋 더 테이블"},"wrong_ko":["씻다","굽다","마시다"],"wrong_en":["cook","iron","mail"],"wrong_verb_ko":"씻다","wrong_verb_en":"cook","tip_ko":"먹을 것을 상에 놓으면 '상을 차리다'.","tip_en":"Set the table before dinner."},{"id":"food-07","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"냄비를","verb":"씻다","full":"냄비를 씻다"},"en":{"obj":"the pot","verb":"wash","full":"wash the pot","pron":"워시 더 팟"},"wrong_ko":["먹다","굽다","짓다"],"wrong_en":["eat","type","jump"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"'냄비'는 물로 '씻다'. '닦다'는 물기를 훔치는 거예요.","tip_en":"Wash the pot after cooking."},{"id":"food-08","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"불을","verb":"끄다","full":"불을 끄다"},"en":{"obj":"the stove","verb":"turn off","full":"turn off the stove","pron":"턴 오프 더 스토브"},"wrong_ko":["씻다","마시다","닦다"],"wrong_en":["close","paint","count"],"wrong_verb_ko":"씻다","wrong_verb_en":"close","tip_ko":"'불'은 '끄다'. 영어는 turn off!","tip_en":"Turn off the stove after cooking."},{"id":"food-09","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"간을","verb":"보다","full":"간을 보다"},"en":{"obj":"the soup","verb":"taste","full":"taste the soup","pron":"테이스트 더 수프"},"wrong_ko":["먹다","씻다","굽다"],"wrong_en":["mail","type","drive"],"wrong_verb_ko":"먹다","wrong_verb_en":"mail","tip_ko":"'간을 보다'는 맛을 확인하는 거예요.","tip_en":"Taste the soup to check the salt."},{"id":"food-10","theme":"food","theme_ko":"식사·주방","theme_emoji":"🍚","ko":{"noun":"밥을","verb":"짓다","full":"밥을 짓다"},"en":{"obj":"rice","verb":"cook","full":"cook rice","pron":"쿡 라이스"},"wrong_ko":["끓이다","굽다","마시다"],"wrong_en":["drink","iron","clap"],"wrong_verb_ko":"끓이다","wrong_verb_en":"drink","tip_ko":"'밥'은 쌀로 '짓다'. 국은 끓이고, 밥은 지어요.","tip_en":"Cook rice in a rice cooker."},{"id":"house-01","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"바닥을","verb":"쓸다","full":"바닥을 쓸다"},"en":{"obj":"the floor","verb":"sweep","full":"sweep the floor","pron":"스윕 더 플로어"},"wrong_ko":["빨다","널다","개다"],"wrong_en":["eat","count","drink"],"wrong_verb_ko":"빨다","wrong_verb_en":"eat","tip_ko":"빗자루로 먼지를 모으면 '쓸다'.","tip_en":"Sweep the floor with a broom."},{"id":"house-02","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"바닥을","verb":"닦다","full":"바닥을 닦다"},"en":{"obj":"the floor","verb":"mop","full":"mop the floor","pron":"맙 더 플로어"},"wrong_ko":["널다","빨다","버리다"],"wrong_en":["print","count","read"],"wrong_verb_ko":"널다","wrong_verb_en":"print","tip_ko":"걸레로 바닥을 훔치면 '닦다'. '쓸다'는 빗자루예요.","tip_en":"Mop the floor until it is clean."},{"id":"house-03","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"빨래를","verb":"널다","full":"빨래를 널다"},"en":{"obj":"the laundry","verb":"hang","full":"hang the laundry","pron":"행 더 론드리"},"wrong_ko":["닦다","쓸다","마시다"],"wrong_en":["eat","drive","count"],"wrong_verb_ko":"닦다","wrong_verb_en":"eat","tip_ko":"젖은 빨래를 줄에 걸면 '널다'.","tip_en":"Hang the laundry outside."},{"id":"house-04","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"빨래를","verb":"개다","full":"빨래를 개다"},"en":{"obj":"the laundry","verb":"fold","full":"fold the laundry","pron":"폴드 더 론드리"},"wrong_ko":["닦다","쓸다","먹다"],"wrong_en":["eat","cook","print"],"wrong_verb_ko":"닦다","wrong_verb_en":"eat","tip_ko":"마른 빨래를 반듯하게 접으면 '개다'.","tip_en":"Fold the laundry and put it away."},{"id":"house-05","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"설거지를","verb":"하다","full":"설거지를 하다"},"en":{"obj":"the dishes","verb":"do","full":"do the dishes","pron":"두 더 디쉬즈"},"wrong_ko":["씻다","닦다","널다"],"wrong_en":["play","eat","count"],"wrong_verb_ko":"씻다","wrong_verb_en":"play","tip_ko":"그릇을 씻는 일은 '설거지를 하다'.","tip_en":"I do the dishes after dinner."},{"id":"house-06","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"쓰레기를","verb":"버리다","full":"쓰레기를 버리다"},"en":{"obj":"the trash","verb":"take out","full":"take out the trash","pron":"테이크 아웃 더 트래시"},"wrong_ko":["닦다","개다","널다"],"wrong_en":["cook","sing","print"],"wrong_verb_ko":"닦다","wrong_verb_en":"cook","tip_ko":"'쓰레기'는 봉투에 담아 '버리다'.","tip_en":"Take out the trash every night."},{"id":"house-07","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"이불을","verb":"개다","full":"이불을 개다"},"en":{"obj":"the bed","verb":"make","full":"make the bed","pron":"메이크 더 베드"},"wrong_ko":["닦다","쓸다","끓이다"],"wrong_en":["do","eat","count"],"wrong_verb_ko":"닦다","wrong_verb_en":"do","tip_ko":"자고 난 이불을 접으면 '개다'. 영어는 make the bed.","tip_en":"Make the bed every morning."},{"id":"house-08","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"창문을","verb":"열다","full":"창문을 열다"},"en":{"obj":"the window","verb":"open","full":"open the window","pron":"오픈 더 윈도우"},"wrong_ko":["씻다","널다","개다"],"wrong_en":["turn on","eat","read"],"wrong_verb_ko":"씻다","wrong_verb_en":"turn on","tip_ko":"'창문'은 '열다'. 영어는 turn on이 아니라 open!","tip_en":"Open the window to get fresh air."},{"id":"house-09","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"환기를","verb":"시키다","full":"환기를 시키다"},"en":{"obj":"the room","verb":"air out","full":"air out the room","pron":"에어 아웃 더 룸"},"wrong_ko":["닦다","먹다","널다"],"wrong_en":["eat","count","cook"],"wrong_verb_ko":"닦다","wrong_verb_en":"eat","tip_ko":"창문을 열어 공기를 바꾸면 '환기를 시키다'.","tip_en":"Air out the room in the morning."},{"id":"house-10","theme":"house","theme_ko":"집안일·청소","theme_emoji":"🧹","ko":{"noun":"꽃에 물을","verb":"주다","full":"꽃에 물을 주다"},"en":{"obj":"the plants","verb":"water","full":"water the plants","pron":"워터 더 플랜츠"},"wrong_ko":["마시다","먹다","널다"],"wrong_en":["count","read","drink"],"wrong_verb_ko":"마시다","wrong_verb_en":"count","tip_ko":"'꽃'에는 물을 '주다'. 꽃이 마시게 해 주는 거예요.","tip_en":"Water the plants every morning."},{"id":"school-01","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"숙제를","verb":"하다","full":"숙제를 하다"},"en":{"obj":"homework","verb":"do","full":"do homework","pron":"두 홈워크"},"wrong_ko":["펴다","긋다","지우다"],"wrong_en":["make","eat","count"],"wrong_verb_ko":"펴다","wrong_verb_en":"make","tip_ko":"'숙제'는 '하다'. 영어는 make가 아니라 do homework!","tip_en":"Do homework before you play."},{"id":"school-02","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"문제를","verb":"풀다","full":"문제를 풀다"},"en":{"obj":"problems","verb":"solve","full":"solve problems","pron":"솔브 프라블럼즈"},"wrong_ko":["하다","펴다","외우다"],"wrong_en":["eat","drink","count"],"wrong_verb_ko":"하다","wrong_verb_en":"eat","tip_ko":"'문제'는 답을 찾아 '풀다'.","tip_en":"Solve the problems one by one."},{"id":"school-03","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"공책을","verb":"펴다","full":"공책을 펴다"},"en":{"obj":"the notebook","verb":"open","full":"open the notebook","pron":"오픈 더 노트북"},"wrong_ko":["풀다","긋다","지우다"],"wrong_en":["eat","sleep","count"],"wrong_verb_ko":"풀다","wrong_verb_en":"eat","tip_ko":"'공책'은 덮인 걸 활짝 '펴다'.","tip_en":"Open the notebook to page five."},{"id":"school-04","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"밑줄을","verb":"긋다","full":"밑줄을 긋다"},"en":{"obj":"a word","verb":"underline","full":"underline a word","pron":"언더라인 어 워드"},"wrong_ko":["펴다","풀다","읽다"],"wrong_en":["eat","drink","print"],"wrong_verb_ko":"펴다","wrong_verb_en":"eat","tip_ko":"'밑줄'은 연필로 선을 '긋다'.","tip_en":"Underline the new word."},{"id":"school-05","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"소리 내어","verb":"읽다","full":"소리 내어 읽다"},"en":{"obj":"aloud","verb":"read","full":"read aloud","pron":"리드 얼라우드"},"wrong_ko":["긋다","펴다","하다"],"wrong_en":["eat","count","fold"],"wrong_verb_ko":"긋다","wrong_verb_en":"eat","tip_ko":"입을 열고 소리 내면 '읽다'.","tip_en":"Read aloud in class."},{"id":"school-06","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"질문을","verb":"하다","full":"질문을 하다"},"en":{"obj":"a question","verb":"ask","full":"ask a question","pron":"애스크 어 퀘스천"},"wrong_ko":["풀다","펴다","지우다"],"wrong_en":["say","eat","count"],"wrong_verb_ko":"풀다","wrong_verb_en":"say","tip_ko":"'질문'은 '하다'. 영어는 say가 아니라 ask a question!","tip_en":"Ask a question if you do not know."},{"id":"school-07","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"발표를","verb":"하다","full":"발표를 하다"},"en":{"obj":"a presentation","verb":"give","full":"give a presentation","pron":"기브 어 프레젠테이션"},"wrong_ko":["펴다","긋다","풀다"],"wrong_en":["eat","sing","sleep"],"wrong_verb_ko":"펴다","wrong_verb_en":"eat","tip_ko":"여럿 앞에서 말하면 '발표를 하다'.","tip_en":"Give a presentation in front of the class."},{"id":"school-08","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"시험을","verb":"보다","full":"시험을 보다"},"en":{"obj":"a test","verb":"take","full":"take a test","pron":"테이크 어 테스트"},"wrong_ko":["풀다","외우다","지우다"],"wrong_en":["eat","sleep","drink"],"wrong_verb_ko":"풀다","wrong_verb_en":"eat","tip_ko":"'시험'은 '보다'. 영어는 take a test!","tip_en":"We take a test every Friday."},{"id":"school-09","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"복습을","verb":"하다","full":"복습을 하다"},"en":{"obj":"the lesson","verb":"review","full":"review the lesson","pron":"리뷰 더 레슨"},"wrong_ko":["보다","풀다","긋다"],"wrong_en":["eat","print","sing"],"wrong_verb_ko":"보다","wrong_verb_en":"eat","tip_ko":"배운 걸 다시 보면 '복습을 하다'.","tip_en":"Review the lesson at night."},{"id":"school-10","theme":"school","theme_ko":"학교·공부","theme_emoji":"📚","ko":{"noun":"글씨를","verb":"지우다","full":"글씨를 지우다"},"en":{"obj":"the writing","verb":"erase","full":"erase the writing","pron":"이레이즈 더 라이팅"},"wrong_ko":["풀다","펴다","하다"],"wrong_en":["eat","sing","drink"],"wrong_verb_ko":"풀다","wrong_verb_en":"eat","tip_ko":"지우개로 없애면 '지우다'.","tip_en":"Erase the writing with an eraser."},{"id":"work-01","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"회의를","verb":"하다","full":"회의를 하다"},"en":{"obj":"a meeting","verb":"have","full":"have a meeting","pron":"해브 어 미팅"},"wrong_ko":["보내다","걸다","받다"],"wrong_en":["do","eat","count"],"wrong_verb_ko":"보내다","wrong_verb_en":"do","tip_ko":"'회의'는 '하다'. 영어는 have a meeting!","tip_en":"We have a meeting at ten."},{"id":"work-02","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"메일을","verb":"보내다","full":"메일을 보내다"},"en":{"obj":"an email","verb":"send","full":"send an email","pron":"센드 언 이메일"},"wrong_ko":["걸다","잡다","찾다"],"wrong_en":["eat","count","drink"],"wrong_verb_ko":"걸다","wrong_verb_en":"eat","tip_ko":"'메일'은 '보내다'. 받는 건 '받다'.","tip_en":"Send an email to your boss."},{"id":"work-03","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"전화를","verb":"걸다","full":"전화를 걸다"},"en":{"obj":"a phone call","verb":"make","full":"make a phone call","pron":"메이크 어 폰 콜"},"wrong_ko":["보내다","남기다","지키다"],"wrong_en":["do","sing","count"],"wrong_verb_ko":"보내다","wrong_verb_en":"do","tip_ko":"내가 먼저 다이얼을 누르면 '전화를 걸다'.","tip_en":"Make a phone call to your mom."},{"id":"work-04","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"전화를","verb":"받다","full":"전화를 받다"},"en":{"obj":"the phone","verb":"answer","full":"answer the phone","pron":"앤서 더 폰"},"wrong_ko":["보내다","잡다","남기다"],"wrong_en":["eat","sleep","count"],"wrong_verb_ko":"보내다","wrong_verb_en":"eat","tip_ko":"울리는 전화를 들면 '받다'. 걸다의 반대예요.","tip_en":"Answer the phone quickly."},{"id":"work-05","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"약속을","verb":"잡다","full":"약속을 잡다"},"en":{"obj":"an appointment","verb":"make","full":"make an appointment","pron":"메이크 언 어포인트먼트"},"wrong_ko":["보내다","걸다","찾다"],"wrong_en":["do","eat","drink"],"wrong_verb_ko":"보내다","wrong_verb_en":"do","tip_ko":"날짜와 시간을 정하면 '약속을 잡다'.","tip_en":"Make an appointment with the dentist."},{"id":"work-06","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"약속을","verb":"지키다","full":"약속을 지키다"},"en":{"obj":"a promise","verb":"keep","full":"keep a promise","pron":"킵 어 프라미스"},"wrong_ko":["보내다","남기다","나누다"],"wrong_en":["eat","drink","paint"],"wrong_verb_ko":"보내다","wrong_verb_en":"eat","tip_ko":"약속한 날 꼭 나가면 '지키다'.","tip_en":"Keep a promise with your friend."},{"id":"work-07","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"자료를","verb":"찾다","full":"자료를 찾다"},"en":{"obj":"the data","verb":"find","full":"find the data","pron":"파인드 더 데이터"},"wrong_ko":["걸다","남기다","지키다"],"wrong_en":["sing","count","drink"],"wrong_verb_ko":"걸다","wrong_verb_en":"sing","tip_ko":"필요한 걸 뒤져서 구하면 '찾다'.","tip_en":"Find the data on the internet."},{"id":"work-08","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"메모를","verb":"남기다","full":"메모를 남기다"},"en":{"obj":"a memo","verb":"leave","full":"leave a memo","pron":"리브 어 메모"},"wrong_ko":["걸다","잡다","지키다"],"wrong_en":["eat","sing","count"],"wrong_verb_ko":"걸다","wrong_verb_en":"eat","tip_ko":"종이에 적어 두고 가면 '남기다'.","tip_en":"Leave a memo on the desk."},{"id":"work-09","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"서명을","verb":"하다","full":"서명을 하다"},"en":{"obj":"your name","verb":"sign","full":"sign your name","pron":"사인 유어 네임"},"wrong_ko":["찾다","걸다","나누다"],"wrong_en":["eat","sing","drink"],"wrong_verb_ko":"찾다","wrong_verb_en":"eat","tip_ko":"이름을 쓰면 '서명을 하다'.","tip_en":"Sign your name here."},{"id":"work-10","theme":"work","theme_ko":"직장·약속","theme_emoji":"☎️","ko":{"noun":"인사를","verb":"나누다","full":"인사를 나누다"},"en":{"obj":"hello","verb":"say","full":"say hello","pron":"세이 헬로우"},"wrong_ko":["보내다","찾다","잡다"],"wrong_en":["eat","count","print"],"wrong_verb_ko":"보내다","wrong_verb_en":"eat","tip_ko":"서로 인사를 주고받으면 '나누다'.","tip_en":"Say hello to your teacher."},{"id":"move-01","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"버스를","verb":"타다","full":"버스를 타다"},"en":{"obj":"the bus","verb":"take","full":"take the bus","pron":"테이크 더 버스"},"wrong_ko":["건너다","매다","끊다"],"wrong_en":["eat","cook","count"],"wrong_verb_ko":"건너다","wrong_verb_en":"eat","tip_ko":"버스에 오르면 '타다'. 내릴 때는 '내리다'.","tip_en":"Take the bus to school."},{"id":"move-02","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"버스에서","verb":"내리다","full":"버스에서 내리다"},"en":{"obj":"the bus","verb":"get off","full":"get off the bus","pron":"겟 오프 더 버스"},"wrong_ko":["건너다","매다","세우다"],"wrong_en":["eat","sing","count"],"wrong_verb_ko":"건너다","wrong_verb_en":"eat","tip_ko":"버스에서 발을 내딛으면 '내리다'.","tip_en":"Get off the bus at the next stop."},{"id":"move-03","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"지하철을","verb":"갈아타다","full":"지하철을 갈아타다"},"en":{"obj":"the subway","verb":"transfer to","full":"transfer to the subway","pron":"트랜스퍼 투 더 서브웨이"},"wrong_ko":["매다","세우다","끊다"],"wrong_en":["eat","count","print"],"wrong_verb_ko":"매다","wrong_verb_en":"eat","tip_ko":"다른 노선으로 옮겨 타면 '갈아타다'.","tip_en":"Transfer to the subway at the next station."},{"id":"move-04","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"길을","verb":"건너다","full":"길을 건너다"},"en":{"obj":"the street","verb":"cross","full":"cross the street","pron":"크로스 더 스트리트"},"wrong_ko":["타다","내리다","매다"],"wrong_en":["eat","count","drink"],"wrong_verb_ko":"타다","wrong_verb_en":"eat","tip_ko":"길 이쪽에서 저쪽으로 가면 '건너다'.","tip_en":"Cross the street on the green light."},{"id":"move-05","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"신호를","verb":"기다리다","full":"신호를 기다리다"},"en":{"obj":"the light","verb":"wait for","full":"wait for the light","pron":"웨이트 포 더 라이트"},"wrong_ko":["건너다","타다","끊다"],"wrong_en":["eat","sleep","count"],"wrong_verb_ko":"건너다","wrong_verb_en":"eat","tip_ko":"초록불이 될 때까지 서 있으면 '기다리다'.","tip_en":"Wait for the light to turn green."},{"id":"move-06","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"안전벨트를","verb":"매다","full":"안전벨트를 매다"},"en":{"obj":"your seatbelt","verb":"fasten","full":"fasten your seatbelt","pron":"패슨 유어 시트벨트"},"wrong_ko":["차다","입다","두르다"],"wrong_en":["eat","sing","print"],"wrong_verb_ko":"차다","wrong_verb_en":"eat","tip_ko":"'안전벨트'는 '매다'. '차다'는 시계에 써요.","tip_en":"Fasten your seatbelt in the car."},{"id":"move-07","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"주차장을","verb":"찾다","full":"주차장을 찾다"},"en":{"obj":"a parking lot","verb":"find","full":"find a parking lot","pron":"파인드 어 파킹 랏"},"wrong_ko":["세우다","타다","건너다"],"wrong_en":["cook","sing","count"],"wrong_verb_ko":"세우다","wrong_verb_en":"cook","tip_ko":"차를 댈 곳을 구하면 '찾다'.","tip_en":"Find a parking lot near the store."},{"id":"move-08","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"표를","verb":"끊다","full":"표를 끊다"},"en":{"obj":"a ticket","verb":"buy","full":"buy a ticket","pron":"바이 어 티켓"},"wrong_ko":["타다","내리다","세우다"],"wrong_en":["eat","drink","sleep"],"wrong_verb_ko":"타다","wrong_verb_en":"eat","tip_ko":"표를 사면 '끊다'. 영어는 buy a ticket!","tip_en":"Buy a ticket at the station."},{"id":"move-09","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"택시를","verb":"잡다","full":"택시를 잡다"},"en":{"obj":"a taxi","verb":"catch","full":"catch a taxi","pron":"캐치 어 택시"},"wrong_ko":["끊다","매다","내리다"],"wrong_en":["eat","cook","print"],"wrong_verb_ko":"끊다","wrong_verb_en":"eat","tip_ko":"손을 흔들어 세우면 '택시를 잡다'.","tip_en":"Catch a taxi when you are late."},{"id":"move-10","theme":"move","theme_ko":"교통·외출","theme_emoji":"🚌","ko":{"noun":"지도를","verb":"보다","full":"지도를 보다"},"en":{"obj":"the map","verb":"look at","full":"look at the map","pron":"룩 앳 더 맵"},"wrong_ko":["타다","끊다","빗다"],"wrong_en":["eat","fold","count"],"wrong_verb_ko":"타다","wrong_verb_en":"eat","tip_ko":"길을 지도로 확인하면 '보다'.","tip_en":"Look at the map on your phone."},{"id":"shop-01","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"계산을","verb":"하다","full":"계산을 하다"},"en":{"obj":"the bill","verb":"pay","full":"pay the bill","pron":"페이 더 빌"},"wrong_ko":["뜯다","서다","대다"],"wrong_en":["eat","count","sleep"],"wrong_verb_ko":"뜯다","wrong_verb_en":"eat","tip_ko":"돈을 내면 '계산을 하다'.","tip_en":"Pay the bill at the counter."},{"id":"shop-02","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"영수증을","verb":"받다","full":"영수증을 받다"},"en":{"obj":"a receipt","verb":"get","full":"get a receipt","pron":"겟 어 리시트"},"wrong_ko":["하다","치르다","뜯다"],"wrong_en":["eat","count","sing"],"wrong_verb_ko":"하다","wrong_verb_en":"eat","tip_ko":"가게에서 종이를 받으면 '받다'.","tip_en":"Get a receipt for your money."},{"id":"shop-03","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"값을","verb":"치르다","full":"값을 치르다"},"en":{"obj":"the price","verb":"pay","full":"pay the price","pron":"페이 더 프라이스"},"wrong_ko":["뜯다","대다","사다"],"wrong_en":["eat","sing","drink"],"wrong_verb_ko":"뜯다","wrong_verb_en":"eat","tip_ko":"값을 내는 건 '치르다'.","tip_en":"Pay the price at the counter."},{"id":"shop-04","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"주문을","verb":"하다","full":"주문을 하다"},"en":{"obj":"an order","verb":"place","full":"place an order","pron":"플레이스 언 오더"},"wrong_ko":["내다","치르다","서다"],"wrong_en":["eat","count","drink"],"wrong_verb_ko":"내다","wrong_verb_en":"eat","tip_ko":"물건을 달라고 하면 '주문을 하다'.","tip_en":"Place an order for two coffees."},{"id":"shop-05","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"포장을","verb":"뜯다","full":"포장을 뜯다"},"en":{"obj":"the package","verb":"open","full":"open the package","pron":"오픈 더 패키지"},"wrong_ko":["하다","받다","치르다"],"wrong_en":["eat","count","paint"],"wrong_verb_ko":"하다","wrong_verb_en":"eat","tip_ko":"싸인 종이를 벗기면 '뜯다'.","tip_en":"Open the package with scissors."},{"id":"shop-06","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"환불을","verb":"받다","full":"환불을 받다"},"en":{"obj":"a refund","verb":"get","full":"get a refund","pron":"겟 어 리펀드"},"wrong_ko":["대다","사다","서다"],"wrong_en":["eat","count","print"],"wrong_verb_ko":"대다","wrong_verb_en":"eat","tip_ko":"돈을 돌려받으면 '환불을 받다'.","tip_en":"Get a refund if it is broken."},{"id":"shop-07","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"거스름돈을","verb":"받다","full":"거스름돈을 받다"},"en":{"obj":"change","verb":"get","full":"get change","pron":"겟 체인지"},"wrong_ko":["하다","사다","뜯다"],"wrong_en":["eat","sleep","drink"],"wrong_verb_ko":"하다","wrong_verb_en":"eat","tip_ko":"잔돈을 돌려받으면 '받다'.","tip_en":"Get change after you pay."},{"id":"shop-08","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"장을","verb":"보다","full":"장을 보다"},"en":{"obj":"shopping","verb":"go grocery","full":"go grocery shopping","pron":"고 그로서리 쇼핑"},"wrong_ko":["하다","사다","대다"],"wrong_en":["eat","count","fold"],"wrong_verb_ko":"하다","wrong_verb_en":"eat","tip_ko":"시장에서 먹을 것을 사면 '장을 보다'.","tip_en":"We go grocery shopping on Saturday."},{"id":"shop-09","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"줄을","verb":"서다","full":"줄을 서다"},"en":{"obj":"line","verb":"stand in","full":"stand in line","pron":"스탠드 인 라인"},"wrong_ko":["받다","뜯다","치르다"],"wrong_en":["eat","drink","jump"],"wrong_verb_ko":"받다","wrong_verb_en":"eat","tip_ko":"차례를 기다리며 서면 '줄을 서다'.","tip_en":"Stand in line at the bank."},{"id":"shop-10","theme":"shop","theme_ko":"쇼핑·돈","theme_emoji":"💳","ko":{"noun":"카드를","verb":"대다","full":"카드를 대다"},"en":{"obj":"your card","verb":"tap","full":"tap your card","pron":"탭 유어 카드"},"wrong_ko":["하다","받다","사다"],"wrong_en":["eat","sleep","sing"],"wrong_verb_ko":"하다","wrong_verb_en":"eat","tip_ko":"카드를 기계에 살짝 대면 '대다'.","tip_en":"Tap your card on the machine."},{"id":"health-01","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"약을","verb":"먹다","full":"약을 먹다"},"en":{"obj":"medicine","verb":"take","full":"take medicine","pron":"테이크 메디슨"},"wrong_ko":["맞다","재다","흘리다"],"wrong_en":["eat","drink","count"],"wrong_verb_ko":"맞다","wrong_verb_en":"eat","tip_ko":"'약'은 '먹다'. 영어는 eat이 아니라 take medicine!","tip_en":"Take medicine after meals."},{"id":"health-02","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"열을","verb":"재다","full":"열을 재다"},"en":{"obj":"your temperature","verb":"take","full":"take your temperature","pron":"테이크 유어 템퍼러처"},"wrong_ko":["먹다","맞다","가다"],"wrong_en":["eat","sing","mail"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"체온을 숫자로 확인하면 '재다'.","tip_en":"Take your temperature with a thermometer."},{"id":"health-03","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"주사를","verb":"맞다","full":"주사를 맞다"},"en":{"obj":"a shot","verb":"get","full":"get a shot","pron":"겟 어 샷"},"wrong_ko":["먹다","재다","풀다"],"wrong_en":["eat","sing","print"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"'주사'는 '맞다'. 약은 먹고, 주사는 맞아요.","tip_en":"Get a shot at the hospital."},{"id":"health-04","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"병원에","verb":"가다","full":"병원에 가다"},"en":{"obj":"the hospital","verb":"go to","full":"go to the hospital","pron":"고 투 더 호스피털"},"wrong_ko":["먹다","맞다","흘리다"],"wrong_en":["eat","count","paint"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"아플 때 병원에 '가다'.","tip_en":"Go to the hospital when you are sick."},{"id":"health-05","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"기침을","verb":"하다","full":"기침을 하다"},"en":{"obj":"a cough","verb":"have","full":"have a cough","pron":"해브 어 커프"},"wrong_ko":["먹다","재다","가다"],"wrong_en":["eat","sing","count"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"콜록콜록하면 '기침을 하다'. 영어는 have a cough!","tip_en":"Cover your mouth when you have a cough."},{"id":"health-06","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"몸을","verb":"풀다","full":"몸을 풀다"},"en":{"obj":"your body","verb":"stretch","full":"stretch your body","pron":"스트레치 유어 바디"},"wrong_ko":["먹다","재다","맞다"],"wrong_en":["eat","count","fold"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"운동 전에 몸을 늘여 주면 '풀다'.","tip_en":"Stretch your body before you run."},{"id":"health-07","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"땀을","verb":"흘리다","full":"땀을 흘리다"},"en":{"obj":"a sweat","verb":"break","full":"break a sweat","pron":"브레이크 어 스웨트"},"wrong_ko":["먹다","재다","자다"],"wrong_en":["eat","count","print"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"더워서 땀이 나면 '땀을 흘리다'.","tip_en":"You break a sweat when you run."},{"id":"health-08","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"줄넘기를","verb":"하다","full":"줄넘기를 하다"},"en":{"obj":"rope","verb":"jump","full":"jump rope","pron":"점프 로프"},"wrong_ko":["흘리다","재다","자다"],"wrong_en":["eat","count","sleep"],"wrong_verb_ko":"흘리다","wrong_verb_en":"eat","tip_ko":"줄을 넘는 운동은 '줄넘기를 하다'.","tip_en":"Jump rope in the playground."},{"id":"health-09","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"숨을 크게","verb":"쉬다","full":"숨을 크게 쉬다"},"en":{"obj":"a deep breath","verb":"take","full":"take a deep breath","pron":"테이크 어 딥 브레스"},"wrong_ko":["재다","흘리다","가다"],"wrong_en":["eat","sing","jump"],"wrong_verb_ko":"재다","wrong_verb_en":"eat","tip_ko":"숨을 들이쉬고 내쉬면 '숨을 크게 쉬다'.","tip_en":"Take a deep breath and relax."},{"id":"health-10","theme":"health","theme_ko":"건강·운동","theme_emoji":"💪","ko":{"noun":"잠을","verb":"자다","full":"잠을 자다"},"en":{"obj":"sleep","verb":"get some","full":"get some sleep","pron":"겟 썸 슬립"},"wrong_ko":["먹다","재다","흘리다"],"wrong_en":["eat","sleep","print"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"밤에 눈을 감으면 '잠을 자다'. 영어는 get some sleep!","tip_en":"Get some sleep and rest well."},{"id":"mind-01","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"화를","verb":"내다","full":"화를 내다"},"en":{"obj":"angry","verb":"get","full":"get angry","pron":"겟 앵그리"},"wrong_ko":["하다","먹다","기울이다"],"wrong_en":["eat","print","drive"],"wrong_verb_ko":"하다","wrong_verb_en":"eat","tip_ko":"짜증이 터져 나오면 '화를 내다'.","tip_en":"Do not get angry at your friend."},{"id":"mind-02","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"웃음을","verb":"참다","full":"웃음을 참다"},"en":{"obj":"laughter","verb":"hold back","full":"hold back laughter","pron":"홀드 백 래프터"},"wrong_ko":["내다","하다","꾸다"],"wrong_en":["sleep","mail","count"],"wrong_verb_ko":"내다","wrong_verb_en":"sleep","tip_ko":"웃고 싶은 걸 꾹 누르면 '참다'.","tip_en":"Hold back laughter in class."},{"id":"mind-03","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"걱정을","verb":"하다","full":"걱정을 하다"},"en":{"obj":"about it","verb":"worry","full":"worry about it","pron":"워리 어바웃 잇"},"wrong_ko":["먹다","내다","꾸다"],"wrong_en":["print","drive","count"],"wrong_verb_ko":"먹다","wrong_verb_en":"print","tip_ko":"마음이 조마조마하면 '걱정을 하다'.","tip_en":"Do not worry about it too much."},{"id":"mind-04","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"위로를","verb":"건네다","full":"위로를 건네다"},"en":{"obj":"a friend","verb":"comfort","full":"comfort a friend","pron":"컴포트 어 프렌드"},"wrong_ko":["내다","참다","꾸다"],"wrong_en":["iron","jump","count"],"wrong_verb_ko":"내다","wrong_verb_en":"iron","tip_ko":"힘든 사람에게 따뜻한 말을 하면 '위로를 건네다'.","tip_en":"Comfort a friend who is sad."},{"id":"mind-05","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"칭찬을","verb":"하다","full":"칭찬을 하다"},"en":{"obj":"a compliment","verb":"give","full":"give a compliment","pron":"기브 어 컴플리먼트"},"wrong_ko":["먹다","참다","기울이다"],"wrong_en":["paint","sleep","drive"],"wrong_verb_ko":"먹다","wrong_verb_en":"paint","tip_ko":"'잘한다!' 하고 말해 주면 '칭찬을 하다'.","tip_en":"Give a compliment to your friend."},{"id":"mind-06","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"고개를","verb":"끄덕이다","full":"고개를 끄덕이다"},"en":{"obj":"your head","verb":"nod","full":"nod your head","pron":"나드 유어 헤드"},"wrong_ko":["먹다","꾸다","참다"],"wrong_en":["eat","mail","count"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"'응' 하고 머리를 움직이면 '끄덕이다'.","tip_en":"Nod your head when you agree."},{"id":"mind-07","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"고마움을","verb":"전하다","full":"고마움을 전하다"},"en":{"obj":"thank you","verb":"say","full":"say thank you","pron":"세이 땡큐"},"wrong_ko":["먹다","꾸다","하다"],"wrong_en":["print","jump","drive"],"wrong_verb_ko":"먹다","wrong_verb_en":"print","tip_ko":"고맙다는 마음을 말로 보내면 '전하다'.","tip_en":"Say thank you to your teacher."},{"id":"mind-08","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"귀를","verb":"기울이다","full":"귀를 기울이다"},"en":{"obj":"carefully","verb":"listen","full":"listen carefully","pron":"리슨 케어풀리"},"wrong_ko":["먹다","내다","참다"],"wrong_en":["sleep","print","mail"],"wrong_verb_ko":"먹다","wrong_verb_en":"sleep","tip_ko":"남의 말을 잘 들으려 집중하면 '귀를 기울이다'.","tip_en":"Listen carefully to your teacher."},{"id":"mind-09","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"마음을","verb":"열다","full":"마음을 열다"},"en":{"obj":"your heart","verb":"open","full":"open your heart","pron":"오픈 유어 하트"},"wrong_ko":["먹다","내다","기울이다"],"wrong_en":["paint","sleep","mail"],"wrong_verb_ko":"먹다","wrong_verb_en":"paint","tip_ko":"속마음을 솔직하게 말하면 '마음을 열다'.","tip_en":"Open your heart to your friend."},{"id":"mind-10","theme":"mind","theme_ko":"감정·관계","theme_emoji":"💛","ko":{"noun":"꿈을","verb":"꾸다","full":"꿈을 꾸다"},"en":{"obj":"a dream","verb":"have","full":"have a dream","pron":"해브 어 드림"},"wrong_ko":["먹다","내다","하다"],"wrong_en":["eat","jump","print"],"wrong_verb_ko":"먹다","wrong_verb_en":"eat","tip_ko":"잠잘 때 보는 건 '꿈을 꾸다'.","tip_en":"I have a dream every night."}],"audio":{"engine":"Web Speech API (browser TTS)","cost_krw":0,"external_api":0}};
+  var PAIRS = DATA.pairs, THEMES = DATA.themes, TOTAL = PAIRS.length;
+  var LSKEY = 'collocation100.kcf.v1';
+
+  var $ = function(sel, root){ return (root||document).querySelector(sel); };
+  var esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+
+  var el = {
+    langBar:$('#langBar'), themeBar:$('#themeBar'), progBar:$('#progBar'), progTxt:$('#progTxt'), progSub:$('#progSub'),
+    slotNoun:$('#slotNoun'), slotVerb:$('#slotVerb'), subNoun:$('#subNoun'), subVerb:$('#subVerb'),
+    spinBtn:$('#spinBtn'), judgeRow:$('#judgeRow'), yesBtn:$('#yesBtn'), noBtn:$('#noBtn'),
+    quizRow:$('#quizRow'), askLine:$('#askLine'),
+    hintCard:$('#hintCard'), result:$('#result'), verdict:$('#verdict'), corr:$('#corr'), tip:$('#tip'),
+    koLine:$('#koLine'), enLine:$('#enLine'), pron:$('#pron'), speakRow:$('#speakRow'), micBtn:$('#micBtn'),
+    nextBtn:$('#nextBtn'), modeBtn:$('#modeBtn'), wrongBtn:$('#wrongBtn'), resetBtn:$('#resetBtn'),
+    guide:$('#guide'), guideX:$('#guideX'), startBtn:$('#startBtn'), helpBtn:$('#helpBtn'), toast:$('#toast'),
+    boardBtn:$('#boardBtn'), starBoard:$('#starBoard'), starBoardX:$('#starBoardX'),
+    boardGrid:$('#boardGrid'), boardShow:$('#boardShow'), sbCount:$('#sbCount')
+  };
+
+  var S = {
+    lang:'ko', theme:'all', mode:'judge',
+    mastered:{}, wrong:{}, queue:[], queueTheme:null,
+    phase:'idle', cur:null, opts:[], pick:null, lastPick:null, lastGood:null, lastId:null, forceLanding:null, busy:false, resetArm:false
+  };
+
+  /* ── 저장 ── */
+  function load(){
+    try{
+      var raw = localStorage.getItem(LSKEY);
+      if(!raw) return;
+      var o = JSON.parse(raw) || {};
+      if(o.lang === 'ko' || o.lang === 'en' || o.lang === 'both') S.lang = o.lang;
+      if(o.mode === 'judge' || o.mode === 'quiz') S.mode = o.mode;
+      if(typeof o.theme === 'string') S.theme = o.theme;
+      (o.mastered||[]).forEach(function(id){ S.mastered[id] = 1; });
+      (o.wrong||[]).forEach(function(id){ S.wrong[id] = 1; });
+    }catch(e){ /* 저장소를 못 쓰면 그냥 새로 시작 */ }
+  }
+  function save(){
+    try{
+      localStorage.setItem(LSKEY, JSON.stringify({
+        lang:S.lang, mode:S.mode, theme:S.theme,
+        mastered:Object.keys(S.mastered), wrong:Object.keys(S.wrong)
+      }));
+    }catch(e){ /* 무시 */ }
+  }
+
+  var count = function(o){ return Object.keys(o).length; };
+  function samePick(a, b){ return !!a && !!b && a.ok === b.ok && a.w === b.w; }
+  function optOfPick(pick){ return (S.opts || []).filter(function(o){ return samePick(o, pick); })[0] || null; }
+  function verbOf(pair, pick){
+    if(!pair || !pick) return '';
+    var ko = S.lang !== 'en';
+    if(pick.ok) return ko ? pair.ko.verb : pair.en.verb;
+    var arr = ko ? pair.wrong_ko : pair.wrong_en;
+    return arr[pick.w] || arr[0];
+  }
+  function pool(){
+    if(S.theme === 'all') return PAIRS;
+    if(S.theme === 'wrong') return PAIRS.filter(function(p){ return S.wrong[p.id]; });
+    return PAIRS.filter(function(p){ return p.theme === S.theme; });
+  }
+  function shuffle(a){
+    var r = a.slice(), i, j, t;
+    for(i = r.length - 1; i > 0; i--){ j = Math.floor(Math.random()*(i+1)); t = r[i]; r[i] = r[j]; r[j] = t; }
+    return r;
+  }
+  function themeTotal(id){ return PAIRS.filter(function(p){ return p.theme === id; }).length; }
+  function themeMastered(id){ return PAIRS.filter(function(p){ return p.theme === id && S.mastered[p.id]; }).length; }
+
+  /* ── 화면: 언어·테마·진행률 ── */
+  function renderLang(){
+    document.body.classList.toggle('lang-en', S.lang === 'en');
+    Array.prototype.forEach.call(el.langBar.querySelectorAll('button'), function(b){
+      var on = b.getAttribute('data-lang') === S.lang;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  function renderThemes(){
+    var html = '';
+    html += '<button type="button" class="chip' + (S.theme==='all'?' on':'') + '" data-theme="all" data-testid="theme-all" role="tab">' +
+            '🎯 전체<span class="n">' + count(S.mastered) + '/' + TOTAL + '</span></button>';
+    THEMES.forEach(function(t){
+      html += '<button type="button" class="chip' + (S.theme===t.id?' on':'') + '" data-theme="' + esc(t.id) + '"' +
+              ' data-testid="theme-' + esc(t.id) + '" role="tab">' + t.emoji + ' ' + esc(t.short) +
+              '<span class="n">' + themeMastered(t.id) + '/' + themeTotal(t.id) + '</span></button>';
+    });
+    html += '<button type="button" class="chip wrongnote' + (S.theme==='wrong'?' on':'') + '" data-theme="wrong"' +
+            ' data-testid="theme-wrong" role="tab">📕 오답노트<span class="n">' + count(S.wrong) + '</span></button>';
+    el.themeBar.innerHTML = html;
+  }
+
+  function renderProgress(){
+    var n = count(S.mastered);
+    el.progBar.style.width = (TOTAL ? (n / TOTAL * 100) : 0).toFixed(2) + '%';
+    el.progTxt.textContent = n + ' / ' + TOTAL;
+    var sub = '';
+    if(S.theme === 'all') sub = '⭐ 익힌 짝꿍';
+    else if(S.theme === 'wrong') sub = '📕 다시 풀 짝꿍 ' + count(S.wrong) + '개';
+    else {
+      var t = THEMES.filter(function(x){ return x.id === S.theme; })[0];
+      sub = (t ? t.emoji + ' ' + t.short : '') + ' ' + themeMastered(S.theme) + '/' + themeTotal(S.theme);
+    }
+    el.progSub.textContent = sub;
+    el.wrongBtn.textContent = '📕 오답노트 ' + count(S.wrong);
+    el.wrongBtn.classList.toggle('arm', S.theme === 'wrong');
+  }
+
+  function renderMode(){
+    var quiz = S.mode === 'quiz';
+    el.modeBtn.textContent = quiz ? '⭕❌ 판정으로' : '🎯 4지선다로';
+    el.modeBtn.setAttribute('aria-pressed', quiz ? 'true' : 'false');
+    el.spinBtn.textContent = quiz ? '🎰 문제 내기' : '🎰 룰렛 돌리기';
+    el.askLine.hidden = true;
+    el.quizRow.hidden = true;
+  }
+
+  /* ── 라운드 ── */
+  function nounText(p){ return S.lang === 'en' ? p.en.obj : p.ko.noun; }
+  function nounSub(p){ return S.lang === 'en' ? p.ko.noun : (S.lang === 'both' ? p.en.obj : ''); }
+  function verbSub(pair, pick){
+    /* 동사 칸 아래에는 영어를 붙이지 않는다:
+       한국어 오답 동사와 영어 오답 동사는 '서로 다른 동사'라 1:1 번역처럼 보이면 오해를 준다.
+       영어 짝꿍은 결과 카드에서 정답과 함께 보여 준다. */
+    return '';
+  }
+
+  function nextPair(){
+    var p = pool();
+    if(!p.length) return null;
+    if(!S.queue.length || S.queueTheme !== S.theme){
+      S.queue = shuffle(p.map(function(x){ return x.id; }));
+      S.queueTheme = S.theme;
+    }
+    var id = S.queue.pop(), pair = null;
+    for(var i=0;i<PAIRS.length;i++){ if(PAIRS[i].id === id){ pair = PAIRS[i]; break; } }
+    if(!pair) pair = p[Math.floor(Math.random()*p.length)];
+    if(pair.id === S.lastId && p.length > 1){
+      var alt = p.filter(function(x){ return x.id !== S.lastId; });
+      pair = alt[Math.floor(Math.random()*alt.length)];
+    }
+    S.lastId = pair.id;
+    return pair;
+  }
+
+  function buildOptions(pair){
+    var ko = S.lang !== 'en';
+    var right = ko ? pair.ko.verb : pair.en.verb;
+    var wrongs = ko ? pair.wrong_ko : pair.wrong_en;
+    var arr = [{ v:right, ok:true, w:-1 }];
+    wrongs.forEach(function(w, i){ arr.push({ v:w, ok:false, w:i }); });
+    return shuffle(arr);
+  }
+
+  function renderRound(keepPhase){
+    S.cur = nextPair();
+    if(!S.cur){
+      el.slotNoun.textContent = '끝!';
+      el.slotNoun.classList.remove('rolling');
+      el.slotVerb.textContent = '🎉';
+      el.subNoun.textContent = '';
+      el.subVerb.textContent = '오답노트가 비었어요';
+      el.spinBtn.disabled = true;
+      el.judgeRow.hidden = true; el.quizRow.hidden = true;
+      el.result.hidden = true; el.hintCard.hidden = false;
+      S.phase = 'idle';
+      return false;
+    }
+    S.opts = buildOptions(S.cur);
+    S.pick = null;
+    el.slotNoun.textContent = nounText(S.cur);
+    el.slotNoun.classList.remove('rolling');
+    el.subNoun.textContent = nounSub(S.cur);
+    el.slotVerb.textContent = '?';
+    el.slotVerb.classList.add('dim');
+    el.subVerb.textContent = '';
+    el.judgeRow.hidden = true;
+    el.quizRow.innerHTML = '';
+    el.quizRow.hidden = true;
+    el.askLine.hidden = true;
+    el.result.hidden = true;
+    el.hintCard.hidden = false;
+    el.spinBtn.hidden = false;
+    el.spinBtn.disabled = false;
+    S.phase = 'idle';
+    if(!keepPhase) window.scrollTo({ top:0, behavior:'smooth' });
+    return true;
+  }
+
+  /* ── 룰렛 회전 ── */
+  function roll(node, bag, finalText, dur){
+    return new Promise(function(res){
+      var i = 0, n = bag.length || 1;
+      node.classList.remove('dim');
+      node.classList.add('rolling');
+      var iv = setInterval(function(){
+        node.textContent = bag[(i++) % n] || finalText;
+      }, 70);
+      setTimeout(function(){
+        clearInterval(iv);
+        node.textContent = finalText;
+        node.classList.remove('rolling');
+        try{
+          if(node.animate) node.animate([{ transform:'scale(1.18)' }, { transform:'scale(1)' }], { duration:230, easing:'ease-out' });
+        }catch(e){}
+        res();
+      }, dur);
+    });
+  }
+
+  function spin(){
+    if(S.phase !== 'idle' || S.busy || !S.cur) return;
+    S.busy = true;
+    S.phase = 'spinning';
+    el.spinBtn.disabled = true;
+    var noun = nounText(S.cur);
+    var bag = shuffle(pool().map(nounText)).filter(function(t){ return t && t !== noun; }).slice(0,7);
+    if(!bag.length) bag = [noun];
+
+    roll(el.slotNoun, bag, noun, 820).then(function(){
+      if(S.mode === 'quiz'){
+        el.spinBtn.hidden = true;
+        el.slotVerb.textContent = '❓';
+        el.slotVerb.classList.add('dim');
+        el.subVerb.textContent = '';
+        showQuiz();
+        S.phase = 'quiz';
+        S.busy = false;
+        return;
+      }
+      var pick;
+      if(S.forceLanding === true) pick = { ok:true, w:-1 };
+      else if(S.forceLanding === false) pick = { ok:false, w:Math.floor(Math.random()*3) };
+      else {
+        /* 정답과 오답이 반반(50:50)으로 나오게 해서 '무조건 ❌'로 찍는 편법을 줄인다 */
+        if(Math.random() < 0.5) pick = { ok:true, w:-1 };
+        else pick = { ok:false, w:Math.floor(Math.random()*3) };
+      }
+      S.forceLanding = null;
+      S.pick = pick;
+      var texts = S.opts.map(function(o){ return o.v; });
+      var bag2 = shuffle(texts.concat(texts)).slice(0,8);
+      roll(el.slotVerb, bag2, verbOf(S.cur, pick), 900).then(function(){
+        el.subVerb.textContent = verbSub(S.cur, pick);
+        el.judgeRow.hidden = false;
+        el.quizRow.hidden = true;
+        el.askLine.hidden = true;
+        el.spinBtn.hidden = true;
+        S.phase = 'judge';
+        S.busy = false;
+      });
+    });
+  }
+
+  function showQuiz(){
+    el.quizRow.innerHTML = S.opts.map(function(o, i){
+      return '<button type="button" data-i="' + i + '" data-testid="quiz-opt">' + esc(o.v) + '</button>';
+    }).join('');
+    el.quizRow.hidden = false;
+    el.askLine.hidden = false;
+    el.judgeRow.hidden = true;
+    el.spinBtn.hidden = true;
+  }
+
+  /* ── 판정 ── */
+  function settle(pair, good){
+    if(good){ S.mastered[pair.id] = 1; delete S.wrong[pair.id]; }
+    else { S.wrong[pair.id] = 1; }
+    save(); renderProgress(); renderThemes();
+  }
+
+  function judge(userSaysOK){
+    if(S.phase !== 'judge' || !S.pick) return;
+    var good = (userSaysOK === S.pick.ok);
+    S.phase = 'result';
+    el.judgeRow.hidden = true;
+    settle(S.cur, good);
+    S.lastGood = good;
+    showResult(good, S.pick, S.cur);
+  }
+
+  function quizPick(i){
+    if(S.phase !== 'quiz') return;
+    var opt = S.opts[i];
+    if(!opt) return;
+    var good = !!opt.ok;
+    S.phase = 'result';
+    el.quizRow.hidden = true;
+    el.askLine.hidden = true;
+    el.slotVerb.classList.remove('dim');
+    S.pick = { ok:opt.ok, w:opt.w };
+    el.slotVerb.textContent = opt.v;
+    el.subVerb.textContent = verbSub(S.cur, S.pick);
+    settle(S.cur, good);
+    S.lastGood = good;
+    showResult(good, S.pick, S.cur);
+  }
+
+  function showResult(good, pick, pair){
+    var koMode = S.lang !== 'en';
+    S.lastPick = { ok:pick.ok, w:pick.w };
+    el.verdict.textContent = good ? '🎉 정답이에요!' : '😅 아쉬워요!';
+    el.verdict.className = 'verdict ' + (good ? 'ok' : 'ng');
+
+    var chosen = { ok:pick.ok, v:verbOf(pair, pick) };
+    var mine = koMode ? (pair.ko.noun + ' ' + chosen.v) : (chosen.v + ' ' + pair.en.obj);
+    var right = koMode ? pair.ko.full : pair.en.full;
+    if(chosen.ok){
+      el.corr.innerHTML = '<span class="good">' + esc(mine) + ' ⭕</span>';
+    }else{
+      el.corr.innerHTML = '<span class="bad">' + esc(mine) + ' ❌</span>' +
+                          '<span class="arw">→</span>' +
+                          '<span class="good">' + esc(right) + ' ⭕</span>';
+    }
+    el.tip.innerHTML = '<b>💡</b> ' + esc(koMode ? pair.tip_ko : pair.tip_en);
+    if(!koMode) el.tip.innerHTML += '<span class="tipko">' + esc(pair.tip_ko) + '</span>';
+
+    el.koLine.textContent = pair.ko.full;
+    el.enLine.textContent = pair.en.full;
+    el.pron.textContent = pair.en.pron;
+    el.micBtn.textContent = '🎤 따라 말하기';
+    el.micBtn.classList.remove('rec');
+    el.nextBtn.textContent = '➡️ 다음 (' + count(S.mastered) + '/' + TOTAL + ')';
+
+    el.hintCard.hidden = true;
+    el.result.hidden = false;
+    el.result.classList.remove('pop');
+    void el.result.offsetWidth;
+    el.result.classList.add('pop');
+    try{ el.result.scrollIntoView({ behavior:'smooth', block:'nearest' }); }catch(e){}
+  }
+
+  function nextRound(){
+    if(S.phase !== 'result'){ return; }
+    S.busy = false;
+    renderRound();
+  }
+
+  /* ── 소리 ── */
+  var toastTimer = null;
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 2600);
+  }
+
+  function speak(text, lang, rate){
+    try{
+      if(!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined'){
+        toast('이 브라우저는 소리 내어 읽기를 지원하지 않아요. Chrome으로 열어 주세요.');
+        return;
+      }
+      var synth = window.speechSynthesis;
+      if(synth.cancel) synth.cancel();
+      var u = new window.SpeechSynthesisUtterance(text);
+      u.lang = (lang === 'en') ? 'en-US' : 'ko-KR';
+      u.rate = rate || 1;
+      u.pitch = 1;
+      try{
+        var vs = synth.getVoices ? synth.getVoices() : [];
+        var want = (lang === 'en') ? 'en' : 'ko';
+        for(var i=0;i<vs.length;i++){
+          var vl = (vs[i].lang || '').replace('_','-').toLowerCase();
+          if(vl.indexOf(want) === 0){ u.voice = vs[i]; break; }
+        }
+      }catch(e){}
+      synth.speak(u);
+    }catch(err){
+      toast('소리를 재생하지 못했어요. 화면을 한 번 누른 뒤 다시 해 보세요.');
+    }
+  }
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var micTimer = null;
+  function micReset(){
+    clearTimeout(micTimer);
+    el.micBtn.classList.remove('rec');
+    el.micBtn.textContent = '🎤 따라 말하기';
+  }
+  function micStart(){
+    var pair = S.cur;
+    if(!pair) return;
+    if(!SR){
+      toast('따라 말하기는 Chrome에서만 돼요. (지금 브라우저는 지원하지 않아요)');
+      return;
+    }
+    try{
+      var rec = new SR();
+      rec.lang = (S.lang === 'en') ? 'en-US' : 'ko-KR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      el.micBtn.classList.add('rec');
+      el.micBtn.textContent = '🎤 듣는 중…';
+      micTimer = setTimeout(function(){
+        try{ rec.stop(); }catch(e){}
+        micReset();
+        toast('소리가 잘 안 들려요. 마이크를 확인하고 다시 해 보세요.');
+      }, 9000);
+      rec.onresult = function(ev){
+        clearTimeout(micTimer);
+        micReset();
+        var said = '';
+        try{ said = (ev.results[0][0].transcript || '').trim(); }catch(e){}
+        var target = (S.lang === 'en') ? pair.en.full : pair.ko.full;
+        var norm = function(s){
+          return String(s).toLowerCase().replace(/[.,!?~·'"”“]/g, ' ').replace(/\s+/g, ' ').trim();
+        };
+        var tw = norm(target).split(' '), sw = norm(said).split(' ');
+        var hit = 0;
+        tw.forEach(function(w){ if(sw.indexOf(w) >= 0) hit++; });
+        if(tw.length && hit / tw.length >= 0.5) toast('👏 잘했어요! ' + said);
+        else toast('조금 달라요. 🔊로 다시 듣고 한 번 더! (' + said + ')');
+      };
+      rec.onerror = function(){
+        clearTimeout(micTimer);
+        micReset();
+        toast('잘 못 들었어요. 다시 한 번 말해 볼까요?');
+      };
+      rec.onend = function(){
+        clearTimeout(micTimer);
+        micReset();
+      };
+      rec.start();
+    }catch(err){
+      micReset();
+      toast('마이크를 쓸 수 없어요. 브라우저 설정을 확인해 주세요.');
+    }
+  }
+
+  /* ── 이벤트 ── */
+  el.langBar.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-lang]');
+    if(!b) return;
+    var lang = b.getAttribute('data-lang');
+    if(lang === S.lang) return;
+    S.lang = lang; save(); renderLang();
+    if(!S.cur) return;
+    S.opts = buildOptions(S.cur);
+    el.slotNoun.textContent = nounText(S.cur);
+    el.subNoun.textContent = nounSub(S.cur);
+    if(S.phase === 'result' && S.lastPick){
+      el.slotVerb.classList.remove('dim');
+      el.slotVerb.textContent = verbOf(S.cur, S.lastPick);
+      el.subVerb.textContent = verbSub(S.cur, S.lastPick);
+      showResult(S.lastGood, S.lastPick, S.cur);
+    }else if(S.phase === 'judge' && S.pick){
+      el.slotVerb.textContent = verbOf(S.cur, S.pick);
+      el.subVerb.textContent = verbSub(S.cur, S.pick);
+    }else if(S.phase === 'quiz'){
+      showQuiz();
+    }else if(S.phase === 'idle'){
+      el.slotVerb.textContent = '?';
+      el.slotVerb.classList.add('dim');
+      el.subVerb.textContent = '';
+      el.result.hidden = true;
+    }
+  });
+
+  el.themeBar.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-theme]');
+    if(!b) return;
+    var th = b.getAttribute('data-theme');
+    if(th === S.theme) return;
+    S.theme = th; S.queue = []; S.queueTheme = null; save();
+    renderThemes(); renderProgress();
+    S.busy = false;
+    if(!renderRound()) toast('오답노트가 비었어요. 먼저 몇 문제 풀어 볼까요?');
+  });
+
+  el.spinBtn.addEventListener('click', spin);
+  el.yesBtn.addEventListener('click', function(){ judge(true); });
+  el.noBtn.addEventListener('click', function(){ judge(false); });
+  el.quizRow.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-i]');
+    if(!b) return;
+    quizPick(parseInt(b.getAttribute('data-i'), 10));
+  });
+  el.nextBtn.addEventListener('click', nextRound);
+
+  el.speakRow.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-spk]');
+    if(b){
+      var pair = S.cur;
+      if(!pair) return;
+      var which = b.getAttribute('data-spk');
+      var rate = parseFloat(b.getAttribute('data-rate')) || 1;
+      speak(which === 'en' ? pair.en.full : pair.ko.full, which, rate);
+      return;
+    }
+    if(e.target.closest('#micBtn')) micStart();
+  });
+
+  el.modeBtn.addEventListener('click', function(){
+    S.mode = (S.mode === 'judge') ? 'quiz' : 'judge';
+    save(); renderMode();
+    S.busy = false;
+    renderRound();
+  });
+
+  el.wrongBtn.addEventListener('click', function(){
+    if(!count(S.wrong)){ toast('아직 오답이 없어요. 다 맞히고 있어요! ⭐'); return; }
+    S.theme = 'wrong'; S.queue = []; S.queueTheme = null; save();
+    renderThemes(); renderProgress();
+    S.busy = false; renderRound();
+    toast('오답노트 ' + count(S.wrong) + '개만 다시 풀어요');
+  });
+
+  el.resetBtn.addEventListener('click', function(){
+    if(!S.resetArm){
+      S.resetArm = true;
+      el.resetBtn.classList.add('arm');
+      el.resetBtn.textContent = '정말 지울까요?';
+      setTimeout(function(){
+        S.resetArm = false;
+        el.resetBtn.classList.remove('arm');
+        el.resetBtn.textContent = '↺ 기록 지우기';
+      }, 4000);
+      return;
+    }
+    S.resetArm = false;
+    S.mastered = {}; S.wrong = {}; S.queue = []; S.queueTheme = null;
+    save(); renderProgress(); renderThemes();
+    el.resetBtn.classList.remove('arm');
+    el.resetBtn.textContent = '↺ 기록 지우기';
+    toast('기록을 지웠어요. 처음부터 다시!');
+    S.busy = false;
+    if(S.theme === 'wrong'){ S.theme = 'all'; renderThemes(); }
+    renderRound();
+  });
+
+  function renderStarBoard(){
+    var rows = '';
+    THEMES.forEach(function(t){
+      var cells = PAIRS.filter(function(p){ return p.theme === t.id; }).map(function(p){
+        var cls = 'bcell' + (S.mastered[p.id] ? ' on' : (S.wrong[p.id] ? ' ng' : ''));
+        var mark = S.mastered[p.id] ? '★' : (S.wrong[p.id] ? '!' : '·');
+        return '<button type="button" class="' + cls + '" data-pair="' + esc(p.id) + '" aria-label="' + esc(p.ko.full) + '">' + mark + '</button>';
+      }).join('');
+      rows += '<div class="brow"><span class="em" aria-hidden="true">' + t.emoji + '</span>' + cells + '</div>';
+    });
+    el.boardGrid.innerHTML = rows;
+    el.sbCount.textContent = count(S.mastered) + ' / ' + TOTAL;
+    el.boardShow.textContent = '칸을 누르면 그 짝꿍이 보여요';
+  }
+  function openStarBoard(){ renderStarBoard(); el.starBoard.classList.add('show'); }
+  function closeStarBoard(){ el.starBoard.classList.remove('show'); }
+
+  function openGuide(){ el.guide.classList.add('show'); }
+  function closeGuide(){ el.guide.classList.remove('show'); }
+  el.startBtn.addEventListener('click', closeGuide);
+  el.guideX.addEventListener('click', closeGuide);
+  el.helpBtn.addEventListener('click', openGuide);
+  el.boardBtn.addEventListener('click', openStarBoard);
+  el.starBoardX.addEventListener('click', closeStarBoard);
+  el.starBoard.addEventListener('click', function(e){ if(e.target === el.starBoard) closeStarBoard(); });
+  el.boardGrid.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-pair]');
+    if(!b) return;
+    var id = b.getAttribute('data-pair'), pair = null;
+    for(var i=0;i<PAIRS.length;i++){ if(PAIRS[i].id === id){ pair = PAIRS[i]; break; } }
+    if(!pair) return;
+    var state = S.mastered[pair.id] ? '⭐' : (S.wrong[pair.id] ? '📕' : '·');
+    el.boardShow.textContent = state + ' ' + pair.ko.full + '  ·  ' + pair.en.full;
+  });
+  el.guide.addEventListener('click', function(e){ if(e.target === el.guide) closeGuide(); });
+
+  document.addEventListener('keydown', function(e){
+    if(el.guide.classList.contains('show')){
+      if(e.key === 'Enter' || e.key === 'Escape'){ closeGuide(); }
+      return;
+    }
+    if(el.starBoard.classList.contains('show')){
+      if(e.key === 'Escape') closeStarBoard();
+      return;
+    }
+    if(e.key === ' ' || e.key === 'Spacebar'){ e.preventDefault(); spin(); }
+    if(S.phase === 'judge' && (e.key === '1' || e.key === 'ArrowLeft')) judge(true);
+    if(S.phase === 'judge' && (e.key === '2' || e.key === 'ArrowRight')) judge(false);
+    if(S.phase === 'result' && (e.key === 'Enter' || e.key === 'ArrowRight')) nextRound();
+  });
+
+  /* ── 시작 ── */
+  load();
+  renderLang(); renderThemes(); renderProgress(); renderMode();
+  renderRound();
+
+  /* 테스트·검증용 (읽기 전용 + 정답 지정) */
+  window.__CR = {
+    data: DATA,
+    get state(){
+      return {
+        phase:S.phase, lang:S.lang, theme:S.theme, mode:S.mode,
+        mastered:count(S.mastered), wrong:count(S.wrong),
+        curId:S.cur && S.cur.id, cur:S.cur, opts:S.opts, pick:S.pick,
+        landedVerb:verbOf(S.cur, S.pick), landedOK:S.pick ? S.pick.ok : null
+      };
+    },
+    setLanding:function(v){ S.forceLanding = v; }
+  };
+})();
+</script>
+</body>
+</html>
