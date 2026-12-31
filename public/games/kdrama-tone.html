@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120b2e">
+<meta name="description" content="K-드라마 클리셰 상황 × 4가지 말투 변신 + 말투 퀴즈 + 무료 발음 듣기·따라 말하기 (오리지널 패러디 창작 대사 · 정식 버전)">
+<title>🎬 K-드라마 말투 변신</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Nanum Gothic",sans-serif;
+    color:#fff; min-height:100vh; position:relative; overflow-x:hidden;
+    background:#120b2e;
+    background-image:
+      radial-gradient(900px 520px at 12% -8%, rgba(236,72,153,.38), transparent 62%),
+      radial-gradient(760px 480px at 96% 8%, rgba(59,130,246,.34), transparent 60%),
+      radial-gradient(700px 520px at 50% 108%, rgba(251,191,36,.20), transparent 62%),
+      linear-gradient(180deg,#170d38 0%,#120b2e 46%,#0d0822 100%);
+    background-attachment:fixed;
+  }
+  button{font:inherit;color:inherit}
+  [hidden]{display:none !important}
+  .wrap{max-width:600px;margin:0 auto;padding:10px 12px 26px;position:relative;z-index:1}
+
+  /* ── header ───────────────────────────── */
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 6px}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .logo{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;font-size:23px;
+    background:linear-gradient(140deg,#ff5fa2,#ff8a3d);box-shadow:0 8px 20px -6px rgba(255,95,162,.7)}
+  .brand h1{margin:0;font-size:19px;line-height:1.15;font-weight:900;letter-spacing:-.02em;white-space:nowrap}
+  .brand .sub{margin:2px 0 0;font-size:11px;color:#c9bdf5;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbtns{display:flex;gap:6px;flex:0 0 auto}
+  .iconbtn{width:42px;height:42px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+    font-size:19px;cursor:pointer;display:grid;place-items:center;transition:transform .12s,background .2s}
+  .iconbtn:active{transform:scale(.94)}
+  .iconbtn.off{background:rgba(255,255,255,.04);opacity:.85}
+
+  .badge{display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;font-size:11px;line-height:1.3;color:#ffe6b0;word-break:keep-all;
+    background:rgba(255,209,102,.10);border:1px solid rgba(255,209,102,.32);border-radius:999px;padding:5px 10px;margin:4px 0 10px}
+
+  /* ── ko-KR 음성 없음 안내 1줄 ─────────── */
+  .voicenote{margin:-5px 0 10px;padding:7px 11px;border-radius:12px;font-size:11.5px;line-height:1.4;font-weight:700;color:#ffe2a8;word-break:keep-all;
+    background:rgba(255,159,64,.12);border:1px solid rgba(255,170,80,.38)}
+
+  /* ── tabs ─────────────────────────────── */
+  .tabs{display:flex;gap:5px;padding:5px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);margin-bottom:12px}
+  .tab{flex:1 1 0;min-width:0;border:0;border-radius:14px;padding:10px 2px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;
+    background:transparent;color:#cfc4f2;transition:background .2s,color .2s,transform .1s}
+  .tab:active{transform:scale(.97)}
+  .tab.on{color:#2a1400;background:linear-gradient(140deg,#ffd166,#ffb347);box-shadow:0 6px 16px -6px rgba(255,190,70,.75)}
+  .panel{display:none}
+  .panel.on{display:block;animation:fadein .25s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ── step headings ────────────────────── */
+  .stephead{display:flex;align-items:center;gap:7px;margin:12px 2px 7px;font-size:14.5px;font-weight:900;letter-spacing:-.01em}
+  .stephead .num{width:22px;height:22px;flex:0 0 22px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:900;color:#2a1400;
+    background:linear-gradient(140deg,#ffd166,#ffb347)}
+  .stephead small{font-size:11px;font-weight:700;color:#b9abe8;margin-left:auto;white-space:nowrap}
+
+  /* ── situation grid ───────────────────── */
+  .sits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .sit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;padding:5px 2px;border-radius:14px;cursor:pointer;
+    border:1.5px solid rgba(255,255,255,.13);background:rgba(255,255,255,.07);transition:transform .12s,background .2s,border-color .2s,box-shadow .2s}
+  .sit .emo{font-size:20px;line-height:1.1}
+  .sit .nm{font-size:12px;font-weight:800;line-height:1.15;white-space:nowrap}
+  .sit:active{transform:scale(.95)}
+  .sit.on{background:linear-gradient(150deg,#ffe08a,#ffc247);border-color:#fff3c4;color:#2a1400;box-shadow:0 8px 18px -8px rgba(255,200,70,.85);transform:translateY(-1px)}
+
+  /* ── tone buttons ─────────────────────── */
+  .tones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .tone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:84px;padding:8px 2px;border-radius:18px;cursor:pointer;overflow:hidden;
+    border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);transition:transform .12s,box-shadow .25s,border-color .2s,background .25s}
+  .tone .temo{font-size:27px;line-height:1.1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+  .tone .tko{font-size:16px;font-weight:900;line-height:1.2;margin-top:1px}
+  .tone .ten{font-size:10px;font-weight:700;color:#c9bdf5;letter-spacing:.02em}
+  .tone:active{transform:scale(.95)}
+  .tone.on{color:#fff;border-color:rgba(255,255,255,.85);transform:translateY(-2px) scale(1.02)}
+  .tone.on .ten{color:rgba(255,255,255,.88)}
+  .tone.on[data-t="office"]{background:linear-gradient(150deg,#1e40af,#3b82f6 60%,#7dd3fc);box-shadow:0 10px 22px -8px rgba(59,130,246,.9)}
+  .tone.on[data-t="friend"]{background:linear-gradient(150deg,#c2410c,#f97316 60%,#fcd34d);box-shadow:0 10px 22px -8px rgba(249,115,22,.9)}
+  .tone.on[data-t="sageuk"]{background:linear-gradient(150deg,#7f1d1d,#c0262a 60%,#e2b04a);box-shadow:0 10px 22px -8px rgba(220,38,38,.9)}
+  .tone.on[data-t="romance"]{background:linear-gradient(150deg,#9d174d,#ec4899 60%,#fda4af);box-shadow:0 10px 22px -8px rgba(236,72,153,.9)}
+
+  /* ── tone card ────────────────────────── */
+  .tonecard{position:relative;margin-top:12px;border-radius:26px;padding:14px 14px 13px;overflow:hidden;color:#fff;
+    border:2px solid rgba(255,255,255,.22);
+    background:linear-gradient(140deg,var(--t1),var(--t2) 55%,var(--t3));
+    box-shadow:0 20px 44px -16px var(--glow), inset 0 1px 0 rgba(255,255,255,.28);
+    transition:background .35s ease, box-shadow .35s ease}
+  .tonecard[data-tone="office"]{--t1:#10255f;--t2:#1d4ed8;--t3:#4f9cf9;--glow:rgba(37,99,235,.75)}
+  .tonecard[data-tone="friend"]{--t1:#9a3412;--t2:#f97316;--t3:#fbbf24;--glow:rgba(249,115,22,.75)}
+  .tonecard[data-tone="sageuk"]{--t1:#4c0d13;--t2:#a51d22;--t3:#d4a24a;--glow:rgba(185,28,28,.75)}
+  .tonecard[data-tone="romance"]{--t1:#831843;--t2:#db2777;--t3:#fb7185;--glow:rgba(219,39,119,.75)}
+  .tonecard::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.28),transparent 55%)}
+  .tonecard .water{position:absolute;right:-8px;bottom:-18px;font-size:128px;line-height:1;opacity:.16;transform:rotate(-12deg);pointer-events:none;user-select:none}
+  .tonecard.pop{animation:pop .5s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes pop{0%{transform:scale(.955) rotate(-.7deg)}55%{transform:scale(1.028) rotate(.45deg)}100%{transform:scale(1) rotate(0)}}
+  .tc-in{position:relative;z-index:1}
+  .tc-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;
+    background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.3);white-space:nowrap}
+  .chip.tonechip{background:rgba(255,255,255,.24)}
+  .tc-setup{margin:6px 0 0;font-size:11.5px;line-height:1.35;color:rgba(255,255,255,.88);font-weight:600}
+  .tc-ko{margin:9px 0 0;font-size:clamp(24px,7.6vw,40px);line-height:1.22;font-weight:900;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere;
+    text-shadow:0 3px 0 rgba(0,0,0,.18),0 8px 22px rgba(0,0,0,.25)}
+  .tc-rom{margin:7px 0 0;font-size:13.5px;line-height:1.4;font-weight:700;color:rgba(255,255,255,.9);letter-spacing:.005em;word-break:break-word}
+  .tc-listen{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
+  .lbtn{border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:8px 13px;font-size:13.5px;font-weight:800;cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px;min-height:40px;transition:transform .12s,background .2s}
+  .lbtn:active{transform:scale(.95);background:rgba(255,255,255,.3)}
+  .tc-panel{margin-top:12px;background:rgba(255,255,255,.95);color:#241640;border-radius:16px;padding:10px 12px 9px;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
+  .tc-panel .lbl{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#7c3aed;background:#f1eaff;border-radius:6px;padding:1px 6px;margin-right:5px;vertical-align:2px}
+  .tc-en{margin:0;font-size:15.5px;font-weight:800;line-height:1.4;color:#241640}
+  .tc-desc{margin:5px 0 0;font-size:13px;line-height:1.45;color:#514a78;font-weight:600}
+  .descrow{display:flex;justify-content:flex-end;margin-top:6px}
+  .desctoggle{border:0;background:#f1eaff;color:#5b21b6;font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 10px;cursor:pointer}
+  .desctoggle:active{transform:scale(.96)}
+
+  /* ── quiz ─────────────────────────────── */
+  .scorebar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .sc{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 2px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+  .sc span{font-size:11px;font-weight:700;color:#c9bdf5;white-space:nowrap}
+  .sc b{font-size:19px;font-weight:900;line-height:1.15}
+  .progline{display:flex;align-items:center;gap:8px;margin:10px 2px 8px}
+  .progline span{font-size:12.5px;font-weight:800;color:#e6dcff;white-space:nowrap}
+  .prog{flex:1 1 auto;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#ffd166,#ff7ab6);transition:width .3s ease}
+  .qcard{position:relative;border-radius:24px;padding:14px 14px 14px;background:linear-gradient(155deg,#261a5c,#1a1142 70%);border:1.5px solid rgba(255,255,255,.16);
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.8)}
+  .qcard.pop{animation:pop .4s cubic-bezier(.2,1.3,.4,1)}
+  .qcard.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .qtop{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .qtop .chip{background:rgba(255,209,102,.16);border-color:rgba(255,209,102,.45);color:#ffe6b0}
+  .qko{margin:10px 0 0;font-size:clamp(22px,6.8vw,32px);font-weight:900;line-height:1.25;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;color:#fff}
+  .qrom{margin:6px 0 0;font-size:13px;font-weight:700;color:#cfc4f2;word-break:break-word}
+  .qask{margin:11px 0 8px;font-size:14px;font-weight:900;color:#ffd166}
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:70px;padding:7px 4px;border-radius:16px;cursor:pointer;
+    border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);transition:transform .12s,background .2s,border-color .2s}
+  .opt .oemo{font-size:24px;line-height:1.15}
+  .opt .oko{font-size:15.5px;font-weight:900;line-height:1.25}
+  .opt .oen{font-size:10px;font-weight:700;color:#c9bdf5}
+  .opt:active{transform:scale(.96)}
+  .opt.correct{background:linear-gradient(150deg,#15803d,#22c55e);border-color:#bbf7d0;color:#fff;box-shadow:0 8px 20px -8px rgba(34,197,94,.9)}
+  .opt.correct .oen{color:rgba(255,255,255,.9)}
+  .opt.wrong{background:linear-gradient(150deg,#991b1b,#ef4444);border-color:#fecaca;animation:shake .3s}
+  .opt.correct.picked-ok{animation:pop .4s cubic-bezier(.2,1.3,.4,1)}
+  .opt:disabled{cursor:default}
+  .opts.locked .opt:not(.correct):not(.wrong){opacity:.5}
+  .fb{min-height:22px;margin-top:10px;font-size:14.5px;font-weight:900;text-align:center;line-height:1.35}
+  .fb.ok{color:#86efac}
+  .fb.bad{color:#fca5a5}
+  .btn{border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;border-radius:14px;padding:11px 14px;font-size:14.5px;font-weight:900;cursor:pointer;
+    min-height:46px;transition:transform .12s,background .2s}
+  .btn:active{transform:translateY(1px) scale(.98)}
+  .btn.primary{background:linear-gradient(140deg,#ffd166,#ff9f43);color:#2a1400;border-color:#fff3c4;box-shadow:0 10px 22px -10px rgba(255,190,70,.9)}
+  .btn.next{display:block;width:100%;margin-top:10px;background:linear-gradient(140deg,#ffd166,#ff9f43);color:#2a1400;border-color:#fff3c4}
+  .summary{text-align:center;border-radius:24px;padding:18px 14px 16px;background:linear-gradient(155deg,#2a1a63,#1a1142 70%);border:1.5px solid rgba(255,255,255,.16)}
+  .summary.pop{animation:pop .5s cubic-bezier(.2,1.3,.4,1)}
+  .sum-emoji{font-size:52px;line-height:1.1}
+  .summary h3{margin:6px 0 0;font-size:20px;font-weight:900}
+  .sum-score{margin-top:6px;font-weight:900}
+  .sum-score b{font-size:44px;line-height:1;background:linear-gradient(140deg,#ffd166,#ff7ab6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sum-score span{font-size:14px;color:#c9bdf5;margin-left:4px;font-weight:800}
+  #sumMsg{margin:8px 4px 0;font-size:13.5px;line-height:1.5;color:#e6dcff;font-weight:600}
+  .sum-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 14px}
+  .sum-stats div{display:flex;flex-direction:column;align-items:center;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);padding:6px 2px}
+  .sum-stats span{font-size:11px;color:#c9bdf5;font-weight:700}
+  .sum-stats b{font-size:17px;font-weight:900}
+  #quizAgain{width:100%}
+
+  /* ── speak tab ────────────────────────── */
+  .speaktone{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .st{border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:#fff;border-radius:14px;padding:9px 2px;font-size:13.5px;font-weight:900;cursor:pointer;min-height:44px;
+    white-space:nowrap;transition:transform .12s,background .2s,border-color .2s}
+  .st:active{transform:scale(.96)}
+  .st.on[data-t="office"]{background:linear-gradient(150deg,#1e40af,#3b82f6);border-color:#bfdbfe}
+  .st.on[data-t="friend"]{background:linear-gradient(150deg,#c2410c,#f97316);border-color:#fed7aa}
+  .st.on[data-t="sageuk"]{background:linear-gradient(150deg,#7f1d1d,#c0262a);border-color:#fecaca}
+  .st.on[data-t="romance"]{background:linear-gradient(150deg,#9d174d,#ec4899);border-color:#fbcfe8}
+  .scard{margin-top:10px;padding-bottom:12px}
+  .sko{margin:9px 0 0;font-size:clamp(22px,6.6vw,34px);line-height:1.22;font-weight:900;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+  .srom{margin:6px 0 0;font-size:13px;font-weight:700;color:rgba(255,255,255,.9);word-break:break-word}
+  .sen{margin:8px 0 0;font-size:14px;font-weight:800;color:#fff;background:rgba(0,0,0,.22);border-radius:12px;padding:7px 10px;line-height:1.4}
+  .sbtns{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap}
+  .sbtns .lbtn{min-height:42px}
+  .micbox{margin-top:10px;border-radius:22px;padding:12px;background:linear-gradient(155deg,#261a5c,#1a1142 70%);border:1.5px solid rgba(255,255,255,.16);text-align:center}
+  .micbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:62px;border-radius:18px;border:2px solid #fff3c4;cursor:pointer;
+    background:linear-gradient(140deg,#ffd166,#ff9f43);color:#2a1400;font-size:17px;font-weight:900;box-shadow:0 12px 26px -12px rgba(255,190,70,.95);transition:transform .12s}
+  .micbtn:active{transform:scale(.98)}
+  .micbtn .micemo{font-size:24px;line-height:1}
+  .micbtn.listening{background:linear-gradient(140deg,#ff5fa2,#c026d3);color:#fff;border-color:#fbcfe8;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,95,162,.55)}50%{box-shadow:0 0 0 12px rgba(255,95,162,0)}}
+  .micstatus{margin:9px 2px 0;font-size:13px;font-weight:700;color:#e6dcff;line-height:1.4}
+  .sresult{margin-top:11px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);padding:11px 10px 10px}
+  .pct{display:flex;align-items:baseline;justify-content:center;gap:2px;line-height:1}
+  .pct b{font-size:46px;font-weight:900;background:linear-gradient(140deg,#ffd166,#ff7ab6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .pct span{font-size:18px;font-weight:900;color:#ffd166}
+  .pctmsg{margin:6px 0 0;font-size:14.5px;font-weight:900;line-height:1.4}
+  .heard{margin:6px 0 0;font-size:12.5px;color:#c9bdf5;font-weight:600;word-break:break-word}
+  .selfcheck{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap;justify-content:center}
+  .selfcheck .btn{flex:1 1 130px}
+  .selfcheck .btn.ok{background:linear-gradient(140deg,#15803d,#22c55e);border-color:#bbf7d0}
+
+  /* ── footer ───────────────────────────── */
+  footer{margin-top:22px;text-align:center;padding:0 4px}
+  footer .fnote{font-size:11px;line-height:1.5;color:#b9abe8;margin:0 0 6px;word-break:keep-all}
+  footer .fbrand{font-size:12.5px;font-weight:800;color:#fff;margin:0 0 2px;line-height:1.5;word-break:keep-all}
+  footer .fcontact{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;font-size:12.5px;font-weight:800;color:#fff;margin:0 0 5px;line-height:1.5}
+  footer .fcontact .sep{color:#8f82c4}
+  footer a{color:#ffd166;text-decoration:none;white-space:nowrap}
+  footer .fver{font-size:10.5px;color:#8f82c4;margin:0;letter-spacing:.01em}
+
+  /* ── guide overlay ────────────────────── */
+  .overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;
+    background:rgba(8,4,22,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadein .2s ease}
+  .guide-card{width:100%;max-width:430px;max-height:94vh;overflow:auto;border-radius:28px;padding:18px 16px 14px;text-align:center;
+    background:linear-gradient(165deg,#2c1b68 0%,#1c1147 55%,#180e3c 100%);border:2px solid rgba(255,255,255,.22);
+    box-shadow:0 30px 70px -20px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.25);animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
+  .g-emoji{font-size:40px;line-height:1.1}
+  .guide-card h2{margin:4px 0 0;font-size:23px;font-weight:900;letter-spacing:-.02em}
+  .g-sub{margin:4px 0 12px;font-size:13.5px;font-weight:800;color:#ffd166}
+  .g-sub span{font-size:11px;color:#b9abe8;font-weight:700;margin-left:4px}
+  .g-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+  .g-steps li{display:flex;align-items:center;gap:10px;border-radius:18px;padding:10px 10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+  .gnum{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:900;color:#2a1400;background:linear-gradient(140deg,#ffd166,#ffb347)}
+  .g-steps li div{flex:1 1 auto;min-width:0}
+  .g-steps b{display:block;font-size:15.5px;font-weight:900;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+  .g-steps small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:#d9d0f7;font-weight:600;word-break:keep-all}
+  .gemo{flex:0 0 auto;font-size:19px;letter-spacing:-2px;white-space:nowrap}
+  .bigstart{display:block;width:100%;margin-top:14px;min-height:58px;border-radius:18px;border:2px solid #fff3c4;cursor:pointer;
+    background:linear-gradient(140deg,#ffd166,#ff9f43);color:#2a1400;font-size:20px;font-weight:900;letter-spacing:-.01em;
+    box-shadow:0 14px 28px -12px rgba(255,190,70,.95);transition:transform .12s}
+  .bigstart:active{transform:scale(.98)}
+  .g-note{margin:10px 2px 0;font-size:11px;line-height:1.45;color:#c9bdf5;word-break:keep-all}
+  .g-note b{color:#ffe6b0}
+
+  @media (min-width:700px){
+    .wrap{padding-top:18px}
+    .brand h1{font-size:22px}
+    .tc-ko{font-size:40px}
+    .qko{font-size:34px}
+  }
+  @media (max-width:340px){
+    .sit .nm{font-size:11px}
+    .tone .tko{font-size:14px}
+    .tab{font-size:12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🎬</div>
+      <div style="min-width:0">
+        <h1>K-드라마 말투 변신</h1>
+        <p class="sub">K-Drama Tone Switch · 40문장</p>
+      </div>
+    </div>
+    <div class="topbtns">
+      <button type="button" class="iconbtn" id="soundBtn" aria-label="소리 켜기/끄기" aria-pressed="true" title="소리 켜짐">🔊</button>
+      <button type="button" class="iconbtn" id="guideBtn" aria-label="사용법 보기" title="사용법">❓</button>
+    </div>
+  </header>
+
+  <div class="badge">🛡️ 오리지널 패러디 창작 대사 · 실제 드라마 영상/음원 미사용</div>
+  <p class="voicenote" id="voiceNote" data-testid="voice-note" hidden></p>
+
+  <nav class="tabs" role="tablist" aria-label="메뉴">
+    <button type="button" class="tab on" role="tab" data-tab="transform" aria-selected="true">① 말투 변신</button>
+    <button type="button" class="tab" role="tab" data-tab="quiz" aria-selected="false">② 말투 퀴즈</button>
+    <button type="button" class="tab" role="tab" data-tab="speak" aria-selected="false">③ 따라 말하기</button>
+  </nav>
+
+  <main>
+    <!-- ① 말투 변신 -->
+    <section class="panel on" id="tab-transform" role="tabpanel">
+      <div class="stephead"><span class="num">1</span> 상황 고르기 <small>Pick a situation</small></div>
+      <div class="sits" id="sitGrid"></div>
+
+      <div class="stephead"><span class="num">2</span> 말투를 눌러 변신! <small>Tap a tone · 촥!</small></div>
+      <div class="tones" id="toneBtns"></div>
+
+      <div class="stephead"><span class="num">3</span> 대사 듣고 따라 하기 <small>Listen!</small></div>
+      <div class="tonecard" id="tCard" data-tone="office">
+        <div class="water" id="tcEmoji" aria-hidden="true">👔</div>
+        <div class="tc-in">
+          <div class="tc-top">
+            <span class="chip" id="tcSit">🍚 밥 안부</span>
+            <span class="chip tonechip" id="tcToneBadge">👔 직장</span>
+          </div>
+          <p class="tc-setup" id="tcSetup"></p>
+          <div class="tc-ko" id="tcKo">식사하셨습니까?</div>
+          <div class="tc-rom" id="tcRom">Sik-sa-ha-syeot-seum-ni-kka?</div>
+          <div class="tc-listen">
+            <button type="button" class="lbtn" id="btnSay">🔊 듣기</button>
+            <button type="button" class="lbtn" id="btnSlow">🐢 천천히 0.7배속</button>
+          </div>
+          <div class="tc-panel">
+            <p class="tc-en"><span class="lbl">EN</span><span id="tcEn">Have you had your meal?</span></p>
+            <p class="tc-desc" id="tcDesc"></p>
+            <div class="descrow"><button type="button" class="desctoggle" id="descToggle">🇰🇷 한국어 설명</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 말투 퀴즈 -->
+    <section class="panel" id="tab-quiz" role="tabpanel">
+      <div class="scorebar">
+        <div class="sc"><span>🏆 점수</span><b id="qScore">0</b></div>
+        <div class="sc"><span>🔥 콤보</span><b id="qCombo">0</b></div>
+        <div class="sc"><span>👑 최고</span><b id="qBest">0</b></div>
+      </div>
+      <div class="progline"><span id="qProg">문제 1 / 10</span><div class="prog"><i id="qBar"></i></div></div>
+
+      <div class="qcard" id="quizCard">
+        <div class="qtop"><span class="chip" id="qSit">🍚 밥 안부</span><span class="chip" id="qNum">Q1</span></div>
+        <div class="qko" id="qKo"></div>
+        <div class="qrom" id="qRom"></div>
+        <p class="qask">🤔 이 말투, 누구한테 쓰는 말일까요?</p>
+        <div class="opts" id="qOpts"></div>
+        <div class="fb" id="qFb" aria-live="polite"></div>
+        <button type="button" class="btn next" id="qNext" hidden>다음 문제 ▶</button>
+      </div>
+
+      <div class="summary" id="quizSummary" hidden>
+        <div class="sum-emoji" id="sumEmoji">🎉</div>
+        <h3 id="sumTitle">10문제 완성!</h3>
+        <div class="sum-score"><b id="sumScore">0</b><span>/ 100점</span></div>
+        <p id="sumMsg"></p>
+        <div class="sum-stats">
+          <div><span>정답</span><b id="sumCorrect">0</b></div>
+          <div><span>최고 콤보</span><b id="sumCombo">0</b></div>
+          <div><span>최고 점수</span><b id="sumBest">0</b></div>
+        </div>
+        <button type="button" class="btn primary" id="quizAgain">🔄 다시 도전</button>
+      </div>
+    </section>
+
+    <!-- ③ 따라 말하기 -->
+    <section class="panel" id="tab-speak" role="tabpanel">
+      <div class="stephead"><span class="num">1</span> 말투 고르기 <small>Pick a tone</small></div>
+      <div class="speaktone" id="speakTones"></div>
+
+      <div class="stephead"><span class="num">2</span> 대사 듣고 <small>Listen first</small></div>
+      <div class="tonecard scard" id="sCard" data-tone="office">
+        <div class="water" id="sEmoji" aria-hidden="true">👔</div>
+        <div class="tc-in">
+          <div class="tc-top">
+            <span class="chip" id="sSit">🍚 밥 안부</span>
+            <span class="chip tonechip" id="sToneBadge">👔 직장</span>
+          </div>
+          <div class="sko" id="sKo"></div>
+          <div class="srom" id="sRom"></div>
+          <div class="sen" id="sEn"></div>
+          <div class="sbtns">
+            <button type="button" class="lbtn" id="sSay">🔊 듣기</button>
+            <button type="button" class="lbtn" id="sSlow">🐢 0.7배속</button>
+            <button type="button" class="lbtn" id="sOther">🔄 다른 문장</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stephead"><span class="num">3</span> 🎤 따라 말하고 일치율 확인! <small>Speak!</small></div>
+      <div class="micbox">
+        <button type="button" class="micbtn" id="micBtn"><span class="micemo" aria-hidden="true">🎤</span><span id="micLabel">따라 말하기 시작</span></button>
+        <p class="micstatus" id="micStatus" aria-live="polite">버튼을 누르고 또박또박 말해 보세요!</p>
+        <div class="sresult" id="sResult" hidden aria-live="polite">
+          <div class="pct" id="sPctWrap" hidden><b id="sPct">0</b><span>%</span></div>
+          <p class="pctmsg" id="sMsg"></p>
+          <p class="heard" id="sHeard" hidden></p>
+          <div class="selfcheck" id="selfCheck" hidden>
+            <button type="button" class="btn ok" id="selfOk">😀 잘 말했어요</button>
+            <button type="button" class="btn" id="selfAgain">🔁 다시 해 볼게요</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p class="fnote">🛡️ 오리지널 패러디 창작 대사 · 실제 드라마 제목·배우·장면·영상·OST·유명 대사 미사용</p>
+    <p class="fbrand">배움누리 · 코리언클릭 국제교육원</p>
+    <p class="fcontact"><a href="tel:+821033378858">010-3337-8858</a><span class="sep" aria-hidden="true">|</span><a href="mailto:contact@battlelingo.com">contact@battlelingo.com</a></p>
+    <p class="fver">정식 버전 v1.0 · ₩0 · 외부 요청 0 · 오프라인 동작</p>
+  </footer>
+</div>
+
+<!-- 3초 안내 카드 -->
+<div class="overlay" id="guide" hidden>
+  <div class="guide-card" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+    <div class="g-emoji" aria-hidden="true">🎬✨</div>
+    <h2 id="gTitle">K-드라마 말투 변신</h2>
+    <p class="g-sub">3초면 바로 이해! <span>How it works</span></p>
+    <ol class="g-steps">
+      <li><span class="gnum">1</span><div><b>상황 고르기</b><small>10가지 드라마 상황 중 하나를 콕! 누르세요.</small></div><span class="gemo" aria-hidden="true">🍚</span></li>
+      <li><span class="gnum">2</span><div><b>4가지 말투 눌러 비교·듣기</b><small>👔직장 😎친구 👑사극 💘로맨스 — 누르면 대사가 촥! 바뀌고 소리로 들려요.</small></div><span class="gemo" aria-hidden="true">💘</span></li>
+      <li><span class="gnum">3</span><div><b>퀴즈 · 따라 말하기</b><small>말투 퀴즈로 맞히고, 🎤 마이크로 대사를 따라 말해요!</small></div><span class="gemo" aria-hidden="true">🎤</span></li>
+    </ol>
+    <button type="button" class="bigstart" id="guideStart">시작하기 ▶</button>
+    <p class="g-note">🛡️ 모든 대사는 새로 쓴 <b>오리지널 패러디</b> · 실제 드라마 영상·음원·유명 대사 미사용</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ══════════════ 데이터 (오리지널 패러디 창작 대사 40개) ══════════════ */
+  var TONES = {
+    office:  { id:'office',  emoji:'👔', ko:'직장',   en:'Office',  short:'공손',   tagKo:'회사 공손 말투',      tagEn:'Polite office-speak' },
+    friend:  { id:'friend',  emoji:'😎', ko:'친구',   en:'Friend',  short:'반말',   tagKo:'친한 친구 말투',      tagEn:'Casual friend-talk' },
+    sageuk:  { id:'sageuk',  emoji:'👑', ko:'사극',   en:'Sageuk',  short:'사극체', tagKo:'조선시대 사극 말투',  tagEn:'Historical drama speak' },
+    romance: { id:'romance', emoji:'💘', ko:'로맨스', en:'Romance', short:'설렘',   tagKo:'설렘 가득 로맨스 말투', tagEn:'Romance drama speak' }
+  };
+  var TONE_ORDER = ['office','friend','sageuk','romance'];
+
+  var SITS = [
+    { id:'meal',    emoji:'🍚', ko:'밥 안부', full:'밥 안부',   en:'Meal check-in', setup_ko:'점심시간, 밥 먹었는지 묻는 상황',        setup_en:'Lunchtime — asking if someone has eaten.' },
+    { id:'angry',   emoji:'😤', ko:'화남',    full:'화남·갈등', en:'Anger',         setup_ko:'화가 치밀어 오르는 상황',                setup_en:'You are about to lose your temper.' },
+    { id:'crush',   emoji:'💓', ko:'고백',    full:'고백·설렘', en:'Confession',    setup_ko:'좋아한다는 말을 꺼내는 순간',            setup_en:'The moment you finally say you like someone.' },
+    { id:'sorry',   emoji:'🙇', ko:'사과',    full:'사과',      en:'Apology',       setup_ko:'잘못하고 사과해야 하는 상황',            setup_en:'You messed up and owe an apology.' },
+    { id:'comfort', emoji:'🤗', ko:'위로',    full:'위로',      en:'Comfort',       setup_ko:'지친 사람을 위로하는 상황',              setup_en:'Someone is exhausted and needs comfort.' },
+    { id:'favor',   emoji:'🙏', ko:'부탁',    full:'부탁',      en:'A favor',       setup_ko:'부탁할 일이 생긴 상황',                  setup_en:'You need to ask for a small favor.' },
+    { id:'refuse',  emoji:'🙅', ko:'거절',    full:'거절',      en:'Saying no',     setup_ko:'싫은 부탁을 거절하는 상황',              setup_en:'You have to say no to a request.' },
+    { id:'thanks',  emoji:'💐', ko:'감사',    full:'감사',      en:'Thank you',     setup_ko:'고마운 마음을 전하는 상황',              setup_en:'You want to say thank you.' },
+    { id:'bye',     emoji:'👋', ko:'작별',    full:'작별',      en:'Farewell',      setup_ko:'헤어지는 순간',                          setup_en:'The moment you have to say goodbye.' },
+    { id:'shock',   emoji:'😲', ko:'놀람',    full:'놀람·반전', en:'Shock & twist', setup_ko:'깜짝 놀랄 일이 벌어진 상황',              setup_en:'Something shocking just happened.' }
+  ];
+
+  var LINES = [
+    /* 1. 밥 안부 */
+    { sit:'meal', tone:'office', ko:'식사하셨습니까?', rom:'Sik-sa-ha-syeot-seum-ni-kka?', en:'Have you had your meal?',
+      desc_en:'Formal and polite — what you say to a boss or colleague at the office.', desc_ko:'회사에서 윗사람이나 동료에게 공손하게 묻는 말.' },
+    { sit:'meal', tone:'friend', ko:'밥 먹었어?', rom:'Bap meo-geo-sseo?', en:'Did you eat?',
+      desc_en:'Casual and quick — for close friends.', desc_ko:'친한 친구에게 편하게 묻는 말.' },
+    { sit:'meal', tone:'sageuk', ko:'수라 드셨사옵니까?', rom:'Su-ra deu-syeot-sa-om-ni-kka?', en:'Have you partaken of the royal meal?',
+      desc_en:'How a royal court character asks in a historical drama.', desc_ko:'사극에서 궁궐 사람이 윗사람에게 묻는 말.' },
+    { sit:'meal', tone:'romance', ko:'밥은 먹고 다녀요? 내가 매일 챙겨 줄게요.', rom:'Ba-beun meok-go da-nyeo-yo? Nae-ga mae-il chaeng-gyeo jul-ge-yo.', en:'Are you eating properly? I will make sure you do — every day.',
+      desc_en:'The caring lead who notices you skip meals.', desc_ko:'로맨스 주인공이 밥을 챙겨 주며 다정하게 묻는 말.' },
+
+    /* 2. 화남·갈등 */
+    { sit:'angry', tone:'office', ko:'이게 무슨 뜻입니까?', rom:'I-ge mu-seun tteus-im-ni-kka?', en:'What exactly is the meaning of this?',
+      desc_en:'Cold, polite fury — the office way to say "explain yourself".', desc_ko:'회사에서 정중하지만 차갑게 화를 내는 말.' },
+    { sit:'angry', tone:'friend', ko:'장난해?', rom:'Jang-nan-hae?', en:'Are you kidding me?',
+      desc_en:'Short and sharp — what a close friend blurts out.', desc_ko:'친구 사이에서 짧게 쏘아붙이는 말.' },
+    { sit:'angry', tone:'sageuk', ko:'무엄하도다!', rom:'Mu-eom-ha-do-da!', en:'How dare you!',
+      desc_en:'The classic royal exclamation of outrage.', desc_ko:'사극에서 윗사람이 크게 꾸짖는 말.' },
+    { sit:'angry', tone:'romance', ko:'왜 자꾸 내 마음 흔들어요?', rom:'Wae jak-kku nae ma-eum heun-deu-reo-yo?', en:'Why do you keep shaking my heart?',
+      desc_en:'Angry at someone for making your heart race.', desc_ko:'로맨스 주인공이 설레서 화난 척하는 말.' },
+
+    /* 3. 고백·설렘 */
+    { sit:'crush', tone:'office', ko:'제 마음을 보고드려도 되겠습니까?', rom:'Je ma-eu-meul bo-go-deu-ryeo-do doe-get-seum-ni-kka?', en:'May I report my feelings to you?',
+      desc_en:'A confession delivered like a formal report to a superior.', desc_ko:'상사에게 보고하듯 조심스럽게 고백하는 말.' },
+    { sit:'crush', tone:'friend', ko:'너한테만 하는 말인데, 나 너 좋아해.', rom:'Neo-han-te-man ha-neun ma-rin-de, na neo jo-a-hae.', en:'I am only saying this to you — I like you.',
+      desc_en:'Blunt and honest — the way you would tell a close friend.', desc_ko:'친구에게 편하게 털어놓는 고백.' },
+    { sit:'crush', tone:'sageuk', ko:'제 마음을 받아 주시겠사옵니까?', rom:'Je ma-eu-meul ba-da ju-si-get-sa-om-ni-kka?', en:'Would you graciously accept my heart?',
+      desc_en:'A courtly, old-fashioned confession.', desc_ko:'사극에서 격식을 갖춰 고백하는 말.' },
+    { sit:'crush', tone:'romance', ko:'나, 이제 당신 생각밖에 안 나요.', rom:'Na, i-je dang-sin saeng-gak-ba-kke an na-yo.', en:'Now I can not think of anyone but you.',
+      desc_en:'The line every romance lead says when they fall for someone first.', desc_ko:'로맨스 주인공이 마음을 고백하는 말.' },
+
+    /* 4. 사과 */
+    { sit:'sorry', tone:'office', ko:'불편을 드려 정말 죄송합니다.', rom:'Bul-pyeon-eul deu-ryeo jeong-mal joe-song-ham-ni-da.', en:'I sincerely apologize for the inconvenience.',
+      desc_en:'The most polished way to apologize at work.', desc_ko:'회사에서 가장 정중하게 사과하는 말.' },
+    { sit:'sorry', tone:'friend', ko:'미안, 내가 잘못했어.', rom:'Mi-an, nae-ga jal-mot-haet-seo.', en:'Sorry, that was my fault.',
+      desc_en:'Simple and honest — for friends.', desc_ko:'친구에게 짧게 하는 사과.' },
+    { sit:'sorry', tone:'sageuk', ko:'머리 숙여 사죄드리옵니다.', rom:'Meo-ri su-gyeo sa-joe-deu-ri-om-ni-da.', en:'I bow my head and beg your forgiveness.',
+      desc_en:'A dramatic, formal apology from a historical drama.', desc_ko:'사극에서 머리 숙여 하는 큰 사과.' },
+    { sit:'sorry', tone:'romance', ko:'내가 더 잘할게요. 한 번만 용서해 줘요.', rom:'Nae-ga deo jal-hal-ge-yo. Han beon-man yong-seo-hae jwo-yo.', en:'I will do better. Please forgive me — just this once.',
+      desc_en:'A soft, pleading apology that melts the other lead.', desc_ko:'로맨스 주인공이 애틋하게 사과하는 말.' },
+
+    /* 5. 위로 */
+    { sit:'comfort', tone:'office', ko:'힘들면 언제든 말씀하세요.', rom:'Him-deul-myeon eon-je-deun mal-sseum-ha-se-yo.', en:'If things get hard, tell me anytime.',
+      desc_en:'A warm but polite offer of help at work.', desc_ko:'회사에서 따뜻하게 건네는 위로.' },
+    { sit:'comfort', tone:'friend', ko:'괜찮아, 다 잘될 거야.', rom:'Gwaen-chan-a, da jal-doel geo-ya.', en:'It is okay — everything will be fine.',
+      desc_en:'The go-to comfort between close friends.', desc_ko:'친구 사이에서 가장 흔한 위로의 말.' },
+    { sit:'comfort', tone:'sageuk', ko:'상심 마시옵소서. 제가 곁을 지키겠사옵니다.', rom:'Sang-sim ma-si-op-so-seo. Je-ga gyeo-teul ji-ki-get-sa-om-ni-da.', en:'Please do not be so disheartened. I shall stay by your side.',
+      desc_en:'A loyal subject comforting a grieving royal.', desc_ko:'사극에서 충신이 주군을 위로하는 말.' },
+    { sit:'comfort', tone:'romance', ko:'울고 싶으면 내 어깨 빌려줘요.', rom:'Ul-go si-peu-myeon nae eo-kkae bil-lyeo-jwo-yo.', en:'If you want to cry, borrow my shoulder.',
+      desc_en:'The lead’s classic line on a rainy night.', desc_ko:'로맨스에서 비 오는 밤에 건네는 위로.' },
+
+    /* 6. 부탁 */
+    { sit:'favor', tone:'office', ko:'바쁘시겠지만 한 가지만 부탁드려도 될까요?', rom:'Ba-peu-si-get-ji-man han ga-ji-man bu-tak-deu-ryeo-do doel-kka-yo?', en:'I know you are busy, but may I ask just one favor?',
+      desc_en:'Very polite — softens the request first.', desc_ko:'상대가 바쁜 걸 배려하며 정중하게 부탁하는 말.' },
+    { sit:'favor', tone:'friend', ko:'야, 그것 좀 집어 줘.', rom:'Ya, geu-geot jom ji-beo jwo.', en:'Hey, pass me that.',
+      desc_en:'No please needed — that is what friends are for.', desc_ko:'친구에게 편하게 짧게 하는 부탁.' },
+    { sit:'favor', tone:'sageuk', ko:'부디 소인을 도와주시옵소서.', rom:'Bu-di so-in-eul do-wa-ju-si-op-so-seo.', en:'Please, grant this humble one your help.',
+      desc_en:'A lowly servant begging a favor in a historical drama.', desc_ko:'사극에서 신하가 간절하게 비는 부탁.' },
+    { sit:'favor', tone:'romance', ko:'오늘 하루만, 내 옆에 있어 주면 안 돼요?', rom:'O-neul ha-ru-man, nae yeo-pe is-seo ju-myeon an dwae-yo?', en:'Just for today, can you stay by my side?',
+      desc_en:'A tender request only a romance lead would make.', desc_ko:'로맨스 주인공이 애틋하게 부탁하는 말.' },
+
+    /* 7. 거절 */
+    { sit:'refuse', tone:'office', ko:'죄송하지만 어렵겠습니다.', rom:'Joe-song-ha-ji-man eo-ryeop-get-seum-ni-da.', en:'I am sorry, but that will not be possible.',
+      desc_en:'The safe, polite no in the office.', desc_ko:'회사에서 가장 안전하게 거절하는 말.' },
+    { sit:'refuse', tone:'friend', ko:'안 돼, 다음에 하자.', rom:'An dwae, da-eu-me ha-ja.', en:'Nope, let us do it next time.',
+      desc_en:'A casual no with no hard feelings.', desc_ko:'친구끼리 편하게 거절하는 말.' },
+    { sit:'refuse', tone:'sageuk', ko:'이 부탁은 받아들일 수 없사옵니다.', rom:'I bu-ta-geun ba-da-deu-ril su eop-sa-om-ni-da.', en:'I cannot accept this request.',
+      desc_en:'A firm, formal refusal from a court official.', desc_ko:'사극에서 신하가 딱 잘라 거절하는 말.' },
+    { sit:'refuse', tone:'romance', ko:'미안해요, 나는 당신을 그렇게 볼 수 없어요.', rom:'Mi-an-hae-yo, na-neun dang-si-neul geu-reo-ke bol su eop-seo-yo.', en:'Sorry — I just cannot see you that way.',
+      desc_en:'The painful, gentle rejection in a romance drama.', desc_ko:'로맨스에서 마음이 없다며 조심히 거절하는 말.' },
+
+    /* 8. 감사 */
+    { sit:'thanks', tone:'office', ko:'도와주셔서 정말 감사드립니다.', rom:'Do-wa-ju-syeo-seo jeong-mal gam-sa-deu-rim-ni-da.', en:'Thank you so much for your help.',
+      desc_en:'The standard, heartfelt thank-you at work.', desc_ko:'회사에서 공손하게 고마움을 전하는 말.' },
+    { sit:'thanks', tone:'friend', ko:'고마워, 진짜!', rom:'Go-ma-wo, jin-jja!', en:'Thanks, really!',
+      desc_en:'Short and sincere — between friends.', desc_ko:'친구에게 짧고 진심으로 하는 인사.' },
+    { sit:'thanks', tone:'sageuk', ko:'은혜 깊이 새기겠사옵니다.', rom:'Eun-hye gi-pi sae-gi-get-sa-om-ni-da.', en:'I shall hold your kindness deep in my heart.',
+      desc_en:'How a historical drama character vows never to forget a favor.', desc_ko:'사극에서 은혜를 잊지 않겠다고 다짐하는 말.' },
+    { sit:'thanks', tone:'romance', ko:'당신이 있어서 정말 다행이에요.', rom:'Dang-si-ni is-seo-seo jeong-mal da-haeng-i-e-yo.', en:'I am so grateful that you are here.',
+      desc_en:'A soft thank-you from a romance lead.', desc_ko:'로맨스 주인공이 다정하게 전하는 감사.' },
+
+    /* 9. 작별 */
+    { sit:'bye', tone:'office', ko:'수고하셨습니다. 내일 뵙겠습니다.', rom:'Su-go-ha-syeot-seum-ni-da. Nae-il boep-get-seum-ni-da.', en:'Good work today. See you tomorrow.',
+      desc_en:'The classic office goodbye at the elevator.', desc_ko:'퇴근할 때 동료에게 하는 인사.' },
+    { sit:'bye', tone:'friend', ko:'잘 가~ 내일 봐!', rom:'Jal ga~ nae-il bwa!', en:'Bye~ see you tomorrow!',
+      desc_en:'Loose and bright — to a close friend.', desc_ko:'친구에게 가볍게 손 흔들며 하는 인사.' },
+    { sit:'bye', tone:'sageuk', ko:'부디 평안하시옵소서. 다시 뵙겠사옵나이다.', rom:'Bu-di pyeong-an-ha-si-op-so-seo. Da-si boep-get-sa-om-na-i-da.', en:'May you be at peace. Until we meet again.',
+      desc_en:'A solemn historical-drama farewell.', desc_ko:'사극에서 깊게 예를 갖춰 작별하는 말.' },
+    { sit:'bye', tone:'romance', ko:'가지 마요… 조금만 더 있다 가요.', rom:'Ga-ji ma-yo… jo-geum-man deo it-da ga-yo.', en:'Do not go… stay a little longer.',
+      desc_en:'The line that always plays at the end of the episode.', desc_ko:'로맨스에서 헤어지기 아쉬워 붙잡는 말.' },
+
+    /* 10. 놀람·반전 */
+    { sit:'shock', tone:'office', ko:'이게 정말 가능한 일입니까?', rom:'I-ge jeong-mal ga-neung-han i-rim-ni-kka?', en:'Is this really possible?',
+      desc_en:'Shocked, but still perfectly polite.', desc_ko:'놀라면서도 공손함을 잃지 않는 말.' },
+    { sit:'shock', tone:'friend', ko:'헐, 미쳤어! 대박!', rom:'Heol, mi-chyeot-seo! Dae-bak!', en:'Whoa, no way! That is insane!',
+      desc_en:'Pure unfiltered shock between friends.', desc_ko:'친구끼리 여과 없이 터뜨리는 놀람.' },
+    { sit:'shock', tone:'sageuk', ko:'아니, 어찌 이런 일이 있단 말이옵니까!', rom:'A-ni, eo-jji i-reon i-ri it-dan ma-ri-om-ni-kka!', en:'What? How could such a thing happen!',
+      desc_en:'A dramatic gasp in a historical drama.', desc_ko:'사극에서 큰 충격을 받고 외치는 말.' },
+    { sit:'shock', tone:'romance', ko:'설마… 당신이 그 사람이었어요?', rom:'Seol-ma… dang-si-ni geu sa-ra-mi-eot-seo-yo?', en:'Wait… it was you all along?',
+      desc_en:'The twist reveal line in every romance drama.', desc_ko:'로맨스 반전에서 밝혀지는 순간의 말.' }
+  ];
+
+  /* ══════════════ 유틸 ══════════════ */
+  function $(s, el){ return (el || document).querySelector(s); }
+  function $$(s, el){ return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function sitById(id){ for(var i=0;i<SITS.length;i++){ if(SITS[i].id === id) return SITS[i]; } return SITS[0]; }
+  function findLine(sitId, toneId){
+    for(var i=0;i<LINES.length;i++){ if(LINES[i].sit === sitId && LINES[i].tone === toneId) return LINES[i]; }
+    return null;
+  }
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+  function popEl(el){ if(!el) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+
+  /* ══════════════ 상태 저장 ══════════════ */
+  var KEY = 'kdramaTone.kcf.v1';
+  var DEFAULTS = { sit:0, tone:'office', sound:true, descLang:'en', best:0, guideSeen:false, tab:'transform', speakTone:'office', speakIdx:0 };
+  var state = loadState();
+
+  function loadState(){
+    var s = {};
+    for(var k in DEFAULTS) s[k] = DEFAULTS[k];
+    try{
+      var raw = window.localStorage.getItem(KEY);
+      if(raw){
+        var o = JSON.parse(raw);
+        if(o && typeof o === 'object'){
+          if(typeof o.sit === 'number' && o.sit >= 0 && o.sit < SITS.length) s.sit = Math.floor(o.sit);
+          if(o.tone && TONES[o.tone]) s.tone = o.tone;
+          if(typeof o.sound === 'boolean') s.sound = o.sound;
+          if(o.descLang === 'ko' || o.descLang === 'en') s.descLang = o.descLang;
+          if(typeof o.best === 'number' && isFinite(o.best)) s.best = Math.max(0, Math.min(100, Math.floor(o.best)));
+          if(typeof o.guideSeen === 'boolean') s.guideSeen = o.guideSeen;
+          if(o.tab === 'transform' || o.tab === 'quiz' || o.tab === 'speak') s.tab = o.tab;
+          if(o.speakTone && TONES[o.speakTone]) s.speakTone = o.speakTone;
+          if(typeof o.speakIdx === 'number' && o.speakIdx >= 0 && o.speakIdx < SITS.length) s.speakIdx = Math.floor(o.speakIdx);
+        }
+      }
+    }catch(_){}
+    return s;
+  }
+  function save(){
+    try{ window.localStorage.setItem(KEY, JSON.stringify(state)); }catch(_){}
+  }
+
+  /* ══════════════ 소리 (Web Audio 효과음 + 무료 speechSynthesis) ══════════════ */
+  var ac = null;
+  function getAC(){
+    if(!state.sound) return null;
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      if(!ac) ac = new AC();
+      if(ac.state === 'suspended' && ac.resume){ try{ var p = ac.resume(); if(p && p.catch) p.catch(function(){}); }catch(_){} }
+      return ac;
+    }catch(_){ return null; }
+  }
+  function beep(freq, start, dur, type, vol){
+    var ctx = getAC(); if(!ctx) return;
+    try{
+      var t0 = ctx.currentTime + start;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.06, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    }catch(_){}
+  }
+  function sfxClick(){ beep(620, 0, 0.09, 'triangle', 0.05); }
+  function sfxTransform(id){
+    var seqs = {
+      office:  [[392,0,0.10],[523,0.07,0.10],[659,0.14,0.18]],
+      friend:  [[523,0,0.08],[659,0.06,0.08],[784,0.12,0.17]],
+      sageuk:  [[294,0,0.13],[440,0.10,0.13],[587,0.20,0.24]],
+      romance: [[659,0,0.09],[880,0.08,0.09],[1175,0.16,0.22]]
+    };
+    var seq = seqs[id] || seqs.office;
+    for(var i=0;i<seq.length;i++) beep(seq[i][0], seq[i][1], seq[i][2], 'sine', 0.07);
+  }
+  function sfxCorrect(){ beep(660,0,0.10,'triangle',0.07); beep(880,0.09,0.10,'triangle',0.07); beep(1320,0.18,0.24,'triangle',0.07); }
+  function sfxWrong(){ beep(220,0,0.16,'sawtooth',0.04); beep(165,0.12,0.24,'sawtooth',0.04); }
+
+  var koVoice = null;
+  function pickVoice(){
+    if(!('speechSynthesis' in window)) return null;
+    try{
+      var vs = window.speechSynthesis.getVoices() || [];
+      if(!vs.length) return null;
+      var v = null;
+      for(var i=0;i<vs.length;i++){ if(/^ko([-_]|$)/i.test(vs[i].lang || '')){ v = vs[i]; break; } }
+      if(!v){ for(var j=0;j<vs.length;j++){ if(/korean/i.test(vs[j].name || '')){ v = vs[j]; break; } } }
+      koVoice = v; return v;
+    }catch(_){ return null; }
+  }
+  if('speechSynthesis' in window){
+    try{
+      pickVoice();
+      if(window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', function(){ pickVoice(); updateVoiceNote(); });
+    }catch(_){}
+  }
+
+  /* ── 모바일 WebView/Chrome: 첫 사용자 버튼 클릭에서 speechSynthesis 확실히 unlock ── */
+  var speechUnlocked = false;
+  function unlockSpeech(){
+    if(speechUnlocked) return;
+    speechUnlocked = true;
+    try{
+      // AudioContext 도 이 기회에 깨워 둔다(첫 클릭 = 사용자 제스처)
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC && state.sound){ if(!ac) ac = new AC(); if(ac.state === 'suspended' && ac.resume){ var pr = ac.resume(); if(pr && pr.catch) pr.catch(function(){}); } }
+    }catch(_){}
+    try{
+      if('speechSynthesis' in window){
+        // 빈(공백) 발화를 volume 0 으로 한 번 — WebView 에서 이후 자동 읽기가 막히지 않게 잠금 해제
+        var u = new window.SpeechSynthesisUtterance(' ');
+        u.lang = 'ko-KR'; u.volume = 0; u.rate = 1; u.pitch = 1;
+        u.onend = function(){}; u.onerror = function(){};
+        window.speechSynthesis.speak(u);
+      }
+    }catch(_){}
+    updateVoiceNote();
+  }
+  try{
+    document.addEventListener('pointerdown', unlockSpeech, true);
+    document.addEventListener('click', unlockSpeech, true);
+    document.addEventListener('touchstart', unlockSpeech, true);
+  }catch(_){}
+
+  /* ── ko-KR 음성 없음 안내 1줄 (있으면 숨김) ── */
+  function updateVoiceNote(){
+    var el = $('#voiceNote'); if(!el) return;
+    if(!('speechSynthesis' in window)){
+      el.textContent = 'ℹ️ 이 브라우저는 읽어 주기(음성 합성)를 지원하지 않아요. 화면의 대사와 로마자를 보며 따라 해 보세요.';
+      el.hidden = false; return;
+    }
+    var vs = [];
+    try{ vs = window.speechSynthesis.getVoices() || []; }catch(_){}
+    if(!vs.length) return; // 목록 로딩 전 — 판단 보류
+    var hasKo = false;
+    for(var i=0;i<vs.length;i++){ if(/^ko([-_]|$)/i.test(vs[i].lang || '') || /korean|한국/i.test(vs[i].name || '')){ hasKo = true; break; } }
+    if(hasKo){ el.hidden = true; el.textContent = ''; return; }
+    el.textContent = 'ℹ️ 이 기기에는 한국어 음성(ko-KR)이 없어 소리가 어색하게 들릴 수 있어요. 폰 설정 → TTS·음성 데이터에서 한국어를 설치하면 자연스럽게 들려요.';
+    el.hidden = false;
+  }
+  setTimeout(updateVoiceNote, 1200);
+  function speakNow(text, rate){
+    if(!('speechSynthesis' in window)) return false;
+    try{
+      window.speechSynthesis.cancel();
+      var u = new window.SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = rate || 1; u.pitch = 1.02;
+      var v = pickVoice() || koVoice; if(v) u.voice = v;
+      u.onerror = function(){};
+      window.speechSynthesis.speak(u);
+      return true;
+    }catch(_){ return false; }
+  }
+  function speakLine(text, rate){ if(!state.sound) return; speakNow(text, rate || 1); }
+  function stopSpeak(){ try{ window.speechSynthesis.cancel(); }catch(_){} }
+
+  /* ══════════════ ① 말투 변신 ══════════════ */
+  var sitGrid = $('#sitGrid'), toneBtns = $('#toneBtns'), tCard = $('#tCard');
+
+  function buildSits(){
+    var html = '';
+    for(var i=0;i<SITS.length;i++){
+      var s = SITS[i];
+      html += '<button type="button" class="sit" data-i="'+i+'" aria-pressed="false" aria-label="'+s.full+' · '+s.en+'">'
+            +   '<span class="emo" aria-hidden="true">'+s.emoji+'</span><span class="nm">'+s.ko+'</span></button>';
+    }
+    sitGrid.innerHTML = html;
+  }
+  function syncSits(){
+    $$('.sit', sitGrid).forEach(function(b){
+      var on = (+b.dataset.i) === state.sit;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function syncTones(){
+    $$('.tone', toneBtns).forEach(function(b){
+      var on = b.dataset.t === state.tone;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function buildTones(){
+    var html = '';
+    for(var i=0;i<TONE_ORDER.length;i++){
+      var t = TONES[TONE_ORDER[i]];
+      html += '<button type="button" class="tone" data-t="'+t.id+'" aria-pressed="false" aria-label="'+t.ko+' 말투 · '+t.tagEn+'">'
+            +   '<span class="temo" aria-hidden="true">'+t.emoji+'</span><span class="tko">'+t.ko+'</span><span class="ten">'+t.en+'</span></button>';
+    }
+    toneBtns.innerHTML = html;
+  }
+  function currentLine(){
+    return findLine(SITS[state.sit].id, state.tone) || LINES[0];
+  }
+  function renderCard(animate){
+    var s = SITS[state.sit], t = TONES[state.tone], l = currentLine();
+    tCard.setAttribute('data-tone', t.id);
+    $('#tcEmoji').textContent = t.emoji;
+    $('#tcSit').textContent = s.emoji + ' ' + s.full;
+    $('#tcToneBadge').textContent = t.emoji + ' ' + t.ko + ' 말투';
+    $('#tcSetup').textContent = state.descLang === 'ko' ? s.setup_ko : s.setup_en;
+    $('#tcKo').textContent = l.ko;
+    $('#tcRom').textContent = l.rom;
+    $('#tcEn').textContent = l.en;
+    $('#tcDesc').textContent = state.descLang === 'ko' ? l.desc_ko : l.desc_en;
+    $('#descToggle').textContent = state.descLang === 'ko' ? '🇺🇸 English 설명' : '🇰🇷 한국어 설명';
+    if(animate) popEl(tCard);
+  }
+  function setTone(id){
+    if(!TONES[id]) return;
+    state.tone = id; save();
+    syncTones(); renderCard(true);
+    sfxTransform(id);
+    speakLine(currentLine().ko, 1);
+  }
+  function setSit(i){
+    if(i < 0 || i >= SITS.length) return;
+    if(i === state.sit){ sfxClick(); speakLine(currentLine().ko, 1); return; }
+    state.sit = i; save();
+    syncSits(); renderCard(true);
+    sfxClick();
+    speakLine(currentLine().ko, 1);
+  }
+
+  /* ══════════════ 소리 토글 ══════════════ */
+  var soundBtn = $('#soundBtn');
+  function syncSound(){
+    soundBtn.textContent = state.sound ? '🔊' : '🔇';
+    soundBtn.setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    soundBtn.setAttribute('title', state.sound ? '소리 켜짐' : '소리 꺼짐');
+    soundBtn.classList.toggle('off', !state.sound);
+  }
+
+  /* ══════════════ ② 말투 퀴즈 ══════════════ */
+  var quiz = null;
+  function startNewQuiz(){
+    var picked = shuffle(LINES).slice(0, 10);
+    var qs = [];
+    for(var i=0;i<picked.length;i++) qs.push({ line: picked[i], opts: shuffle(TONE_ORDER) });
+    quiz = { qs: qs, i: 0, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: false, done: false };
+    $('#quizSummary').hidden = true;
+    $('#quizCard').hidden = false;
+    renderQuestion();
+  }
+  function syncScores(){
+    $('#qScore').textContent = quiz ? quiz.score : 0;
+    $('#qCombo').textContent = quiz ? quiz.combo : 0;
+    $('#qBest').textContent = state.best;
+  }
+  function renderQuestion(){
+    var q = quiz.qs[quiz.i], l = q.line, s = sitById(l.sit);
+    $('#qSit').textContent = s.emoji + ' ' + s.full;
+    $('#qNum').textContent = 'Q' + (quiz.i + 1);
+    $('#qKo').textContent = l.ko;
+    $('#qRom').textContent = l.rom;
+    $('#qProg').textContent = '문제 ' + (quiz.i + 1) + ' / ' + quiz.qs.length;
+    $('#qBar').style.width = Math.round((quiz.i / quiz.qs.length) * 100) + '%';
+    syncScores();
+    var html = '';
+    for(var i=0;i<q.opts.length;i++){
+      var t = TONES[q.opts[i]];
+      html += '<button type="button" class="opt" data-t="'+t.id+'"><span class="oemo" aria-hidden="true">'+t.emoji+'</span>'
+            +   '<span class="oko">'+t.ko+'</span><span class="oen">'+t.en+' · '+t.short+'</span></button>';
+    }
+    var optsEl = $('#qOpts');
+    optsEl.innerHTML = html;
+    optsEl.classList.remove('locked');
+    var fb = $('#qFb'); fb.textContent = ''; fb.className = 'fb';
+    $('#qNext').hidden = true;
+    var card = $('#quizCard'); card.classList.remove('shake'); popEl(card);
+  }
+  function answerQuiz(t){
+    if(!quiz || quiz.answered || quiz.done) return;
+    quiz.answered = true;
+    var q = quiz.qs[quiz.i], l = q.line, ok = (t === l.tone);
+    var optsEl = $('#qOpts');
+    optsEl.classList.add('locked');
+    $$('.opt', optsEl).forEach(function(o){
+      o.disabled = true;
+      if(o.dataset.t === l.tone) o.classList.add('correct');
+    });
+    var pickedEl = null;
+    $$('.opt', optsEl).forEach(function(o){ if(o.dataset.t === t) pickedEl = o; });
+    var fb = $('#qFb');
+    if(ok){
+      if(pickedEl) pickedEl.classList.add('picked-ok');
+      quiz.correct++; quiz.combo++;
+      if(quiz.combo > quiz.maxCombo) quiz.maxCombo = quiz.combo;
+      quiz.score += 10;
+      if(quiz.score > state.best){ state.best = quiz.score; save(); }
+      sfxCorrect();
+      fb.className = 'fb ok';
+      fb.textContent = '⭕ 정답! ' + TONES[l.tone].emoji + ' ' + TONES[l.tone].ko + ' 말투' + (quiz.combo >= 2 ? ' · 🔥 ' + quiz.combo + '콤보!' : '');
+    }else{
+      if(pickedEl) pickedEl.classList.add('wrong');
+      quiz.combo = 0;
+      sfxWrong();
+      var card = $('#quizCard'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      fb.className = 'fb bad';
+      fb.textContent = '❌ 아쉬워요! 정답은 ' + TONES[l.tone].emoji + ' ' + TONES[l.tone].ko + ' 말투';
+    }
+    syncScores();
+    var next = $('#qNext');
+    next.hidden = false;
+    next.textContent = quiz.i === quiz.qs.length - 1 ? '결과 보기 🏁' : '다음 문제 ▶';
+    speakLine(l.ko, 1);
+  }
+  function nextQuiz(){
+    if(!quiz || quiz.done) return;
+    sfxClick();
+    if(quiz.i < quiz.qs.length - 1){ quiz.i++; quiz.answered = false; renderQuestion(); }
+    else finishQuiz();
+  }
+  function finishQuiz(){
+    quiz.done = true;
+    var max = quiz.qs.length * 10;
+    if(quiz.score > state.best){ state.best = quiz.score; save(); }
+    $('#quizCard').hidden = true;
+    var sm = $('#quizSummary'); sm.hidden = false;
+    $('#sumScore').textContent = quiz.score;
+    $('#sumCorrect').textContent = quiz.correct + ' / ' + quiz.qs.length;
+    $('#sumCombo').textContent = quiz.maxCombo;
+    $('#sumBest').textContent = state.best;
+    var emoji, title, msg;
+    if(quiz.score === max){ emoji = '🏆'; title = '완벽해요!'; msg = '40개 대사 말투를 완벽하게 구분했어요. 당신은 K-드라마 말투 마스터!'; sfxCorrect(); }
+    else if(quiz.score >= 80){ emoji = '🎉'; title = '대단해요!'; msg = '말투 감각이 정말 좋아요. 한 번 더 하면 100점이에요!'; sfxCorrect(); }
+    else if(quiz.score >= 60){ emoji = '👏'; title = '잘했어요!'; msg = '거의 다 왔어요! ① 말투 변신 탭에서 다시 들어 보면 더 잘 맞혀요.'; }
+    else { emoji = '💪'; title = '좋은 시작이에요!'; msg = '① 말투 변신 탭에서 4가지 말투를 소리로 들어 보면 금방 익숙해져요.'; }
+    $('#sumEmoji').textContent = emoji;
+    $('#sumTitle').textContent = '10문제 완성! ' + title;
+    $('#sumMsg').textContent = msg;
+    popEl(sm);
+    syncScores();
+  }
+
+  /* ══════════════ ③ 따라 말하기 ══════════════ */
+  var speakTones = $('#speakTones'), sCard = $('#sCard');
+  var speaking = { listening:false, timer:null, rec:null, token:0 };
+
+  function curSpeakLine(){
+    return findLine(SITS[state.speakIdx].id, state.speakTone) || LINES[0];
+  }
+  function buildSpeakTones(){
+    var html = '';
+    for(var i=0;i<TONE_ORDER.length;i++){
+      var t = TONES[TONE_ORDER[i]];
+      html += '<button type="button" class="st" data-t="'+t.id+'" aria-pressed="false"><span aria-hidden="true">'+t.emoji+'</span> '+t.ko+'</button>';
+    }
+    speakTones.innerHTML = html;
+  }
+  function resetMicBtn(){
+    var b = $('#micBtn');
+    b.classList.remove('listening');
+    $('#micLabel').textContent = '따라 말하기 시작';
+  }
+  function setMicStatus(txt){ $('#micStatus').textContent = txt; }
+  function clearResult(){
+    var box = $('#sResult'); box.hidden = true;
+    $('#sPctWrap').hidden = true;
+    $('#sHeard').hidden = true;
+    $('#sHeard').textContent = '';
+    $('#selfCheck').hidden = true;
+    $('#sMsg').textContent = '';
+  }
+  function renderSpeak(animate){
+    var t = TONES[state.speakTone], s = SITS[state.speakIdx], l = curSpeakLine();
+    $$('.st', speakTones).forEach(function(b){
+      var on = b.dataset.t === state.speakTone;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    sCard.setAttribute('data-tone', t.id);
+    $('#sEmoji').textContent = t.emoji;
+    $('#sSit').textContent = s.emoji + ' ' + s.full;
+    $('#sToneBadge').textContent = t.emoji + ' ' + t.ko + ' 말투';
+    $('#sKo').textContent = l.ko;
+    $('#sRom').textContent = l.rom;
+    $('#sEn').textContent = l.en;
+    clearResult();
+    resetMicBtn();
+    setMicStatus('버튼을 누르고 또박또박 말해 보세요!');
+    if(animate) popEl(sCard);
+  }
+
+  function normKo(s){
+    return String(s == null ? '' : s).replace(/[\s.,?!…~'"“”‘’·\-()\[\]:;]/g, '');
+  }
+  function lev(a, b){
+    var m = a.length, n = b.length;
+    if(!m) return n; if(!n) return m;
+    var prev = [], cur = [], j, i;
+    for(j=0;j<=n;j++) prev[j] = j;
+    for(i=1;i<=m;i++){
+      cur = [i];
+      for(j=1;j<=n;j++){
+        var c = a.charAt(i-1) === b.charAt(j-1) ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + c);
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function similarity(target, heard){
+    var a = normKo(target), b = normKo(heard);
+    if(!a || !b) return 0;
+    var d = lev(a, b), L = Math.max(a.length, b.length);
+    return Math.max(0, Math.min(100, Math.round((1 - d / L) * 100)));
+  }
+
+  function showSpeakResult(text){
+    var l = curSpeakLine();
+    var heard = String(text == null ? '' : text).trim();
+    var sim = similarity(l.ko, heard);
+    var box = $('#sResult'); box.hidden = false;
+    $('#sPctWrap').hidden = false;
+    $('#sPct').textContent = sim;
+    $('#sHeard').hidden = false;
+    $('#sHeard').textContent = '👂 들린 말: “' + (heard || '(없음)') + '”';
+    $('#selfCheck').hidden = true;
+    var msg;
+    if(sim >= 80){ msg = '🎉 최고예요! 원어민급 발음이에요!'; sfxCorrect(); }
+    else if(sim >= 60){ msg = '👏 좋아요! 아주 잘했어요!'; sfxCorrect(); }
+    else if(sim >= 35){ msg = '💪 괜찮아요! 한 번 더 해 봐요!'; }
+    else { msg = '🐢 다시 듣고 천천히 따라 해 봐요!'; }
+    $('#sMsg').textContent = msg;
+    setMicStatus('일치율 ' + sim + '%');
+    popEl(box);
+  }
+
+  function showSpeakFallback(kind){
+    var box = $('#sResult'); box.hidden = false;
+    $('#sPctWrap').hidden = true;
+    $('#sHeard').hidden = true;
+    $('#selfCheck').hidden = false;
+    var msg;
+    if(kind === 'denied'){ msg = '🎤 마이크 권한이 꺼져 있어요. 주소창의 마이크를 허용하거나, 스스로 체크해 보세요!'; setMicStatus('마이크 권한이 필요해요'); }
+    else if(kind === 'unsupported'){ msg = '이 브라우저는 마이크 말하기 인식을 지원하지 않아요. 🔊 듣기를 다시 듣고 따라 말한 뒤 스스로 체크해 보세요!'; setMicStatus('스스로 체크로 연습해요'); }
+    else { msg = '소리가 잘 안 들렸어요. 한 번 더 말해 보거나 스스로 체크해 보세요! 🐢'; setMicStatus('다시 시도하거나 스스로 체크해요'); }
+    $('#sMsg').textContent = msg;
+    popEl(box);
+  }
+
+  function stopListening(){
+    var s = speaking;
+    s.token++;
+    if(s.timer){ clearTimeout(s.timer); s.timer = null; }
+    if(s.rec){ try{ s.rec.onresult = null; s.rec.onerror = null; s.rec.onend = null; s.rec.abort(); }catch(_){} s.rec = null; }
+    s.listening = false;
+    resetMicBtn();
+  }
+
+  function startListening(){
+    if(speaking.listening) return;
+    clearResult();
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ resetMicBtn(); showSpeakFallback('unsupported'); return; }
+    var rec;
+    try{ rec = new SR(); }catch(_){ resetMicBtn(); showSpeakFallback('unsupported'); return; }
+    var token = ++speaking.token;
+    speaking.listening = true;
+    speaking.rec = rec;
+    var btn = $('#micBtn'); btn.classList.add('listening');
+    $('#micLabel').textContent = '듣고 있어요… 말해 보세요!';
+    setMicStatus('🎙️ 최대 7초 동안 듣고 있어요!');
+    var done = false;
+
+    function finish(handler){
+      if(done) return; done = true;
+      if(speaking.token !== token) return;
+      stopListening();
+      handler();
+    }
+
+    rec.lang = 'ko-KR';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.continuous = false;
+
+    rec.onresult = function(e){
+      var text = '';
+      try{ text = (e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || ''; }catch(_){}
+      finish(function(){ showSpeakResult(text); });
+    };
+    rec.onerror = function(e){
+      var code = (e && e.error) || '';
+      finish(function(){
+        if(code === 'not-allowed' || code === 'service-not-allowed') showSpeakFallback('denied');
+        else showSpeakFallback('nospeech');
+      });
+    };
+    rec.onend = function(){
+      finish(function(){ showSpeakFallback('nospeech'); });
+    };
+    try{ rec.start(); }
+    catch(_){ finish(function(){ showSpeakFallback('unsupported'); }); return; }
+
+    speaking.timer = setTimeout(function(){
+      finish(function(){ showSpeakFallback('nospeech'); });
+    }, 7500);
+  }
+
+  /* ══════════════ 안내 카드 ══════════════ */
+  var guide = $('#guide');
+  function openGuide(){
+    guide.hidden = false;
+    setTimeout(function(){ try{ $('#guideStart').focus({ preventScroll:true }); }catch(_){} }, 30);
+  }
+  function closeGuide(){
+    guide.hidden = true;
+    if(!state.guideSeen){ state.guideSeen = true; save(); }
+  }
+
+  /* ══════════════ 탭 ══════════════ */
+  function switchTab(name){
+    if(name !== 'quiz' && name !== 'speak') name = 'transform';
+    state.tab = name; save();
+    $$('.tab').forEach(function(b){
+      var on = b.dataset.tab === name;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('.panel').forEach(function(p){ p.classList.toggle('on', p.id === 'tab-' + name); });
+    if(name === 'quiz'){
+      if(!quiz || quiz.done) startNewQuiz();
+    }else if(name === 'speak'){
+      renderSpeak(false);
+    }
+  }
+
+  /* ══════════════ 이벤트 ══════════════ */
+  sitGrid.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.sit') : null;
+    if(!b) return;
+    setSit(+b.dataset.i);
+  });
+  toneBtns.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.tone') : null;
+    if(!b) return;
+    setTone(b.dataset.t);
+  });
+  $('#btnSay').addEventListener('click', function(){ sfxClick(); speakNow(currentLine().ko, 1); });
+  $('#btnSlow').addEventListener('click', function(){ sfxClick(); speakNow(currentLine().ko, 0.7); });
+  $('#descToggle').addEventListener('click', function(){
+    state.descLang = state.descLang === 'ko' ? 'en' : 'ko'; save();
+    renderCard(false); sfxClick();
+  });
+  soundBtn.addEventListener('click', function(){
+    state.sound = !state.sound; save();
+    syncSound();
+    if(!state.sound){ stopSpeak(); }
+    else { sfxClick(); }
+  });
+  $('#guideBtn').addEventListener('click', function(){ sfxClick(); openGuide(); });
+  $('#guideStart').addEventListener('click', function(){ sfxClick(); closeGuide(); });
+  guide.addEventListener('click', function(e){ if(e.target === guide) closeGuide(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !guide.hidden) closeGuide(); });
+
+  $$('.tab').forEach(function(b){
+    b.addEventListener('click', function(){ sfxClick(); switchTab(b.dataset.tab); });
+  });
+
+  $('#qOpts').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.opt') : null;
+    if(!b || b.disabled) return;
+    answerQuiz(b.dataset.t);
+  });
+  $('#qNext').addEventListener('click', nextQuiz);
+  $('#quizAgain').addEventListener('click', function(){ sfxClick(); startNewQuiz(); });
+
+  speakTones.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.st') : null;
+    if(!b) return;
+    stopListening();
+    state.speakTone = b.dataset.t; save();
+    renderSpeak(true);
+    sfxTransform(state.speakTone);
+    speakLine(curSpeakLine().ko, 1);
+  });
+  $('#sSay').addEventListener('click', function(){ sfxClick(); speakNow(curSpeakLine().ko, 1); });
+  $('#sSlow').addEventListener('click', function(){ sfxClick(); speakNow(curSpeakLine().ko, 0.7); });
+  $('#sOther').addEventListener('click', function(){
+    stopListening();
+    state.speakIdx = (state.speakIdx + 1) % SITS.length; save();
+    renderSpeak(true);
+    sfxClick();
+    speakLine(curSpeakLine().ko, 1);
+  });
+  $('#micBtn').addEventListener('click', function(){ sfxClick(); startListening(); });
+  $('#selfOk').addEventListener('click', function(){
+    var box = $('#sResult');
+    $('#sPctWrap').hidden = false;
+    $('#sPct').textContent = '100';
+    $('#sHeard').hidden = true;
+    $('#selfCheck').hidden = true;
+    $('#sMsg').textContent = '😀 스스로 체크 완료! 아주 잘했어요 👏';
+    setMicStatus('스스로 체크 100% · 다음 문장에 도전해 보세요!');
+    sfxCorrect();
+    popEl(box);
+  });
+  $('#selfAgain').addEventListener('click', function(){
+    clearResult();
+    setMicStatus('다시 준비됐어요! 버튼을 누르고 말해 보세요.');
+    try{ $('#micBtn').focus({ preventScroll:true }); }catch(_){}
+  });
+
+  /* ══════════════ 초기화 ══════════════ */
+  buildSits();
+  buildTones();
+  buildSpeakTones();
+  syncSits();
+  syncTones();
+  syncSound();
+  updateVoiceNote();
+  renderCard(false);
+  syncScores();
+  renderSpeak(false);
+  switchTab(state.tab);
+  if(!state.guideSeen) openGuide();
+
+  /* QA·검증용 읽기/시뮬레이션 훅 (외부 요청 없음) */
+  window.__kd = {
+    version: '1.0',
+    isProd: true,
+    isSpeechUnlocked: function(){ return speechUnlocked; },
+    updateVoiceNote: updateVoiceNote,
+    getState: function(){ return JSON.parse(JSON.stringify(state)); },
+    data: { TONES: TONES, TONE_ORDER: TONE_ORDER, SITS: SITS, LINES: LINES },
+    similarity: similarity,
+    simulateHeard: function(text){ showSpeakResult(String(text == null ? '' : text)); }
+  };
+})();
+</script>
+</body>
+</html>

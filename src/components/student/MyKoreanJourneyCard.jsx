@@ -67,6 +67,8 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
   }
 
   const { levels, textbooks, listen, exams, activity, recommendation, dataFlags, preAssessment } = data;
+  // 🛡️ 2026-12-31 — 서버 응답에 dataFlags 가 없거나 null 이어도 크래시하지 않게 안전 폴백(관제탑 runtime_errors YH9GqxgAjNd2Wp4UHod6)
+  const flags = dataFlags || {};
   const first = levels?.first;
   const latest = levels?.latest;
   const change = levels?.change;
@@ -82,7 +84,7 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
 
       {/* 1. 레벨 흐름 */}
       <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
-        {dataFlags.hasLevels ? (
+        {flags.hasLevels ? (
           <>
             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-700">
               <span className="rounded-full bg-white px-3 py-1.5 shadow-sm">
@@ -164,10 +166,10 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
             <BookOpen className="h-3.5 w-3.5" /> 교재
           </p>
           <p className="mt-1 text-lg font-extrabold text-slate-800">
-            {dataFlags.hasTextbooks ? `${textbooks.count}권` : "데이터 부족"}
+            {flags.hasTextbooks ? `${textbooks.count}권` : "데이터 부족"}
           </p>
           <p className="text-[11px] text-slate-400">
-            {dataFlags.hasTextbooks ? `학습시간 ${formatDuration(textbooks.totalActiveSeconds)}` : "학습 기록 없음"}
+            {flags.hasTextbooks ? `학습시간 ${formatDuration(textbooks.totalActiveSeconds)}` : "학습 기록 없음"}
           </p>
         </div>
         <div className="rounded-xl border border-slate-100 bg-white px-3 py-3">
@@ -175,10 +177,10 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
             <Headphones className="h-3.5 w-3.5" /> 듣기
           </p>
           <p className="mt-1 text-lg font-extrabold text-slate-800">
-            {dataFlags.hasListen ? `${listen.books}권` : "데이터 부족"}
+            {flags.hasListen ? `${listen.books}권` : "데이터 부족"}
           </p>
           <p className="text-[11px] text-slate-400">
-            {dataFlags.hasListen
+            {flags.hasListen
               ? `${formatDuration(listen.listenedSeconds)} · 문장 ${listen.uniqueSentences}개`
               : "학습 기록 없음"}
           </p>
@@ -188,10 +190,10 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
             <ClipboardList className="h-3.5 w-3.5" /> 한국어 시험
           </p>
           <p className="mt-1 text-lg font-extrabold text-slate-800">
-            {dataFlags.hasExams ? `${exams.length}회` : "데이터 부족"}
+            {flags.hasExams ? `${exams.length}회` : "데이터 부족"}
           </p>
           <p className="text-[11px] text-slate-400">
-            {dataFlags.hasExams
+            {flags.hasExams
               ? `최근 ${data.latestExam.percent}점 (${fmtDate(data.latestExam.answeredAt)})`
               : "응시 기록 없음"}
           </p>
@@ -232,7 +234,7 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
           </>
         ) : (
           <p className="mt-1 text-xs text-blue-600">
-            {dataFlags.hasLevels
+            {flags.hasLevels
               ? "추천할 교재가 아직 등록되지 않았어요. 교재 라이브러리에서 직접 선택할 수 있습니다."
               : "레벨테스트를 완료하면 추천 교재가 표시됩니다."}
           </p>

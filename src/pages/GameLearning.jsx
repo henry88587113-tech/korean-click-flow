@@ -256,6 +256,41 @@ export default function GameLearning() {
           </div>
         </section>
 
+        {/* 🎬 K-드라마 말투 변신 — 2026-12-31 정식 탑재 · 게임 허브 맨 위 NEW 카드 */}
+        <section className="mx-auto max-w-6xl px-4 pt-8" data-testid="games-kdrama-tone-section">
+          <Link
+            to="/games/kdrama-tone"
+            data-testid="games-kdrama-tone-entry"
+            aria-label={isKoUi ? "K-드라마 말투 변신 시작하기" : "Start K-Drama Tone Switch"}
+            className="group flex flex-col gap-4 rounded-2xl border-2 border-rose-200 bg-gradient-to-r from-rose-50 via-fuchsia-50 to-white p-5 transition hover:border-rose-400 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between md:p-6"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-400 to-fuchsia-600 text-2xl">
+                🎬
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-black text-slate-800">{isKoUi ? "K-드라마 말투 변신" : "K-Drama Tone Switch"}</span>
+                  <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    {isKoUi ? "10상황 × 4말투 · 40문장" : "10 situations × 4 tones · 40 lines"}
+                  </span>
+                  <span className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-0.5 text-[11px] font-black text-white">
+                    NEW
+                  </span>
+                </div>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-slate-600">
+                  {isKoUi
+                    ? "👔직장 😎친구 👑사극 💘로맨스 — 같은 상황을 4가지 말투로 촥! 바꿔 듣고 · 말투 퀴즈 · 🎤 따라 말하기"
+                    : "👔Office 😎Friend 👑Sageuk 💘Romance — switch 40 lines across 4 tones, take the tone quiz and speak along"}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition group-hover:bg-rose-700">
+              {isKoUi ? "시작하기" : "Start"} <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+        </section>
+
         {/* 🎰 일상 짝꿍 동사 룰렛 100쌍 · 🗣️ 4단계 자동 입트임 드릴 · 🔄 한국어 동사 활용 룰렛 — 2026-12-31 정식 탑재 */}
         <section className="mx-auto max-w-6xl px-4 pt-8" data-testid="games-new-roulette-section">
           <div className="grid gap-4 md:grid-cols-3">

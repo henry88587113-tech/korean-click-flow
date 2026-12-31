@@ -246,6 +246,8 @@ const AuthenticatedApp = () => {
       <Route path="/games/collocation-roulette" element={<RouletteGamePage game="collocation-roulette" />} />
       <Route path="/games/pattern-drill" element={<RouletteGamePage game="pattern-drill" />} />
       <Route path="/games/verb-roulette" element={<RouletteGamePage game="verb-roulette" />} />
+      {/* 🎬 K-드라마 말투 변신 — 2026-12-31 정식 탑재 (10상황 × 4말투 = 40문장 · 말투 퀴즈 · 🎤 따라 말하기) */}
+      <Route path="/games/kdrama-tone" element={<RouletteGamePage game="kdrama-tone" />} />
       {/* 🐝 한·영 스펠링 비 (Spelling Bee) — 2026-12-29 정식 탑재 */}
       <Route path="/games/spelling-bee" element={<SpellingBeePage />} />
       {/* sentence_transform compatibility routes.

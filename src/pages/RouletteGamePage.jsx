@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/I18nContext";
  * 🎰 일상 짝꿍 동사 룰렛 100쌍 (#/games/collocation-roulette)
  * 🗣️ 4단계 자동 입트임 드릴 (#/games/pattern-drill)
  * 🔄 한국어 동사 활용 룰렛 (#/games/verb-roulette)
+ * 🎬 K-드라마 말투 변신 (#/games/kdrama-tone · public/games/kdrama-tone.html · 10상황 × 4말투 = 40문장 · 기본 한국어 설명)
  *
  * 2026-12-31 정식 탑재 (성헌님 확정 지시):
  *  · public/games/*.html 단일 완결 HTML(외부 요청 0 · ₩0 · 원어민 MP3 내장)을 같은 출처 iframe 으로 전체 화면 재생
@@ -43,6 +44,16 @@ const GAME_CFG = {
     subKo: "10동사 × 6활용 · 60칸",
     subEn: "10 verbs × 6 forms · 60 cells",
     colors: "#0ea5e9",
+  },
+  "kdrama-tone": {
+    file: "games/kdrama-tone.html",
+    query: "",
+    emoji: "🎬",
+    ko: "K-드라마 말투 변신",
+    en: "K-Drama Tone Switch",
+    subKo: "40문장 · 말투 퀴즈 · 따라 말하기",
+    subEn: "40 lines · tone quiz · speak along",
+    colors: "#e11d48",
   },
 };
 

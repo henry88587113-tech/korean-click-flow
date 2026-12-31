@@ -29,5 +29,5 @@ export function moodForRoute(pathname) {
 /** iframe 자체 BGM 엔진에 양보해야 하는가? (링고 매치 · 워드 레인) */
 export function shouldYieldBgm(pathname) {
   // 한글 소리 룰렛(2026-12-28) — 게임 HTML 이 자체 bgmEngine 값(0.36 · 덕킹 0.06 · 마이크 0)으로 BGM 을 돌린다
-  return /^\/games\/(lingo-match|word-rain|hangul-roulette|collocation-roulette|pattern-drill|verb-roulette)(\/|$)/.test(String(pathname || ""));
+  return /^\/games\/(lingo-match|word-rain|hangul-roulette|collocation-roulette|pattern-drill|verb-roulette|kdrama-tone)(\/|$)/.test(String(pathname || ""));
 }

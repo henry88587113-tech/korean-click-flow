@@ -58,6 +58,8 @@ export default function MemberJourneySection({ userId }) {
   }
 
   const { exams, examChanges, levels, textbooks, listen, activity, dataFlags, levelTest, preAssessment } = data;
+  // 🛡️ 2026-12-31 — 서버 응답에 dataFlags 가 없거나 null 이어도 크래시하지 않게 안전 폴백
+  const flags = dataFlags || {};
 
   return (
     <section className="space-y-4">
@@ -68,7 +70,7 @@ export default function MemberJourneySection({ userId }) {
         <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           <Compass className="h-3.5 w-3.5" /> 레벨테스트
         </p>
-        {dataFlags.hasLevels ? (
+        {flags.hasLevels ? (
           <>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-bold">
               <span className="rounded bg-slate-100 px-2 py-1 text-slate-600">
@@ -140,7 +142,7 @@ export default function MemberJourneySection({ userId }) {
         <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           <ClipboardList className="h-3.5 w-3.5" /> 한국어 시험 ({exams.length}회 · 테스트 응시 제외)
         </p>
-        {dataFlags.hasExams ? (
+        {flags.hasExams ? (
           <div className="mt-1.5 space-y-1.5">
             {exams.slice(-5).reverse().map((e) => (
               <div key={e.id} className="flex items-center justify-between gap-2 text-xs">
@@ -176,7 +178,7 @@ export default function MemberJourneySection({ userId }) {
           <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
             <BookOpen className="h-3.5 w-3.5" /> 교재 학습
           </p>
-          {dataFlags.hasTextbooks ? (
+          {flags.hasTextbooks ? (
             <>
               <p className="mt-1 text-xs font-bold text-slate-700">
                 {textbooks.count}권 · {fmtDuration(textbooks.totalActiveSeconds)}
@@ -197,7 +199,7 @@ export default function MemberJourneySection({ userId }) {
           <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
             <Headphones className="h-3.5 w-3.5" /> 듣고 따라 말하기
           </p>
-          {dataFlags.hasListen ? (
+          {flags.hasListen ? (
             <>
               <p className="mt-1 text-xs font-bold text-slate-700">
                 {listen.books}권 · {fmtDuration(listen.listenedSeconds)} · 문장 {listen.uniqueSentences}개
