@@ -352,6 +352,69 @@ console.log('== 8) 빈칸 채우기 — 정답·예문 사전 노출 금지');
   else if (/example/.test(builder)) r.fail('빈칸 출제 빌더', '출제 응답에 예문(example)을 담는 코드가 있음');
 }
 
+console.log('== 8-b) 빈칸 채우기 이식 은행(kcf-bank/fill_blank.json) — 빈칸 위치 전수');
+{
+  // 2027-01-01 D1 수리: 같은 글자가 여러 번 나오는 문장에서 첫 출현을 가려 '여행___는 서울에서' 처럼
+  // 낱말 중간이 가려지고 정답이 문장에 남던 결함. 전체 1,252문항을 실제 출제 문장(prompt)으로 만들어
+  // ① 빈칸이 정확히 1개 ② ___ 를 정답으로 되돌리면 원문과 같음 ③ 빈칸이 낱말 중간을 자르지 않음 을 전수 확인한다.
+  const fbBank = JSON.parse(fs.readFileSync(new URL('../public/content/kcf-bank/fill_blank.json', import.meta.url), 'utf8'));
+  const PUNCT = ' .,?!;:"\'()~…‘’“”·';
+  let n = 0;
+  for (const level of Object.keys(fbBank)) {
+    for (const src of fbBank[level] || []) {
+      n += 1;
+      const where = `빈칸(이식) ${src.code}`;
+      if (!src.sentence || !src.key) { r.fail(where, 'sentence/key 누락'); continue; }
+      const pub = toPublicFillBlankQuestion({ ...src, batch: `kcf-fill-${level}` }, [src.key, ...(src.wrongs || []).slice(0, 3)]);
+      const prompt = String(pub.prompt || '');
+      const marks = prompt.split('___').length - 1;
+      if (marks !== 1) r.fail(where, `빈칸(___) ${marks}개 (1개여야 함): "${prompt}"`);
+      if (prompt.split('___').join(src.key) !== src.sentence) r.fail(where, `빈칸을 되돌리면 원문과 다름: "${prompt}"`);
+      const at = prompt.indexOf('___');
+      if (at >= 0) {
+        const before = at > 0 ? prompt[at - 1] : ' ';
+        const after = at + 3 < prompt.length ? prompt[at + 3] : ' ';
+        if (!/\s/.test(before) && !/\s/.test(after) && !PUNCT.includes(after)) {
+          r.fail(where, `빈칸이 낱말 중간을 가름: "${prompt}"`);
+        }
+      }
+      if (prompt.includes(src.sentence)) r.fail(where, '문제 문장에 완성 문장이 그대로 있음');
+      if (src.blank_index != null && src.sentence.slice(src.blank_index, src.blank_index + src.key.length) !== src.key) {
+        r.fail(where, `blank_index(${src.blank_index})가 정답 위치와 다름`);
+      }
+    }
+  }
+  console.log(`   ${n}문항 · 레벨 ${Object.keys(fbBank).length}종`);
+}
+
+console.log('== 8-c) 타이핑·동사 타이핑 문제 코드 중복 검사');
+{
+  // 2027-01-01 D5 수리: typing.json 의 100문항 코드가 verb_typing.json 코드와 같은 글자여서
+  // 학습기록·오답노트가 두 게임의 다른 문제를 같은 문제로 묶던 결함 → typing 은 typing_verb_ 접두로 분리.
+  const rb = (k) => JSON.parse(fs.readFileSync(new URL(`../public/content/kcf-bank/${k}.json`, import.meta.url), 'utf8'));
+  const typing = rb('typing');
+  const verbTyping = rb('verb_typing');
+  const tCodes = new Set();
+  let n = 0;
+  for (const level of Object.keys(typing)) {
+    for (const row of typing[level] || []) {
+      n += 1;
+      if (!row.code) r.fail(`타이핑 ${level}`, 'code 누락');
+      if (tCodes.has(row.code)) r.fail(`타이핑 ${level}`, `code 중복: ${row.code}`);
+      if (String(row.code || '').startsWith('verb_typing_')) r.fail(`타이핑 ${level}`, `동사 타이핑과 같은 접두 코드: ${row.code}`);
+      tCodes.add(row.code);
+    }
+  }
+  let m = 0;
+  for (const level of Object.keys(verbTyping)) {
+    for (const row of verbTyping[level] || []) {
+      m += 1;
+      if (tCodes.has(row.code)) r.fail(`동사 타이핑 ${level}`, `타이핑과 code 충돌: ${row.code}`);
+    }
+  }
+  console.log(`   타이핑 ${n}문항 · 동사 타이핑 ${m}문항 · 충돌 0건`);
+}
+
 console.log('== 9) 보기 위생·언어 혼용 (오타 변형·품는 보기·영어 혼입)');
 {
   let checked = 0;

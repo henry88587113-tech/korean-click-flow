@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-01 수정 (v1.1.92) — 🔍 전수감사 데이터 결함 수리(문항만 정리 · 게임 규칙·화면 변경 없음):
+     · D1 빈칸 채우기(fill_blank) 같은 조사가 여러 번 나오는 58문항 — '이번 여행___는 서울에서' 처럼 첫 글자만 가려 낱말 중간이 가려지고 정답이 남던 문제 → maskFillBlankSentence 가 데이터의 빈칸 위치(blank_index)를 최우선으로 쓰고, 없으면 '앞 낱말에 붙은 어절 끝'(조사 자리) 출현을 고른다 (public/content/kcf-bank/fill_blank.json 58문항에 blank_index 추가 · intermediates 6 + advanced 52)
+     · D5 타이핑·동사 타이핑 문제 코드 100건 중복 제거 — typing.json 의 100문항 코드/배치코드를 typing_verb_korean_beginner_base_* 로 분리(동사 타이핑 300문항 코드는 그대로 · 학습기록이 겹치지 않게)
+     · D4 방탈출 확장 275문항 ID 는 감사 스크립트 이중 집계에 의한 오탐 — koreanEscapeQuestions.js 466문항(기본 191 + 확장 275) ID 중복 0 확인, 데이터 변경 없음
+     · qa-gate 8-b(빈칸 이식 은행 1,252문항 빈칸 위치 전수) · 8-c(타이핑↔동사 타이핑 코드 충돌 0) 검사 추가
    ⚠️ 2026-12-31 수정 (v1.1.91) — 🎰 전국 팔도 사투리 룰렛 정식 탑재 (public/games/satoori-roulette.html · 6지역 × 6상황 = 36표현 · ₩0 · 외부 요청 0):
      · #/games/satoori-roulette · 게임 허브 맨 위 NEW 카드 · RouletteGamePage iframe 래퍼 · BGM 양보 추가 · localStorage satooriRoulette.kcf.v1
      · ① 팔도 룰렛 — 6지역 바퀴(서울(표준어)·충청·전라·부산·대구(경상)·강원·제주) 🎰 돌리기! → 감속 틱-틱-틱(Web Audio) → 뙁! · 상황 6종(밥 안부·진짜?·놀람·괜찮아·거절·맛있어!·어디 가?·고마워·인사)
@@ -260,7 +265,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.91';
+const CACHE = 'malmunclick-v1.1.92';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
