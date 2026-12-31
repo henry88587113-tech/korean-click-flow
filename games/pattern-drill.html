@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fff7ed" />
+<title>4단계 자동 입트임 드릴 · 한·영 쌍둥이</title>
+<style>
+:root{
+  --bg1:#fff7ed; --bg2:#eef4ff; --bg3:#f5edff;
+  --ink:#1e293b; --sub:#64748b; --line:#e2e8f0;
+  --coral:#ff7a59; --blue:#3b82f6; --purple:#8b5cf6; --green:#16a36a; --yellow:#ffc53d; --red:#ef4444;
+  --shadow:0 12px 30px rgba(59,130,246,.13);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(150deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);
+  background-attachment:fixed;
+  min-height:100vh;font-size:16px;line-height:1.4;
+}
+button{font-family:inherit;cursor:pointer}
+select{font-family:inherit}
+.wrap{max-width:940px;margin:0 auto;padding:10px 12px 36px}
+
+/* ---------- 상단 ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 8px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.logo{font-size:30px;line-height:1;flex:0 0 auto}
+.brand-txt{min-width:0}
+h1{margin:0;font-size:clamp(17px,4.8vw,26px);font-weight:900;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{margin:1px 0 0;font-size:clamp(10px,2.7vw,13px);color:var(--sub);font-weight:700;white-space:nowrap}
+.help-btn{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.1);font-size:20px;font-weight:900;color:var(--blue)}
+
+/* ---------- 설정 세그먼트 ---------- */
+.settings{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.05);max-width:100%}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 8px;font-size:12.5px;font-weight:800;color:#475569;white-space:nowrap;line-height:1.1}
+.seg button.on{background:var(--blue);color:#fff;box-shadow:0 3px 8px rgba(59,130,246,.35)}
+#countSeg button.on{background:var(--coral);box-shadow:0 3px 8px rgba(255,122,89,.4)}
+#speedSeg button.on{background:var(--green);box-shadow:0 3px 8px rgba(22,163,106,.35)}
+
+/* ---------- 4단계 탭 ---------- */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:16px;padding:8px 2px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.06);color:#64748b;position:relative;min-height:56px;min-width:0}
+.tab .tnum{font-size:11px;font-weight:800;letter-spacing:.02em}
+.tab .tname{font-size:13.5px;font-weight:900;white-space:nowrap}
+.tab .chk{position:absolute;top:4px;right:5px;font-size:11px}
+.tab.on{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;box-shadow:0 6px 16px rgba(59,130,246,.35);transform:translateY(-1px)}
+.tab[data-step="2"].on{background:linear-gradient(135deg,#f97316,#fb923c);box-shadow:0 6px 16px rgba(249,115,22,.35)}
+.tab[data-step="3"].on{background:linear-gradient(135deg,#8b5cf6,#a78bfa);box-shadow:0 6px 16px rgba(139,92,246,.35)}
+.tab[data-step="4"].on{background:linear-gradient(135deg,#16a36a,#34d399);box-shadow:0 6px 16px rgba(22,163,106,.35)}
+
+/* ---------- 패널 ---------- */
+.panel{display:none;background:rgba(255,255,255,.94);border-radius:24px;box-shadow:var(--shadow);border:1px solid #fff;padding:14px 14px 16px}
+.panel.on{display:block;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.step-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.verb-pick{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--sub);background:#f1f5f9;border-radius:999px;padding:4px 6px 4px 12px}
+.verb-pick select{border:0;background:#fff;border-radius:999px;padding:7px 10px;font-size:15px;font-weight:900;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08);max-width:190px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;font-size:13.5px;font-weight:900;background:#e0e7ff;color:#3730a3;white-space:nowrap}
+.pill.coral{background:#ffe4d9;color:#9a3412}
+.pill.yellow{background:#fef3c7;color:#92400e}
+.pill.green{background:#d1fae5;color:#065f46}
+
+/* ---------- 문장 카드 ---------- */
+.sent-card{position:relative;border-radius:22px;padding:20px 14px 16px;text-align:center;background:linear-gradient(160deg,#f8fbff,#eef4ff);border:2px dashed #c7d7fe;margin-bottom:10px}
+.sent-card.past{background:linear-gradient(160deg,#fff7f0,#ffeadf);border-color:#fdc4a8}
+.sent-card.future{background:linear-gradient(160deg,#f7f2ff,#efe6ff);border-color:#d8c4fe}
+.sent-card.negative{background:linear-gradient(160deg,#fef2f2,#ffe4e6);border-color:#fecaca}
+.tense-tag{position:absolute;top:10px;left:10px;font-size:12px;font-weight:900;color:#fff;border-radius:999px;padding:4px 10px;background:var(--blue)}
+.tense-tag.past{background:#f97316}
+.tense-tag.future{background:#8b5cf6}
+.tense-tag.negative{background:#ef4444}
+.s-icon{font-size:38px;line-height:1}
+.s-ko{font-size:clamp(29px,8.6vw,44px);font-weight:900;letter-spacing:-.03em;line-height:1.25;margin:4px 0 6px;word-break:keep-all;overflow-wrap:anywhere}
+.s-en{font-size:clamp(17px,4.9vw,24px);font-weight:800;color:#1d4ed8;word-break:keep-all;overflow-wrap:anywhere}
+.s-hint{font-size:clamp(13px,3.7vw,17px);font-weight:700;color:#7c3aed;margin-top:5px;background:#f3e8ff;display:inline-block;padding:3px 10px;border-radius:10px;word-break:keep-all}
+
+/* ---------- 게이지 ---------- */
+.gauge{margin:6px 2px 10px}
+.gauge-top{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:900;color:#0f766e;margin-bottom:5px;gap:6px}
+.gtext{word-break:keep-all;min-width:0}
+.gsec{font-size:14px;color:#64748b;font-weight:900;flex:0 0 auto}
+.gauge-bar{height:14px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.gauge-bar i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#34d399,#3b82f6)}
+
+/* ---------- 컨트롤 ---------- */
+.ctrls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ctrls.two{grid-template-columns:repeat(2,1fr)}
+.ctrls.one{grid-template-columns:1fr}
+.ctrl{min-height:62px;border:0;border-radius:18px;font-size:clamp(14px,3.9vw,18px);font-weight:900;letter-spacing:-.02em;padding:8px 4px;line-height:1.15;box-shadow:0 5px 0 rgba(0,0,0,.12);transition:transform .08s;word-break:keep-all}
+.ctrl:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.ctrl:disabled{opacity:.55}
+.ctrl.pause{background:#334155;color:#fff}
+.ctrl.pause.resume{background:var(--green);color:#fff}
+.ctrl.replay{background:var(--blue);color:#fff}
+.ctrl.weak{background:var(--yellow);color:#7c2d12}
+.ctrl.ok{background:var(--green);color:#fff}
+.ctrl.reveal{background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff}
+.ctrl.reveal.pulse{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 5px 0 rgba(0,0,0,.12),0 0 0 0 rgba(139,92,246,.5)}50%{box-shadow:0 5px 0 rgba(0,0,0,.12),0 0 0 10px rgba(139,92,246,0)}}
+.minor-row{display:flex;justify-content:center;margin-top:8px}
+.minor{border:0;background:transparent;color:#64748b;font-weight:800;font-size:14px;padding:8px 14px;border-radius:999px}
+.minor:hover{background:#f1f5f9}
+
+/* ---------- 2단계 시제 그리드 ---------- */
+.tip-line{margin:0 0 10px;font-size:14px;font-weight:700;color:#475569;line-height:1.45;word-break:keep-all}
+.tense-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.trow{display:flex;align-items:center;gap:8px;border-radius:18px;padding:8px 8px 8px 10px;background:#f8fafc;border:2px solid transparent;transition:background .2s,border-color .2s;min-width:0}
+.trow.active{background:#eff6ff;border-color:var(--blue);box-shadow:0 6px 18px rgba(59,130,246,.18)}
+.trow.saved{background:#fff7ed;border-color:#fdba74}
+.trow.active.saved{background:#fff7ed;border-color:#f97316;box-shadow:0 6px 18px rgba(249,115,22,.2)}
+.tlabel{flex:0 0 auto;width:44px;text-align:center;font-size:13px;font-weight:900;color:#fff;border-radius:12px;padding:10px 0;background:var(--blue)}
+.tlabel.past{background:#f97316}
+.tlabel.future{background:#8b5cf6}
+.tlabel.negative{background:#ef4444}
+.ttext{flex:1 1 auto;min-width:0}
+.tko{font-size:clamp(17px,4.8vw,21px);font-weight:900;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
+.ten{font-size:13.5px;font-weight:800;color:#1d4ed8;word-break:keep-all;overflow-wrap:anywhere}
+.thint{font-size:12px;font-weight:700;color:#7c3aed;word-break:keep-all;overflow-wrap:anywhere}
+.tbtns{flex:0 0 auto;display:flex;flex-direction:column;gap:4px}
+.mini{width:36px;height:30px;border-radius:10px;border:0;background:#fff;font-size:15px;box-shadow:0 2px 5px rgba(0,0,0,.1);display:flex;align-items:center;justify-content:center;padding:0}
+.mini.speak{background:#dbeafe}
+.mini.mark{background:#fff;border:1px solid #fde68a}
+.mini.mark.saved{background:var(--coral);color:#fff;border-color:var(--coral)}
+
+/* ---------- 3단계 약점 ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#fff1e8;color:#9a3412;border:1px solid #fdba74;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:900;white-space:nowrap}
+.chip.def{background:#eef2ff;color:#3730a3;border-color:#c7d7fe}
+
+/* ---------- 4단계 스피드 톡 ---------- */
+.cue-card{position:relative;border-radius:24px;padding:22px 14px 18px;text-align:center;background:linear-gradient(160deg,#fff9db,#ffe8cc);border:2px solid #fdba74;margin-bottom:10px;overflow:hidden}
+.cue-icon{font-size:56px;line-height:1}
+.cue-main{font-size:clamp(30px,9vw,46px);font-weight:900;letter-spacing:-.03em;word-break:keep-all;overflow-wrap:anywhere}
+.cue-sub{font-size:clamp(15px,4.4vw,20px);font-weight:800;color:#9a3412;margin-top:2px;word-break:keep-all}
+.count-num{position:absolute;right:12px;top:10px;width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--coral);box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.count-num.tick{animation:tick .5s ease}
+@keyframes tick{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.answer{border-radius:20px;padding:14px 12px;text-align:center;background:#f0fdf4;border:2px solid #86efac;margin-bottom:10px}
+
+/* ---------- 완료 박스 ---------- */
+.done-box{text-align:center;padding:14px 8px 6px}
+.done-emoji{font-size:54px;line-height:1}
+.done-title{font-size:22px;font-weight:900;margin:4px 0}
+.done-sub{font-size:15px;font-weight:700;color:#475569;margin-bottom:12px;word-break:keep-all;line-height:1.45}
+.big-btn{border:0;border-radius:18px;padding:15px 22px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,#3b82f6,#6366f1);box-shadow:0 6px 0 rgba(0,0,0,.12);width:100%;max-width:360px}
+.big-btn:active{transform:translateY(2px)}
+.done-box .big-btn{margin:4px 0 6px}
+
+/* ---------- 안내 카드 ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto}
+.overlay.on{display:flex}
+.guide-card{width:100%;max-width:430px;background:#fff;border-radius:26px;padding:18px 16px 14px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center;margin:auto}
+.guide-chip{display:inline-block;background:#dcfce7;color:#166534;font-weight:900;font-size:13px;border-radius:999px;padding:5px 12px;margin-bottom:6px}
+.guide-card h2{margin:4px 0 12px;font-size:clamp(20px,6vw,26px);font-weight:900;letter-spacing:-.03em}
+.guide-list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.guide-list li{display:flex;align-items:flex-start;gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.gnum{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:17px}
+.g1{background:var(--blue)}
+.g2{background:var(--coral)}
+.g3{background:var(--green)}
+.guide-list b{font-size:16px;font-weight:900}
+.guide-list p{margin:2px 0 0;font-size:13px;font-weight:700;color:#475569;line-height:1.45;word-break:keep-all}
+.link-btn{border:0;background:transparent;color:#64748b;font-weight:800;font-size:14px;padding:10px 16px;margin-top:2px}
+
+/* ---------- 토스트·축하 ---------- */
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#1e293b;color:#fff;font-weight:800;font-size:14px;padding:11px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:calc(100% - 28px);text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.fireworks{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+.fw{position:absolute;top:-30px;font-size:22px;animation:fall linear forwards}
+.fw.star{top:55vh;animation-name:fly;animation-timing-function:ease-out}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg);opacity:.85}}
+@keyframes fly{0%{transform:scale(.6);opacity:0}30%{transform:scale(1.25);opacity:1}100%{transform:translateY(-42vh) scale(1);opacity:0}}
+
+/* ---------- 하단 ---------- */
+.foot{margin-top:12px;text-align:center}
+.prog-strip{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:12.5px;font-weight:800;color:#475569}
+.prog-strip span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+.foot-note{font-size:11.5px;color:#94a3b8;font-weight:700;margin-top:6px}
+
+/* ---------- 🎤 말하기 체크 (무료 Web Speech · ₩0) ---------- */
+.pron-zone{margin:0 0 10px}
+.mic-big{width:100%;min-height:56px;border:0;border-radius:18px;font-size:clamp(15px,4.1vw,19px);font-weight:900;color:#fff;letter-spacing:-.02em;padding:8px 10px;line-height:1.15;box-shadow:0 5px 0 rgba(0,0,0,.12);background:linear-gradient(135deg,#db2777,#f43f5e);word-break:keep-all}
+.mic-big:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.mic-big.listening{background:linear-gradient(135deg,#7c3aed,#a855f7);animation:pulse 1s infinite}
+.pron-honest{margin-top:5px;text-align:center;font-size:11.5px;font-weight:800;color:#64748b;word-break:keep-all}
+.pron-result{margin-top:7px;border-radius:18px;padding:10px 12px;background:#fff;border:2px solid #e2e8f0;text-align:left}
+.pron-result.pass{border-color:#86efac;background:#f0fdf4}
+.pron-result.warn{border-color:#fdba74;background:#fff7ed}
+.pron-result.fail{border-color:#fca5a5;background:#fef2f2}
+.pron-score{font-size:15px;font-weight:900;color:#1e293b;margin-bottom:4px;word-break:keep-all;line-height:1.35}
+.pron-words{display:flex;flex-wrap:wrap;gap:4px 5px;margin:4px 0 6px}
+.pw{display:inline-block;border-radius:9px;padding:2px 7px;font-size:clamp(15px,4.2vw,19px);font-weight:900;line-height:1.3;word-break:keep-all}
+.pw.ok{background:#dcfce7;color:#166534}
+.pw.bad{background:#fee2e2;color:#b91c1c;text-decoration:underline wavy #ef4444}
+.pron-said{font-size:13px;font-weight:800;color:#475569;word-break:keep-all;overflow-wrap:anywhere}
+.pron-note{margin-top:5px;font-size:13px;font-weight:900;color:#9a3412;word-break:keep-all}
+.pron-note.good{color:#166534}
+.pron-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.pron-act{border:0;border-radius:12px;padding:9px 11px;font-size:13px;font-weight:900;background:#e0e7ff;color:#3730a3;word-break:keep-all}
+.pron-act.slow{background:#fef3c7;color:#92400e}
+.pron-act.again{background:#dbeafe;color:#1e40af}
+.pron-act.skip{background:#e2e8f0;color:#334155}
+.mini.mic{background:#fce7f3}
+.s3modes{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.s3mode{flex:1 1 0;min-width:0;border:2px solid #e2e8f0;border-radius:14px;background:#fff;padding:8px 6px;font-size:13px;font-weight:900;color:#475569;word-break:keep-all}
+.s3mode.on{border-color:#db2777;background:#fdf2f8;color:#9d174d}
+.s3mode .cnt{display:inline-block;margin-left:3px;border-radius:999px;background:#fce7f3;color:#9d174d;padding:0 6px;font-size:12px}
+
+@media (min-width:560px){
+  .wrap{padding:16px 16px 40px}
+  .panel{padding:20px 22px 22px}
+  .seg button{font-size:13.5px;padding:8px 12px}
+  .tab .tname{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🗣️</span>
+      <div class="brand-txt">
+        <h1>4단계 자동 입트임 드릴</h1>
+        <p class="sub">동사 고정 · 명사 교체 · 시제 확장 · ₩0</p>
+      </div>
+    </div>
+    <button type="button" id="guideBtn" class="help-btn" aria-label="사용 방법 다시 보기" title="사용 방법">?</button>
+  </header>
+
+  <section class="settings" aria-label="학습 설정">
+    <div class="seg" id="langSeg" role="group" aria-label="언어 모드">
+      <button type="button" data-lang="ko" class="on">🇰🇷 한국어 입트임</button>
+      <button type="button" data-lang="en">🇺🇸 영어 입트임</button>
+      <button type="button" data-lang="both">🔄 한·영 동시</button>
+    </div>
+    <div class="seg" id="countSeg" role="group" aria-label="반복 개수">
+      <button type="button" data-count="5" class="on">5개</button>
+      <button type="button" data-count="10">10개</button>
+    </div>
+    <div class="seg" id="speedSeg" role="group" aria-label="읽기 속도">
+      <button type="button" data-speed="1" class="on">1.0x</button>
+      <button type="button" data-speed="0.7">0.7x</button>
+    </div>
+    <div class="seg" id="micLangSeg" role="group" aria-label="말하기 체크 언어" hidden>
+      <button type="button" data-miclang="ko" class="on">🎤 한국어 체크</button>
+      <button type="button" data-miclang="en">🎤 English 체크</button>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="4단계 자동 입트임 드릴">
+    <button type="button" class="tab on" data-step="1" role="tab" aria-selected="true"><span class="tnum">1단계</span><span class="tname">단어 교체</span><span class="chk"></span></button>
+    <button type="button" class="tab" data-step="2" role="tab" aria-selected="false"><span class="tnum">2단계</span><span class="tname">시제·부정</span><span class="chk"></span></button>
+    <button type="button" class="tab" data-step="3" role="tab" aria-selected="false"><span class="tnum">3단계</span><span class="tname">약점 반복</span><span class="chk"></span></button>
+    <button type="button" class="tab" data-step="4" role="tab" aria-selected="false"><span class="tnum">4단계</span><span class="tname">스피드 톡</span><span class="chk"></span></button>
+  </nav>
+
+  <main>
+    <!-- ========================= 1단계 ========================= -->
+    <section class="panel on" id="panel1" role="tabpanel" aria-label="1단계 단어 교체">
+      <div class="step-head">
+        <label class="verb-pick">동사
+          <select id="verbSelect1" aria-label="연습할 동사 고르기"></select>
+        </label>
+        <span class="pill" id="s1pill">현재형 · 1 / 5</span>
+      </div>
+      <div class="sent-card present" id="s1card">
+        <span class="tense-tag present" id="s1tag">현재</span>
+        <div class="s-icon" id="s1icon">🍚</div>
+        <div class="s-ko" id="s1ko">밥을 먹어요</div>
+        <div class="s-en" id="s1en">I eat rice.</div>
+        <div class="s-hint" id="s1hint">아이 이트 라이스</div>
+      </div>
+      <div class="pron-zone" id="s1pron">
+        <button type="button" class="mic-big" id="s1mic" data-testid="s1-mic">🎤 말하기 체크</button>
+        <div class="pron-honest">무료 브라우저 음성 인식 기준(단어·시제 정확도 체크)</div>
+        <div class="pron-result" id="s1pronResult" data-testid="s1-pron-result" hidden></div>
+      </div>
+      <div class="gauge" id="s1gauge">
+        <div class="gauge-top"><span class="gtext" id="s1gtext">▶ [다시 재생]을 눌러 시작해요</span><span class="gsec" id="s1gsec"></span></div>
+        <div class="gauge-bar"><i id="s1fill"></i></div>
+      </div>
+      <div class="ctrls" id="s1ctrls">
+        <button type="button" class="ctrl pause" id="s1pause">⏸ 멈춤</button>
+        <button type="button" class="ctrl replay" id="s1replay">▶ 다시 재생</button>
+        <button type="button" class="ctrl weak" id="s1weak">😅 헷갈려요</button>
+      </div>
+      <div class="minor-row"><button type="button" class="minor" id="s1next">⏭ 다음 문장</button></div>
+      <div class="done-box" id="s1done" hidden>
+        <div class="done-emoji">🎉</div>
+        <div class="done-title" id="s1doneTitle">1단계 완료!</div>
+        <div class="done-sub" id="s1doneSub">동사는 그대로, 명사만 바꿔 말했어요.</div>
+        <button type="button" class="big-btn" id="s1go2">2단계로 가기 ▶</button>
+      </div>
+    </section>
+
+    <!-- ========================= 2단계 ========================= -->
+    <section class="panel" id="panel2" role="tabpanel" aria-label="2단계 시제·부정 확장">
+      <div class="step-head">
+        <label class="verb-pick">동사
+          <select id="verbSelect2" aria-label="연습할 동사 고르기"></select>
+        </label>
+        <span class="pill" id="s2pill">🍚 밥 · 1 / 20</span>
+      </div>
+      <p class="tip-line">같은 명사가 <b>현재 → 과거 → 미래 → 부정</b> 4가지로 변신해요!<br>😅 헷갈려요를 누른 시제는 <b>약점 노트</b>에 저장돼요.</p>
+      <div class="tense-grid" id="s2grid">
+        <div class="trow" data-tense="present">
+          <div class="tlabel present">현재</div>
+          <div class="ttext"><div class="tko">밥을 먹어요</div><div class="ten">I eat rice.</div><div class="thint">아이 이트 라이스</div></div>
+          <div class="tbtns"><button type="button" class="mini speak" data-tense="present" aria-label="현재형 듣기">🔊</button><button type="button" class="mini mark" data-tense="present" aria-label="현재형 헷갈려요">😅</button><button type="button" class="mini mic" data-tense="present" data-testid="s2-mic-present" aria-label="현재형 말하기 체크">🎤</button></div>
+        </div>
+        <div class="trow" data-tense="past">
+          <div class="tlabel past">과거</div>
+          <div class="ttext"><div class="tko">밥을 먹었어요</div><div class="ten">I ate rice.</div><div class="thint">아이 에이트 라이스</div></div>
+          <div class="tbtns"><button type="button" class="mini speak" data-tense="past" aria-label="과거형 듣기">🔊</button><button type="button" class="mini mark" data-tense="past" aria-label="과거형 헷갈려요">😅</button><button type="button" class="mini mic" data-tense="past" data-testid="s2-mic-past" aria-label="과거형 말하기 체크">🎤</button></div>
+        </div>
+        <div class="trow" data-tense="future">
+          <div class="tlabel future">미래</div>
+          <div class="ttext"><div class="tko">밥을 먹을 거예요</div><div class="ten">I will eat rice.</div><div class="thint">아이 윌 이트 라이스</div></div>
+          <div class="tbtns"><button type="button" class="mini speak" data-tense="future" aria-label="미래형 듣기">🔊</button><button type="button" class="mini mark" data-tense="future" aria-label="미래형 헷갈려요">😅</button><button type="button" class="mini mic" data-tense="future" data-testid="s2-mic-future" aria-label="미래형 말하기 체크">🎤</button></div>
+        </div>
+        <div class="trow" data-tense="negative">
+          <div class="tlabel negative">부정</div>
+          <div class="ttext"><div class="tko">밥을 안 먹어요</div><div class="ten">I don't eat rice.</div><div class="thint">아이 돈트 이트 라이스</div></div>
+          <div class="tbtns"><button type="button" class="mini speak" data-tense="negative" aria-label="부정형 듣기">🔊</button><button type="button" class="mini mark" data-tense="negative" aria-label="부정형 헷갈려요">😅</button><button type="button" class="mini mic" data-tense="negative" data-testid="s2-mic-negative" aria-label="부정형 말하기 체크">🎤</button></div>
+        </div>
+      </div>
+      <div class="pron-zone" id="s2pron">
+        <button type="button" class="mic-big" id="s2mic" data-testid="s2-mic">🎤 말하기 체크 (지금 시제)</button>
+        <div class="pron-honest">무료 브라우저 음성 인식 기준(단어·시제 정확도 체크)</div>
+        <div class="pron-result" id="s2pronResult" data-testid="s2-pron-result" hidden></div>
+      </div>
+      <div class="gauge" id="s2gauge">
+        <div class="gauge-top"><span class="gtext" id="s2gtext">▶ [다시 재생]을 눌러 시작해요</span><span class="gsec" id="s2gsec"></span></div>
+        <div class="gauge-bar"><i id="s2fill"></i></div>
+      </div>
+      <div class="ctrls" id="s2ctrls">
+        <button type="button" class="ctrl pause" id="s2pause">⏸ 멈춤</button>
+        <button type="button" class="ctrl replay" id="s2replay">▶ 다시 재생</button>
+        <button type="button" class="ctrl weak" id="s2weak">😅 헷갈려요</button>
+      </div>
+      <div class="done-box" id="s2done" hidden>
+        <div class="done-emoji">🎉</div>
+        <div class="done-title">2단계 완료!</div>
+        <div class="done-sub">같은 명사가 현재·과거·미래·부정 4가지로 변신하는 걸 말했어요.</div>
+        <button type="button" class="big-btn" id="s2go3">3단계로 가기 ▶</button>
+      </div>
+    </section>
+
+    <!-- ========================= 3단계 ========================= -->
+    <section class="panel" id="panel3" role="tabpanel" aria-label="3단계 약점 시제만 집중 반복">
+      <div class="step-head">
+        <span class="pill coral" id="s3src">내 약점 노트 😅</span>
+        <span class="pill" id="s3pill">1 / 5</span>
+      </div>
+      <div class="s3modes" role="tablist" aria-label="3단계 약점 종류">
+        <button type="button" class="s3mode on" id="s3modeTense" data-s3mode="tense" data-testid="s3-mode-tense" role="tab" aria-selected="true">😅 시제 약점 <span class="cnt" id="s3cntTense">0</span></button>
+        <button type="button" class="s3mode" id="s3modePron" data-s3mode="pron" data-testid="s3-mode-pron" role="tab" aria-selected="false">🎤 발음 다시 공부 <span class="cnt" id="s3cntPron">0</span></button>
+      </div>
+      <p class="tip-line" id="s3note">헷갈려요로 찍어 둔 시제만 모아서 반복해요.</p>
+      <div class="chips" id="s3chips"></div>
+      <div class="sent-card weak-card" id="s3card">
+        <span class="tense-tag past" id="s3tag">과거</span>
+        <div class="s-icon" id="s3icon">🍚</div>
+        <div class="s-ko" id="s3ko">밥을 먹었어요</div>
+        <div class="s-en" id="s3en">I ate rice.</div>
+        <div class="s-hint" id="s3hint">아이 에이트 라이스</div>
+      </div>
+      <div class="pron-zone" id="s3pron">
+        <button type="button" class="mic-big" id="s3mic" data-testid="s3-mic">🎤 말하기 체크</button>
+        <div class="pron-honest">무료 브라우저 음성 인식 기준(단어·시제 정확도 체크)</div>
+        <div class="pron-result" id="s3pronResult" data-testid="s3-pron-result" hidden></div>
+      </div>
+      <div class="gauge" id="s3gauge">
+        <div class="gauge-top"><span class="gtext" id="s3gtext">▶ [다시 재생]을 눌러 시작해요</span><span class="gsec" id="s3gsec"></span></div>
+        <div class="gauge-bar"><i id="s3fill"></i></div>
+      </div>
+      <div class="ctrls" id="s3ctrls">
+        <button type="button" class="ctrl pause" id="s3pause">⏸ 멈춤</button>
+        <button type="button" class="ctrl replay" id="s3replay">▶ 다시 재생</button>
+        <button type="button" class="ctrl ok" id="s3grad">이제 알았어요! ✅</button>
+      </div>
+      <div class="minor-row"><button type="button" class="minor" id="s3next">⏭ 다음</button></div>
+      <div class="done-box" id="s3done" hidden>
+        <div class="done-emoji">🎉</div>
+        <div class="done-title" id="s3doneTitle">3단계 드릴 완료!</div>
+        <div class="done-sub" id="s3doneSub"></div>
+        <button type="button" class="big-btn" id="s3go4">4단계로 가기 ▶</button>
+        <div class="minor-row"><button type="button" class="minor" id="s3again">한 번 더 🔁</button></div>
+      </div>
+    </section>
+
+    <!-- ========================= 4단계 ========================= -->
+    <section class="panel" id="panel4" role="tabpanel" aria-label="4단계 10초 스피드 톡">
+      <div class="step-head">
+        <span class="pill" id="s4pill">1 / 5</span>
+        <span class="pill yellow" id="s4score">⭐ 0</span>
+      </div>
+      <p class="tip-line">짧은 cue만 보고 <b>3초 안에 입으로 먼저 말해요!</b> 그다음 정답을 확인해요.</p>
+      <div class="cue-card" id="s4cue">
+        <div class="cue-icon" id="s4icon">🍎</div>
+        <div class="cue-main" id="s4cueKo">사과 + 과거</div>
+        <div class="cue-sub" id="s4cueEn">apple + past</div>
+        <div class="count-num" id="s4count">3</div>
+      </div>
+      <div class="answer" id="s4ans" hidden>
+        <div class="s-ko" id="s4ko">사과를 먹었어요</div>
+        <div class="s-en" id="s4en">I ate an apple.</div>
+        <div class="s-hint" id="s4hint">아이 에이트 언 애플</div>
+        <div class="pron-zone" id="s4pron">
+          <button type="button" class="mic-big" id="s4mic" data-testid="s4-mic">🎤 말하기 체크</button>
+          <div class="pron-honest">무료 브라우저 음성 인식 기준(단어·시제 정확도 체크)</div>
+          <div class="pron-result" id="s4pronResult" data-testid="s4-pron-result" hidden></div>
+        </div>
+      </div>
+      <div class="ctrls one" id="s4revealRow">
+        <button type="button" class="ctrl reveal" id="s4reveal" disabled>🔊 정답 듣기 / 확인</button>
+      </div>
+      <div class="ctrls two" id="s4judge" hidden>
+        <button type="button" class="ctrl ok" id="s4right">맞혔어요! ⭐</button>
+        <button type="button" class="ctrl weak" id="s4wrong">헷갈려요! 😅</button>
+      </div>
+      <div class="done-box" id="s4done" hidden>
+        <div class="done-emoji">🎉</div>
+        <div class="done-title" id="s4doneTitle">스피드 톡 완료!</div>
+        <div class="done-sub" id="s4doneSub"></div>
+        <div class="ctrls one"><button type="button" class="big-btn" id="s4again">한 번 더! 🔁</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="prog-strip" id="progStrip" aria-live="polite"></div>
+    <div class="foot-note">₩0 무료 · 외부 유료 API 없음 · 브라우저 읽어주기(TTS) 사용 · 기록은 이 기기에만 저장<br>🎤 말하기 체크 = 무료 브라우저 음성 인식(단어·시제 정확도 기준 · 억양·음소 분석 아님)</div>
+  </footer>
+</div>
+
+<!-- ========================= 시작 안내 카드 (초1·70대용 3단계) ========================= -->
+<div class="overlay on" id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="guide-card">
+    <div class="guide-chip">초1 · 70대도 OK!</div>
+    <h2 id="guideTitle">🗣️ 4단계 자동 입트임 드릴</h2>
+    <ol class="guide-list">
+      <li><span class="gnum g1">1</span><div><b>언어를 골라요</b><p>🇰🇷 한국어 · 🇺🇸 영어 · 🔄 한·영 동시<br>(영어는 한글 발음 힌트가 있어요!)</p></div></li>
+      <li><span class="gnum g2">2</span><div><b>개수를 골라요</b><p>기본 <b>5개</b> · 더 하고 싶으면 <b>10개</b><br>위쪽의 <b>[5개 | 10개]</b> 버튼으로 바꿔요.</p></div></li>
+      <li><span class="gnum g3">3</span><div><b>듣고 따라 말해요</b><p>소리를 듣고 <b>3초 동안 따라 말하면</b><br>자동으로 다음 문장으로 넘어가요!<br><b>🎤 말하기 체크</b>로 발음도 확인해요!</p></div></li>
+    </ol>
+    <button type="button" class="big-btn" id="guideStart">시작하기 ▶</button>
+    <button type="button" class="link-btn" id="guideSkip">건너뛰기 ›</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="fireworks" id="fireworks" aria-hidden="true"></div>
+
+<script>
+(function(){
+'use strict';
+var DATA = {"meta":{"title":"4단계 자동 입트임 드릴 (한·영 쌍둥이)","version":"1.0","created":"2026-12-31","cost":"₩0 (무료 브라우저 TTS · 외부 유료 API 0)","tenseOrder":["present","past","future","negative"],"tenseLabels":{"present":{"ko":"현재","en":"present","enKo":"프레젠트"},"past":{"ko":"과거","en":"past","enKo":"패스트"},"future":{"ko":"미래","en":"future","enKo":"퓨처"},"negative":{"ko":"부정","en":"negative","enKo":"네거티브"}},"counts":[5,10],"defaultCount":5,"countsOf":{"verbs":12,"nounsPerVerb":10,"tenses":4,"totalSentences":480},"defaultWeakSet":[{"verbId":"listen","tense":"past"},{"verbId":"walk","tense":"past"},{"verbId":"make","tense":"past"},{"verbId":"write","tense":"past"},{"verbId":"buy","tense":"past"}],"defaultWeakSet10":[{"verbId":"listen","tense":"past"},{"verbId":"walk","tense":"past"},{"verbId":"make","tense":"past"},{"verbId":"write","tense":"past"},{"verbId":"buy","tense":"past"},{"verbId":"come","tense":"past"},{"verbId":"go","tense":"past"},{"verbId":"watch","tense":"past"},{"verbId":"drink","tense":"past"},{"verbId":"eat","tense":"past"}],"note":"보다=en watch/see 구분(altVerb), 만들다 '친구'→'인형', 듣다 '알림'→'소리'로 자연스럽게 조정"},"verbs":[{"id":"eat","ko":"먹다","en":"eat","emoji":"🍽️","note":"규칙","forms":{"ko":{"present":"먹어요","past":"먹었어요","future":"먹을 거예요","negative":"안 먹어요"},"en":{"present":"eat","past":"ate","future":"will eat","negative":"don't eat"},"hint":{"present":"이트","past":"에이트","future":"윌 이트","negative":"돈트 이트"}},"nouns":[{"koBase":"밥","ko":"밥을","en":"rice","enCue":"rice","hint":"라이스","icon":"🍚"},{"koBase":"햄버거","ko":"햄버거를","en":"a hamburger","enCue":"hamburger","hint":"어 햄버거","icon":"🍔"},{"koBase":"사과","ko":"사과를","en":"an apple","enCue":"apple","hint":"언 애플","icon":"🍎"},{"koBase":"피자","ko":"피자를","en":"pizza","enCue":"pizza","hint":"피자","icon":"🍕"},{"koBase":"김밥","ko":"김밥을","en":"gimbap","enCue":"gimbap","hint":"김밥","icon":"🍙"},{"koBase":"빵","ko":"빵을","en":"bread","enCue":"bread","hint":"브레드","icon":"🍞"},{"koBase":"라면","ko":"라면을","en":"ramen","enCue":"ramen","hint":"라면","icon":"🍜"},{"koBase":"아이스크림","ko":"아이스크림을","en":"ice cream","enCue":"ice cream","hint":"아이스 크림","icon":"🍦"},{"koBase":"치킨","ko":"치킨을","en":"chicken","enCue":"chicken","hint":"치킨","icon":"🍗"},{"koBase":"케이크","ko":"케이크를","en":"cake","enCue":"cake","hint":"케이크","icon":"🎂"}]},{"id":"drink","ko":"마시다","en":"drink","emoji":"🥤","note":"규칙","forms":{"ko":{"present":"마셔요","past":"마셨어요","future":"마실 거예요","negative":"안 마셔요"},"en":{"present":"drink","past":"drank","future":"will drink","negative":"don't drink"},"hint":{"present":"드링크","past":"드랭크","future":"윌 드링크","negative":"돈트 드링크"}},"nouns":[{"koBase":"물","ko":"물을","en":"water","enCue":"water","hint":"워터","icon":"💧"},{"koBase":"커피","ko":"커피를","en":"coffee","enCue":"coffee","hint":"커피","icon":"☕"},{"koBase":"우유","ko":"우유를","en":"milk","enCue":"milk","hint":"밀크","icon":"🥛"},{"koBase":"주스","ko":"주스를","en":"juice","enCue":"juice","hint":"주스","icon":"🧃"},{"koBase":"녹차","ko":"녹차를","en":"green tea","enCue":"green tea","hint":"그린 티","icon":"🍵"},{"koBase":"콜라","ko":"콜라를","en":"cola","enCue":"cola","hint":"콜라","icon":"🥤"},{"koBase":"라떼","ko":"라떼를","en":"a latte","enCue":"latte","hint":"어 라떼","icon":"☕"},{"koBase":"오렌지주스","ko":"오렌지주스를","en":"orange juice","enCue":"orange juice","hint":"오렌지 주스","icon":"🍊"},{"koBase":"탄산수","ko":"탄산수를","en":"sparkling water","enCue":"sparkling water","hint":"스파클링 워터","icon":"🫧"},{"koBase":"코코아","ko":"코코아를","en":"cocoa","enCue":"cocoa","hint":"코코아","icon":"🍫"}]},{"id":"go","ko":"가다","en":"go","emoji":"🚶","note":"ㅏ 탈락(갔어요)","forms":{"ko":{"present":"가요","past":"갔어요","future":"갈 거예요","negative":"안 가요"},"en":{"present":"go","past":"went","future":"will go","negative":"don't go"},"hint":{"present":"고","past":"웬트","future":"윌 고","negative":"돈트 고"}},"nouns":[{"koBase":"학교","ko":"학교에","en":"to school","enCue":"school","hint":"투 스쿨","icon":"🏫"},{"koBase":"회사","ko":"회사에","en":"to work","enCue":"work","hint":"투 워크","icon":"🏢"},{"koBase":"병원","ko":"병원에","en":"to the hospital","enCue":"hospital","hint":"투 더 하스피털","icon":"🏥"},{"koBase":"공원","ko":"공원에","en":"to the park","enCue":"park","hint":"투 더 파크","icon":"🌳"},{"koBase":"시장","ko":"시장에","en":"to the market","enCue":"market","hint":"투 더 마켓","icon":"🛒"},{"koBase":"카페","ko":"카페에","en":"to the cafe","enCue":"cafe","hint":"투 더 카페","icon":"☕"},{"koBase":"도서관","ko":"도서관에","en":"to the library","enCue":"library","hint":"투 더 라이브러리","icon":"📚"},{"koBase":"바다","ko":"바다에","en":"to the beach","enCue":"beach","hint":"투 더 비치","icon":"🌊"},{"koBase":"친구 집","ko":"친구 집에","en":"to my friend's house","enCue":"my friend's house","hint":"투 마이 프렌즈 하우스","icon":"🏠"},{"koBase":"헬스장","ko":"헬스장에","en":"to the gym","enCue":"gym","hint":"투 더 짐","icon":"🏋️"}]},{"id":"come","ko":"오다","en":"come","emoji":"👋","note":"ㅗ 탈락(왔어요)","forms":{"ko":{"present":"와요","past":"왔어요","future":"올 거예요","negative":"안 와요"},"en":{"present":"come","past":"came","future":"will come","negative":"don't come"},"hint":{"present":"컴","past":"케임","future":"윌 컴","negative":"돈트 컴"}},"nouns":[{"koBase":"집","ko":"집에","en":"home","enCue":"home","hint":"홈","icon":"🏠"},{"koBase":"교실","ko":"교실에","en":"to the classroom","enCue":"classroom","hint":"투 더 클래스룸","icon":"🧑‍🏫"},{"koBase":"사무실","ko":"사무실에","en":"to the office","enCue":"office","hint":"투 디 오피스","icon":"💼"},{"koBase":"역","ko":"역에","en":"to the station","enCue":"station","hint":"투 더 스테이션","icon":"🚉"},{"koBase":"공항","ko":"공항에","en":"to the airport","enCue":"airport","hint":"투 디 에어포트","icon":"✈️"},{"koBase":"한국","ko":"한국에","en":"to Korea","enCue":"Korea","hint":"투 코리아","icon":"🇰🇷"},{"koBase":"여기","ko":"여기에","en":"here","enCue":"here","hint":"히어","icon":"📍"},{"koBase":"파티","ko":"파티에","en":"to the party","enCue":"party","hint":"투 더 파티","icon":"🎉"},{"koBase":"모임","ko":"모임에","en":"to the meeting","enCue":"meeting","hint":"투 더 미팅","icon":"👥"},{"koBase":"식당","ko":"식당에","en":"to the restaurant","enCue":"restaurant","hint":"투 더 레스토랑","icon":"🍽️"}]},{"id":"buy","ko":"사다","en":"buy","emoji":"🛍️","note":"ㅏ 탈락(샀어요)","forms":{"ko":{"present":"사요","past":"샀어요","future":"살 거예요","negative":"안 사요"},"en":{"present":"buy","past":"bought","future":"will buy","negative":"don't buy"},"hint":{"present":"바이","past":"보트","future":"윌 바이","negative":"돈트 바이"}},"nouns":[{"koBase":"옷","ko":"옷을","en":"clothes","enCue":"clothes","hint":"클로즈","icon":"👕"},{"koBase":"신발","ko":"신발을","en":"shoes","enCue":"shoes","hint":"슈즈","icon":"👟"},{"koBase":"책","ko":"책을","en":"a book","enCue":"book","hint":"어 북","icon":"📖"},{"koBase":"가방","ko":"가방을","en":"a bag","enCue":"bag","hint":"어 백","icon":"🎒"},{"koBase":"우산","ko":"우산을","en":"an umbrella","enCue":"umbrella","hint":"언 엄브렐러","icon":"☂️"},{"koBase":"선물","ko":"선물을","en":"a gift","enCue":"gift","hint":"어 기프트","icon":"🎁"},{"koBase":"과일","ko":"과일을","en":"fruit","enCue":"fruit","hint":"프루트","icon":"🍎"},{"koBase":"꽃","ko":"꽃을","en":"flowers","enCue":"flowers","hint":"플라워즈","icon":"💐"},{"koBase":"모자","ko":"모자를","en":"a hat","enCue":"hat","hint":"어 햇","icon":"🧢"},{"koBase":"노트북","ko":"노트북을","en":"a laptop","enCue":"laptop","hint":"어 랩탑","icon":"💻"}]},{"id":"watch","ko":"보다","en":"watch / see","emoji":"👀","note":"ㅗ 탈락(봤어요) · 영어 watch/see 구분","forms":{"ko":{"present":"봐요","past":"봤어요","future":"볼 거예요","negative":"안 봐요"},"en":{"present":"watch","past":"watched","future":"will watch","negative":"don't watch"},"hint":{"present":"와치","past":"와치드","future":"윌 와치","negative":"돈트 와치"}},"nouns":[{"koBase":"영화","ko":"영화를","en":"a movie","enCue":"movie","hint":"어 무비","icon":"🎬","enVerb":"watch"},{"koBase":"드라마","ko":"드라마를","en":"a drama","enCue":"drama","hint":"어 드라마","icon":"📺","enVerb":"watch"},{"koBase":"유튜브","ko":"유튜브를","en":"YouTube","enCue":"YouTube","hint":"유튜브","icon":"📱","enVerb":"watch"},{"koBase":"뉴스","ko":"뉴스를","en":"the news","enCue":"news","hint":"더 뉴스","icon":"📰","enVerb":"watch"},{"koBase":"축구","ko":"축구를","en":"soccer","enCue":"soccer","hint":"사커","icon":"⚽","enVerb":"watch"},{"koBase":"사진","ko":"사진을","en":"a photo","enCue":"photo","hint":"어 포토","icon":"📷","enVerb":"see"},{"koBase":"달","ko":"달을","en":"the moon","enCue":"moon","hint":"더 문","icon":"🌙","enVerb":"see"},{"koBase":"별","ko":"별을","en":"the stars","enCue":"stars","hint":"더 스타즈","icon":"✨","enVerb":"see"},{"koBase":"텔레비전","ko":"텔레비전을","en":"TV","enCue":"TV","hint":"티비","icon":"📺","enVerb":"watch"},{"koBase":"경기","ko":"경기를","en":"the game","enCue":"game","hint":"더 게임","icon":"🏆","enVerb":"watch"}],"altVerb":{"key":"see","forms":{"en":{"present":"see","past":"saw","future":"will see","negative":"don't see"},"hint":{"present":"씨","past":"쏘","future":"윌 씨","negative":"돈트 씨"}}}},{"id":"read","ko":"읽다","en":"read","emoji":"📖","note":"규칙","forms":{"ko":{"present":"읽어요","past":"읽었어요","future":"읽을 거예요","negative":"안 읽어요"},"en":{"present":"read","past":"read","future":"will read","negative":"don't read"},"hint":{"present":"리드","past":"레드","future":"윌 리드","negative":"돈트 리드"}},"nouns":[{"koBase":"책","ko":"책을","en":"a book","enCue":"book","hint":"어 북","icon":"📖"},{"koBase":"신문","ko":"신문을","en":"the newspaper","enCue":"newspaper","hint":"더 뉴스페이퍼","icon":"📰"},{"koBase":"편지","ko":"편지를","en":"a letter","enCue":"letter","hint":"어 레터","icon":"💌"},{"koBase":"만화책","ko":"만화책을","en":"a comic book","enCue":"comic book","hint":"어 코믹 북","icon":"📚"},{"koBase":"웹툰","ko":"웹툰을","en":"a webtoon","enCue":"webtoon","hint":"어 웹툰","icon":"📱"},{"koBase":"잡지","ko":"잡지를","en":"a magazine","enCue":"magazine","hint":"어 매거진","icon":"🗞️"},{"koBase":"메시지","ko":"메시지를","en":"a message","enCue":"message","hint":"어 메시지","icon":"💬"},{"koBase":"메뉴판","ko":"메뉴판을","en":"the menu","enCue":"menu","hint":"더 메뉴","icon":"📋"},{"koBase":"간판","ko":"간판을","en":"the sign","enCue":"sign","hint":"더 사인","icon":"🪧"},{"koBase":"이야기","ko":"이야기를","en":"a story","enCue":"story","hint":"어 스토리","icon":"📜"}]},{"id":"write","ko":"쓰다","en":"write","emoji":"✍️","note":"ㅡ 탈락(써요/썼어요)","forms":{"ko":{"present":"써요","past":"썼어요","future":"쓸 거예요","negative":"안 써요"},"en":{"present":"write","past":"wrote","future":"will write","negative":"don't write"},"hint":{"present":"라이트","past":"로트","future":"윌 라이트","negative":"돈트 라이트"}},"nouns":[{"koBase":"일기","ko":"일기를","en":"a diary","enCue":"diary","hint":"어 다이어리","icon":"📔"},{"koBase":"편지","ko":"편지를","en":"a letter","enCue":"letter","hint":"어 레터","icon":"💌"},{"koBase":"이메일","ko":"이메일을","en":"an email","enCue":"email","hint":"언 이메일","icon":"📧"},{"koBase":"메모","ko":"메모를","en":"a memo","enCue":"memo","hint":"어 메모","icon":"📝"},{"koBase":"숙제","ko":"숙제를","en":"my homework","enCue":"homework","hint":"마이 홈워크","icon":"📚"},{"koBase":"이름","ko":"이름을","en":"my name","enCue":"name","hint":"마이 네임","icon":"✍️"},{"koBase":"보고서","ko":"보고서를","en":"a report","enCue":"report","hint":"어 리포트","icon":"📄"},{"koBase":"댓글","ko":"댓글을","en":"a comment","enCue":"comment","hint":"어 코멘트","icon":"💬"},{"koBase":"문자","ko":"문자를","en":"a text message","enCue":"text message","hint":"어 텍스트 메시지","icon":"📱"},{"koBase":"시","ko":"시를","en":"a poem","enCue":"poem","hint":"어 포엠","icon":"🪶"}]},{"id":"meet","ko":"만나다","en":"meet","emoji":"🤝","note":"규칙","forms":{"ko":{"present":"만나요","past":"만났어요","future":"만날 거예요","negative":"안 만나요"},"en":{"present":"meet","past":"met","future":"will meet","negative":"don't meet"},"hint":{"present":"미트","past":"멧","future":"윌 미트","negative":"돈트 미트"}},"nouns":[{"koBase":"친구","ko":"친구를","en":"my friend","enCue":"friend","hint":"마이 프렌드","icon":"👫"},{"koBase":"선생님","ko":"선생님을","en":"my teacher","enCue":"teacher","hint":"마이 티처","icon":"🧑‍🏫"},{"koBase":"부모님","ko":"부모님을","en":"my parents","enCue":"parents","hint":"마이 페어런츠","icon":"👨‍👩‍👧"},{"koBase":"동료","ko":"동료를","en":"my coworker","enCue":"coworker","hint":"마이 코워커","icon":"👔"},{"koBase":"의사","ko":"의사를","en":"the doctor","enCue":"doctor","hint":"더 닥터","icon":"🩺"},{"koBase":"선배","ko":"선배를","en":"my senior","enCue":"senior","hint":"마이 시니어","icon":"🎓"},{"koBase":"손님","ko":"손님을","en":"a guest","enCue":"guest","hint":"어 게스트","icon":"🧑‍💼"},{"koBase":"이웃","ko":"이웃을","en":"my neighbor","enCue":"neighbor","hint":"마이 네이버","icon":"🏘️"},{"koBase":"동생","ko":"동생을","en":"my younger sibling","enCue":"younger sibling","hint":"마이 영거 씨블링","icon":"🧒"},{"koBase":"팀원","ko":"팀원을","en":"my teammate","enCue":"teammate","hint":"마이 팀메이트","icon":"🤝"}]},{"id":"listen","ko":"듣다","en":"listen to","emoji":"👂","note":"ㄷ 불규칙(들어요/들었어요/들을 거예요)","forms":{"ko":{"present":"들어요","past":"들었어요","future":"들을 거예요","negative":"안 들어요"},"en":{"present":"listen to","past":"listened to","future":"will listen to","negative":"don't listen to"},"hint":{"present":"리슨 투","past":"리슨드 투","future":"윌 리슨 투","negative":"돈트 리슨 투"}},"nouns":[{"koBase":"음악","ko":"음악을","en":"music","enCue":"music","hint":"뮤직","icon":"🎵"},{"koBase":"노래","ko":"노래를","en":"a song","enCue":"song","hint":"어 송","icon":"🎤"},{"koBase":"라디오","ko":"라디오를","en":"the radio","enCue":"radio","hint":"더 레이디오","icon":"📻"},{"koBase":"팟캐스트","ko":"팟캐스트를","en":"a podcast","enCue":"podcast","hint":"어 팟캐스트","icon":"🎙️"},{"koBase":"강의","ko":"강의를","en":"a lecture","enCue":"lecture","hint":"어 렉처","icon":"🧑‍🏫"},{"koBase":"뉴스","ko":"뉴스를","en":"the news","enCue":"news","hint":"더 뉴스","icon":"📰"},{"koBase":"조언","ko":"조언을","en":"advice","enCue":"advice","hint":"어드바이스","icon":"💡"},{"koBase":"이야기","ko":"이야기를","en":"a story","enCue":"story","hint":"어 스토리","icon":"📜"},{"koBase":"발음","ko":"발음을","en":"the pronunciation","enCue":"pronunciation","hint":"더 프러넌시에이션","icon":"🗣️"},{"koBase":"소리","ko":"소리를","en":"the sound","enCue":"sound","hint":"더 사운드","icon":"🔔"}]},{"id":"make","ko":"만들다","en":"make","emoji":"🛠️","note":"ㄹ 탈락(만들어요/만들었어요/만들 거예요)","forms":{"ko":{"present":"만들어요","past":"만들었어요","future":"만들 거예요","negative":"안 만들어요"},"en":{"present":"make","past":"made","future":"will make","negative":"don't make"},"hint":{"present":"메이크","past":"메이드","future":"윌 메이크","negative":"돈트 메이크"}},"nouns":[{"koBase":"요리","ko":"요리를","en":"a dish","enCue":"dish","hint":"어 디시","icon":"🍳"},{"koBase":"김밥","ko":"김밥을","en":"gimbap","enCue":"gimbap","hint":"김밥","icon":"🍙"},{"koBase":"샌드위치","ko":"샌드위치를","en":"a sandwich","enCue":"sandwich","hint":"어 샌드위치","icon":"🥪"},{"koBase":"인형","ko":"인형을","en":"a doll","enCue":"doll","hint":"어 달","icon":"🧸"},{"koBase":"영상","ko":"영상을","en":"a video","enCue":"video","hint":"어 비디오","icon":"🎬"},{"koBase":"계획","ko":"계획을","en":"a plan","enCue":"plan","hint":"어 플랜","icon":"🗓️"},{"koBase":"게임","ko":"게임을","en":"a game","enCue":"game","hint":"어 게임","icon":"🎮"},{"koBase":"케이크","ko":"케이크를","en":"a cake","enCue":"cake","hint":"어 케이크","icon":"🎂"},{"koBase":"목록","ko":"목록을","en":"a list","enCue":"list","hint":"어 리스트","icon":"📋"},{"koBase":"추억","ko":"추억을","en":"memories","enCue":"memories","hint":"메머리즈","icon":"📸"}]},{"id":"walk","ko":"걷다","en":"walk","emoji":"🚶‍♂️","note":"ㄷ 불규칙(걸어요/걸었어요/걸을 거예요)","forms":{"ko":{"present":"걸어요","past":"걸었어요","future":"걸을 거예요","negative":"안 걸어요"},"en":{"present":"walk","past":"walked","future":"will walk","negative":"don't walk"},"hint":{"present":"워크","past":"워크트","future":"윌 워크","negative":"돈트 워크"}},"nouns":[{"koBase":"공원","ko":"공원을","en":"in the park","enCue":"park","hint":"인 더 파크","icon":"🌳"},{"koBase":"길","ko":"길을","en":"down the street","enCue":"street","hint":"다운 더 스트리트","icon":"🛣️"},{"koBase":"운동장","ko":"운동장을","en":"on the playground","enCue":"playground","hint":"온 더 플레이그라운드","icon":"🏟️"},{"koBase":"한강","ko":"한강을","en":"along the Han River","enCue":"Han River","hint":"어롱 더 한 리버","icon":"🌉"},{"koBase":"골목","ko":"골목을","en":"down the alley","enCue":"alley","hint":"다운 디 앨리","icon":"🏘️"},{"koBase":"숲길","ko":"숲길을","en":"on the forest path","enCue":"forest path","hint":"온 더 포레스트 패스","icon":"🌲"},{"koBase":"해변","ko":"해변을","en":"on the beach","enCue":"beach","hint":"온 더 비치","icon":"🏖️"},{"koBase":"집 앞","ko":"집 앞을","en":"in front of my house","enCue":"front of my house","hint":"인 프론트 오브 마이 하우스","icon":"🏠"},{"koBase":"동네","ko":"동네를","en":"around the neighborhood","enCue":"neighborhood","hint":"어라운드 더 네이버후드","icon":"🏡"},{"koBase":"산책로","ko":"산책로를","en":"on the trail","enCue":"trail","hint":"온 더 트레일","icon":"🚶"}]}]};
+var TENSES = DATA.meta.tenseOrder;
+var TL = DATA.meta.tenseLabels;
+var VERBS = DATA.verbs;
+var VMAP = {};
+VERBS.forEach(function(v){ VMAP[v.id] = v; });
+
+function $(s, el){ return (el || document).querySelector(s); }
+function $$(s, el){ return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+
+var DEFAULT_LANG = 'ko';
+var KEY = { weak:'patternDrill.weak.v1', prog:'patternDrill.progress.v1', mastered:'patternDrill.mastered.v1', prefs:'patternDrill.prefs.v1', pronWeak:'patternDrill.pronWeak.v1' };
+function lsGet(k, def){ try { var raw = localStorage.getItem(k); if(raw == null) return def; var v = JSON.parse(raw); return v == null ? def : v; } catch(e){ return def; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+var prefs = Object.assign({ lang:DEFAULT_LANG, count:5, speed:1, verbId:'eat', micLang:DEFAULT_LANG }, lsGet(KEY.prefs, {}));
+if([5,10].indexOf(prefs.count) < 0) prefs.count = 5;
+if(['ko','en','both'].indexOf(prefs.lang) < 0) prefs.lang = DEFAULT_LANG;
+if(['ko','en'].indexOf(prefs.micLang) < 0) prefs.micLang = DEFAULT_LANG;
+if(prefs.speed !== 0.7) prefs.speed = 1;
+if(!VMAP[prefs.verbId]) prefs.verbId = 'eat';
+
+var progress = Object.assign({ steps:{1:false,2:false,3:false,4:false}, best4:0, plays4:0 }, lsGet(KEY.prog, {}));
+progress.steps = Object.assign({1:false,2:false,3:false,4:false}, progress.steps || {});
+
+var state = { lang: prefs.lang, count: prefs.count, speed: prefs.speed, verbId: prefs.verbId, micLang: prefs.micLang, step: 1, guideOpen: true, started: false };
+
+/* ====================== 약점 노트 (localStorage) ====================== */
+function getWeak(){
+  var raw = lsGet(KEY.weak, []); if(!Array.isArray(raw)) return [];
+  var seen = {}, out = [];
+  raw.forEach(function(w){
+    if(!w || !VMAP[w.verbId] || TENSES.indexOf(w.tense) < 0) return;
+    var k = w.verbId + ':' + w.tense; if(seen[k]) return; seen[k] = 1;
+    out.push({ verbId:w.verbId, tense:w.tense, at:w.at || 0 });
+  });
+  return out;
+}
+function saveWeak(list){ lsSet(KEY.weak, list); }
+function addWeak(verbId, tense){
+  var list = getWeak(), k = verbId + ':' + tense;
+  var had = list.some(function(w){ return w.verbId + ':' + w.tense === k; });
+  if(!had){ list.push({ verbId:verbId, tense:tense, at:Date.now() }); saveWeak(list); }
+  toast('😅 약점 노트에 저장! ' + VMAP[verbId].ko + ' · ' + TL[tense].ko + '형');
+  updateProgStrip();
+}
+function removeWeak(verbId, tense){
+  var k = verbId + ':' + tense;
+  saveWeak(getWeak().filter(function(w){ return w.verbId + ':' + w.tense !== k; }));
+}
+function getMastered(){ var a = lsGet(KEY.mastered, []); return Array.isArray(a) ? a : []; }
+function setMastered(a){ lsSet(KEY.mastered, a); }
+
+/* ====================== 🎤 무료 말하기/발음 체크 (Web Speech · ₩0) ====================== */
+var EN_CONTRACTIONS = {"don't":"do not","doesn't":"does not","didn't":"did not","isn't":"is not","aren't":"are not","wasn't":"was not","weren't":"were not","can't":"can not","cannot":"can not","won't":"will not","i'm":"i am","i'll":"i will","i've":"i have","i'd":"i would","it's":"it is","that's":"that is","there's":"there is","he's":"he is","she's":"she is","we're":"we are","they're":"they are","you're":"you are","let's":"let us"};
+var KO_PARTICLES = ['에서','에게','한테','으로','까지','부터','처럼','보다','마다','께서','은','는','이','가','을','를','에','로','와','과','도','만','의','께'];
+
+function escapeHtml(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+  });
+}
+function pronNormTokens(text){
+  return String(text == null ? '' : text).toLowerCase()
+    .replace(/[\u2018\u2019\u201b`]/g, "'")
+    .replace(/[.,!?;:"\u201c\u201d\u2018\u2019()\[\]~…·]/g, ' ')
+    .split(/\s+/).filter(function(w){ return w.length > 0; });
+}
+function expandContractions(tokens){
+  var out = [];
+  tokens.forEach(function(t){
+    var rep = EN_CONTRACTIONS[t] || t;
+    rep.split(/\s+/).forEach(function(x){ if(x) out.push(x); });
+  });
+  return out;
+}
+function koStem(w){
+  if(w.length <= 1) return w;
+  for(var i = 0; i < KO_PARTICLES.length; i++){
+    var p = KO_PARTICLES[i];
+    if(w.length > p.length && w.slice(-p.length) === p) return w.slice(0, -p.length);
+  }
+  return w;
+}
+function pronTokensFor(text, lang){
+  var toks = pronNormTokens(text);
+  if(lang === 'en') toks = expandContractions(toks);
+  return toks;
+}
+function pronKeyOfToken(t, lang){ return lang === 'ko' ? koStem(t) : t; }
+function pronBestAlign(targetKeys, spokenKeys){
+  var n = targetKeys.length, m = spokenKeys.length;
+  var dp = [];
+  for(var a = 0; a <= n; a++){ var row = []; for(var b = 0; b <= m; b++) row.push(0); dp.push(row); }
+  for(var i = n - 1; i >= 0; i--){
+    for(var j = m - 1; j >= 0; j--){
+      dp[i][j] = targetKeys[i] === spokenKeys[j] ? dp[i+1][j+1] + 1 : Math.max(dp[i+1][j], dp[i][j+1]);
+    }
+  }
+  var matched = []; for(var k = 0; k < n; k++) matched.push(false);
+  var x = 0, y = 0;
+  while(x < n && y < m){
+    if(targetKeys[x] === spokenKeys[y]){ matched[x] = true; x++; y++; }
+    else if(dp[x+1][y] >= dp[x][y+1]) x++;
+    else y++;
+  }
+  return matched;
+}
+function pronVerbTokens(card, lang){
+  var v = VMAP[card.verbId];
+  if(lang === 'ko'){
+    return pronTokensFor(v.forms.ko[card.tense], 'ko').map(function(t){ return koStem(t); });
+  }
+  var noun = v.nouns[Math.abs(Number(card.nounIdx) || 0) % v.nouns.length];
+  var es = enSetFor(v, noun);
+  return pronTokensFor(es.en[card.tense], 'en');
+}
+function scorePronunciation(card, lang, saidText){
+  var targetText = lang === 'ko' ? card.ko : card.en;
+  var tToks = pronTokensFor(targetText, lang);
+  var sToks = pronTokensFor(saidText, lang);
+  var tKeys = tToks.map(function(t){ return pronKeyOfToken(t, lang); });
+  var sKeys = sToks.map(function(t){ return pronKeyOfToken(t, lang); });
+  var matched = pronBestAlign(tKeys, sKeys);
+  var n = tKeys.length;
+  var hit = 0; matched.forEach(function(m){ if(m) hit++; });
+  var pct = n ? Math.round(hit / n * 100) : 0;
+  // 핵심 단어(동사 활용형) 불일치 검사
+  var verbKeys = pronVerbTokens(card, lang);
+  var verbStart = -1;
+  if(verbKeys.length){
+    for(var st = 0; st + verbKeys.length <= n; st++){
+      var ok = true;
+      for(var q = 0; q < verbKeys.length; q++){ if(tKeys[st + q] !== verbKeys[q]){ ok = false; break; } }
+      if(ok){ verbStart = st; break; }
+    }
+  }
+  var keyOk = true;
+  if(verbStart >= 0){ for(var q2 = 0; q2 < verbKeys.length; q2++){ if(!matched[verbStart + q2]) keyOk = false; } }
+  else keyOk = pct >= 70;
+  var PASS_PCT = 80, WEAK_PCT = 70;
+  var pass = pct >= PASS_PCT && keyOk;
+  var weak = pct < WEAK_PCT || !keyOk;
+  var tokens = tToks.map(function(w, idx){ return { w: w, ok: !!matched[idx] }; });
+  return { lang: lang, target: targetText, tokens: tokens, pct: pct, keyOk: keyOk, pass: pass, weak: weak, said: String(saidText == null ? '' : saidText).trim() };
+}
+
+/* ---- 🎤 발음 약점 노트 (localStorage) ---- */
+function pronWeakKey(w){ return w.verbId + ':' + w.nounIdx + ':' + w.tense; }
+function getPronWeak(){
+  var raw = lsGet(KEY.pronWeak, []); if(!Array.isArray(raw)) return [];
+  var seen = {}, out = [];
+  raw.forEach(function(w){
+    if(!w || !VMAP[w.verbId] || TENSES.indexOf(w.tense) < 0) return;
+    var ni = Number(w.nounIdx); if(!(ni >= 0 && ni < VMAP[w.verbId].nouns.length)) ni = 0;
+    var o = { verbId:w.verbId, nounIdx:ni, tense:w.tense, pct:Number(w.pct) || 0, said:String(w.said || ''), at:w.at || 0, tries:Number(w.tries) || 1 };
+    var k = pronWeakKey(o); if(seen[k]) return; seen[k] = 1; out.push(o);
+  });
+  return out;
+}
+function addPronWeak(card, pct, said){
+  var list = getPronWeak();
+  var k = card.verbId + ':' + card.nounIdx + ':' + card.tense;
+  var found = null;
+  list.forEach(function(w){ if(pronWeakKey(w) === k) found = w; });
+  if(found){ found.pct = pct; found.said = said || ''; found.at = Date.now(); found.tries = (found.tries || 1) + 1; }
+  else list.push({ verbId:card.verbId, nounIdx:card.nounIdx, tense:card.tense, pct:pct, said:said || '', at:Date.now(), tries:1 });
+  lsSet(KEY.pronWeak, list);
+  updateProgStrip();
+}
+function removePronWeak(key){
+  lsSet(KEY.pronWeak, getPronWeak().filter(function(w){ return pronWeakKey(w) !== key; }));
+  updateProgStrip();
+}
+
+/* ---- 🎤 말하기 체크 UI ---- */
+var pronState = { rec:null, step:null, token:0, timer:0, lang:'ko' };
+function micLangNow(){ return state.lang === 'both' ? (state.micLang === 'en' ? 'en' : 'ko') : (state.lang === 'en' ? 'en' : 'ko'); }
+function pronEls(stepId){ return { box: $('#' + stepId + 'pronResult'), mic: $('#' + stepId + 'mic') }; }
+function pronTargetCard(stepId){
+  if(stepId === 's1') return s1.list[s1.idx];
+  if(stepId === 's2') return card2(s2.ci);
+  if(stepId === 's3') return s3.list.length ? s3.list[Math.min(s3.idx, s3.list.length - 1)] : null;
+  if(stepId === 's4') return s4.list[s4.idx];
+  return null;
+}
+function clearPron(stepId){
+  var e = pronEls(stepId); if(!e.box) return;
+  if(pronState.step === stepId && pronState.rec){ try { if(pronState.rec.abort) pronState.rec.abort(); } catch(err){} pronState.rec = null; pronState.step = null; }
+  e.box.hidden = true; e.box.innerHTML = ''; e.box.className = 'pron-result';
+  if(e.mic) e.mic.classList.remove('listening');
+}
+function pauseOwnStep(stepId){
+  if(stepId === 's1' && s1.active){ cancelRun(); s1.active = false; s1.paused = true; setPausedBtn('s1'); setGauge('idle', 's1'); }
+  else if(stepId === 's2' && s2.active){ cancelRun(); s2.active = false; s2.paused = true; setPausedBtn('s2'); setGauge('idle', 's2'); }
+  else if(stepId === 's3' && s3.active){ cancelRun(); s3.active = false; s3.paused = true; setPausedBtn('s3'); setGauge('idle', 's3'); }
+  else { cancelRun(); }
+}
+function renderPronFallback(stepId, reason){
+  var e = pronEls(stepId); if(!e.box) return;
+  e.box.hidden = false; e.box.className = 'pron-result warn';
+  e.box.setAttribute('data-testid', stepId + '-pron-fallback');
+  var msg = reason === 'denied'
+    ? '🎤 마이크 권한이 없어서 말하기 체크를 못 해요. 주소창의 마이크 허용을 켜거나, 소리를 듣고 넘어가요!'
+    : '이 브라우저는 무료 음성 인식을 지원하지 않아요. 소리를 듣고 따라 말한 뒤 넘어가요!';
+  e.box.innerHTML = '<div class="pron-score" data-testid="' + stepId + '-pron-fallback-msg">' + msg + '</div>'
+    + '<div class="pron-actions"><button type="button" class="pron-act again" data-pron-again="' + stepId + '" data-testid="' + stepId + '-pron-again">🔁 다시 말하기</button>'
+    + '<button type="button" class="pron-act skip" data-pron-skip="' + stepId + '" data-testid="' + stepId + '-pron-skip">소리 듣고 넘어가기 ›</button></div>';
+}
+function renderPronNoSpeech(stepId){
+  var e = pronEls(stepId); if(!e.box) return;
+  e.box.hidden = false; e.box.className = 'pron-result warn';
+  e.box.setAttribute('data-testid', stepId + '-pron-nospeech');
+  e.box.innerHTML = '<div class="pron-score">🔇 소리가 잘 안 들렸어요. 화면을 한 번 누르고 다시 말해 보세요!</div>'
+    + '<div class="pron-actions"><button type="button" class="pron-act again" data-pron-again="' + stepId + '" data-testid="' + stepId + '-pron-again">🔁 다시 말하기</button>'
+    + '<button type="button" class="pron-act skip" data-pron-skip="' + stepId + '">소리 듣고 넘어가기 ›</button></div>';
+}
+function renderPronResult(stepId, card, res){
+  var e = pronEls(stepId); if(!e.box) return;
+  e.box.hidden = false;
+  e.box.setAttribute('data-testid', stepId + '-pron-result');
+  e.box.className = 'pron-result ' + (res.pass ? 'pass' : (res.weak ? 'fail' : 'warn'));
+  var words = res.tokens.map(function(t){
+    return '<span class="pw ' + (t.ok ? 'ok' : 'bad') + '" data-ok="' + (t.ok ? '1' : '0') + '">' + escapeHtml(t.w) + '</span>';
+  }).join(' ');
+  var html = '';
+  html += '<div class="pron-score" data-testid="' + stepId + '-pron-score">' + (res.pass ? '🎤 ' + res.pct + '% 일치 — 발음 통과! ✅' : (res.weak ? '😅 ' + res.pct + '% 일치 — 조금 더 정확히 말해 봐요' : '🙂 ' + res.pct + '% 일치 — 거의 좋아요! 80% 이상이면 통과!')) + '</div>';
+  html += '<div class="pron-words" data-testid="' + stepId + '-pron-words">' + words + '</div>';
+  html += '<div class="pron-said" data-testid="' + stepId + '-pron-said">내가 말한 것: “' + (res.said ? escapeHtml(res.said) : '(아무 소리도 못 들었어요)') + '”</div>';
+  html += '<div class="pron-honest" style="text-align:left;margin-top:4px">무료 브라우저 음성 인식 기준(단어·시제 정확도 체크)</div>';
+  if(res.weak){
+    html += '<div class="pron-note" data-testid="' + stepId + '-pron-weaknote">😅 발음이 조금 흔들렸어요 → [다시 공부]에 담았어요!</div>';
+  } else if(res.pass){
+    html += '<div class="pron-note good" data-testid="' + stepId + '-pron-passnote">✅ 발음 통과! 아주 좋아요!</div>';
+  }
+  html += '<div class="pron-actions">'
+    + '<button type="button" class="pron-act slow" data-pron-slow="' + stepId + '" data-testid="' + stepId + '-pron-slow">🐢 0.7x 천천히 듣기</button>'
+    + '<button type="button" class="pron-act again" data-pron-again="' + stepId + '" data-testid="' + stepId + '-pron-again">🔁 다시 말하기</button>'
+    + '</div>';
+  e.box.innerHTML = html;
+  if(res.weak){
+    addPronWeak(card, res.pct, res.said);
+  }
+  if(stepId === 's3' && s3.mode === 'pron' && res.pass){
+    setTimeout(function(){ if(s3.mode === 'pron') graduatePronCard(card); }, 700);
+  }
+}
+function finishPronCheck(stepId, card, lang, alts){
+  var best = null;
+  (alts || []).forEach(function(a){
+    if(!a) return;
+    var r = scorePronunciation(card, lang, a);
+    if(!best || r.pct > best.pct) best = r;
+  });
+  if(!best) best = scorePronunciation(card, lang, '');
+  renderPronResult(stepId, card, best);
+}
+function runPronCheck(stepId){
+  var card = pronTargetCard(stepId);
+  var e = pronEls(stepId); if(!e.box) return;
+  pauseOwnStep(stepId);
+  if(!card) return;
+  if(pronState.rec){ try { if(pronState.rec.abort) pronState.rec.abort(); } catch(err){} }
+  clearTimeout(pronState.timer);
+  pronState.step = stepId;
+  var lang = micLangNow(); pronState.lang = lang;
+  e.box.hidden = false; e.box.className = 'pron-result';
+  e.box.innerHTML = '';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(typeof SR !== 'function'){
+    renderPronFallback(stepId, 'unsupported');
+    return;
+  }
+  var rec;
+  try { rec = new SR(); } catch(err){ renderPronFallback(stepId, 'unsupported'); return; }
+  rec.lang = lang === 'ko' ? 'ko-KR' : 'en-US';
+  rec.interimResults = false;
+  rec.continuous = false;
+  rec.maxAlternatives = 3;
+  pronState.rec = rec;
+  var my = ++pronState.token;
+  if(e.mic) e.mic.classList.add('listening');
+  e.box.setAttribute('data-testid', stepId + '-pron-listening');
+  e.box.innerHTML = '<div class="pron-score">🎤 듣고 있어요… 지금 말해 보세요!</div><div class="pron-honest" style="text-align:left">무료 브라우저 음성 인식 기준(단어·시제 정확도 체크)</div>';
+  var done = false;
+  function finish(alts){
+    if(done) return; done = true;
+    clearTimeout(pronState.timer);
+    if(pronState.token !== my) return;
+    if(e.mic) e.mic.classList.remove('listening');
+    pronState.rec = null;
+    finishPronCheck(stepId, card, lang, alts);
+  }
+  rec.onresult = function(ev){
+    var alts = [];
+    try { var res = ev.results[0]; for(var i = 0; i < res.length; i++) alts.push(res[i].transcript); } catch(err){}
+    finish(alts);
+  };
+  rec.onerror = function(ev){
+    if(done) return; done = true;
+    clearTimeout(pronState.timer);
+    var code = (ev && ev.error) || 'error';
+    if(code === 'aborted') return;
+    if(pronState.token !== my) return;
+    if(e.mic) e.mic.classList.remove('listening');
+    pronState.rec = null;
+    if(code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') renderPronFallback(stepId, 'denied');
+    else if(code === 'no-speech') renderPronNoSpeech(stepId);
+    else renderPronFallback(stepId, 'error');
+  };
+  rec.onend = function(){
+    if(done) return; done = true;
+    clearTimeout(pronState.timer);
+    if(pronState.token !== my) return;
+    if(e.mic) e.mic.classList.remove('listening');
+    pronState.rec = null;
+    renderPronNoSpeech(stepId);
+  };
+  pronState.timer = setTimeout(function(){
+    if(done) return;
+    try { if(rec.stop) rec.stop(); } catch(err){}
+    if(done) return; done = true;
+    if(pronState.token !== my) return;
+    if(e.mic) e.mic.classList.remove('listening');
+    pronState.rec = null;
+    renderPronNoSpeech(stepId);
+  }, 9000);
+  try { rec.start(); } catch(err){
+    done = true; clearTimeout(pronState.timer);
+    if(e.mic) e.mic.classList.remove('listening');
+    pronState.rec = null;
+    renderPronFallback(stepId, 'unsupported');
+  }
+}
+function pronSlow(stepId){
+  var card = pronTargetCard(stepId); if(!card) return;
+  var lang = micLangNow();
+  if(pronState.step === stepId && pronState.lang) lang = pronState.lang;
+  cancelRun();
+  var text = lang === 'ko' ? card.ko : card.en;
+  var lg = lang === 'ko' ? 'ko-KR' : 'en-US';
+  speakText(text, lg, 0.7);
+  toast('🐢 0.7배속 — 천천히 잘 듣고 따라 말해요', 1400);
+}
+function pronSkip(stepId){
+  var e = pronEls(stepId);
+  if(e.box){ e.box.hidden = true; e.box.innerHTML = ''; }
+  if(stepId === 's1') nextStep1();
+  else if(stepId === 's2') nextStep2();
+  else if(stepId === 's3') nextStep3();
+}
+
+
+/* ====================== 카드 만들기 ====================== */
+function enSetFor(v, noun){
+  if(noun.enVerb && v.altVerb && noun.enVerb === v.altVerb.key) return { en:v.altVerb.forms.en, hint:v.altVerb.forms.hint };
+  return { en:v.forms.en, hint:v.forms.hint };
+}
+function makeCard(v, nounIdx, tense){
+  var noun = v.nouns[((nounIdx % v.nouns.length) + v.nouns.length) % v.nouns.length];
+  var es = enSetFor(v, noun);
+  return {
+    verbId:v.id, verbKo:v.ko, nounIdx:nounIdx, icon:noun.icon, koBase:noun.koBase, enCue:noun.enCue,
+    tense:tense,
+    ko: noun.ko + ' ' + v.forms.ko[tense],
+    en: 'I ' + es.en[tense] + ' ' + noun.en + '.',
+    hint: '아이 ' + es.hint[tense] + ' ' + noun.hint
+  };
+}
+function showKo(){ return state.lang !== 'en'; }
+function showEn(){ return state.lang !== 'ko'; }
+
+/* ====================== TTS (무료 브라우저 speechSynthesis) ====================== */
+var token = 0;
+var gaugeRAF = 0;
+var speechOK = (typeof window !== 'undefined') && ('speechSynthesis' in window);
+try { if(speechOK && window.speechSynthesis.getVoices) window.speechSynthesis.getVoices(); } catch(e){}
+
+function cancelRun(){
+  token++;
+  if(gaugeRAF){ try { cancelAnimationFrame(gaugeRAF); } catch(e){} gaugeRAF = 0; }
+  try { if(speechOK) window.speechSynthesis.cancel(); } catch(e){}
+}
+function speakText(text, lang, rate){
+  return new Promise(function(resolve){
+    var done = false;
+    function finish(){ if(!done){ done = true; resolve(); } }
+    try {
+      if(!speechOK || typeof window.SpeechSynthesisUtterance !== 'function'){ setTimeout(finish, 300); return; }
+      var ss = window.speechSynthesis;
+      var u = new window.SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = rate; u.pitch = 1; u.volume = 1;
+      u.onend = finish; u.onerror = finish;
+      var fb = setTimeout(finish, Math.max(1700, Math.round((850 + text.length * 80) / rate) + 400));
+      if(ss.speaking || ss.pending){
+        try { ss.cancel(); } catch(e){}
+        // Chrome은 cancel 직후 바로 speak하면 첫 음절이 묵살되는 경우가 있어 아주 짧게 띄운다.
+        setTimeout(function(){ try { if(!done) ss.speak(u); } catch(e){ finish(); } }, 70);
+      } else {
+        ss.speak(u);
+      }
+    } catch(e){ setTimeout(finish, 300); }
+  });
+}
+function speakCard(card, my, rateOpt){
+  var rate = rateOpt || state.speed;
+  var chain = Promise.resolve();
+  if(showKo()){
+    chain = chain.then(function(){ if(my !== token) return; return speakText(card.ko, 'ko-KR', rate); });
+  }
+  if(showEn()){
+    chain = chain.then(function(){ if(my !== token) return; return speakText(card.en, 'en-US', rate); });
+  }
+  return chain.then(function(){ return my === token; });
+}
+function speakAll(items, my){
+  var chain = Promise.resolve();
+  items.forEach(function(it){
+    chain = chain.then(function(){ if(my !== token) return; return speakText(it.text, it.lang, state.speed); });
+  });
+  return chain.then(function(){ return my === token; });
+}
+function sleep(ms, my){
+  return new Promise(function(res){ setTimeout(function(){ res(my === token); }, ms); });
+}
+function setGauge(mode, id){
+  var fill = $('#' + id + 'fill'), text = $('#' + id + 'gtext'), sec = $('#' + id + 'gsec');
+  if(!fill || !text) return;
+  fill.style.width = '0%';
+  if(sec) sec.textContent = '';
+  if(mode === 'speaking'){ text.textContent = '🔊 잘 듣고 있어요…'; }
+  else if(mode === 'paused'){ text.textContent = '⏸ 멈췄어요 — [▶ 계속]을 눌러요'; }
+  else if(mode === 'idle'){ text.textContent = '▶ [다시 재생]을 눌러 시작해요'; }
+  else if(mode === 'done'){ fill.style.width = '100%'; text.textContent = '✅ 완료! 정말 잘했어요!'; }
+}
+function runGauge(id, my){
+  return new Promise(function(resolve){
+    var fill = $('#' + id + 'fill'), text = $('#' + id + 'gtext'), sec = $('#' + id + 'gsec');
+    var ms = 3000, start = performance.now();
+    fill.style.width = '0%';
+    text.textContent = '🎤 따라 말해 보세요!';
+    function tick(now){
+      if(my !== token) return resolve(false);
+      var p = Math.min(1, (now - start) / ms);
+      fill.style.width = (p * 100).toFixed(1) + '%';
+      if(sec) sec.textContent = Math.max(0, ms * (1 - p) / 1000).toFixed(1) + '초';
+      if(p < 1){ gaugeRAF = requestAnimationFrame(tick); }
+      else { if(sec) sec.textContent = ''; resolve(true); }
+    }
+    gaugeRAF = requestAnimationFrame(tick);
+  });
+}
+function playCardAuto(card, my, gaugeId, rateOpt){
+  setGauge('speaking', gaugeId);
+  return speakCard(card, my, rateOpt).then(function(ok){
+    if(!ok || my !== token) return false;
+    return runGauge(gaugeId, my);
+  });
+}
+function resetPauseBtn(id){
+  var b = $('#' + id + 'pause');
+  if(b){ b.textContent = '⏸ 멈춤'; b.classList.remove('resume'); }
+}
+function setPausedBtn(id){
+  var b = $('#' + id + 'pause');
+  if(b){ b.textContent = '▶ 계속'; b.classList.add('resume'); }
+}
+
+/* ====================== 토스트 ====================== */
+var toastTimer = 0;
+function toast(msg, ms){
+  var el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, ms || 2200);
+}
+
+/* ====================== 진행률 ====================== */
+function saveProgress(){ progress.updatedAt = new Date().toISOString(); lsSet(KEY.prog, progress); }
+function markStep(n){ progress.steps[n] = true; saveProgress(); }
+function updateProgStrip(){
+  var s = progress.steps;
+  var parts = [1,2,3,4].map(function(n){ return '<span>' + n + '단계 ' + (s[n] ? '✅' : '⬜') + '</span>'; });
+  parts.push('<span>⭐ 최고 ' + (progress.best4 || 0) + '개</span>');
+  var weak = getWeak().length; parts.push('<span>😅 약점 ' + weak + '개</span>');
+  var pweak = getPronWeak().length; parts.push('<span>🎤 발음약점 ' + pweak + '개</span>');
+  $('#progStrip').innerHTML = parts.join('');
+  updateS3ModeUi();
+  $$('.tab').forEach(function(t){
+    var n = Number(t.getAttribute('data-step'));
+    $('.chk', t).textContent = s[n] ? '✅' : '';
+  });
+}
+function savePrefs(){
+  prefs.lang = state.lang; prefs.count = state.count; prefs.speed = state.speed; prefs.verbId = state.verbId; prefs.micLang = state.micLang;
+  lsSet(KEY.prefs, prefs);
+}
+
+/* ====================== 동사 선택 ====================== */
+function setVerbSelects(){
+  ['#verbSelect1', '#verbSelect2'].forEach(function(s){
+    var sel = $(s);
+    sel.innerHTML = '';
+    VERBS.forEach(function(v){
+      var o = document.createElement('option');
+      o.value = v.id; o.textContent = v.ko + ' (' + v.en + ')';
+      sel.appendChild(o);
+    });
+    sel.value = state.verbId;
+  });
+}
+function onVerbChange(id){
+  if(!VMAP[id]) return;
+  state.verbId = id; savePrefs(); setVerbSelects();
+  if(state.step === 1){ buildStep1(); if(state.started && !state.guideOpen) runStep1(); else { renderStep1(); setGauge('idle','s1'); } }
+  else if(state.step === 2){ resetStep2(); runStep2(); }
+}
+
+/* ====================== 1단계 · 단어 교체 ====================== */
+var s1 = { list:[], idx:0, active:false, finished:false, paused:false };
+
+function buildStep1(){
+  var v = VMAP[state.verbId];
+  s1.list = [];
+  for(var i = 0; i < state.count; i++) s1.list.push(makeCard(v, i, 'present'));
+  s1.idx = 0; s1.finished = false; s1.paused = false; s1.active = false;
+}
+function renderStep1(){
+  var c = s1.list[s1.idx]; if(!c) return;
+  $('#s1pill').textContent = '현재형 · ' + (s1.idx + 1) + ' / ' + s1.list.length;
+  $('#s1tag').textContent = TL.present.ko;
+  $('#s1tag').className = 'tense-tag present';
+  $('#s1card').className = 'sent-card present';
+  $('#s1icon').textContent = c.icon;
+  $('#s1ko').textContent = c.ko; $('#s1ko').hidden = !showKo();
+  $('#s1en').textContent = c.en; $('#s1en').hidden = !showEn();
+  $('#s1hint').textContent = c.hint; $('#s1hint').hidden = !showEn();
+  clearPron('s1');
+}
+function showDone1(show){
+  $('#s1gauge').hidden = show; $('#s1ctrls').hidden = show;
+  $('#s1next').parentNode.hidden = show;
+  $('#s1done').hidden = !show;
+  if(show){
+    $('#s1doneTitle').textContent = '🎉 1단계 완료!';
+    $('#s1doneSub').textContent = VMAP[state.verbId].ko + ' 동사로 ' + s1.list.length + '문장을 소리 내어 말했어요. 이제 시제를 넓혀 볼까요?';
+  }
+}
+function finishStep1(){
+  cancelRun(); s1.active = false; s1.finished = true;
+  markStep(1); setGauge('done', 's1'); showDone1(true); updateProgStrip();
+}
+function runStep1(){
+  cancelRun(); var my = token;
+  s1.active = true; s1.paused = false; s1.finished = false;
+  showDone1(false); resetPauseBtn('s1');
+  if(s1.idx >= s1.list.length) s1.idx = 0;
+  (function step(){
+    if(my !== token) return;
+    if(s1.idx >= s1.list.length){ finishStep1(); return; }
+    renderStep1();
+    playCardAuto(s1.list[s1.idx], my, 's1').then(function(ok){
+      if(!ok || my !== token) return;
+      s1.idx++;
+      step();
+    });
+  })();
+}
+function pauseStep1(){
+  if(s1.finished) return;
+  if(s1.paused){ s1.paused = false; runStep1(); return; }
+  cancelRun(); s1.active = false; s1.paused = true; setGauge('paused', 's1'); setPausedBtn('s1');
+}
+function nextStep1(){
+  if(s1.finished) return;
+  if(s1.idx < s1.list.length - 1){ s1.idx++; runStep1(); }
+  else finishStep1();
+}
+function weakStep1(){
+  if(s1.finished) return;
+  addWeak(state.verbId, 'present');
+  nextStep1();
+}
+
+/* ====================== 2단계 · 시제·부정 확장 ====================== */
+var s2 = { ci:0, active:false, paused:false, finished:false };
+function total2(){ return state.count * 4; }
+function resetStep2(){ s2.ci = 0; s2.finished = false; s2.paused = false; s2.active = false; }
+function card2(ci){ return makeCard(VMAP[state.verbId], Math.floor(ci / 4), TENSES[ci % 4]); }
+function renderStep2(){
+  var v = VMAP[state.verbId];
+  var tot = total2();
+  var ci = Math.min(s2.ci, tot - 1);
+  var nounIdx = Math.floor(ci / 4), activeT = TENSES[ci % 4];
+  var noun = v.nouns[nounIdx % v.nouns.length];
+  var weak = getWeak();
+  $('#s2pill').textContent = noun.icon + ' ' + noun.koBase + ' · ' + (ci + 1) + ' / ' + tot;
+  $$('#s2grid .trow').forEach(function(row){
+    var t = row.getAttribute('data-tense');
+    var c = makeCard(v, nounIdx, t);
+    var tko = $('.tko', row), ten = $('.ten', row), th = $('.thint', row);
+    tko.textContent = c.ko; tko.hidden = !showKo();
+    ten.textContent = c.en; ten.hidden = !showEn();
+    th.textContent = c.hint; th.hidden = !showEn();
+    row.classList.toggle('active', t === activeT);
+    var saved = weak.some(function(w){ return w.verbId === v.id && w.tense === t; });
+    row.classList.toggle('saved', saved);
+    var mb = $('.mark', row);
+    mb.classList.toggle('saved', saved);
+    mb.textContent = saved ? '✅' : '😅';
+    mb.setAttribute('aria-label', TL[t].ko + '형 헷갈려요' + (saved ? ' 저장됨' : ''));
+  });
+  clearPron('s2');
+}
+function showDone2(show){
+  $('#s2gauge').hidden = show; $('#s2ctrls').hidden = show; $('#s2done').hidden = !show;
+}
+function finishStep2(){
+  cancelRun(); s2.active = false; s2.finished = true;
+  markStep(2); setGauge('done', 's2'); showDone2(true); updateProgStrip();
+}
+function runStep2(){
+  cancelRun(); var my = token;
+  s2.active = true; s2.paused = false; s2.finished = false;
+  showDone2(false); resetPauseBtn('s2');
+  if(s2.ci >= total2()) s2.ci = 0;
+  (function step(){
+    if(my !== token) return;
+    if(s2.ci >= total2()){ finishStep2(); return; }
+    renderStep2();
+    playCardAuto(card2(s2.ci), my, 's2').then(function(ok){
+      if(!ok || my !== token) return;
+      s2.ci++;
+      step();
+    });
+  })();
+}
+function pauseStep2(){
+  if(s2.finished) return;
+  if(s2.paused){ s2.paused = false; runStep2(); return; }
+  cancelRun(); s2.active = false; s2.paused = true; setGauge('paused', 's2'); setPausedBtn('s2');
+}
+function nextStep2(){
+  if(s2.finished) return;
+  if(s2.ci < total2() - 1){ s2.ci++; runStep2(); }
+  else finishStep2();
+}
+function markWeak2(t, fromRow){
+  if(s2.finished) return;
+  addWeak(state.verbId, t);
+  var activeT = TENSES[s2.ci % 4];
+  renderStep2();
+  if(t === activeT){
+    if(s2.ci < total2() - 1){ s2.ci++; runStep2(); }
+    else finishStep2();
+  }
+}
+function speakRow2(t){
+  if(s2.finished) return;
+  var ti = TENSES.indexOf(t); if(ti < 0) return;
+  s2.ci = Math.floor(s2.ci / 4) * 4 + ti;
+  cancelRun(); var my = token;
+  s2.active = false; s2.paused = true;
+  renderStep2(); setPausedBtn('s2'); setGauge('speaking', 's2');
+  speakCard(card2(s2.ci), my).then(function(ok){ if(my === token){ setGauge('idle', 's2'); } });
+}
+
+/* ====================== 3단계 · 약점 시제만 집중 반복 ====================== */
+var s3 = { pool:[], list:[], idx:0, usingDefault:false, active:false, paused:false, finished:false, mode:'tense', pronGraduated:false };
+
+function defaultPool(){
+  var set = state.count === 10 ? DATA.meta.defaultWeakSet10 : DATA.meta.defaultWeakSet;
+  var master = getMastered();
+  var pool = set.filter(function(w){ return master.indexOf(w.verbId + ':' + w.tense) < 0; });
+  if(pool.length === 0){ setMastered([]); pool = set.slice(); }
+  return pool.map(function(w){ return { verbId:w.verbId, tense:w.tense }; });
+}
+function rebuildStep3List(){
+  s3.list = [];
+  var pool = s3.pool; if(pool.length === 0) return;
+  for(var i = 0; i < state.count; i++){
+    var w = pool[i % pool.length];
+    var nounIdx = Math.floor(i / pool.length) % 10;
+    var c = makeCard(VMAP[w.verbId], nounIdx, w.tense);
+    c.weakKey = w.verbId + ':' + w.tense;
+    s3.list.push(c);
+  }
+}
+function updateS3ModeUi(){
+  var t = $('#s3modeTense'), p = $('#s3modePron');
+  if(!t || !p) return;
+  t.classList.toggle('on', s3.mode !== 'pron');
+  p.classList.toggle('on', s3.mode === 'pron');
+  t.setAttribute('aria-selected', s3.mode !== 'pron' ? 'true' : 'false');
+  p.setAttribute('aria-selected', s3.mode === 'pron' ? 'true' : 'false');
+  var ct = $('#s3cntTense'), cp = $('#s3cntPron');
+  if(ct) ct.textContent = String(getWeak().length);
+  if(cp) cp.textContent = String(getPronWeak().length);
+}
+function setS3Mode(mode){
+  s3.mode = (mode === 'pron') ? 'pron' : 'tense';
+  s3.idx = 0;
+  updateS3ModeUi();
+  if(state.step === 3) startStep3();
+}
+function buildStep3(){
+  if(s3.mode === 'pron'){
+    var pw = getPronWeak();
+    s3.usingDefault = false;
+    s3.pool = pw.map(function(w){ return { verbId:w.verbId, tense:w.tense, nounIdx:w.nounIdx, pronKey:pronWeakKey(w) }; });
+    s3.list = pw.map(function(w){
+      var c = makeCard(VMAP[w.verbId], w.nounIdx, w.tense);
+      c.weakKey = w.verbId + ':' + w.tense;
+      c.pronKey = pronWeakKey(w);
+      c.pronMode = true;
+      return c;
+    });
+    return;
+  }
+  var weak = getWeak();
+  s3.usingDefault = weak.length === 0;
+  s3.pool = s3.usingDefault ? defaultPool() : weak.map(function(w){ return { verbId:w.verbId, tense:w.tense }; });
+  rebuildStep3List();
+}
+function renderStep3(){
+  updateS3ModeUi();
+  var n = s3.list.length;
+  var pronMode = s3.mode === 'pron';
+  if(pronMode){
+    var pwNow = getPronWeak();
+    $('#s3src').textContent = '🎤 발음 다시 공부 ' + pwNow.length + '개';
+    $('#s3src').className = 'pill ' + (pwNow.length ? 'coral' : 'green');
+    $('#s3pill').textContent = n ? (Math.min(s3.idx, n - 1) + 1) + ' / ' + n : '0 / 0';
+    $('#s3note').innerHTML = n
+      ? '말하기 체크에서 <b>70% 미만</b>이었던 문장이에요. 🐢 <b>0.7배속</b>으로 듣고 <b>🎤 말하기 체크</b>로 다시 말해서 <b>80% 이상</b>이면 <b>발음 통과! ✅</b> 자동 졸업!'
+      : '발음 약점이 없어요. <b>1·2·4단계</b>에서 <b>🎤 말하기 체크</b>를 해 보세요. 70% 미만인 문장이 자동으로 여기에 모여요.';
+    var chipsP = $('#s3chips'); chipsP.innerHTML = '';
+    s3.list.forEach(function(c, i){
+      var chp = document.createElement('span'); chp.className = 'chip' + (i === Math.min(s3.idx, n - 1) ? '' : ' def');
+      chp.textContent = '🎤 ' + c.ko;
+      chipsP.appendChild(chp);
+    });
+  } else {
+    var weakNow = getWeak();
+    $('#s3src').textContent = s3.usingDefault ? '기본 추천 세트 ✨' : ('내 약점 노트 😅 ' + weakNow.length + '개');
+    $('#s3src').className = 'pill ' + (s3.usingDefault ? 'green' : 'coral');
+    $('#s3pill').textContent = n ? (Math.min(s3.idx, n - 1) + 1) + ' / ' + n : '0 / 0';
+    $('#s3note').innerHTML = s3.usingDefault
+      ? '아직 찍어 둔 약점이 없어서 <b>많이 틀리는 불규칙 동사 과거형</b> 기본 세트로 연습해요. <b>[이제 알았어요! ✅]</b>를 누르면 졸업!'
+      : '헷갈려요로 찍어 둔 시제만 모아서 반복해요. <b>[이제 알았어요! ✅]</b>를 누르면 약점에서 졸업!';
+    var chips = $('#s3chips'); chips.innerHTML = '';
+    if(s3.usingDefault){
+      var cd = document.createElement('span'); cd.className = 'chip def';
+      cd.textContent = '✨ 불규칙 과거형 ' + s3.pool.length + '개'; chips.appendChild(cd);
+    }
+    s3.pool.forEach(function(w){
+      var ch = document.createElement('span'); ch.className = 'chip';
+      ch.textContent = '😅 ' + VMAP[w.verbId].ko + ' · ' + TL[w.tense].ko; chips.appendChild(ch);
+    });
+  }
+  var gb = $('#s3grad'); if(gb) gb.textContent = pronMode ? '발음 통과! ✅' : '이제 알았어요! ✅';
+  if(!n) return;
+  var c = s3.list[Math.min(s3.idx, n - 1)];
+  $('#s3tag').textContent = TL[c.tense].ko;
+  $('#s3tag').className = 'tense-tag ' + c.tense;
+  $('#s3card').className = 'sent-card weak-card ' + c.tense;
+  $('#s3icon').textContent = c.icon;
+  $('#s3ko').textContent = c.ko; $('#s3ko').hidden = !showKo();
+  $('#s3en').textContent = c.en; $('#s3en').hidden = !showEn();
+  $('#s3hint').textContent = c.hint; $('#s3hint').hidden = !showEn();
+  clearPron('s3');
+}
+function showDone3(show, allGrad){
+  $('#s3gauge').hidden = show; $('#s3ctrls').hidden = show;
+  $('#s3next').parentNode.hidden = show; $('#s3done').hidden = !show;
+  $('#s3card').hidden = show; $('#s3chips').hidden = show;
+  if(show){
+    if(s3.mode === 'pron'){
+      if(allGrad && !s3.pronGraduated){
+        $('#s3doneTitle').textContent = '🎤 발음 다시 공부 0개';
+        $('#s3doneSub').textContent = '발음 약점이 없어요. 1·2·4단계에서 🎤 말하기 체크를 해 보세요. 70% 미만인 문장이 자동으로 여기에 모여요!';
+      } else if(allGrad){
+        $('#s3doneTitle').textContent = '🎉 발음 다시 공부 모두 졸업!';
+        $('#s3doneSub').textContent = '흔들렸던 문장을 80% 이상으로 다시 말했어요! 정말 잘했어요!';
+      } else {
+        $('#s3doneTitle').textContent = '3단계 발음 다시 공부 완료!';
+        $('#s3doneSub').textContent = '아직 발음 약점이 남아 있어요. [한 번 더 🔁]로 다시 말해 봐요.';
+      }
+      return;
+    }
+    $('#s3doneTitle').textContent = allGrad ? '🎉 약점 모두 졸업!' : '3단계 드릴 완료!';
+    $('#s3doneSub').textContent = allGrad
+      ? '헷갈렸던 시제를 전부 정복했어요! 이제 4단계 스피드 톡 어때요?'
+      : '드릴을 끝냈어요. 아직 약점이 남아 있으면 [한 번 더 🔁]로 더 연습해요.';
+  }
+}
+function finishStep3(allGrad){
+  cancelRun(); s3.active = false; s3.finished = true;
+  markStep(3); setGauge('done', 's3'); showDone3(true, allGrad); updateProgStrip();
+}
+function runStep3(){
+  cancelRun(); var my = token;
+  s3.active = true; s3.paused = false; s3.finished = false;
+  resetPauseBtn('s3');
+  if(s3.list.length === 0){ finishStep3(true); return; }
+  showDone3(false, false);
+  if(s3.idx >= s3.list.length) s3.idx = 0;
+  (function step(){
+    if(my !== token) return;
+    if(s3.idx >= s3.list.length){ finishStep3(false); return; }
+    renderStep3();
+    playCardAuto(s3.list[s3.idx], my, 's3', s3.mode === 'pron' ? 0.7 : state.speed).then(function(ok){
+      if(!ok || my !== token) return;
+      s3.idx++;
+      step();
+    });
+  })();
+}
+function startStep3(){ s3.idx = 0; s3.pronGraduated = false; buildStep3(); runStep3(); }
+function pauseStep3(){
+  if(s3.finished) return;
+  if(s3.paused){ s3.paused = false; runStep3(); return; }
+  cancelRun(); s3.active = false; s3.paused = true; setGauge('paused', 's3'); setPausedBtn('s3');
+}
+function nextStep3(){
+  if(s3.finished) return;
+  if(s3.idx < s3.list.length - 1){ s3.idx++; runStep3(); }
+  else finishStep3(false);
+}
+function graduatePronCard(card){
+  if(s3.mode !== 'pron') return;
+  var key = card.pronKey || (card.verbId + ':' + card.nounIdx + ':' + card.tense);
+  var existed = getPronWeak().some(function(w){ return pronWeakKey(w) === key; });
+  if(!existed) return;
+  removePronWeak(key);
+  s3.pronGraduated = true;
+  toast('🎉 발음 통과! ✅ ' + card.ko, 2400);
+  flyStar('✅');
+  buildStep3();
+  updateS3ModeUi();
+  if(s3.list.length === 0){ finishStep3(true); return; }
+  s3.idx = Math.min(s3.idx, s3.list.length - 1);
+  runStep3();
+}
+function graduateStep3(){
+  if(s3.finished || s3.list.length === 0) return;
+  var c = s3.list[Math.min(s3.idx, s3.list.length - 1)];
+  if(s3.mode === 'pron'){ graduatePronCard(c); return; }
+  var key = c.weakKey;
+  var label = VMAP[c.verbId].ko + ' · ' + TL[c.tense].ko;
+  if(s3.usingDefault){
+    var m = getMastered(); if(m.indexOf(key) < 0){ m.push(key); setMastered(m); }
+  } else {
+    removeWeak(c.verbId, c.tense);
+  }
+  toast('🎉 졸업! ' + label + ' 이제 알았어요!');
+  s3.pool = s3.pool.filter(function(w){ return (w.verbId + ':' + w.tense) !== key; });
+  updateProgStrip();
+  if(s3.pool.length === 0){
+    s3.list = [];
+    $('#s3src').textContent = s3.usingDefault ? '불규칙 과거형 모두 졸업! ✅' : '약점 노트 0개 ✅';
+    $('#s3src').className = 'pill green';
+    $('#s3pill').textContent = '0 / 0';
+    $('#s3chips').innerHTML = '';
+    finishStep3(true);
+    return;
+  }
+  rebuildStep3List();
+  s3.idx = s3.idx % s3.list.length;
+  runStep3();
+}
+
+/* ====================== 4단계 · 10초 스피드 톡 ====================== */
+var s4 = { list:[], idx:0, score:0, phase:'idle' };
+
+function shuffleArr(a){ for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function buildStep4(){
+  s4.list = []; s4.idx = 0; s4.score = 0;
+  var vids = shuffleArr(VERBS.map(function(v){ return v.id; }));
+  var used = {}, guard = 0;
+  while(s4.list.length < state.count && guard++ < 800){
+    var vid = vids[s4.list.length % vids.length];
+    var ni = Math.floor(Math.random() * 10);
+    var t = TENSES[Math.floor(Math.random() * 4)];
+    var k = vid + ':' + ni + ':' + t;
+    if(used[k]) continue;
+    used[k] = 1;
+    s4.list.push(makeCard(VMAP[vid], ni, t));
+  }
+}
+function renderStep4Counter(){
+  var n = s4.list.length;
+  $('#s4pill').textContent = n ? (Math.min(s4.idx, n - 1) + 1) + ' / ' + n : '0 / 0';
+  $('#s4score').textContent = '⭐ ' + s4.score;
+}
+function fillStep4Texts(){
+  var c = s4.list[s4.idx]; if(!c) return;
+  var tk = TL[c.tense].ko, te = TL[c.tense].en;
+  var cueKo = $('#s4cueKo'), cueEn = $('#s4cueEn');
+  if(state.lang === 'en'){ cueKo.textContent = c.enCue + ' + ' + te; cueKo.hidden = false; cueEn.hidden = true; }
+  else if(state.lang === 'ko'){ cueKo.textContent = c.koBase + ' + ' + tk; cueKo.hidden = false; cueEn.hidden = true; }
+  else { cueKo.textContent = c.koBase + ' + ' + tk; cueKo.hidden = false; cueEn.textContent = c.enCue + ' + ' + te; cueEn.hidden = false; }
+  $('#s4ko').textContent = c.ko; $('#s4ko').hidden = !showKo();
+  $('#s4en').textContent = c.en; $('#s4en').hidden = !showEn();
+  $('#s4hint').textContent = c.hint; $('#s4hint').hidden = !showEn();
+  clearPron('s4');
+}
+function renderStep4Cue(){
+  $('#s4icon').textContent = s4.list[s4.idx] ? s4.list[s4.idx].icon : '';
+  fillStep4Texts();
+  $('#s4count').textContent = '3';
+  $('#s4ans').hidden = true;
+  $('#s4judge').hidden = true;
+  $('#s4revealRow').hidden = false;
+  var rb = $('#s4reveal'); rb.classList.remove('pulse'); rb.disabled = true; rb.textContent = '🔊 정답 듣기 / 확인';
+}
+function startStep4Card(){
+  cancelRun(); var my = token;
+  s4.phase = 'count';
+  $('#s4cue').hidden = false; $('#s4done').hidden = true;
+  renderStep4Counter(); renderStep4Cue();
+  (function count(){
+    var ns = [3, 2, 1];
+    (function next(i){
+      if(my !== token) return;
+      if(i >= ns.length){ onCountdownEnd(my); return; }
+      var el = $('#s4count'); el.textContent = String(ns[i]);
+      el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+      sleep(1000, my).then(function(ok){ if(!ok) return; next(i + 1); });
+    })(0);
+  })();
+}
+function onCountdownEnd(my){
+  if(my !== token) return;
+  $('#s4count').textContent = '🎤';
+  s4.phase = 'wait';
+  var rb = $('#s4reveal'); rb.disabled = false; rb.classList.add('pulse');
+}
+function reveal4(){
+  if(s4.phase !== 'wait') return;
+  s4.phase = 'judge';
+  var c = s4.list[s4.idx];
+  $('#s4ans').hidden = false;
+  $('#s4revealRow').hidden = true;
+  $('#s4judge').hidden = false;
+  speakCard(c, token);
+  try { if(navigator.vibrate) navigator.vibrate(10); } catch(e){}
+}
+function judge4(isRight){
+  if(s4.phase !== 'judge') return;
+  var c = s4.list[s4.idx];
+  if(isRight){ s4.score++; $('#s4score').textContent = '⭐ ' + s4.score; flyStar('⭐'); }
+  else { addWeak(c.verbId, c.tense); }
+  s4.phase = 'next';
+  if(s4.idx < s4.list.length - 1){ s4.idx++; startStep4Card(); }
+  else finishStep4();
+}
+function finishStep4(){
+  cancelRun(); s4.phase = 'done';
+  progress.steps[4] = true;
+  progress.plays4 = (progress.plays4 || 0) + 1;
+  progress.best4 = Math.max(progress.best4 || 0, s4.score);
+  saveProgress(); updateProgStrip();
+  $('#s4cue').hidden = true; $('#s4ans').hidden = true;
+  $('#s4revealRow').hidden = true; $('#s4judge').hidden = true;
+  $('#s4done').hidden = false;
+  $('#s4doneTitle').textContent = '🎉 스피드 톡 완료!';
+  $('#s4doneSub').textContent = '⭐ ' + s4.score + ' / ' + s4.list.length + ' 맞혔어요! 헷갈린 문제는 3단계 약점 노트에 모았어요.';
+  fireworks();
+}
+function startStep4(){ $('#s4cue').hidden = false; $('#s4done').hidden = true; buildStep4(); startStep4Card(); }
+
+/* ====================== 축하 효과 ====================== */
+function fireworks(){
+  var box = $('#fireworks'); box.innerHTML = '';
+  var emojis = ['⭐','🎉','✨','🎊','💫','🌟'];
+  for(var i = 0; i < 28; i++){
+    var s = document.createElement('span'); s.className = 'fw';
+    s.textContent = emojis[i % emojis.length];
+    s.style.left = (Math.random() * 87) + 'vw';
+    s.style.fontSize = (16 + Math.random() * 22) + 'px';
+    s.style.animationDuration = (1.8 + Math.random() * 1.8) + 's';
+    s.style.animationDelay = (Math.random() * 0.8) + 's';
+    box.appendChild(s);
+  }
+  setTimeout(function(){ box.innerHTML = ''; }, 4800);
+}
+function flyStar(e){
+  var box = $('#fireworks');
+  var s = document.createElement('span'); s.className = 'fw star'; s.textContent = e;
+  s.style.left = (35 + Math.random() * 30) + 'vw'; s.style.fontSize = '42px';
+  s.style.animationDuration = '1.1s';
+  box.appendChild(s);
+  setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 1300);
+}
+
+/* ====================== 전역 스위치 ====================== */
+function syncSegs(){
+  $$('#langSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-lang') === state.lang); });
+  $$('#countSeg button').forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-count')) === state.count); });
+  $$('#speedSeg button').forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-speed')) === state.speed); });
+  $$('#micLangSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-miclang') === state.micLang); });
+  var mseg = $('#micLangSeg'); if(mseg) mseg.hidden = state.lang !== 'both';
+}
+function setMicLang(l){
+  if(l !== 'ko' && l !== 'en') return;
+  state.micLang = l; savePrefs(); syncSegs();
+  toast(l === 'ko' ? '🎤 말하기 체크 = 한국어(ko-KR)' : '🎤 말하기 체크 = English(en-US)', 1300);
+}
+function setLang(lang){
+  if(['ko','en','both'].indexOf(lang) < 0) return;
+  state.lang = lang; savePrefs(); syncSegs();
+  if(state.step === 1) renderStep1();
+  else if(state.step === 2) renderStep2();
+  else if(state.step === 3) renderStep3();
+  else if(state.step === 4) fillStep4Texts();
+}
+function setCount(n){
+  n = Number(n); if(n !== 5 && n !== 10) return;
+  state.count = n; savePrefs(); syncSegs();
+  if(state.step === 1){
+    buildStep1();
+    if(state.started && !state.guideOpen) runStep1(); else { showDone1(false); renderStep1(); setGauge('idle', 's1'); }
+  }
+  else if(state.step === 2){ resetStep2(); runStep2(); }
+  else if(state.step === 3){ startStep3(); }
+  else if(state.step === 4){ startStep4(); }
+}
+function setSpeed(sp){
+  sp = Number(sp); if(sp !== 0.7 && sp !== 1) return;
+  state.speed = sp; savePrefs(); syncSegs();
+  toast(sp === 0.7 ? '🐢 0.7배속 — 천천히 따라 말해요' : '🐇 1.0배속 — 보통 속도예요', 1400);
+}
+function showStep(n){
+  n = Number(n); if(n < 1 || n > 4) return;
+  cancelRun();
+  state.step = n;
+  $$('.tab').forEach(function(t){
+    var on = Number(t.getAttribute('data-step')) === n;
+    t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  for(var i = 1; i <= 4; i++) $('#panel' + i).classList.toggle('on', i === n);
+  if(n === 1){
+    if(s1.finished){ showDone1(true); setGauge('done', 's1'); }
+    else { buildStep1(); runStep1(); }
+  } else if(n === 2){ resetStep2(); runStep2(); }
+  else if(n === 3){ startStep3(); }
+  else if(n === 4){ startStep4(); }
+  try { window.scrollTo(0, 0); } catch(e){}
+}
+
+/* ====================== 시작 안내 카드 ====================== */
+function openGuide(){ state.guideOpen = true; $('#guide').classList.add('on'); }
+function closeGuide(){
+  state.guideOpen = false; $('#guide').classList.remove('on');
+  if(!state.started){
+    state.started = true;
+    if(state.step === 1 && !s1.finished) runStep1();
+    else if(state.step === 2 && !s2.active) runStep2();
+    else if(state.step === 3 && !s3.active) runStep3();
+    else if(state.step === 4) startStep4Card();
+  }
+}
+
+/* ====================== 이벤트 ====================== */
+function bind(){
+  $('#guideBtn').addEventListener('click', openGuide);
+  $('#guideStart').addEventListener('click', closeGuide);
+  $('#guideSkip').addEventListener('click', closeGuide);
+
+  $$('#langSeg button').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.getAttribute('data-lang')); }); });
+  $$('#countSeg button').forEach(function(b){ b.addEventListener('click', function(){ setCount(b.getAttribute('data-count')); }); });
+  $$('#speedSeg button').forEach(function(b){ b.addEventListener('click', function(){ setSpeed(b.getAttribute('data-speed')); }); });
+  $$('#micLangSeg button').forEach(function(b){ b.addEventListener('click', function(){ setMicLang(b.getAttribute('data-miclang')); }); });
+  $('#s1mic').addEventListener('click', function(){ runPronCheck('s1'); });
+  $('#s2mic').addEventListener('click', function(){ runPronCheck('s2'); });
+  $('#s3mic').addEventListener('click', function(){ runPronCheck('s3'); });
+  $('#s4mic').addEventListener('click', function(){ runPronCheck('s4'); });
+  $$('.s3mode').forEach(function(b){ b.addEventListener('click', function(){ setS3Mode(b.getAttribute('data-s3mode')); }); });
+  document.addEventListener('click', function(ev){
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-pron-again],[data-pron-slow],[data-pron-skip]') : null;
+    if(!t) return;
+    if(t.hasAttribute('data-pron-again')) runPronCheck(t.getAttribute('data-pron-again'));
+    else if(t.hasAttribute('data-pron-slow')) pronSlow(t.getAttribute('data-pron-slow'));
+    else if(t.hasAttribute('data-pron-skip')) pronSkip(t.getAttribute('data-pron-skip'));
+  });
+  $$('.tab').forEach(function(t){ t.addEventListener('click', function(){ showStep(t.getAttribute('data-step')); }); });
+
+  $('#verbSelect1').addEventListener('change', function(){ onVerbChange(this.value); });
+  $('#verbSelect2').addEventListener('change', function(){ onVerbChange(this.value); });
+
+  $('#s1pause').addEventListener('click', pauseStep1);
+  $('#s1replay').addEventListener('click', function(){ if(!s1.finished) runStep1(); });
+  $('#s1weak').addEventListener('click', weakStep1);
+  $('#s1next').addEventListener('click', nextStep1);
+  $('#s1go2').addEventListener('click', function(){ showStep(2); });
+
+  $('#s2pause').addEventListener('click', pauseStep2);
+  $('#s2replay').addEventListener('click', function(){ if(!s2.finished) runStep2(); });
+  $('#s2weak').addEventListener('click', function(){ markWeak2(TENSES[s2.ci % 4], false); });
+  $('#s2go3').addEventListener('click', function(){ showStep(3); });
+  $('#s2grid').addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('button') : null;
+    if(!btn) return;
+    var t = btn.getAttribute('data-tense');
+    if(btn.classList.contains('speak')) speakRow2(t);
+    else if(btn.classList.contains('mark')) markWeak2(t, true);
+    else if(btn.classList.contains('mic')){
+      var ti2 = TENSES.indexOf(t); if(ti2 < 0) return;
+      s2.ci = Math.floor(s2.ci / 4) * 4 + ti2;
+      cancelRun(); s2.active = false; s2.paused = true; renderStep2(); setPausedBtn('s2'); setGauge('idle', 's2');
+      runPronCheck('s2');
+    }
+  });
+
+  $('#s3pause').addEventListener('click', pauseStep3);
+  $('#s3replay').addEventListener('click', function(){ if(!s3.finished) runStep3(); });
+  $('#s3grad').addEventListener('click', graduateStep3);
+  $('#s3next').addEventListener('click', nextStep3);
+  $('#s3go4').addEventListener('click', function(){ showStep(4); });
+  $('#s3again').addEventListener('click', startStep3);
+
+  $('#s4reveal').addEventListener('click', reveal4);
+  $('#s4right').addEventListener('click', function(){ judge4(true); });
+  $('#s4wrong').addEventListener('click', function(){ judge4(false); });
+  $('#s4again').addEventListener('click', startStep4);
+}
+
+/* ====================== 시작 ====================== */
+function init(){
+  bind();
+  setVerbSelects(); syncSegs();
+  buildStep1(); renderStep1(); showDone1(false); setGauge('idle', 's1');
+  resetStep2(); renderStep2();
+  updateProgStrip();
+  // 시작 안내 카드가 열려 있는 동안에는 자동 재생하지 않는다.
+}
+init();
+})();
+</script>
+</body>
+</html>
