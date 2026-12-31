@@ -1,6 +1,11 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2026-12-31 수정 (v1.1.90) — 🎤 K-드라마 말투 변신 ① 첫 화면에서 바로 '따라 말하고 발음 체크' (public/games/kdrama-tone.html · ₩0 · 외부 요청 0):
+     · ① 말투 변신 대사 카드 안 듣기/천천히 0.7배속 바로 아래 큰 버튼 '🎤 따라 말하고 발음 체크'(54px 터치) — 탭 이동 없이 그 자리에서 ko-KR 음성 인식
+     · 인식 중 '🔴 듣고 있어요… 다시 누르면 종료'(다시 누르면 종료) → 즉시 일치율 % 점수판 + 들린 말 + 틀린/누락 단어 빨간 표시 + 🐢 0.7x 다시 듣기 / 🔁 다시 말하기
+     · 80%↑ 🎉 완벽에 가까워요!(효과음·초록) · 50~79% 👍 거의 다 왔어요! 빨간 단어만 다시! · 50%↓ 🔁 0.7배속으로 듣고 한 번 더!
+     · 미지원·권한거부·무음은 기존과 같은 친절한 안내 + 😀 스스로 체크 · ② 말투 퀴즈 · ③ 따라 말하기 · 푸터 · 저작권 배지 · speechSynthesis unlock 그대로 · 금지어 0
    ⚠️ 2026-12-31 수정 (v1.1.89) — 🎬 K-드라마 말투 변신 정식 탑재 + 🛠️ 마이페이지 학습 여정 크래시 방어:
      · 🎬 K-드라마 말투 변신 (#/games/kdrama-tone · public/games/kdrama-tone.html · 10상황 × 4말투 = 40개 오리지널 패러디 창작 대사 · 말투 퀴즈 10문제 · 🎤 따라 말하기(ko-KR) · localStorage kdramaTone.kcf.v1)
        — 정식 버전 표기 · 첫 버튼 클릭 시 speechSynthesis unlock(모바일 WebView/Chrome) · ko-KR 음성 없을 때 안내 1줄 · ₩0 · 외부 요청 0
@@ -249,7 +254,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.89';
+const CACHE = 'malmunclick-v1.1.90';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
