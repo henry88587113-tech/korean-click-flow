@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/I18nContext";
  * 🗣️ 4단계 자동 입트임 드릴 (#/games/pattern-drill)
  * 🔄 한국어 동사 활용 룰렛 (#/games/verb-roulette)
  * 🎬 K-드라마 말투 변신 (#/games/kdrama-tone · public/games/kdrama-tone.html · 10상황 × 4말투 = 40문장 · 기본 한국어 설명)
+ * 🎰 전국 팔도 사투리 룰렛 (#/games/satoori-roulette · public/games/satoori-roulette.html · 6지역 × 6상황 = 36표현 · 감속 틱 룰렛 · 🎤 따라 말하고 발음 체크 · 지역 퀴즈 · 밥 한 끼 6컷)
  *
  * 2026-12-31 정식 탑재 (성헌님 확정 지시):
  *  · public/games/*.html 단일 완결 HTML(외부 요청 0 · ₩0 · 원어민 MP3 내장)을 같은 출처 iframe 으로 전체 화면 재생
@@ -54,6 +55,16 @@ const GAME_CFG = {
     subKo: "40문장 · 말투 퀴즈 · 따라 말하기",
     subEn: "40 lines · tone quiz · speak along",
     colors: "#e11d48",
+  },
+  "satoori-roulette": {
+    file: "games/satoori-roulette.html",
+    query: "",
+    emoji: "🎰",
+    ko: "전국 팔도 사투리 룰렛",
+    en: "Korean Dialect Roulette",
+    subKo: "6지역 × 6상황 · 36표현",
+    subEn: "6 regions × 6 situations · 36 lines",
+    colors: "#f59e0b",
   },
 };
 

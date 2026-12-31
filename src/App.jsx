@@ -248,6 +248,8 @@ const AuthenticatedApp = () => {
       <Route path="/games/verb-roulette" element={<RouletteGamePage game="verb-roulette" />} />
       {/* 🎬 K-드라마 말투 변신 — 2026-12-31 정식 탑재 (10상황 × 4말투 = 40문장 · 말투 퀴즈 · 🎤 따라 말하기) */}
       <Route path="/games/kdrama-tone" element={<RouletteGamePage game="kdrama-tone" />} />
+      {/* 🎰 전국 팔도 사투리 룰렛 — 2026-12-31 정식 탑재 (6지역 × 6상황 = 36표현 · 감속 틱 룰렛 · 🎤 따라 말하고 발음 체크 · 지역 퀴즈 · 밥 한 끼 6컷) */}
+      <Route path="/games/satoori-roulette" element={<RouletteGamePage game="satoori-roulette" />} />
       {/* 🐝 한·영 스펠링 비 (Spelling Bee) — 2026-12-29 정식 탑재 */}
       <Route path="/games/spelling-bee" element={<SpellingBeePage />} />
       {/* sentence_transform compatibility routes.

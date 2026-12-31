@@ -256,7 +256,42 @@ export default function GameLearning() {
           </div>
         </section>
 
-        {/* 🎬 K-드라마 말투 변신 — 2026-12-31 정식 탑재 · 게임 허브 맨 위 NEW 카드 */}
+        {/* 🎰 전국 팔도 사투리 룰렛 — 2026-12-31 정식 탑재 · 게임 허브 맨 위 NEW 카드 */}
+        <section className="mx-auto max-w-6xl px-4 pt-8" data-testid="games-satoori-roulette-section">
+          <Link
+            to="/games/satoori-roulette"
+            data-testid="games-satoori-roulette-entry"
+            aria-label={isKoUi ? "전국 팔도 사투리 룰렛 시작하기" : "Start Korean Dialect Roulette"}
+            className="group flex flex-col gap-4 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50 to-white p-5 transition hover:border-amber-500 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between md:p-6"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-2xl">
+                🎰
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-black text-slate-800">{isKoUi ? "전국 팔도 사투리 룰렛" : "Korean Dialect Roulette"}</span>
+                  <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    {isKoUi ? "6지역 × 6상황 · 36표현" : "6 regions × 6 situations · 36 lines"}
+                  </span>
+                  <span className="rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-2.5 py-0.5 text-[11px] font-black text-white">
+                    NEW
+                  </span>
+                </div>
+                <p className="mt-1 break-keep text-sm leading-relaxed text-slate-600">
+                  {isKoUi
+                    ? "🎰 룰렛을 돌리면 틱-틱-틱 → 뙁! 서울·충청·전라·부산·대구·강원·제주 사투리가 표준어 짝꿍·발음 힌트·영어 뜻·꿀팁과 함께! 🎤 따라 말하고 발음 체크 · 🗺️ 어느 지역 말? 퀴즈 · 🍚 '밥 한 끼' 6컷 여행"
+                    : "🎰 Spin the wheel — ticks slow to a clack! 36 expressions across 6 Korean regions with standard Korean, pronunciation hints, English meaning and tips · 🎤 speak check · 🗺️ region quiz · 🍚 6-cut 'one meal' story"}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-bold text-white transition group-hover:bg-amber-700">
+              {isKoUi ? "시작하기" : "Start"} <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+        </section>
+
+        {/* 🎬 K-드라마 말투 변신 — 2026-12-31 정식 탑재 · 게임 허브 NEW 카드 */}
         <section className="mx-auto max-w-6xl px-4 pt-8" data-testid="games-kdrama-tone-section">
           <Link
             to="/games/kdrama-tone"
