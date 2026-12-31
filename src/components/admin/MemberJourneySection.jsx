@@ -58,8 +58,14 @@ export default function MemberJourneySection({ userId }) {
   }
 
   const { exams, examChanges, levels, textbooks, listen, activity, dataFlags, levelTest, preAssessment } = data;
-  // 🛡️ 2026-12-31 — 서버 응답에 dataFlags 가 없거나 null 이어도 크래시하지 않게 안전 폴백
+  // 🛡️ 2026-12-31 — 응답이 일부 필드만 담아 와도(dataFlags 없음 · 축약 응답) 크래시하지 않게 안전 폴백 (hasLevels · YH9GqxgAjNd2Wp4UHod6)
   const flags = dataFlags || {};
+  const examsSafe = Array.isArray(exams) ? exams : [];
+  const examChangesSafe = Array.isArray(examChanges) ? examChanges : [];
+  const levelsSafe = levels || {};
+  const textbooksSafe = textbooks || { items: [], count: 0, totalActiveSeconds: 0 };
+  const listenSafe = listen || { books: 0, listenedSeconds: 0, uniqueSentences: 0, lastStudiedAt: null };
+  const activitySafe = activity || { lastStudiedAt: null, activeIn7Days: false, activeIn30Days: false, counts7Days: { exam: 0, level: 0, textbook: 0, listen: 0 } };
 
   return (
     <section className="space-y-4">
@@ -74,15 +80,15 @@ export default function MemberJourneySection({ userId }) {
           <>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-bold">
               <span className="rounded bg-slate-100 px-2 py-1 text-slate-600">
-                최초 {levels.first?.label}
+                최초 {levelsSafe.first?.label}
               </span>
               <span className="text-slate-300">→</span>
-              <span className="rounded bg-blue-600 px-2 py-1 text-white">현재 {levels.latest?.label}</span>
+              <span className="rounded bg-blue-600 px-2 py-1 text-white">현재 {levelsSafe.latest?.label}</span>
             </div>
             <p className="mt-1 text-[11px] text-slate-500">
-              최근 진단 {fmtDate(levels.latest?.finishedAt)} · 정확도 {levels.latest?.accuracy}%
-              {levels.change
-                ? ` · 재진단 변화 ${levels.change.accuracyChange > 0 ? "+" : ""}${levels.change.accuracyChange}%p`
+              최근 진단 {fmtDate(levelsSafe.latest?.finishedAt)} · 정확도 {levelsSafe.latest?.accuracy}%
+              {levelsSafe.change
+                ? ` · 재진단 변화 ${levelsSafe.change.accuracyChange > 0 ? "+" : ""}${levelsSafe.change.accuracyChange}%p`
                 : " · 재진단 기록 없음"}
             </p>
           </>
@@ -140,11 +146,11 @@ export default function MemberJourneySection({ userId }) {
       {/* 한국어 시험 */}
       <div className="rounded-lg border border-slate-100 bg-white p-3">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-          <ClipboardList className="h-3.5 w-3.5" /> 한국어 시험 ({exams.length}회 · 테스트 응시 제외)
+          <ClipboardList className="h-3.5 w-3.5" /> 한국어 시험 ({examsSafe.length}회 · 테스트 응시 제외)
         </p>
         {flags.hasExams ? (
           <div className="mt-1.5 space-y-1.5">
-            {exams.slice(-5).reverse().map((e) => (
+            {examsSafe.slice(-5).reverse().map((e) => (
               <div key={e.id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{e.title}</span>
                 <span className="shrink-0 text-slate-500">
@@ -153,9 +159,9 @@ export default function MemberJourneySection({ userId }) {
                 <span className="shrink-0 text-slate-400">{fmtDate(e.answeredAt)}</span>
               </div>
             ))}
-            {examChanges.length > 0 && (
+            {examChangesSafe.length > 0 && (
               <div className="mt-2 space-y-1 border-t border-slate-100 pt-2">
-                {examChanges.map((c) => (
+                {examChangesSafe.map((c) => (
                   <p key={c.examId} className="text-[11px] text-slate-500">
                     {c.title}: {c.firstPercent}% → {c.latestPercent}%{" "}
                     <span className={c.change > 0 ? "font-bold text-emerald-600" : c.change < 0 ? "font-bold text-red-500" : "font-bold text-slate-500"}>
@@ -181,10 +187,10 @@ export default function MemberJourneySection({ userId }) {
           {flags.hasTextbooks ? (
             <>
               <p className="mt-1 text-xs font-bold text-slate-700">
-                {textbooks.count}권 · {fmtDuration(textbooks.totalActiveSeconds)}
+                {textbooksSafe.count}권 · {fmtDuration(textbooksSafe.totalActiveSeconds)}
               </p>
               <div className="mt-1 space-y-0.5">
-                {textbooks.slice(0, 4).map((t) => (
+                {textbooksSafe.slice(0, 4).map((t) => (
                   <p key={t.textbookId || t.slug || t.title} className="truncate text-[11px] text-slate-500">
                     {t.title} · {t.progressPercent}% · {fmtDuration(t.activeSeconds)} · {fmtDate(t.lastOpenedAt)}
                   </p>
@@ -202,10 +208,10 @@ export default function MemberJourneySection({ userId }) {
           {flags.hasListen ? (
             <>
               <p className="mt-1 text-xs font-bold text-slate-700">
-                {listen.books}권 · {fmtDuration(listen.listenedSeconds)} · 문장 {listen.uniqueSentences}개
+                {listenSafe.books}권 · {fmtDuration(listenSafe.listenedSeconds)} · 문장 {listenSafe.uniqueSentences}개
               </p>
-              {listen.lastStudiedAt && (
-                <p className="mt-1 text-[11px] text-slate-500">최근 연습 {fmtDate(listen.lastStudiedAt)}</p>
+              {listenSafe.lastStudiedAt && (
+                <p className="mt-1 text-[11px] text-slate-500">최근 연습 {fmtDate(listenSafe.lastStudiedAt)}</p>
               )}
             </>
           ) : (
@@ -220,12 +226,12 @@ export default function MemberJourneySection({ userId }) {
           <CalendarClock className="h-3.5 w-3.5" /> 학습 활동
         </p>
         <p className="mt-1 text-xs text-slate-700">
-          최근 학습일 {fmtDate(activity.lastStudiedAt)} · 최근 7일 {activity.activeIn7Days ? "활동 있음" : "활동 없음"} · 최근 30일{" "}
-          {activity.activeIn30Days ? "활동 있음" : "활동 없음"}
+          최근 학습일 {fmtDate(activitySafe.lastStudiedAt)} · 최근 7일 {activitySafe.activeIn7Days ? "활동 있음" : "활동 없음"} · 최근 30일{" "}
+          {activitySafe.activeIn30Days ? "활동 있음" : "활동 없음"}
         </p>
         <p className="mt-0.5 text-[11px] text-slate-500">
-          7일 기록: 시험 {activity.counts7Days.exam} · 레벨 {activity.counts7Days.level} · 교재 {activity.counts7Days.textbook} · 듣기{" "}
-          {activity.counts7Days.listen}
+          7일 기록: 시험 {activitySafe.counts7Days.exam} · 레벨 {activitySafe.counts7Days.level} · 교재 {activitySafe.counts7Days.textbook} · 듣기{" "}
+          {activitySafe.counts7Days.listen}
         </p>
       </div>
 

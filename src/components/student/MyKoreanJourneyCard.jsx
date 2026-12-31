@@ -67,11 +67,19 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
   }
 
   const { levels, textbooks, listen, exams, activity, recommendation, dataFlags, preAssessment } = data;
-  // 🛡️ 2026-12-31 — 서버 응답에 dataFlags 가 없거나 null 이어도 크래시하지 않게 안전 폴백(관제탑 runtime_errors YH9GqxgAjNd2Wp4UHod6)
+  // 🛡️ 2026-12-31 — 응답이 일부 필드만 담아 와도(예: dataFlags 없음 · 로컬 getLearningJourney 축약 응답) 크래시하지 않게 안전 폴백
+  //   (관제탑 runtime_errors YH9GqxgAjNd2Wp4UHod6 — Cannot read properties of undefined (reading 'hasLevels'))
   const flags = dataFlags || {};
-  const first = levels?.first;
-  const latest = levels?.latest;
-  const change = levels?.change;
+  const levelsSafe = levels || {};
+  const first = levelsSafe.first;
+  const latest = levelsSafe.latest;
+  const change = levelsSafe.change;
+  const textbooksSafe = textbooks || { items: [], count: 0, totalActiveSeconds: 0, lastOpenedAt: null };
+  const listenSafe = listen || { books: 0, listenedSeconds: 0, uniqueSentences: 0, lastStudiedAt: null };
+  const examsSafe = Array.isArray(exams) ? exams : [];
+  const activitySafe = activity || { lastStudiedAt: null, activeIn7Days: false, activeIn30Days: false, counts7Days: { exam: 0, level: 0, textbook: 0, listen: 0 } };
+  const recSafe = recommendation || { levelLabel: null, textbooks: [] };
+  const recBooks = Array.isArray(recSafe.textbooks) ? recSafe.textbooks : [];
 
   return (
     <div className="rounded-2xl border border-blue-100 bg-white p-5 md:p-6">
@@ -166,10 +174,10 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
             <BookOpen className="h-3.5 w-3.5" /> 교재
           </p>
           <p className="mt-1 text-lg font-extrabold text-slate-800">
-            {flags.hasTextbooks ? `${textbooks.count}권` : "데이터 부족"}
+            {flags.hasTextbooks ? `${textbooksSafe.count}권` : "데이터 부족"}
           </p>
           <p className="text-[11px] text-slate-400">
-            {flags.hasTextbooks ? `학습시간 ${formatDuration(textbooks.totalActiveSeconds)}` : "학습 기록 없음"}
+            {flags.hasTextbooks ? `학습시간 ${formatDuration(textbooksSafe.totalActiveSeconds)}` : "학습 기록 없음"}
           </p>
         </div>
         <div className="rounded-xl border border-slate-100 bg-white px-3 py-3">
@@ -177,11 +185,11 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
             <Headphones className="h-3.5 w-3.5" /> 듣기
           </p>
           <p className="mt-1 text-lg font-extrabold text-slate-800">
-            {flags.hasListen ? `${listen.books}권` : "데이터 부족"}
+            {flags.hasListen ? `${listenSafe.books}권` : "데이터 부족"}
           </p>
           <p className="text-[11px] text-slate-400">
             {flags.hasListen
-              ? `${formatDuration(listen.listenedSeconds)} · 문장 ${listen.uniqueSentences}개`
+              ? `${formatDuration(listenSafe.listenedSeconds)} · 문장 ${listenSafe.uniqueSentences}개`
               : "학습 기록 없음"}
           </p>
         </div>
@@ -190,11 +198,11 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
             <ClipboardList className="h-3.5 w-3.5" /> 한국어 시험
           </p>
           <p className="mt-1 text-lg font-extrabold text-slate-800">
-            {flags.hasExams ? `${exams.length}회` : "데이터 부족"}
+            {flags.hasExams ? `${examsSafe.length}회` : "데이터 부족"}
           </p>
           <p className="text-[11px] text-slate-400">
             {flags.hasExams
-              ? `최근 ${data.latestExam.percent}점 (${fmtDate(data.latestExam.answeredAt)})`
+              ? `최근 ${data.latestExam?.percent ?? 0}점 (${fmtDate(data.latestExam?.answeredAt)})`
               : "응시 기록 없음"}
           </p>
         </div>
@@ -203,25 +211,25 @@ export default function MyKoreanJourneyCard({ sessions = [] }) {
       {/* 3. 최근 활동 */}
       <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600">
         <CalendarClock className="h-4 w-4 text-slate-400" />
-        <span>최근 학습일 {activity.lastStudiedAt ? fmtDate(activity.lastStudiedAt) : "기록 없음"}</span>
+        <span>최근 학습일 {activitySafe.lastStudiedAt ? fmtDate(activitySafe.lastStudiedAt) : "기록 없음"}</span>
         <span className="rounded-full bg-white px-2.5 py-1 shadow-sm">
-          최근 7일 {activity.activeIn7Days ? "활동 있음" : "활동 없음"}
+          최근 7일 {activitySafe.activeIn7Days ? "활동 있음" : "활동 없음"}
         </span>
         <span className="rounded-full bg-white px-2.5 py-1 shadow-sm">
-          최근 30일 {activity.activeIn30Days ? "활동 있음" : "활동 없음"}
+          최근 30일 {activitySafe.activeIn30Days ? "활동 있음" : "활동 없음"}
         </span>
       </div>
 
       {/* 4. 추천 교재 (수업 자동 배정 없음) */}
       <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
         <h3 className="text-sm font-bold text-blue-800">추천 교재</h3>
-        {recommendation.textbooks.length > 0 ? (
+        {recBooks.length > 0 ? (
           <>
             <p className="mt-1 text-xs text-blue-600">
-              현재 추천 레벨({recommendation.levelLabel})에 맞는 교재만 보여드려요. 수업은 자동 배정되지 않습니다.
+              현재 추천 레벨({recSafe.levelLabel})에 맞는 교재만 보여드려요. 수업은 자동 배정되지 않습니다.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {recommendation.textbooks.map((b) => (
+              {recBooks.map((b) => (
                 <Link
                   key={b.slug}
                   to={`/textbooks/${b.slug}/read`}
