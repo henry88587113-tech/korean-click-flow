@@ -63,6 +63,12 @@
   .iconbtn{ width:40px;height:40px; flex:0 0 40px; border-radius:13px; border:1.5px solid var(--line); background:#fff;
             font-size:17px; cursor:pointer; color:var(--ink); box-shadow:0 2px 6px rgba(53,40,120,.06); }
   .iconbtn:active{ transform:scale(.96); }
+  .hdracts{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+  .iconbtn.sfx{ width:auto; min-width:46px; padding:0 7px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+  .iconbtn.sfx .ic{ font-size:15px; }
+  .iconbtn.sfx .tx{ font-size:8.5px; font-weight:900; letter-spacing:-.2px; color:var(--muted); margin-top:1px; }
+  .iconbtn.sfx.off{ background:#f4f2fb; color:#9a94b5; box-shadow:none; }
+  .iconbtn.sfx.off .tx{ color:#9a94b5; }
 
   /* ── language bar ── */
   .langbar{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:#fff; padding:5px; border-radius:16px;
@@ -253,7 +259,12 @@
         <p>100쌍 · 한국어 ↔ 영어</p>
       </div>
     </div>
-    <button class="iconbtn" id="helpBtn" type="button" aria-label="사용법 보기">❓</button>
+    <div class="hdracts">
+      <button class="iconbtn sfx" id="sfxBtn" type="button" data-testid="sfx-toggle" aria-pressed="true" aria-label="효과음 켜짐 — 누르면 끄기" title="효과음 켜기/끄기">
+        <span class="ic" aria-hidden="true">🔊</span><span class="tx">효과음</span>
+      </button>
+      <button class="iconbtn" id="helpBtn" type="button" aria-label="사용법 보기">❓</button>
+    </div>
   </header>
 
   <nav class="langbar" id="langBar" role="tablist" aria-label="언어 선택">
@@ -387,13 +398,13 @@
     hintCard:$('#hintCard'), result:$('#result'), verdict:$('#verdict'), corr:$('#corr'), tip:$('#tip'),
     koLine:$('#koLine'), enLine:$('#enLine'), pron:$('#pron'), speakRow:$('#speakRow'), micBtn:$('#micBtn'),
     nextBtn:$('#nextBtn'), modeBtn:$('#modeBtn'), wrongBtn:$('#wrongBtn'), resetBtn:$('#resetBtn'),
-    guide:$('#guide'), guideX:$('#guideX'), startBtn:$('#startBtn'), helpBtn:$('#helpBtn'), toast:$('#toast'),
+    guide:$('#guide'), guideX:$('#guideX'), startBtn:$('#startBtn'), helpBtn:$('#helpBtn'), sfxBtn:$('#sfxBtn'), toast:$('#toast'),
     boardBtn:$('#boardBtn'), starBoard:$('#starBoard'), starBoardX:$('#starBoardX'),
     boardGrid:$('#boardGrid'), boardShow:$('#boardShow'), sbCount:$('#sbCount')
   };
 
   var S = {
-    lang:'ko', theme:'all', mode:'judge',
+    lang:'ko', theme:'all', mode:'judge', sfx:true,
     mastered:{}, wrong:{}, queue:[], queueTheme:null,
     phase:'idle', cur:null, opts:[], pick:null, lastPick:null, lastGood:null, lastId:null, forceLanding:null, busy:false, resetArm:false
   };
@@ -407,6 +418,8 @@
       if(o.lang === 'ko' || o.lang === 'en' || o.lang === 'both') S.lang = o.lang;
       if(o.mode === 'judge' || o.mode === 'quiz') S.mode = o.mode;
       if(typeof o.theme === 'string') S.theme = o.theme;
+      if(o.sfx === false) S.sfx = false;
+      else if(o.sfx === true) S.sfx = true;
       (o.mastered||[]).forEach(function(id){ S.mastered[id] = 1; });
       (o.wrong||[]).forEach(function(id){ S.wrong[id] = 1; });
     }catch(e){ /* 저장소를 못 쓰면 그냥 새로 시작 */ }
@@ -414,7 +427,7 @@
   function save(){
     try{
       localStorage.setItem(LSKEY, JSON.stringify({
-        lang:S.lang, mode:S.mode, theme:S.theme,
+        lang:S.lang, mode:S.mode, theme:S.theme, sfx:S.sfx,
         mastered:Object.keys(S.mastered), wrong:Object.keys(S.wrong)
       }));
     }catch(e){ /* 무시 */ }
@@ -530,6 +543,7 @@
   }
 
   function renderRound(keepPhase){
+    if(S.phase === 'result' || S.phase === 'judge' || S.phase === 'quiz') cancelSpeaking();
     S.cur = nextPair();
     if(!S.cur){
       el.slotNoun.textContent = '끝!';
@@ -564,19 +578,29 @@
     return true;
   }
 
-  /* ── 룰렛 회전 ── */
+  /* ── 룰렛 회전 (칸이 바뀔 때마다 틱! · 점점 느려지고 마지막에 뙁!) ── */
   function roll(node, bag, finalText, dur){
     return new Promise(function(res){
       var i = 0, n = bag.length || 1;
+      var t0 = Date.now(), stepTimer = null;
       node.classList.remove('dim');
       node.classList.add('rolling');
-      var iv = setInterval(function(){
+      var step = function(){
         node.textContent = bag[(i++) % n] || finalText;
-      }, 70);
+        sfxTick(i);
+        var gone = Date.now() - t0;
+        if(gone >= dur - 30) return;
+        /* 점점 느려지는 속도감: 처음엔 잽싸게, 끝으로 갈수록 천천히 */
+        var k = Math.min(1, gone / dur);
+        var wait = 52 + Math.round(84 * k * k);
+        stepTimer = setTimeout(step, Math.min(wait, Math.max(20, dur - gone)));
+      };
+      step();
       setTimeout(function(){
-        clearInterval(iv);
+        clearTimeout(stepTimer);
         node.textContent = finalText;
         node.classList.remove('rolling');
+        sfxStop();
         try{
           if(node.animate) node.animate([{ transform:'scale(1.18)' }, { transform:'scale(1)' }], { duration:230, easing:'ease-out' });
         }catch(e){}
@@ -589,6 +613,8 @@
     if(S.phase !== 'idle' || S.busy || !S.cur) return;
     S.busy = true;
     S.phase = 'spinning';
+    cancelSpeaking();   /* 지난 문제 자동 읽기는 멈추고 */
+    ensureAudio();      /* 첫 사용자 클릭에서 AudioContext 활성화(자동재생 정책) */
     el.spinBtn.disabled = true;
     var noun = nounText(S.cur);
     var bag = shuffle(pool().map(nounText)).filter(function(t){ return t && t !== noun; }).slice(0,7);
@@ -654,6 +680,7 @@
     settle(S.cur, good);
     S.lastGood = good;
     showResult(good, S.pick, S.cur);
+    resultSound(good, S.cur);
   }
 
   function quizPick(i){
@@ -671,6 +698,7 @@
     settle(S.cur, good);
     S.lastGood = good;
     showResult(good, S.pick, S.cur);
+    resultSound(good, S.cur);
   }
 
   function showResult(good, pick, pair){
@@ -713,7 +741,7 @@
     renderRound();
   }
 
-  /* ── 소리 ── */
+  /* ── 소리: 효과음(Web Audio 합성 · ₩0 · 외부 요청 0) ── */
   var toastTimer = null;
   function toast(msg){
     el.toast.textContent = msg;
@@ -722,30 +750,157 @@
     toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 2600);
   }
 
-  function speak(text, lang, rate){
+  var actx = null;
+  function ensureAudio(){
     try{
-      if(!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance === 'undefined'){
-        toast('이 브라우저는 소리 내어 읽기를 지원하지 않아요. Chrome으로 열어 주세요.');
-        return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      if(!actx) actx = new AC();
+      if(actx.state === 'suspended' && actx.resume){
+        try{ var p = actx.resume(); if(p && typeof p.catch === 'function') p.catch(function(){}); }catch(e){}
+      }
+      return actx;
+    }catch(e){ return null; }
+  }
+  function sfxTone(freq, start, dur, type, vol, freqEnd){
+    try{
+      var ac = ensureAudio();
+      if(!ac) return;
+      var t0 = (ac.currentTime || 0) + (start || 0);
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      if(freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.12), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    }catch(e){ /* 소리가 안 나도 게임은 그대로 */ }
+  }
+  function sfxTick(i){
+    if(!S.sfx) return;
+    sfxTone((i % 2) ? 940 : 1180, 0, 0.045, 'triangle', 0.09);        /* 틱! */
+  }
+  function sfxStop(){
+    if(!S.sfx) return;
+    sfxTone(230, 0, 0.07, 'square', 0.09, 150);                       /* 뙁! */
+    sfxTone(1318.5, 0.05, 0.22, 'sine', 0.16);                        /* 딩! */
+  }
+  function sfxGood(){
+    if(!S.sfx) return;
+    sfxTone(1174.66, 0, 0.17, 'sine', 0.18);                           /* 딩 */
+    sfxTone(1567.98, 0.15, 0.24, 'sine', 0.18);                       /* 동! */
+  }
+  function sfxBad(){
+    if(!S.sfx) return;
+    sfxTone(392, 0, 0.30, 'sine', 0.13, 247);                          /* 띠용~ */
+  }
+  function renderSfx(){
+    var on = !!S.sfx;
+    el.sfxBtn.classList.toggle('off', !on);
+    el.sfxBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    el.sfxBtn.setAttribute('aria-label', on ? '효과음 켜짐 — 누르면 끄기' : '효과음 꺼짐 — 누르면 켜기');
+    var ic = el.sfxBtn.querySelector('.ic');
+    if(ic) ic.textContent = on ? '🔊' : '🔇';
+  }
+
+  /* ── 소리: 읽어 주기(speechSynthesis · ₩0) ── */
+  function hasTTS(){
+    try{ return ('speechSynthesis' in window) && typeof window.SpeechSynthesisUtterance !== 'undefined'; }catch(e){ return false; }
+  }
+  function makeUtterance(text, lang, rate){
+    var u = new window.SpeechSynthesisUtterance(text);
+    u.lang = (lang === 'en') ? 'en-US' : 'ko-KR';
+    u.rate = rate || 1;
+    u.pitch = 1;
+    u.volume = 1;
+    try{
+      var synth = window.speechSynthesis;
+      var vs = (synth && synth.getVoices) ? synth.getVoices() : [];
+      var want = (lang === 'en') ? 'en' : 'ko';
+      for(var i=0;i<vs.length;i++){
+        var vl = (vs[i].lang || '').replace('_','-').toLowerCase();
+        if(vl.indexOf(want) === 0){ u.voice = vs[i]; break; }
+      }
+    }catch(e){}
+    return u;
+  }
+
+  var speakTimer = null;
+  function speak(text, lang, rate, silent){
+    try{
+      if(!hasTTS()){
+        if(!silent) toast('이 브라우저는 소리 내어 읽기를 지원하지 않아요. Chrome으로 열어 주세요.');
+        return false;
       }
       var synth = window.speechSynthesis;
+      var u = makeUtterance(text, lang, rate);
       if(synth.cancel) synth.cancel();
-      var u = new window.SpeechSynthesisUtterance(text);
-      u.lang = (lang === 'en') ? 'en-US' : 'ko-KR';
-      u.rate = rate || 1;
-      u.pitch = 1;
-      try{
-        var vs = synth.getVoices ? synth.getVoices() : [];
-        var want = (lang === 'en') ? 'en' : 'ko';
-        for(var i=0;i<vs.length;i++){
-          var vl = (vs[i].lang || '').replace('_','-').toLowerCase();
-          if(vl.indexOf(want) === 0){ u.voice = vs[i]; break; }
-        }
-      }catch(e){}
-      synth.speak(u);
+      clearTimeout(speakTimer);
+      /* Chrome은 cancel() 직후 speak()를 묵살하는 경우가 있어 70ms 뒤에 말한다 */
+      speakTimer = setTimeout(function(){ try{ synth.speak(u); }catch(e){} }, 70);
+      return true;
     }catch(err){
-      toast('소리를 재생하지 못했어요. 화면을 한 번 누른 뒤 다시 해 보세요.');
+      if(!silent) toast('소리를 재생하지 못했어요. 화면을 한 번 누른 뒤 다시 해 보세요.');
+      return false;
     }
+  }
+
+  /* ── 정답·오답 직후 바른 짝꿍 문장 자동 읽기 ── */
+  var AUTO_DELAY = 350, BOTH_GAP = 450;
+  var speechGen = 0, autoTimer1 = null, autoTimer2 = null, autoFallback = null, autoGap = null;
+  function stopAutoSpeech(){
+    speechGen++;
+    clearTimeout(autoTimer1); clearTimeout(autoTimer2); clearTimeout(autoFallback); clearTimeout(autoGap);
+    clearTimeout(speakTimer);
+    autoTimer1 = autoTimer2 = autoFallback = autoGap = null;
+  }
+  function cancelSpeaking(){
+    stopAutoSpeech();
+    try{ if(window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); }catch(e){}
+  }
+  function autoSpeech(pair){
+    stopAutoSpeech();
+    if(!S.sfx || !pair) return;
+    var gen = speechGen;
+    autoTimer1 = setTimeout(function(){
+      if(gen !== speechGen || !S.sfx || S.cur !== pair) return;
+      if(!hasTTS()) return;
+      if(S.lang === 'ko'){ speak(pair.ko.full, 'ko', 1, true); return; }
+      if(S.lang === 'en'){ speak(pair.en.full, 'en', 1, true); return; }
+      /* 한·영 동시: 한국어 먼저 → 0.45초 띄우고 English */
+      try{
+        var synth = window.speechSynthesis;
+        var uKo = makeUtterance(pair.ko.full, 'ko', 1);
+        var uEn = makeUtterance(pair.en.full, 'en', 1);
+        if(synth.cancel) synth.cancel();
+        clearTimeout(speakTimer);
+        autoTimer2 = setTimeout(function(){
+          if(gen !== speechGen || !S.sfx) return;
+          var toEn = false;
+          var nextEn = function(){
+            if(toEn) return; toEn = true;
+            if(gen !== speechGen || !S.sfx) return;
+            autoGap = setTimeout(function(){
+              if(gen !== speechGen || !S.sfx) return;
+              try{ synth.speak(uEn); }catch(e){}
+            }, BOTH_GAP);
+          };
+          try{ uKo.onend = nextEn; uKo.onerror = nextEn; }catch(e){}
+          try{ synth.speak(uKo); }catch(e){}
+          var est = 500 + String(pair.ko.full).length * 130;
+          autoFallback = setTimeout(nextEn, est + BOTH_GAP);
+        }, 70);
+      }catch(e){}
+    }, AUTO_DELAY);
+  }
+  function resultSound(good, pair){
+    cancelSpeaking();                 /* 지난 읽기가 남아 있으면 정리 */
+    if(!S.sfx) return;                /* 🔇 꺼짐: 자동 효과음·자동 읽기 모두 끔 */
+    ensureAudio();                    /* 사용자 클릭 시점에 AudioContext 활성화 */
+    if(good) sfxGood(); else sfxBad();
+    autoSpeech(pair);
   }
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -862,6 +1017,7 @@
       if(!pair) return;
       var which = b.getAttribute('data-spk');
       var rate = parseFloat(b.getAttribute('data-rate')) || 1;
+      stopAutoSpeech();
       speak(which === 'en' ? pair.en.full : pair.ko.full, which, rate);
       return;
     }
@@ -925,7 +1081,13 @@
 
   function openGuide(){ el.guide.classList.add('show'); }
   function closeGuide(){ el.guide.classList.remove('show'); }
-  el.startBtn.addEventListener('click', closeGuide);
+  el.startBtn.addEventListener('click', function(){ ensureAudio(); closeGuide(); });
+  el.sfxBtn.addEventListener('click', function(){
+    S.sfx = !S.sfx;
+    save(); renderSfx();
+    if(S.sfx){ ensureAudio(); sfxGood(); }   /* 켤 때 딩동! 확인음 */
+    else cancelSpeaking();
+  });
   el.guideX.addEventListener('click', closeGuide);
   el.helpBtn.addEventListener('click', openGuide);
   el.boardBtn.addEventListener('click', openStarBoard);
@@ -959,7 +1121,7 @@
 
   /* ── 시작 ── */
   load();
-  renderLang(); renderThemes(); renderProgress(); renderMode();
+  renderLang(); renderThemes(); renderProgress(); renderMode(); renderSfx();
   renderRound();
 
   /* 테스트·검증용 (읽기 전용 + 정답 지정) */
@@ -967,7 +1129,7 @@
     data: DATA,
     get state(){
       return {
-        phase:S.phase, lang:S.lang, theme:S.theme, mode:S.mode,
+        phase:S.phase, lang:S.lang, theme:S.theme, mode:S.mode, sfx:S.sfx,
         mastered:count(S.mastered), wrong:count(S.wrong),
         curId:S.cur && S.cur.id, cur:S.cur, opts:S.opts, pick:S.pick,
         landedVerb:verbOf(S.cur, S.pick), landedOK:S.pick ? S.pick.ok : null
