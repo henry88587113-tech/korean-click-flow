@@ -45,17 +45,40 @@ import {
 } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
-// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.95 · 2027-01-01)
+// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.96 · 2027-01-01)
 //   · #/miniroom        = 내 방(무료 체험 방) — 꾸미기 · 소품 상점 · 방명록 · 미니 퀴즈 · 친구 방
 //   · #/miniroom/:id    = 친구 방 구경(읽기 전용) + 방명록·응원 + [🎮 나도 내 방 만들기 · 무료] 바이럴 루프
 //   · 100% 무료 · 현금 결제 0 · 이 기기(localStorage)에만 저장 · 공개 명단은 전부 익명 표기(개인정보 0)
 //   · 쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트이며 현금·상품권으로 전환되지 않는다.
+//   · v1.1.96 🚶 미니미 자동 산책·터치 이동(아장아장 걷기 + 도착 흔들흔들 + 발먼지) · 소품 디테일(라면 김·시바 Zzz/숨쉬기·조명 glow·화분 살랑·태극기 팔랑)
 
 const MINIROOM_CSS = `
 @keyframes kcfMrBreathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5%) scale(1.015, 0.99); } }
 .kcf-mr-breathe { animation: kcfMrBreathe 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes kcfMrJump { 0% { transform: translateY(0) scale(1); } 22% { transform: translateY(-15%) scale(1.06, 0.94); } 48% { transform: translateY(0) scale(0.96, 1.05); } 68% { transform: translateY(-7%) scale(1.02, 0.98); } 100% { transform: translateY(0) scale(1); } }
 .kcf-mr-jump { animation: kcfMrJump 0.8s ease-out 1; transform-origin: 50% 100%; }
+@keyframes kcfMrWalk { 0%, 100% { transform: translateY(0) rotate(-3.5deg); } 50% { transform: translateY(-5.5%) rotate(3.5deg); } }
+.kcf-mr-walk { animation: kcfMrWalk 0.34s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes kcfMrWiggle { 0%, 100% { transform: rotate(0deg) scale(1); } 20% { transform: rotate(-6deg) scale(1.03); } 45% { transform: rotate(6deg) scale(1.03); } 70% { transform: rotate(-3deg) scale(1.01); } }
+.kcf-mr-wiggle { animation: kcfMrWiggle 0.62s ease-in-out 1; transform-origin: 50% 100%; }
+@keyframes kcfMrPuff { 0% { transform: translate(0, 0) scale(0.5); opacity: 0.95; } 100% { transform: translate(var(--px, 0px), 10px) scale(1.8); opacity: 0; } }
+.kcf-mr-puff { position: absolute; bottom: 0; width: 9px; height: 9px; border-radius: 9999px; background: radial-gradient(circle, rgba(255,255,255,0.95), rgba(232,214,186,0.65) 60%, rgba(232,214,186,0) 72%); animation: kcfMrPuff 0.75s ease-out forwards; opacity: 0; }
+@keyframes kcfMrGreet { 0% { transform: translate(-50%, 4px) scale(0.6); opacity: 0; } 18% { transform: translate(-50%, -6px) scale(1.08); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -22px) scale(1); opacity: 0; } }
+.kcf-mr-greet { position: absolute; left: 50%; top: -16px; transform: translate(-50%, 0); padding: 1px 7px; border-radius: 9999px; border: 2px solid #fcd34d; background: #fff; color: #78350f; font-size: 11px; font-weight: 900; line-height: 1.35; white-space: nowrap; pointer-events: none; animation: kcfMrGreet 1.05s ease-out forwards; }
+@keyframes kcfMrSteam { 0% { transform: translateY(12%) translateX(0) scale(0.55); opacity: 0; } 22% { opacity: 0.85; } 100% { transform: translateY(-100%) translateX(var(--drift, 5px)) scale(1.3); opacity: 0; } }
+.kcf-mr-steam-wrap { position: absolute; pointer-events: none; left: 27%; top: -34%; width: 44%; height: 58%; }
+.kcf-mr-steam { position: absolute; bottom: 0; width: 16%; height: 78%; border-radius: 9999px; background: linear-gradient(to top, rgba(255,255,255,0.15), rgba(255,255,255,0.92)); filter: blur(0.6px); animation: kcfMrSteam 2.6s ease-in infinite; opacity: 0; }
+@keyframes kcfMrZzz { 0% { transform: translate(0, 0) rotate(-10deg) scale(0.55); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(18px, -120%) rotate(12deg) scale(1.2); opacity: 0; } }
+.kcf-mr-zzz-wrap { position: absolute; pointer-events: none; left: 34%; top: -30%; width: 44%; height: 34%; }
+.kcf-mr-zzz { position: absolute; bottom: 0; color: #6b8afd; font-weight: 900; line-height: 1; text-shadow: 0 1px 0 #fff, 0 0 3px rgba(255,255,255,0.9); animation: kcfMrZzz 3.2s ease-out infinite; opacity: 0; }
+@keyframes kcfMrGlow { 0%, 100% { opacity: 0.4; transform: translate(-50%, -50%) scale(0.9); } 50% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.12); } }
+.kcf-mr-glow { position: absolute; pointer-events: none; width: 125%; aspect-ratio: 1 / 1; border-radius: 9999px; background: radial-gradient(circle, rgba(255,214,102,0.62) 0%, rgba(255,214,102,0.26) 40%, rgba(255,214,102,0) 70%); animation: kcfMrGlow 3.4s ease-in-out infinite; }
+@keyframes kcfMrSway { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+.kcf-mr-sway { animation: kcfMrSway 4.6s ease-in-out infinite; transform-origin: 50% 92%; }
+@keyframes kcfMrWave { 0%, 100% { transform: rotate(0deg) skewX(0deg); } 50% { transform: rotate(-1.4deg) skewX(-2.4deg); } }
+.kcf-mr-wave { animation: kcfMrWave 2.9s ease-in-out infinite; transform-origin: 24% 92%; }
+@keyframes kcfMrShiba { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-1.2%) scale(1.012, 0.975); } }
+.kcf-mr-shiba { animation: kcfMrShiba 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
 @keyframes kcfMrPopIn { 0% { transform: translate(-50%, -100%) scale(0.4); opacity: 0; } 60% { transform: translate(-50%, -100%) scale(1.16); opacity: 1; } 82% { transform: translate(-50%, -100%) scale(0.95); } 100% { transform: translate(-50%, -100%) scale(1); } }
 .kcf-mr-popin { animation: kcfMrPopIn 0.55s ease-out 1; }
 @keyframes kcfMrPetal { 0% { transform: translate(0, -10%) rotate(0deg); opacity: 0; } 10% { opacity: 0.95; } 100% { transform: translate(-30px, 135px) rotate(280deg); opacity: 0; } }
@@ -67,8 +90,8 @@ const MINIROOM_CSS = `
 @keyframes kcfMrPop { 0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } 35% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(0.96); } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .kcf-mr-pop { animation: kcfMrPop 0.5s ease-out 1 both; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop { animation: none !important; }
-  .kcf-mr-petal, .kcf-mr-heart { display: none !important; }
+  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-mr-glow, .kcf-mr-sway, .kcf-mr-wave, .kcf-mr-shiba, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop { animation: none !important; }
+  .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz { display: none !important; }
 }
 `;
 
@@ -602,7 +625,7 @@ export default function MiniRoomPage() {
           </Link>
         ) : (
           <p className="mt-2.5 text-center text-[11.5px] font-bold text-slate-500">
-            소품을 끌어서 옮기고, 미니미를 톡톡 치면 반갑게 점프해요! 🎵
+            바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣
           </p>
         )}
 

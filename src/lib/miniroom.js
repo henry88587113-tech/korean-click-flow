@@ -1,4 +1,4 @@
-// 🍚 싸이월드 픽셀 미니룸 — 순수 로직(레벨·쌀알 적립·소품 구매·방명록) v1.1.95
+// 🍚 싸이월드 픽셀 미니룸 — 순수 로직(레벨·쌀알 적립·소품 구매·방명록·미니미 산책) v1.1.96
 //
 // · 100% 무료 · 현금 결제 0 · 서버 호출 0 — 모든 상태는 이 기기(localStorage)에만 저장된다.
 // · 쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트이며 현금·상품권으로 전환되지 않는다.
@@ -247,3 +247,94 @@ export function markVisited(state, roomId) {
 export function propCount(state) {
   return MINIROOM_PROPS.filter((p) => state.owned.includes(p.id)).length;
 }
+
+// ── 🚶 미니미 산책 좌표 (이소메트릭 마름모 바닥) ─────────────────────────────
+//   · 바닥 네 모서리(무대 기준 %): back(벽 모서리) → right → front → left
+//   · 바닥 안의 어떤 점이든 (s, t) ∈ [0,1]² 로 표현한다(쌍선형 보간).
+//     s = 0 왼쪽 벽 쪽 ↔ 1 오른쪽 벽 쪽 / t = 0 뒤쪽 벽 모서리 ↔ 1 앞쪽(화면 아래) 모서리
+//   · 산책·터치 이동은 항상 가장자리에서 PAD 만큼 안쪽([PAD, 1-PAD]²)으로 clamp 해서
+//     미니미 발끝이 벽·바닥 밖으로 걸치지 않는다.
+export const MINIROOM_FLOOR = {
+  back: { x: 50, y: 50.5 },
+  right: { x: 94, y: 69 },
+  front: { x: 49, y: 91.5 },
+  left: { x: 6.5, y: 70 },
+};
+export const MINIROOM_CHAR_HOME = { x: 47, y: 79 };
+export const MINIROOM_WALK_PAD = 0.12;
+export const MINIROOM_WALK_EVERY_MIN = 5000;
+export const MINIROOM_WALK_EVERY_MAX = 8000;
+
+const round1 = (n) => Math.round(n * 10) / 10;
+
+// (s, t) → 무대 기준 % 좌표
+export function miniroomFloorPoint(s, t) {
+  const B = MINIROOM_FLOOR.back;
+  const R = MINIROOM_FLOOR.right;
+  const F = MINIROOM_FLOOR.front;
+  const L = MINIROOM_FLOOR.left;
+  const bx = B.x + (R.x - B.x) * s;
+  const by = B.y + (R.y - B.y) * s;
+  const fx = L.x + (F.x - L.x) * s;
+  const fy = L.y + (F.y - L.y) * s;
+  return { x: bx + (fx - bx) * t, y: by + (fy - by) * t };
+}
+
+// 무대 기준 % 좌표 → (s, t) — 쌍선형 보간의 역함수를 뉴턴법으로 푼다(6~15회면 충분).
+export function miniroomFloorCoord(x, y) {
+  const B = MINIROOM_FLOOR.back;
+  const R = MINIROOM_FLOOR.right;
+  const F = MINIROOM_FLOOR.front;
+  const L = MINIROOM_FLOOR.left;
+  const bx = R.x - B.x;
+  const by = R.y - B.y;
+  const cx = L.x - B.x;
+  const cy = L.y - B.y;
+  const dx = B.x - R.x - L.x + F.x;
+  const dy = B.y - R.y - L.y + F.y;
+  const px = Number(x);
+  const py = Number(y);
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return { s: 0.5, t: 0.5 };
+  let s = 0.5;
+  let t = 0.5;
+  for (let i = 0; i < 15; i += 1) {
+    const ex = B.x + s * bx + t * cx + s * t * dx - px;
+    const ey = B.y + s * by + t * cy + s * t * dy - py;
+    const a = bx + t * dx;
+    const b = cx + s * dx;
+    const c = by + t * dy;
+    const d = cy + s * dy;
+    const det = a * d - b * c;
+    if (Math.abs(det) < 1e-9) break;
+    s -= (d * ex - b * ey) / det;
+    t -= (-c * ex + a * ey) / det;
+  }
+  return { s, t };
+}
+
+// 바닥 안쪽으로 clamp — inside=false 면 바닥(마름모) 밖을 눌렀다는 뜻
+//   (벽·창문을 눌렀을 때는 미니미가 엉뚱하게 움직이지 않게 호출부에서 무시한다)
+export function clampToFloor(x, y, pad = MINIROOM_WALK_PAD) {
+  const p = Math.max(0, Math.min(0.45, Number.isFinite(Number(pad)) ? Number(pad) : MINIROOM_WALK_PAD));
+  const c = miniroomFloorCoord(x, y);
+  const s = Math.max(p, Math.min(1 - p, c.s));
+  const t = Math.max(p, Math.min(1 - p, c.t));
+  const out = miniroomFloorPoint(s, t);
+  return {
+    x: round1(out.x),
+    y: round1(out.y),
+    s: Math.round(s * 1000) / 1000,
+    t: Math.round(t * 1000) / 1000,
+    inside: c.s >= -0.08 && c.s <= 1.08 && c.t >= -0.08 && c.t <= 1.08,
+  };
+}
+
+// 자동 산책 목적지 — 바닥 안쪽 무작위 좌표(기본은 안전 구역 0.18~0.82)
+export function miniroomWalkTarget(rand = Math.random) {
+  const r = typeof rand === "function" ? rand : Math.random;
+  const s = 0.18 + Math.max(0, Math.min(1, Number(r()) || 0)) * 0.64;
+  const t = 0.18 + Math.max(0, Math.min(1, Number(r()) || 0)) * 0.62;
+  const out = miniroomFloorPoint(s, t);
+  return { x: round1(out.x), y: round1(out.y) };
+}
+

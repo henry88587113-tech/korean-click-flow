@@ -1103,8 +1103,9 @@ console.log("== 25) 🧪 뮤즈 자동검수 2027-01-01 FAIL 3건 수리 회귀 
 
 console.log("== 26) 🍚 싸이월드 레트로 픽셀 미니룸 1단계 회귀 테스트(에셋·쌀알 적립·미니 퀴즈·손맛 연출·모바일)");
 {
-  // 2027-01-01 신규 — v1.1.95 · #/miniroom · #/miniroom/:roomId · 공개 명단 익명 23명(개인정보 0) · 쌀알 🍚 전용 무료 포인트(현금 전환 불가)
+  // 2027-01-01 신규 — v1.1.95 → v1.1.96 · #/miniroom · #/miniroom/:roomId · 공개 명단 익명 23명(개인정보 0) · 쌀알 🍚 전용 무료 포인트(현금 전환 불가)
   //                  · 레벨 5단계(새싹·도전자·대화러·유창러·한국어 도사) · 적립 6가지 · ⚡ 1문제 +10🍚 · canvas-confetti·CSS 모션·Web Audio 효과음
+  //                  · v1.1.96 미니미 자동 산책·터치 이동 + 소품 디테일 모션(라면 김·시바 Zzz·조명 glow·화분 살랑·태극기 팔랑)
   const run = spawnSync(process.execPath, ['qa-gate/miniroom-tests.mjs'], {
     cwd: new URL('..', import.meta.url).pathname,
     encoding: 'utf8',

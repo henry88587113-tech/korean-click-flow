@@ -1,4 +1,4 @@
-// 2027-01-01 🍚 싸이월드 레트로 픽셀 미니룸 1단계 (v1.1.95) 회귀 테스트
+// 2027-01-01 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.95 → v1.1.96) 회귀 테스트
 //   node qa-gate/miniroom-tests.mjs
 //
 //  ① 픽셀 아트 에셋 — public/miniroom/ 정적 PNG 11장(빈 방·미니미 2종·소품 8종) 가볍게(총 1.5MB 미만)
@@ -9,7 +9,9 @@
 //  ⑥ 쌀알 🍚 순수 로직 — 출석(+20·연속 3일 +30) · 퀴즈(+10·하루 5번) · 소품 구매/배치 · 이동 clamp · 말풍선 20자 · 방명록 · 응원 · 저장/복원
 //  ⑦ 비현금 안전 원칙 — 쌀알 🍚 전용 문구 · 도토리/🌰/acorn 잔존 0 · 현금 결제 UI 0 · 서버/유료 API 0
 //  ⑧ 손맛 연출 — canvas-confetti(ISC) 쌀알 팡 · 숨쉬기/점프/벚꽃잎/뿅! CSS 모션 · Web Audio 무료 효과음 + 🔊/🔇
-//  ⑨ 배선 — 라우트 2개 · 홈/마이페이지 진입 카드 · 바이럴 CTA · fabVisibility · p30 10개 언어 · SW malmunclick-v1.1.95
+//  ⑨ 배선 — 라우트 2개 · 홈/마이페이지 진입 카드 · 바이럴 CTA · fabVisibility · p30 10개 언어 · SW malmunclick-v1.1.95+
+//  ⑩ v1.1.96 산책·터치 이동 — 이소메트릭 바닥 좌표(clamp) · 아장아장 걷기 · 도착 흔들흔들+발먼지 · 5~8초 자동 산책
+//     소품 디테일 모션 — 라면 김 3줄 · 시바 Zzz/숨쉬기 · 조명 glow · 화분 살랑 · 태극기 팔랑 · 벚꽃잎 9장 · reduced-motion
 
 import fs from "node:fs";
 import path from "node:path";
@@ -306,6 +308,56 @@ const ok = (name, cond, detail = "") => {
   ok("⑨ SW malmunclick-v1.1.95+", !!m && Number(m[1]) >= 95, m && m[0]);
   ok("⑨ SW 변경 주석 — 싸이월드 레트로 픽셀 미니룸 · 쌀알 🍚", SW.includes("싸이월드 레트로 픽셀 미니룸") && SW.includes("쌀알"));
   ok("⑨ 기존 라우트 그대로 — /games/hangul-roulette · /login · /my-learning · /recruit-2027 · /support · /reviews", ["/games/hangul-roulette", "/login", "/my-learning", "/recruit-2027", "/support", "/reviews"].every((p) => APP.includes(`path="${p}"`)));
+}
+
+/* ⑩ v1.1.96 산책·터치 이동 ─ 소품 디테일 모션 */
+{
+  const PAGE = src("pages/MiniRoomPage.jsx");
+  const STAGE = src("components/miniroom/MiniRoomStage.jsx");
+  const SW = read("public/sw.js");
+  // 바닥 좌표계 — 시작 위치·산책 목적지·clamp 모두 마름모 안쪽
+  const home = MR.MINIROOM_CHAR_HOME;
+  ok("⑩ 시작 위치 (47,79) 가 바닥 안쪽", home.x === 47 && home.y === 79 && MR.clampToFloor(home.x, home.y).inside === true);
+  const samples = [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88], [0.5, 0.5], [0.2, 0.8]];
+  ok("⑩ 바닥 (s,t) ↔ 좌표 왕복 오차 0.2% 미만", samples.every(([s, t]) => {
+    const p = MR.miniroomFloorPoint(s, t);
+    const c = MR.miniroomFloorCoord(p.x, p.y);
+    return Math.abs(c.s - s) < 0.002 && Math.abs(c.t - t) < 0.002;
+  }));
+  const edge = MR.clampToFloor(2, 99, 0.12);
+  ok("⑩ clampToFloor 바닥 밖(2,99) → 안쪽 좌표(t 0.88) · inside=false", edge.t === 0.88 && edge.inside === false, JSON.stringify(edge));
+  const inQuad = (p) => {
+    const c = MR.miniroomFloorCoord(p.x, p.y);
+    return c.s >= 0.115 && c.s <= 0.885 && c.t >= 0.115 && c.t <= 0.885;
+  };
+  ok("⑩ clamp 결과는 항상 바닥 안전 구역 안", [[47, 79], [50, 50], [95, 80], [5, 60], [49, 95], [60, 70], [20, 80]].every(([x, y]) => inQuad(MR.clampToFloor(x, y))));
+  ok("⑩ 벽·창문(30,30)은 바닥 밖 → inside=false (엉뚱하게 안 걸어감)", MR.clampToFloor(30, 30).inside === false);
+  ok("⑩ 바닥 한가운데(50,72) 터치는 inside=true", MR.clampToFloor(50, 72).inside === true);
+  const wt = [0, 0.25, 0.5, 0.75, 0.999].map((v) => MR.miniroomWalkTarget(() => v));
+  ok("⑩ 자동 산책 목적지 5개 모두 바닥 안전 구역", wt.every(inQuad) && new Set(wt.map((p) => `${p.x},${p.y}`)).size === 5);
+  ok("⑩ 산책 주기 5~8초", MR.MINIROOM_WALK_EVERY_MIN === 5000 && MR.MINIROOM_WALK_EVERY_MAX === 8000);
+  ok("⑩ 없는 값도 바닥 안쪽 좌표로 방어", inQuad(MR.clampToFloor("abc", undefined)) && inQuad(MR.clampToFloor(NaN, NaN)));
+  // Stage 배선
+  ok("⑩ 바닥 터치 → clampToFloor → walkTo (rAF 보간)", STAGE.includes("clampToFloor(p.x, p.y)") && STAGE.includes("walkTo(spot)") && STAGE.includes("requestAnimationFrame(step)"));
+  ok("⑩ 걷기 바운스 + 좌우 방향 반전(scaleX)", STAGE.includes("kcf-mr-walk") && STAGE.includes("scaleX(-1)") && STAGE.includes("setFacing"));
+  ok("⑩ 도착 흔들흔들 + 발먼지 3개", STAGE.includes("kcf-mr-wiggle") && STAGE.includes('data-testid="miniroom-puff"') && PAGE.includes("kcfMrPuff"));
+  ok("⑩ 5~8초 자동 산책 타이머", STAGE.includes("MINIROOM_WALK_EVERY_MIN + Math.random() * (MINIROOM_WALK_EVERY_MAX - MINIROOM_WALK_EVERY_MIN)") && STAGE.includes("miniroomWalkTarget()"));
+  ok("⑩ 소품 드래그 중에는 걷기 트리거 분리", STAGE.includes("if (dragRef.current) return;") && STAGE.includes('e.target?.dataset?.roombg === "1"'));
+  ok("⑩ 미니미 터치 → 점프 + 하트/음표 + 「반가워요!」 미니 팝", STAGE.includes("kcf-mr-jump") && STAGE.includes("kcf-mr-heart") && STAGE.includes("반가워요!") && STAGE.includes('data-testid="miniroom-greet"'));
+  ok("⑩ 말풍선이 미니미를 따라다님 + 화면 밖 잘림 방지 clamp", STAGE.includes("bubbleRef") && STAGE.includes("BUBBLE_MIN_X") && STAGE.includes("BUBBLE_MAX_X") && STAGE.includes("paintChar"));
+  ok("⑩ 동작 줄이기에서 걷기·자동 산책 멈춤", STAGE.includes("prefers-reduced-motion: reduce") && STAGE.includes("reducedRef.current"));
+  // 소품별 살아있는 디테일
+  ok("⑩ 라면 김 파티클 3줄", STAGE.includes('data-testid="miniroom-steam"') && STAGE.includes("kcf-mr-steam") && PAGE.includes("kcfMrSteam") && STAGE.includes("[0, 1, 2].map"));
+  ok("⑩ 자는 시바 Zzz + 숨쉬기", STAGE.includes('data-testid="miniroom-zzz"') && STAGE.includes("kcf-mr-zzz") && STAGE.includes("kcf-mr-shiba") && PAGE.includes("kcfMrZzz") && PAGE.includes("kcfMrShiba"));
+  ok("⑩ 스탠드 조명 glow pulse", STAGE.includes('data-testid="miniroom-lamp-glow"') && STAGE.includes("kcf-mr-glow") && PAGE.includes("kcfMrGlow"));
+  ok("⑩ 화분 살랑 + 태극기 팔랑", STAGE.includes("kcf-mr-sway") && STAGE.includes("kcf-mr-wave") && PAGE.includes("kcfMrSway") && PAGE.includes("kcfMrWave"));
+  ok("⑩ 창밖 벚꽃잎 9장(살짝 풍성하게)", (STAGE.match(/left: \d+, size: \d+, dur:/g) || []).length >= 9);
+  ok("⑩ 새 모션 키프레임 전부 prefers-reduced-motion 에 포함", ["kcf-mr-walk", "kcf-mr-wiggle", "kcf-mr-puff", "kcf-mr-greet", "kcf-mr-steam", "kcf-mr-zzz", "kcf-mr-glow", "kcf-mr-sway", "kcf-mr-wave", "kcf-mr-shiba"].every((c) => PAGE.slice(PAGE.indexOf("@media (prefers-reduced-motion: reduce)")).includes(c)));
+  ok("⑩ 기존 미니미 숨쉬기·점프·하트 유지", PAGE.includes("kcfMrBreathe") && PAGE.includes("kcfMrJump") && PAGE.includes("kcfMrHeart") && STAGE.includes('data-testid="miniroom-character"'));
+  ok("⑩ 하단 힌트 문구 — 바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣", PAGE.includes("바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣"));
+  const m96 = SW.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
+  ok("⑩ SW malmunclick-v1.1.96+", !!m96 && Number(m96[1]) >= 96, m96 && m96[0]);
+  ok("⑩ SW 변경 주석 — v1.1.96 미니미 산책·모션 업그레이드", SW.includes("(v1.1.96)") && SW.includes("미니미 산책"));
 }
 
 if (fails.length) {
