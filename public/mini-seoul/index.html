@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#BFE8D4" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="미니 서울" />
+    <title>미니 서울 (Mini Seoul)</title>
+    <!--
+      정적 리다이렉트 엔트리 (저장소 원본 / 개발 서버용).
+      배포 빌드에서는 scripts/gen-mini-seoul-entry.mjs 가 dist/mini-seoul/index.html 을
+      같은 앱 번들을 불러오는 단독 PWA 엔트리로 다시 만든다 (매니페스트 /mini-seoul/manifest.json · 기본 #/town).
+    -->
+    <meta http-equiv="refresh" content="0; url=../#/town" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #fdf6e3; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .wrap { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #78350f; text-align: center; padding: 24px; }
+      .wrap a { display: inline-flex; min-height: 52px; align-items: center; padding: 0 22px; border-radius: 16px; background: #34d399; color: #fff; font-weight: 900; text-decoration: none; }
+    </style>
+    <script>
+      try {
+        if (!location.hash) location.replace("../#/town");
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <p style="font-size: 40px; margin: 0">🏙️🐶</p>
+      <p style="font-size: 18px; font-weight: 900; margin: 0">미니 서울 (Mini Seoul)</p>
+      <a href="../#/town">미니 서울 마을로 가기</a>
+    </div>
+  </body>
+</html>

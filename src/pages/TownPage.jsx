@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { WalkJoystick, useWalkKeys, readKeyVector } from "@/components/town/WalkJoystick";
 import TownRoleplay from "@/components/town/TownRoleplay";
+import TownShopPanel from "@/components/town/TownShopPanel";
+import MiniSeoulInstallButton from "@/components/pwa/MiniSeoulInstallButton";
 import DoorTransition, { DOOR_FX_MS } from "@/components/miniroom/DoorTransition";
 import {
   TOWN_ASSET_BASE,
@@ -13,18 +15,27 @@ import {
   TOWN_PORTALS,
   TOWN_PORTAL_MAP,
   TOWN_SAFETY_LINE,
+  TOWN_SHOPS,
   TOWN_SPAWN,
 } from "@/data/townData";
-import { MINIROOM_CHAR_MAP } from "@/data/miniroomData";
+import { MINIROOM_CHAR_MAP, MINIROOM_PET_MAP } from "@/data/miniroomData";
 import {
   RICE_SAFETY_LINE,
+  addTownLog,
+  adoptPet,
+  buyPetSnack,
+  buyPropstoreItem,
   dayKey,
+  feedPetSnack,
   levelFor,
   loadMiniroomState,
   penalizeTownRoleplay,
   rewardTownRoleplay,
   saveMiniroomState,
+  sellPropstoreItem,
+  setActivePet,
 } from "@/lib/miniroom";
+import { PET_FOLLOW_DELAY_MS, petWidthPct, pushTrail, sampleTrail, seedTrail } from "@/lib/pet";
 import {
   TOWN_SPEED,
   clampTownPos,
@@ -40,9 +51,10 @@ import { applyShadowScale, applySpriteFrame, dirFromVector, walkColAt } from "@/
 import { celebrateMiniroomLevelUp, celebrateMiniroomQuiz } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
-// 🏘️ 코리언클릭 타운 (v1.1.98 · 2027-01-01) — ZEP 스타일 픽셀 마을 #/town
-//   · v1.1.98 🚶 진짜 걷기 스프라이트(앞·뒤·왼·오른 × 걷기 4프레임) + 발밑 접지 그림자 + 문 높이에 맞춘 캐릭터 키(원근 y 보간)
-//     · y 깊이 z-index 정렬(분수대·나무 뒤로 가면 가려진다) · 건물·분수대 충돌 보정(벽을 따라 미끄러짐) · 🚪 문 페이드+확대 전환
+// 🏙️ 미니 서울 (Mini Seoul) (v1.3.0 · 2027-01-02) — ZEP 스타일 파스텔 픽셀 마을 #/town
+//   · v1.3.0 🐶 따라다니는 강아지(말티즈·치와와 · 주인 발자국 0.35초 지연) · 강아지샵(petshop) · 소품가게(propstore) 포털 2곳 추가(8곳)
+//     · 강아지샵: 한국어 미션 3종 + 🍚 쌀알로 입양·간식·동행 / 소품가게: 한국어 미션 3종 + 사고팔기(유저 간 거래 0) · 📲 앱 설치 버튼
+//   · v1.1.98 🚶 걷기 스프라이트 + 접지 그림자 + 원근 크기 + y 깊이 정렬 + 문 전환
 //   · 내 미니룸(#/miniroom) 현관문으로 나와 광장에 스폰 → 조이스틱·방향키·터치로 걸어 다니며 6곳 포털 입장
 //   · 🏠 내 미니룸 · 🏦 쌀알 은행(출석·레벨·쌀알·기록) · ☕ 서울 카페 · 🏪 편의점 · 🏥 병원(한국어 롤플레잉 +15/-5🍚) · 🏫 학교(학습 게임 직통)
 //   · 100% 무료 · 서버 호출 0 · 유료 API 0 · 기존 localStorage(kcf_miniroom_v1) 상태와 100% 연동(쌀알·레벨·기록 그대로)
@@ -66,13 +78,18 @@ const TOWN_CSS = `
 .kcf-mr-pop { animation: kcfMrPop 0.5s ease-out 1 both; }
 @keyframes kcfTownPulse { 0%, 100% { transform: translate(-50%, 0) scale(1); } 50% { transform: translate(-50%, -3px) scale(1.05); } }
 .kcf-town-pulse { animation: kcfTownPulse 0.95s ease-in-out infinite; }
+/* v1.3.0 🐶 강아지 인사 「멍! 💛」 팝업 */
+@keyframes kcfPetPop { 0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; } 18% { transform: translate(-50%, -8px) scale(1.12); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -30px) scale(1); opacity: 0; } }
+.kcf-pet-pop { position: absolute; left: 50%; top: -10px; transform: translate(-50%, 0); padding: 1px 8px; border-radius: 9999px; border: 2px solid #f9a8d4; background: #fff; color: #be185d; font-size: 11px; font-weight: 900; line-height: 1.4; white-space: nowrap; pointer-events: none; animation: kcfPetPop 1.05s ease-out forwards; z-index: 5; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-town-pulse, .kcf-town-door-leak { animation: none !important; }
+  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-town-pulse, .kcf-town-door-leak, .kcf-pet-pop { animation: none !important; }
   .kcf-mr-puff { display: none !important; }
 }
 /* v1.2.0 — 짧은 폰 화면(360×640 · 390×700)에서도 하단 UI가 중앙 캐릭터·바리스타를 덮지 않게 여백·패딩 컴팩트 조정 */
 @media (max-height: 720px) {
   .kcf-rp-top { top: calc(56px + env(safe-area-inset-top, 0px)) !important; }
+  /* v1.3.0 — 강아지샵·소품가게는 상단에 [미션|가게] 탭(56~92px)이 있어 말풍선을 그 아래로 내린다 */
+  .kcf-rp-top[data-top-offset="104"] { top: calc(100px + env(safe-area-inset-top, 0px)) !important; }
   .kcf-rp-npc { padding: 8px 12px; }
   .kcf-rp-npc [data-testid="town-npc-line"] { margin-top: 4px; font-size: 14px; }
   .kcf-rp-top [data-testid="town-npc-listen"] { height: 50px; width: 50px; font-size: 12.5px; }
@@ -118,10 +135,17 @@ export default function TownPage() {
   const [nearId, setNearId] = useState(null);
   const [celebrate, setCelebrate] = useState(null);
   const [doorFx, setDoorFx] = useState(
-    fromMini.current ? { phase: "in", emoji: "🏘️", label: "코리언클릭 타운" } : null,
+    fromMini.current ? { phase: "in", emoji: "🏙️", label: "미니 서울 (Mini Seoul)" } : null,
   );
   // v1.1.99 풀블리드 오버레이 — 버튼 접기/펼치기(접으면 방 그림만 크게 감상)
   const [overlayCollapsed, setOverlayCollapsed] = useState(false);
+  // 🐶🛍️ v1.3.0 — 강아지 인사 팝업 · 강아지샵/소품가게 탭(말하기 미션 | 가게) · 상점 안내 한 줄
+  const [petHappyKey, setPetHappyKey] = useState(0);
+  const [shopTab, setShopTab] = useState("mission"); // mission | store
+  const [shopNote, setShopNote] = useState("");
+  // 🐶 v1.3.0 지금 따라다니는 강아지(동행 중) — state 가 바뀔 때마다 다시 계산
+  const activePetId = state && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? state.activePet : null;
+  const activePetDef = activePetId ? MINIROOM_PET_MAP[activePetId] || null : null;
 
   const stageRef = useRef(null);
   const charRef = useRef(null);
@@ -138,6 +162,14 @@ export default function TownPage() {
   const happyTimer = useRef(null);
   const arriveTimer = useRef(null);
   const fxTimer = useRef(null);
+  // 🐶 v1.3.0 강아지 동행 — 주인 발자국 트레일과 강아지 DOM 참조(rAF 마다 리렌더 없이 바로 반영)
+  const petRef = useRef(null);
+  const petSpriteRef = useRef(null);
+  const petShadowRef = useRef(null);
+  const petTrailRef = useRef([]);
+  const petWalkStartRef = useRef(0);
+  const petMovingRef = useRef(false);
+  const petHappyTimer = useRef(null);
   const keysRef = useWalkKeys(mode === "map");
 
   useEffect(() => {
@@ -151,6 +183,7 @@ export default function TownPage() {
       if (happyTimer.current) clearTimeout(happyTimer.current);
       if (arriveTimer.current) clearTimeout(arriveTimer.current);
       if (fxTimer.current) clearTimeout(fxTimer.current);
+      if (petHappyTimer.current) clearTimeout(petHappyTimer.current);
     };
   }, []);
 
@@ -183,7 +216,7 @@ export default function TownPage() {
   // 캐릭터 위치·원근 크기·깊이 z-index 를 DOM에 바로 반영(리렌더 없이 매 프레임)
   //   · 너비 = 지도 높이 대비 캐릭터 키(4.1% ~ 5.45% · y 보간) ÷ 스프라이트 비율 → 문 높이의 ~75~100%
   //   · zIndex = 발끝 y 기준(아래일수록 위) → 분수대·나무·문 앞뒤가 자연스럽게 바뀐다
-  const paintChar = useCallback((x, y) => {
+  const paintChar = useCallback((x, y, now) => {
     posRef.current = { x, y };
     const el = charRef.current;
     if (el) {
@@ -195,6 +228,9 @@ export default function TownPage() {
       el.dataset.charY = y.toFixed(1);
       el.dataset.charWidth = townCharWidthPct(y).toFixed(2);
     }
+    // 🐶 v1.3.0 — 주인이 지나간 발자국을 기록(강아지가 0.35초 뒤 이 자리를 따라온다 · 순간이동은 자동으로 새로 시작)
+    const t = Number.isFinite(Number(now)) ? Number(now) : (typeof performance !== "undefined" ? performance.now() : Date.now());
+    petTrailRef.current = pushTrail(petTrailRef.current, x, y, dirRef.current, t);
   }, []);
 
   // 🕹️ 마을 걷기 루프 — 조이스틱·방향키·바닥 터치 목표를 향해 걷고, 문 앞 반경 안이면 [입장] 이 켜진다
@@ -236,7 +272,7 @@ export default function TownPage() {
         if (movedNow) {
           const dir = dirFromVector(dx, dy, dirRef.current);
           dirRef.current = dir;
-          paintChar(mv.x, mv.y);
+          paintChar(mv.x, mv.y, now);
           if (!moving) {
             moving = true;
             walkStartRef.current = now;
@@ -282,9 +318,49 @@ export default function TownPage() {
 
   // 첫 프레임(스폰 위치)을 바로 그린다 — 위치·원근 크기·그림자·깊이 z 를 DOM 에 먼저 박아 둔다
   useEffect(() => {
-    paintChar(posRef.current.x, posRef.current.y);
+    paintChar(posRef.current.x, posRef.current.y, performance.now());
     showFrame(dirRef.current, 0);
   }, [paintChar, showFrame]);
+
+  // 🐶 v1.3.0 — 따라다니는 강아지 전용 rAF 루프: 0.35초 전 주인 발자국을 보간해 강아지 위치·프레임·그림자를 바로 반영
+  useEffect(() => {
+    if (mode !== "map" || !activePetDef) return undefined;
+    let raf = 0;
+    const tick = (now) => {
+      const s = sampleTrail(petTrailRef.current, now, PET_FOLLOW_DELAY_MS);
+      if (s) {
+        const el = petRef.current;
+        if (el) {
+          el.style.left = `${s.x}%`;
+          el.style.top = `${s.y}%`;
+          el.style.width = `${petWidthPct(townCharWidthPct(s.y))}%`;
+          el.style.zIndex = String(townZFor(s.y) + 1);
+          el.dataset.petX = s.x.toFixed(1);
+          el.dataset.petY = s.y.toFixed(1);
+          el.dataset.petMoving = s.moving ? "1" : "0";
+          el.dataset.petDir = s.dir;
+        }
+        let col = 0;
+        if (s.moving) {
+          if (!petMovingRef.current) petWalkStartRef.current = now;
+          col = walkColAt(now - petWalkStartRef.current);
+        }
+        petMovingRef.current = s.moving;
+        applySpriteFrame(petSpriteRef.current, s.dir, col);
+        applyShadowScale(petShadowRef.current, col);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [mode, activePetDef]);
+
+  // 동행 강아지가 바뀌거나 입양되면 — 지금 주인 자리에서 새 발자국을 시작해 부드럽게 따라오게 한다
+  useEffect(() => {
+    const t = typeof performance !== "undefined" ? performance.now() : Date.now();
+    petTrailRef.current = seedTrail(posRef.current.x, posRef.current.y, dirRef.current, t);
+    petMovingRef.current = false;
+  }, [activePetDef]);
 
   const onJoystick = useCallback((x, y) => {
     vecRef.current = { x, y };
@@ -343,6 +419,8 @@ export default function TownPage() {
       () => {
         setInsideId(portal.id);
         setOverlayCollapsed(false);
+        setShopTab("mission");
+        setShopNote("");
         setMode("inside");
       },
       { emoji: portal.emoji, label: portal.name },
@@ -363,11 +441,14 @@ export default function TownPage() {
         setNearId(null);
         tapRef.current = null;
         setOverlayCollapsed(false);
+        setShopTab("mission");
+        setShopNote("");
         setMode("map");
         setInsideId(null);
+        petTrailRef.current = seedTrail(ex.x, ex.y, "down", typeof performance !== "undefined" ? performance.now() : Date.now());
         showFrame("down", 0);
       },
-      { emoji: "🏘️", label: "코리언클릭 타운" },
+      { emoji: "🏙️", label: "미니 서울 (Mini Seoul)" },
     );
   };
 
@@ -386,6 +467,82 @@ export default function TownPage() {
     sfx("heart");
     if (happyTimer.current) clearTimeout(happyTimer.current);
     happyTimer.current = setTimeout(() => setHappyKey(0), 1050);
+  };
+
+  // 🐶 v1.3.0 강아지 탭 — 「멍! 💛」 팝업 + 무료 효과음(음소거 존중)
+  const onPetTap = () => {
+    setPetHappyKey(Date.now());
+    sfx("bark");
+    if (petHappyTimer.current) clearTimeout(petHappyTimer.current);
+    petHappyTimer.current = setTimeout(() => setPetHappyKey(0), 1100);
+  };
+
+  // 🐶🛍️ v1.3.0 상점 동작 — 모두 기존 kcf_miniroom_v1 상태에 쌀알·인벤토리를 그대로 반영한다
+  const commit = (next) => {
+    stateRef.current = next;
+    setState(next);
+  };
+  const onAdopt = (petId) => {
+    const r = adoptPet(stateRef.current, petId);
+    if (r.ok) {
+      commit(addTownLog(r.state, { kind: "spend", amount: r.pet.price, emoji: r.pet.emoji, place: "강아지샵", label: `${r.pet.name} 입양` }));
+      sfx("coin");
+      setShopNote(`${r.pet.emoji} ${r.pet.name} 입양 완료! 이제 미니 서울 어디서든 따라와요 🐾`);
+    } else {
+      sfx("wrong");
+      setShopNote(r.reason === "poor" ? "쌀알이 부족해요! 말하기 미션에 성공하면 +15🍚" : "이미 입양한 강아지예요!");
+    }
+  };
+  const onSetActive = (petId) => {
+    const r = setActivePet(stateRef.current, petId);
+    if (!r.ok) return;
+    commit(r.state);
+    sfx("pop");
+    setShopNote(petId ? `${MINIROOM_PET_MAP[petId].name}와 함께 걸어요 🐾` : "강아지가 방에서 쉬어요. 혼자 걸어요 🚶");
+  };
+  const onBuySnack = () => {
+    const r = buyPetSnack(stateRef.current, 1);
+    if (r.ok) {
+      commit(addTownLog(r.state, { kind: "spend", amount: r.cost, emoji: "🦴", place: "강아지샵", label: "간식 구매" }));
+      sfx("coin");
+      setShopNote(`간식 ${r.amount}개 샀어요! (-${r.cost}🍚)`);
+    } else {
+      sfx("wrong");
+      setShopNote("쌀알이 부족해요!");
+    }
+  };
+  const onFeedSnack = () => {
+    const r = feedPetSnack(stateRef.current);
+    if (r.ok) {
+      commit(r.state);
+      sfx("bark");
+      setShopNote("냠냠! 강아지가 꼬리를 흔들어요 🐶💛");
+    } else {
+      sfx("wrong");
+      setShopNote(stateRef.current.activePet ? "간식이 없어요. 간식을 먼저 사 주세요!" : "동행 중인 강아지에게만 간식을 줄 수 있어요!");
+    }
+  };
+  const onBuyItem = (itemId) => {
+    const r = buyPropstoreItem(stateRef.current, itemId);
+    if (r.ok) {
+      commit(addTownLog(r.state, { kind: "spend", amount: r.item.price, emoji: r.item.emoji, place: "소품가게", label: `${r.item.name} 구매` }));
+      sfx("coin");
+      setShopNote(`${r.item.emoji} ${r.item.name} 샀어요! (-${r.item.price}🍚)`);
+    } else {
+      sfx("wrong");
+      setShopNote(r.reason === "poor" ? "쌀알이 부족해요! 말하기 미션에 성공하면 +15🍚" : "구매하지 못했어요.");
+    }
+  };
+  const onSellItem = (itemId) => {
+    const r = sellPropstoreItem(stateRef.current, itemId);
+    if (r.ok) {
+      commit(addTownLog(r.state, { kind: "gain", amount: r.amount, emoji: r.item.emoji, place: "소품가게", label: `${r.item.name} 되팔기` }));
+      sfx("coin");
+      setShopNote(`${r.item.emoji} ${r.item.name} 되팔았어요! +${r.amount}🍚`);
+    } else {
+      sfx("wrong");
+      setShopNote("되팔 소품이 없어요.");
+    }
   };
 
   // 🍚 롤플레잉 결과를 기존 미니룸 상태(kcf_miniroom_v1)에 그대로 반영
@@ -449,7 +606,7 @@ export default function TownPage() {
               ⬅ 내 방
             </Link>
             <h1 data-testid="town-title" className="min-w-0 flex-1 truncate text-center text-[15px] font-black text-slate-900">
-              🏘️ 코리언클릭 타운
+              🏙️ 미니 서울
             </h1>
             <span
               data-testid="town-rice"
@@ -457,6 +614,7 @@ export default function TownPage() {
             >
               🍚 <span data-testid="town-rice-count">{rice}</span>
             </span>
+            <MiniSeoulInstallButton />
             <button
               type="button"
               data-testid="town-sound-toggle"
@@ -506,12 +664,32 @@ export default function TownPage() {
           >
             <img
               src={`${TOWN_ASSET_BASE}${TOWN_MAP.img}`}
-              alt="코리언클릭 타운 지도"
+              alt="미니 서울 마을 지도"
               data-townbg="1"
               data-testid="town-map-bg"
               draggable={false}
               className="absolute inset-0 h-full w-full select-none"
             />
+
+            {/* 🏪 v1.3.0 강아지샵·소품가게 미니 건물 2장 — 지도 빈 터(크림색)에 그대로 얹고, 발밑 y 로 깊이 정렬 */}
+            {TOWN_SHOPS.map((s) => (
+              <img
+                key={s.id}
+                src={`${TOWN_ASSET_BASE}${s.img}`}
+                alt=""
+                aria-hidden="true"
+                data-testid={`town-shop-${s.id}`}
+                draggable={false}
+                className="pointer-events-none absolute select-none"
+                style={{
+                  left: `${s.box.left}%`,
+                  top: `${s.box.top}%`,
+                  width: `${s.box.w}%`,
+                  height: `${s.box.h}%`,
+                  zIndex: townZFor(s.baseY),
+                }}
+              />
+            ))}
 
             {/* 🎭 v1.1.98 앞·뒤 가림(깊이 정렬) — 분수대·벚꽃 나무를 지도 위에 한 겹 더 얹어 두고,
                 캐릭터가 그 뒤(y가 작음)로 가면 소품이 캐릭터를 가린다(z-index = 발밑 y) */}
@@ -673,6 +851,58 @@ export default function TownPage() {
               ) : null}
             </div>
 
+            {/* 🐶 v1.3.0 따라다니는 강아지 — 주인 발자국을 0.35초 지연으로 쫄랑쫄랑 (y 깊이 정렬 · 타원 접지 그림자) */}
+            {activePetDef ? (
+              <div
+                ref={petRef}
+                data-testid="town-pet"
+                data-pet-id={activePetDef.id}
+                data-pet-moving="0"
+                className="absolute -translate-x-1/2 -translate-y-full"
+                style={{
+                  left: `${posState.x}%`,
+                  top: `${posState.y}%`,
+                  width: `${petWidthPct(townCharWidthPct(posState.y))}%`,
+                  zIndex: townZFor(posState.y) + 1,
+                }}
+              >
+                <span
+                  ref={petShadowRef}
+                  data-testid="town-pet-shadow"
+                  aria-hidden="true"
+                  className="kcf-town-shadow"
+                  style={{ width: "66%", height: "13%", left: "50%", bottom: "-3%" }}
+                />
+                <button
+                  type="button"
+                  data-testid="town-pet-btn"
+                  aria-label={`${activePetDef.name}와 인사하기`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPetTap();
+                  }}
+                  className="relative block w-full cursor-pointer rounded-xl border-0 bg-transparent p-0 active:scale-95"
+                  style={{ WebkitTapHighlightColor: "transparent", zIndex: 2 }}
+                >
+                  <span
+                    ref={petSpriteRef}
+                    data-testid="town-pet-sprite"
+                    data-pet-sprite-dir="down"
+                    data-pet-sprite-col="0"
+                    aria-hidden="true"
+                    className="kcf-town-sprite block w-full"
+                    style={{ backgroundImage: `url(${TOWN_ASSET_BASE}${activePetDef.sprite})` }}
+                  />
+                </button>
+                {petHappyKey > 0 ? (
+                  <span key={petHappyKey} data-testid="town-pet-pop" className="kcf-pet-pop" aria-hidden="true">
+                    멍! 💛
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
             {/* 문 앞(반경 안)에 오면 펄스로 켜지는 [입장] 버튼 */}
             {nearPortal ? (
               <button
@@ -690,8 +920,8 @@ export default function TownPage() {
               </button>
             ) : null}
 
-            {/* 🕹️ 가상 조이스틱(하단 왼쪽) — PC 는 방향키·WASD */}
-            <WalkJoystick onChange={onJoystick} className="absolute bottom-2 left-2 z-[6000]" />
+            {/* 🕹️ 가상 조이스틱 — v1.3.0 왼쪽 아래 강아지샵 건물·간판을 가리지 않도록 오른쪽 아래로 (PC 는 방향키·WASD) */}
+            <WalkJoystick onChange={onJoystick} className="absolute bottom-2 right-2 z-[6000]" />
           </div>
         ) : null}
 
@@ -1017,6 +1247,74 @@ export default function TownPage() {
                   </div>
                 </>
               ) : null}
+            </div>
+          ) : fullInside.shop ? (
+            /* ── 🐶 강아지샵 · 🛍️ 소품가게 — [🎤 말하기 미션 | 가게] 탭 오버레이 ── */
+            <div data-testid="town-shop-overlay" data-shop={fullInside.shop} className="absolute inset-0 z-20">
+              <div
+                data-testid="town-shop-tabs"
+                className="fixed inset-x-0 z-[65] flex justify-center gap-1.5 px-3"
+                style={{ top: "calc(56px + env(safe-area-inset-top, 0px))" }}
+              >
+                <button
+                  type="button"
+                  data-testid="town-shop-tab-mission"
+                  aria-pressed={shopTab === "mission"}
+                  onClick={() => {
+                    sfx("tap");
+                    setShopTab("mission");
+                    setShopNote("");
+                  }}
+                  className={
+                    "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
+                    (shopTab === "mission" ? "border-amber-300 bg-amber-100/95 text-amber-950" : "border-white/80 bg-white/80 text-slate-600")
+                  }
+                >
+                  🎤 말하기 미션
+                </button>
+                <button
+                  type="button"
+                  data-testid="town-shop-tab-store"
+                  aria-pressed={shopTab === "store"}
+                  onClick={() => {
+                    sfx("tap");
+                    setShopTab("store");
+                  }}
+                  className={
+                    "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
+                    (shopTab === "store" ? "border-rose-300 bg-rose-100/95 text-rose-900" : "border-white/80 bg-white/80 text-slate-600")
+                  }
+                >
+                  {fullInside.shop === "petshop" ? "🐶 입양·간식" : "🛍️ 사고팔기"}
+                </button>
+              </div>
+              {shopTab === "mission" ? (
+                <TownRoleplay
+                  building={fullInside}
+                  rice={rice}
+                  onSuccess={handleSuccess}
+                  onFail={handleFail}
+                  collapsed={overlayCollapsed}
+                  onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
+                  topOffset={104}
+                />
+              ) : (
+                <TownShopPanel
+                  building={fullInside}
+                  state={safeState}
+                  rice={rice}
+                  note={shopNote}
+                  topOffset={104}
+                  collapsed={overlayCollapsed}
+                  onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
+                  onAdopt={onAdopt}
+                  onSetActive={onSetActive}
+                  onBuySnack={onBuySnack}
+                  onFeedSnack={onFeedSnack}
+                  onBuyItem={onBuyItem}
+                  onSellItem={onSellItem}
+                />
+              )}
             </div>
           ) : (
             <TownRoleplay

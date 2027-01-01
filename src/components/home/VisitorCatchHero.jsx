@@ -89,6 +89,22 @@ export default function VisitorCatchHero({ children }) {
             <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="break-keep">{isAuthenticated ? t("p30.catch.myStudyBtn") : t("p30.catch.loginBtn")}</span>
           </Link>
+
+          {/* 🏙️ 2027-01-02 v1.3.0 — 미니 서울 (Mini Seoul) 간판 진입 버튼 (홈 첫 화면 · 눈에 잘 띄는 상단) */}
+          <Link
+            to="/town"
+            data-testid="catch-mini-seoul-btn"
+            className="mt-3 flex min-h-[64px] w-full items-center justify-between gap-2.5 rounded-2xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 via-amber-50 to-rose-50 px-3 py-2 text-left shadow-[0_10px_22px_-14px_rgba(16,185,129,0.85)] transition hover:border-emerald-400 hover:brightness-[1.02] active:scale-[0.99]"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-white bg-white text-[24px] leading-none shadow-sm" aria-hidden="true">
+              🏙️
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block break-keep text-[16px] font-black leading-tight text-emerald-950">{t("p30.catch.miniSeoulBtn")}</span>
+              <span className="block break-keep text-[11.5px] font-bold leading-tight text-emerald-800/80">{t("p30.catch.miniSeoulSub")}</span>
+            </span>
+            <span className="shrink-0 text-[18px] font-black text-emerald-600" aria-hidden="true">›</span>
+          </Link>
         </div>
       </section>
 

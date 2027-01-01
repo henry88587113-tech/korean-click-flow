@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import MiniRoomStage from "@/components/miniroom/MiniRoomStage";
+import MiniSeoulInstallButton from "@/components/pwa/MiniSeoulInstallButton";
 import DoorTransition, { DOOR_FX_MS } from "@/components/miniroom/DoorTransition";
 import MiniRoomShopSheet from "@/components/miniroom/MiniRoomShopSheet";
 import MiniRoomEarnSheet from "@/components/miniroom/MiniRoomEarnSheet";
@@ -13,6 +14,7 @@ import {
   MINIROOM_FRIENDS,
   MINIROOM_OWN_BASE,
   MINIROOM_OWN_GUEST_SEEDS,
+  MINIROOM_PET_MAP,
   MINIROOM_PROP_MAP,
 } from "@/data/miniroomData";
 import {
@@ -46,8 +48,8 @@ import {
 } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
-// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.98 · 2027-01-01)
-//   · #/miniroom        = 내 방(무료 체험 방) — 꾸미기 · 소품 상점 · 방명록 · 미니 퀴즈 · 친구 방
+// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.3.0 · 2027-01-02 · 미니 서울 (Mini Seoul))
+//   · #/miniroom        = 내 방(무료 체험 방) — 꾸미기 · 소품 상점 · 방명록 · 미니 퀴즈 · 친구 방 · 🐶 동행 강아지
 //   · #/miniroom/:id    = 친구 방 구경(읽기 전용) + 방명록·응원 + [🎮 나도 내 방 만들기 · 무료] 바이럴 루프
 //   · 100% 무료 · 현금 결제 0 · 이 기기(localStorage)에만 저장 · 공개 명단은 전부 익명 표기(개인정보 0)
 //   · 쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트이며 현금·상품권으로 전환되지 않는다.
@@ -101,9 +103,12 @@ const MINIROOM_CSS = `
 .kcf-mr-shadow { position: absolute; border-radius: 9999px; pointer-events: none; background: radial-gradient(ellipse at center, rgba(74,52,34,0.36) 0%, rgba(74,52,34,0.22) 44%, rgba(74,52,34,0) 72%); transform: translateX(-50%) scaleX(1); transform-origin: 50% 50%; will-change: transform; }
 .kcf-mr-door-leak { border-radius: 9999px; background: radial-gradient(ellipse at center, rgba(255,226,130,0.85) 0%, rgba(255,214,102,0.35) 45%, rgba(255,214,102,0) 72%); filter: blur(1.5px); animation: kcfMrLeak 2.6s ease-in-out infinite; opacity: 0.35; }
 .kcf-mr-door-leak.is-near { opacity: 0.9; animation-duration: 1.1s; }
+/* v1.3.0 🐶 강아지 인사 「멍! 💛」 팝업 */
+@keyframes kcfPetPop { 0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; } 18% { transform: translate(-50%, -8px) scale(1.12); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -30px) scale(1); opacity: 0; } }
+.kcf-pet-pop { position: absolute; left: 50%; top: -10px; transform: translate(-50%, 0); padding: 1px 8px; border-radius: 9999px; border: 2px solid #f9a8d4; background: #fff; color: #be185d; font-size: 11px; font-weight: 900; line-height: 1.4; white-space: nowrap; pointer-events: none; animation: kcfPetPop 1.05s ease-out forwards; z-index: 9000; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-mr-glow, .kcf-mr-sway, .kcf-mr-wave, .kcf-mr-shiba, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop, .kcf-mr-prompt, .kcf-mr-door-glow, .kcf-mr-door-leak { animation: none !important; }
-  .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz { display: none !important; }
+  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-mr-glow, .kcf-mr-sway, .kcf-mr-wave, .kcf-mr-shiba, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop, .kcf-mr-prompt, .kcf-mr-door-glow, .kcf-mr-door-leak, .kcf-pet-pop { animation: none !important; }
+  .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-pet-pop { display: none !important; }
 }
 `;
 
@@ -195,6 +200,7 @@ export default function MiniRoomPage() {
   const message = isOwn ? state.message : (friend ? friend.message : "");
   const qStat = quizStatus(state, today);
   const attendedToday = state.lastAttendDay === today;
+  const activePetDef = isOwn && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? MINIROOM_PET_MAP[state.activePet] || null : null;
   const selectedDef = selectedId ? MINIROOM_PROP_MAP[selectedId] : null;
   const pageTitle = isOwn ? "🍚 내 픽셀 미니룸" : (friend ? `${friend.name} ${friend.flag}의 미니룸` : "미니룸");
 
@@ -381,12 +387,12 @@ export default function MiniRoomPage() {
     setSheet((cur) => (cur === name ? null : name));
   };
 
-  // 🚪 v1.1.97 현관문 포털 — 문을 누르거나 문 앞에서 [🚪 마을로 나가기]를 누르면 코리언클릭 타운으로!
-  //   · v1.1.98 문 전환: 0.34초 부드럽게 확대·페이드된 뒤 이동하고, 도착한 타운이 0.36초 동안 드러난다
+  // 🚪 v1.1.97 현관문 포털 — 문을 누르거나 문 앞에서 [🚪 마을로 나가기]를 누르면 미니 서울 (Mini Seoul)로!
+  //   · v1.1.98 문 전환: 0.34초 부드럽게 확대·페이드된 뒤 이동하고, 도착한 마을이 0.36초 동안 드러난다
   const goTown = () => {
     if (doorFx) return;
     sfx("door");
-    setDoorFx({ phase: "out", emoji: "🏘️", label: "코리언클릭 타운" });
+    setDoorFx({ phase: "out", emoji: "🏙️", label: "미니 서울 (Mini Seoul)" });
     setTimeout(() => {
       navigate("/town", { state: { fromDoor: "miniroom" } });
     }, DOOR_FX_MS);
@@ -460,6 +466,7 @@ export default function MiniRoomPage() {
             >
               🍚 <span data-testid="miniroom-rice-count">{rice}</span>
             </span>
+            <MiniSeoulInstallButton />
             <button
               type="button"
               data-testid="miniroom-sound-toggle"
@@ -545,6 +552,7 @@ export default function MiniRoomPage() {
           selectedId={selectedId}
           walkControls={isOwn}
           portal={townDoor}
+          pet={activePetDef}
           spawnAt={fromTown ? { x: 82, y: 70 } : null}
           initialDir={fromTown ? "left" : "down"}
         />
@@ -686,14 +694,14 @@ export default function MiniRoomPage() {
               바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣
             </p>
             <p data-testid="miniroom-walk-hint" className="mt-1 break-keep text-center text-[11.5px] font-black text-amber-700">
-              🕹️ 조이스틱·방향키로 걸어서 🚪 현관문으로 나가면 코리언클릭 타운이에요!
+              🕹️ 조이스틱·방향키로 걸어서 🚪 현관문으로 나가면 미니 서울 (Mini Seoul)이에요!
             </p>
             <Link
               to="/town"
               data-testid="miniroom-town-link"
               className="mx-auto mt-2 flex min-h-[44px] w-full max-w-[300px] items-center justify-center rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-3 text-[13.5px] font-black text-emerald-800 active:scale-95"
             >
-              🏘️ 코리언클릭 타운 바로 가기
+              🏙️ 미니 서울 (Mini Seoul) 바로 가기
             </Link>
           </>
         )}

@@ -11,6 +11,10 @@ import {
   MINIROOM_MESSAGE_MAX,
   MINIROOM_WELCOME_OWNED,
   MINIROOM_WELCOME_PLACED,
+  MINIROOM_PET_MAP,
+  MINIROOM_PET_SNACK_PRICE,
+  PROPSTORE_ITEM_MAP,
+  propstoreSellPrice,
 } from '../data/miniroomData.js';
 import { TOWN_REWARD_RICE, TOWN_PENALTY_RICE } from '../data/townData.js';
 
@@ -81,6 +85,12 @@ export function defaultState() {
     quizCount: 0,
     visited: [],
     townLog: [],
+    // 🐶🛍️ v1.3.0 — 강아지 동행 · 소품가게 (기존 세이브에 없어도 normalizeState 가 기본값으로 채운다 · 하위 호환 100%)
+    pets: [],
+    activePet: null,
+    petSnackCount: 0,
+    inventory: {},
+    ownedProps: [],
   };
 }
 
@@ -114,6 +124,22 @@ export function normalizeState(raw) {
   if (typeof raw.quizDay === 'string') out.quizDay = raw.quizDay;
   if (Number.isFinite(Number(raw.quizCount))) out.quizCount = Math.max(0, Math.floor(Number(raw.quizCount)));
   if (Array.isArray(raw.visited)) out.visited = raw.visited.filter((x) => typeof x === 'string');
+  // 🐶🐾 v1.3.0 — 강아지 · 간식 · 소품가게 인벤토리 (깨진 옛 데이터도 안전하게 정리)
+  if (Array.isArray(raw.pets)) out.pets = [...new Set(raw.pets.filter((id) => MINIROOM_PET_MAP[id]))];
+  if (typeof raw.activePet === 'string' && out.pets.includes(raw.activePet)) out.activePet = raw.activePet;
+  if (Number.isFinite(Number(raw.petSnackCount))) out.petSnackCount = Math.max(0, Math.min(99, Math.floor(Number(raw.petSnackCount))));
+  if (raw.inventory && typeof raw.inventory === 'object' && !Array.isArray(raw.inventory)) {
+    const inv = {};
+    for (const [id, n] of Object.entries(raw.inventory)) {
+      const c = Math.max(0, Math.min(99, Math.floor(Number(n) || 0)));
+      if (PROPSTORE_ITEM_MAP[id] && c > 0) inv[id] = c;
+    }
+    out.inventory = inv;
+  }
+  const ownedPropIds = new Set();
+  if (Array.isArray(raw.ownedProps)) raw.ownedProps.forEach((id) => { if (PROPSTORE_ITEM_MAP[id]) ownedPropIds.add(id); });
+  Object.keys(out.inventory).forEach((id) => ownedPropIds.add(id));
+  out.ownedProps = [...ownedPropIds];
   if (Array.isArray(raw.townLog)) {
     out.townLog = raw.townLog
       .filter((e) => e && typeof e === 'object')
@@ -261,6 +287,84 @@ export function bringPropToFront(state, propId) {
   const hit = state.placed.find((p) => p.id === propId);
   if (!hit) return state;
   return { ...state, placed: [...state.placed.filter((p) => p.id !== propId), hit] };
+}
+
+// ── 🐶 v1.3.0 강아지샵 — 입양 · 간식 · 동행 선택 (모두 무료 포인트 🍚 쌀알 전용 · 현금 0) ──────
+// 입양: 쌀알을 내고 강아지를 가족으로 맞이한다. 처음 입양한 강아지는 바로 동행(activePet)으로 따라온다.
+export function adoptPet(state, petId) {
+  const pet = MINIROOM_PET_MAP[petId];
+  if (!pet) return { ok: false, reason: 'unknown', state };
+  const pets = Array.isArray(state.pets) ? state.pets : [];
+  if (pets.includes(petId)) return { ok: false, reason: 'owned', state };
+  const have = Math.max(0, Math.floor(Number(state.rice) || 0));
+  if (have < pet.price) return { ok: false, reason: 'poor', state };
+  const next = {
+    ...state,
+    rice: have - pet.price,
+    pets: [...pets, petId],
+    activePet: state.activePet && pets.includes(state.activePet) ? state.activePet : petId,
+  };
+  return { ok: true, pet, state: next };
+}
+
+// 간식 1개 구매 — 5🍚 (count 개 한 번에 구매 가능 · petSnackCount 에 쌓인다)
+export function buyPetSnack(state, count = 1) {
+  const n = Math.max(1, Math.min(20, Math.floor(Number(count) || 1)));
+  const cost = MINIROOM_PET_SNACK_PRICE * n;
+  const have = Math.max(0, Math.floor(Number(state.rice) || 0));
+  if (have < cost) return { ok: false, reason: 'poor', cost, state };
+  const next = { ...state, rice: have - cost, petSnackCount: Math.max(0, Math.floor(Number(state.petSnackCount) || 0)) + n };
+  return { ok: true, cost, amount: n, state: next };
+}
+
+// 간식 주기 — 가진 간식 1개를 써서 강아지에게 준다(쌀알 거래 없음)
+export function feedPetSnack(state) {
+  const have = Math.max(0, Math.floor(Number(state.petSnackCount) || 0));
+  if (have <= 0) return { ok: false, reason: 'empty', state };
+  return { ok: true, state: { ...state, petSnackCount: have - 1 } };
+}
+
+// 동행 선택 — 입양한 강아지 중 한 마리를 따라다니게 하거나(null = 혼자 걷기) 해제한다
+export function setActivePet(state, petId) {
+  if (petId === null || petId === '' || petId === undefined) return { ok: true, state: { ...state, activePet: null } };
+  const pets = Array.isArray(state.pets) ? state.pets : [];
+  if (!MINIROOM_PET_MAP[petId] || !pets.includes(petId)) return { ok: false, reason: 'not-owned', state };
+  return { ok: true, state: { ...state, activePet: petId } };
+}
+
+// ── 🛍️ v1.3.0 소품가게 — 사고팔기 (NPC 가게와만 거래 · 유저 간 거래 0 · 사행성 0) ──────────
+// 사기: 쌀알을 내고 소품 1개를 산다. inventory[id] 개수 +1, ownedProps 에 id 추가.
+export function buyPropstoreItem(state, itemId) {
+  const item = PROPSTORE_ITEM_MAP[itemId];
+  if (!item) return { ok: false, reason: 'unknown', state };
+  const have = Math.max(0, Math.floor(Number(state.rice) || 0));
+  if (have < item.price) return { ok: false, reason: 'poor', item, state };
+  const inv = { ...(state.inventory || {}) };
+  inv[itemId] = Math.max(0, Math.floor(Number(inv[itemId]) || 0)) + 1;
+  const owned = new Set(Array.isArray(state.ownedProps) ? state.ownedProps : []);
+  owned.add(itemId);
+  return { ok: true, item, state: { ...state, rice: have - item.price, inventory: inv, ownedProps: [...owned] } };
+}
+
+// 되팔기: 보유 소품 1개를 NPC 가게에 되팔아 쌀알을 돌려받는다(가격의 60%). 누적 지식 점수(lifetime)는 그대로.
+export function sellPropstoreItem(state, itemId) {
+  const item = PROPSTORE_ITEM_MAP[itemId];
+  if (!item) return { ok: false, reason: 'unknown', state };
+  const inv = { ...(state.inventory || {}) };
+  const have = Math.max(0, Math.floor(Number(inv[itemId]) || 0));
+  if (have <= 0) return { ok: false, reason: 'empty', item, state };
+  const amount = propstoreSellPrice(item);
+  if (have - 1 > 0) inv[itemId] = have - 1;
+  else delete inv[itemId];
+  const ownedProps = (Array.isArray(state.ownedProps) ? state.ownedProps : []).filter((id) => inv[id] > 0);
+  const next = { ...state, rice: Math.max(0, Math.floor(Number(state.rice) || 0)) + amount, inventory: inv, ownedProps };
+  return { ok: true, item, amount, state: next };
+}
+
+// 보유 개수 조회 (없으면 0)
+export function inventoryCount(state, itemId) {
+  const inv = state && state.inventory && typeof state.inventory === 'object' ? state.inventory : {};
+  return Math.max(0, Math.floor(Number(inv[itemId]) || 0));
 }
 
 export function setMiniroomMessage(state, text) {

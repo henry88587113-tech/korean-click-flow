@@ -65,7 +65,7 @@ const RankingsPage = lazy(() => import('@/pages/RankingsPage'));
 const RewardsPage = lazy(() => import('@/pages/RewardsPage'));
 // 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.95) — #/miniroom(내 방) · #/miniroom/:roomId(친구 방) · 100% 무료 체험 모드
 const MiniRoomPage = lazy(() => import('@/pages/MiniRoomPage'));
-// 🏘️ 코리언클릭 타운 (v1.1.97) — #/town(내 미니룸 현관문 밖 ZEP 스타일 픽셀 마을 · 6곳 포털 · 100% 무료 · ₩0)
+// 🏙️ 미니 서울 (Mini Seoul) (v1.3.0) — #/town(내 미니룸 현관문 밖 ZEP 스타일 픽셀 마을 · 8곳 포털 · 강아지샵·소품가게 · 100% 무료 · ₩0)
 const TownPage = lazy(() => import('@/pages/TownPage'));
 // 👾 몬스터 단어 막기 (Word Defense) — 2026-12-28 정식 탑재 (시제 45 + 뜻 66 · 3단계 안내 · 10개 언어)
 const WordDefensePage = lazy(() => import('@/pages/WordDefensePage'));
@@ -349,7 +349,7 @@ const AuthenticatedApp = () => {
       {/* 🍚 싸이월드 레트로 픽셀 미니룸 — 내 방(#/miniroom) · 친구 방(#/miniroom/:roomId) · 로그인 없이 무료 체험 */}
       <Route path="/miniroom" element={<MiniRoomPage />} />
       <Route path="/miniroom/:roomId" element={<MiniRoomPage />} />
-      {/* 🏘️ 코리언클릭 타운 — 내 미니룸 현관문 밖 ZEP 스타일 픽셀 마을(은행·카페·편의점·병원·학교) · 100% 무료 */}
+      {/* 🏙️ 미니 서울 (Mini Seoul) — 내 미니룸 현관문 밖 ZEP 스타일 픽셀 마을(은행·카페·편의점·병원·학교·강아지샵·소품가게) · 100% 무료 */}
       <Route path="/town" element={<TownPage />} />
       <Route path="/refund-policy" element={<RefundPolicyPage />} />
       <Route path="/terms" element={<TermsPage />} />

@@ -1157,4 +1157,22 @@ console.log("== 28) 🚶 2D 스프라이트 걷기·원근·깊이·문 전환 �
   }
 }
 
+console.log("== 29) 🏙️ 미니 서울 (Mini Seoul) v1.3.0 회귀 테스트(단독 앱 설치 /mini-seoul/ · 따라다니는 강아지 · 강아지샵 · 소품가게 · 저장 하위 호환 · SW v1.3.0)");
+{
+  // 2027-01-02 신규 — v1.3.0 · /mini-seoul/ 단독 PWA(매니페스트·아이콘·[앱 설치] 버튼·홈 간판 버튼) · 이름표 미니 서울 통일
+  //                  · 말티즈·치와와 스프라이트(5열×4행) 0.35초 지연 따라오기 · 강아지샵(petshop)/소품가게(propstore) 미션+입양·간식·동행·사고팔기 · ₩0 · Firestore 변경 0
+  const run = spawnSync(process.execPath, ['qa-gate/mini-seoul-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🏙️ /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v1.3.0', `회귀 테스트 실패 — ${lines.join(' / ') || 'mini-seoul-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

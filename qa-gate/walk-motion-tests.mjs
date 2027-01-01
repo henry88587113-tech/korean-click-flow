@@ -204,13 +204,17 @@ function decodePng(file) {
   // 옛 크기(12.5% 너비 → 높이 19.5% 지도) 대비 대폭 축소
   ok("③ 기존(높이 19.5%) 대비 1/4 수준으로 축소", T.townCharHeightPct(90) < 6 && T.townCharHeightPct(90) > 4);
 
-  // 포털 6곳 — 캐릭터 키 ÷ 그 건물에 그려진 문 높이
-  const ratios = TOWN_PORTALS.map((p) => ({ id: p.id, r: T.townCharHeightPct(p.y) / p.doorH, h: T.townCharHeightPct(p.y) }));
+  // 포털 — 캐릭터 키 ÷ 그 건물에 그려진 문 높이 (원래 건물 6곳 기준 · v1.3.0 미니 건물 2곳은 별도)
+  const MAIN_PORTALS = TOWN_PORTALS.filter((p) => !["petshop", "propstore"].includes(p.id));
+  const ratios = MAIN_PORTALS.map((p) => ({ id: p.id, r: T.townCharHeightPct(p.y) / p.doorH, h: T.townCharHeightPct(p.y) }));
   ok("③ 모든 포털에 그려진 문 높이(doorH) 있음", TOWN_PORTALS.every((p) => Number.isFinite(p.doorH) && p.doorH > 3 && p.doorH < 9));
   ok("③ 캐릭터 키가 문 높이의 65~105% 수준", ratios.every((x) => x.r >= 0.65 && x.r <= 1.05), ratios.map((x) => `${x.id} ${(x.r * 100).toFixed(0)}%`).join(" "));
   const avg = ratios.reduce((a, x) => a + x.r, 0) / ratios.length;
   const inBand = ratios.filter((x) => x.r >= 0.75 && x.r <= 0.95).length;
   ok("③ 평균 문 높이의 ~80~95% · 6곳 중 4곳 이상이 75~95% (요청 ~75~90% 수준)", avg >= 0.8 && avg <= 0.95 && inBand >= 4, `평균 ${(avg * 100).toFixed(1)}% · 밴드 ${inBand}/6`);
+  // v1.3.0 새 미니 건물 2곳(강아지샵·소품가게)은 이름·설명·문 높이만 확인
+  const SHOPS = TOWN_PORTALS.filter((p) => ["petshop", "propstore"].includes(p.id));
+  ok("③ v1.3.0 미니 건물 2곳(강아지샵·소품가게) — 이름·설명·문 높이·이모지", SHOPS.length === 2 && SHOPS.every((p) => p.name && p.sub && p.doorH > 3 && p.doorH < 9 && p.emoji));
 
   ok("③ townPerspectiveScale — y에 따라 0.75~1.0", Math.abs(T.townPerspectiveScale(92) - 1) < 1e-9 && T.townPerspectiveScale(15) < 0.8 && T.townPerspectiveScale(15) > 0.7);
   ok("③ townZFor — 아래(가까움)일수록 z가 크다", T.townZFor(30) < T.townZFor(60) && T.townZFor(60) < T.townZFor(90) && T.townZFor(60) === 700);
@@ -297,7 +301,7 @@ function decodePng(file) {
   const PAGE = src("pages/MiniRoomPage.jsx");
   const TOWN = src("pages/TownPage.jsx");
   const STAGE = src("components/miniroom/MiniRoomStage.jsx");
-  ok("⑤ 내 방 — 현관문으로 나갈 때 문 전환 후 이동(fromDoor: miniroom) · 도착 페이드 · 문 안쪽 스폰", PAGE.includes("setDoorFx({ phase: \"out\", emoji: \"🏘️\", label: \"코리언클릭 타운\" })") && PAGE.includes("navigate(\"/town\", { state: { fromDoor: \"miniroom\" } })") && PAGE.includes("useState(fromTown ? { phase: \"in\"") && PAGE.includes("spawnAt={fromTown ? { x: 82, y: 70 } : null}") && PAGE.includes("initialDir={fromTown ? \"left\" : \"down\"}") && PAGE.includes("<DoorTransition fx={doorFx} />"));
+  ok("⑤ 내 방 — 현관문으로 나갈 때 문 전환 후 이동(fromDoor: miniroom) · 도착 페이드 · 문 안쪽 스폰", PAGE.includes("setDoorFx({ phase: \"out\", emoji: \"🏙️\", label: \"미니 서울 (Mini Seoul)\" })") && PAGE.includes("navigate(\"/town\", { state: { fromDoor: \"miniroom\" } })") && PAGE.includes("useState(fromTown ? { phase: \"in\"") && PAGE.includes("spawnAt={fromTown ? { x: 82, y: 70 } : null}") && PAGE.includes("initialDir={fromTown ? \"left\" : \"down\"}") && PAGE.includes("<DoorTransition fx={doorFx} />"));
   ok("⑤ 내 방 — 문틈 발광 힌트 + 문 앞에 오면 밝아짐", STAGE.includes("data-testid=\"miniroom-door-leak\"") && STAGE.includes("kcf-mr-door-leak") && PAGE.includes(".kcf-mr-door-leak") && PAGE.includes(".kcf-mr-door-leak.is-near"));
   ok("⑤ 타운 — 문 입장/퇴장 전환(runDoorFx) · 도착 페이드(fromDoor: miniroom) · 출구 스폰", TOWN.includes("const runDoorFx = (outFx, switchScene, inFx) => {") && TOWN.includes("phase: \"out\"") && TOWN.includes("phase: \"in\"") && TOWN.includes("fromDoor === \"miniroom\"") && TOWN.includes("navigate(\"/miniroom\", { state: { fromDoor: \"town\" } })") && TOWN.includes("<DoorTransition fx={doorFx} />"));
   ok("⑤ 타운 — 문틈 발광 힌트 6곳 + 입장 후 출구 좌표 스폰", TOWN.includes("data-testid={`town-door-leak-${p.id}`}") && TOWN.includes("kcf-town-door-leak") && TOWN.includes("const ex = (p && p.exit) || TOWN_SPAWN") && TOWN.includes("showFrame(\"down\", 0)"));
@@ -338,7 +342,7 @@ function decodePng(file) {
     return total < 3 * 1024 * 1024 && total > 1024 * 1024;
   })());
   const SW = read("public/sw.js");
-  ok("⑥ SW 캐시 malmunclick-v1.2.1 + 이전 버전(v1.1.98) 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.2.1';") && SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("문 전환"));
+  ok("⑥ SW 캐시 malmunclick-v1.3.0 + 이전 버전(v1.1.98) 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.3.0';") && SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("문 전환"));
   ok("⑥ TOWN_MAP 그대로(768×1024) · 기존 에셋 11장 보존", TOWN_MAP.w === 768 && TOWN_MAP.h === 1024 && ["room-empty.png", "char-hanbok.png", "char-hoodie.png", "town-map.png", "inside-cafe.png"].every((f) => exists(`public/miniroom/${f}`)));
 }
 

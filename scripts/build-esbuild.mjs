@@ -167,4 +167,8 @@ fs.writeFileSync(path.join(dist, 'index.html'), html);
 fs.writeFileSync(path.join(dist, '404.html'), html);
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');
 
+// 6) 🏙️ v1.3.0 미니 서울 (Mini Seoul) 단독 PWA 엔트리 — dist/mini-seoul/index.html
+const { generateMiniSeoulEntry } = await import('./gen-mini-seoul-entry.mjs');
+generateMiniSeoulEntry(dist);
+
 console.log('✅ esbuild 빌드 완료 →', dist, 'entry=', entryFile);

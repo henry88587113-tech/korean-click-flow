@@ -72,12 +72,12 @@ const pngSize = (file) => {
   ok("① 건물 실내 이미지 경로 — bank/cafe/conv/hospital", ["bank", "cafe", "conv", "hospital"].every((id) => TOWN_BUILDINGS[id].interior === `inside-${id}.png` && files.includes(TOWN_BUILDINGS[id].interior)));
 }
 
-/* ② 마을 포털 6곳 */
+/* ② 마을 포털 8곳 (v1.3.0 강아지샵·소품가게 추가) */
 {
-  ok("② 포털 6곳", TOWN_PORTALS.length === 6, String(TOWN_PORTALS.length));
-  ok("② 포털 id — home·bank·cafe·conv·hospital·school", TOWN_PORTALS.map((p) => p.id).join(",") === "home,bank,cafe,conv,hospital,school");
-  ok("② 포털 id 중복 0", new Set(TOWN_PORTALS.map((p) => p.id)).size === 6);
-  ok("② 포털 이름 — 내 미니룸·쌀알 은행·서울 카페·편의점·병원·학교", ["내 미니룸", "쌀알 은행", "서울 카페", "편의점", "병원", "학교"].every((n, i) => TOWN_PORTALS[i].name === n));
+  ok("② 포털 8곳", TOWN_PORTALS.length === 8, String(TOWN_PORTALS.length));
+  ok("② 포털 id — home·bank·cafe·conv·hospital·school·petshop·propstore", TOWN_PORTALS.map((p) => p.id).join(",") === "home,bank,cafe,conv,hospital,school,petshop,propstore");
+  ok("② 포털 id 중복 0", new Set(TOWN_PORTALS.map((p) => p.id)).size === 8);
+  ok("② 포털 이름 — 내 미니룸·쌀알 은행·서울 카페·편의점·병원·학교·강아지샵·소품가게", ["내 미니룸", "쌀알 은행", "서울 카페", "편의점", "병원", "학교", "강아지샵", "소품가게"].every((n, i) => TOWN_PORTALS[i].name === n));
   ok("② 포털마다 이모지·설명·배지·문·출구", TOWN_PORTALS.every((p) => p.emoji && p.name && p.sub && p.badge && p.door && p.exit && p.r > 0));
   const inBounds = (x, y) => x >= 0 && x <= 100 && y >= 0 && y <= 100;
   ok("② 포털 좌표·배지·문·출구 모두 지도 0~100% 안", TOWN_PORTALS.every((p) => inBounds(p.x, p.y) && inBounds(p.badge.x, p.badge.y) && inBounds(p.door.x, p.door.y) && p.door.w > 0 && p.door.h > 0 && inBounds(p.exit.x, p.exit.y)));
@@ -220,7 +220,7 @@ const pngSize = (file) => {
   ok("⑦ 내 방 — MiniRoomStage 에 walkControls={isOwn} · portal={townDoor}", PAGE.includes("walkControls={isOwn}") && PAGE.includes("portal={townDoor}"));
   ok("⑦ 내 방 — 현관문 포털 좌표·반경·라벨 「마을로 나가기」 · testId miniroom-door", PAGE.includes("label: \"마을로 나가기\"") && PAGE.includes("testId: \"miniroom-door\"") && PAGE.includes("x: 84") && PAGE.includes("r: 11"));
   ok("⑦ 내 방 — 문으로 나가면 navigate('/town') + v1.1.98 문 전환 상태(fromDoor)", PAGE.includes("const goTown = () => {") && PAGE.includes('navigate("/town", { state: { fromDoor: "miniroom" } })'));
-  ok("⑦ 내 방 — 조이스틱 안내 줄 + 타운 바로가기 링크", PAGE.includes('data-testid="miniroom-walk-hint"') && PAGE.includes('data-testid="miniroom-town-link"') && PAGE.includes('to="/town"') && PAGE.includes("코리언클릭 타운"));
+  ok("⑦ 내 방 — 조이스틱 안내 줄 + 미니 서울 바로가기 링크", PAGE.includes('data-testid="miniroom-walk-hint"') && PAGE.includes('data-testid="miniroom-town-link"') && PAGE.includes('to="/town"') && PAGE.includes("미니 서울 (Mini Seoul)"));
   ok("⑦ 내 방 — 기존 힌트·기능 100% 보존", PAGE.includes("바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣") && PAGE.includes('data-testid="miniroom-rice-count"') && PAGE.includes('data-testid="miniroom-counter"') && PAGE.includes('data-testid="miniroom-level-gauge"') && PAGE.includes('data-testid="miniroom-btn-shop"') && PAGE.includes("현금·상품권으로 전환되지 않아요"));
   ok("⑦ 내 방 — 조이스틱·문 펄스 CSS 키프레임 + reduced-motion 포함", PAGE.includes("@keyframes kcfMrPrompt") && PAGE.includes("@keyframes kcfMrDoorGlow") && PAGE.includes(".kcf-mr-prompt, .kcf-mr-door-glow"));
 
@@ -256,7 +256,7 @@ const pngSize = (file) => {
   ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 정확히 malmunclick-v1.2.1", SW.includes("const CACHE = 'malmunclick-v1.2.1';"));
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.3.0", SW.includes("const CACHE = 'malmunclick-v1.3.0';"));
   ok("⑦ SW 변경 주석 — v1.1.99 풀블리드 오버레이 · 1줄 반투명 상단 바 · 버튼 접기", SW.includes("(v1.1.99)") && SW.includes("풀블리드") && SW.includes("버튼 접기") && SW.includes("full-cafe.jpg"));
   ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
   ok("⑦ SW 변경 주석 — v1.1.98 스프라이트 걷기 · 접지 그림자 · 원근 · 깊이 정렬 · 문 전환", SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("접지 그림자") && SW.includes("문 전환"));
@@ -330,7 +330,7 @@ const pngSize = (file) => {
   // ③ 상단 1줄 바 fixed 고정 · 짧은 화면 컴팩트
   ok("⑩ TownPage — 상단 1줄 바 position:fixed (z-[70]) + safe-area 패딩", TOWN.includes("kcf-full-top fixed inset-x-0 top-0 z-[70] flex items-center gap-2 px-3") && TOWN.includes('paddingTop: "calc(12px + env(safe-area-inset-top, 0px))"'));
   ok("⑩ TownPage — 짧은 화면 컴팩트 미디어 쿼리(@media (max-height: 720px))", TOWN.includes("@media (max-height: 720px)") && TOWN.includes(".kcf-rp-chips > button") && TOWN.includes(".kcf-rp-model ") && TOWN.includes(".kcf-rp-mic"));
-  ok("⑩ TownRoleplay — NPC 말풍선 top safe-area 반영", RP.includes('top: "calc(60px + env(safe-area-inset-top, 0px))"'));
+  ok("⑩ TownRoleplay — NPC 말풍선 top safe-area 반영(topOffset 기본 60)", RP.includes("topOffset = 60") && RP.includes("top: `calc(${topOffset}px + env(safe-area-inset-top, 0px))`"));
 
   // ④ 은행 중복 비현금 안내 제거 — 풀블리드 은행 카드에는 TOWN_SAFETY_LINE 1줄만
   const fullPart = TOWN.slice(TOWN.indexOf('data-fullbleed="1"'));
@@ -343,7 +343,7 @@ const pngSize = (file) => {
   ok("⑩ App — 리다이렉트가 쿼리·해시를 그대로 유지", APP.includes("const RecruitLegacyRedirect = () => {") && APP.includes("search: loc.search") && APP.includes("hash: loc.hash"));
 
   // ⑥ SW v1.2.0 + viewport
-  ok("⑩ SW 캐시 정확히 malmunclick-v1.2.1 · v1.2.0 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.2.1';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
+  ok("⑩ SW 캐시 정확히 malmunclick-v1.3.0 · v1.2.0 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.3.0';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
   ok("⑩ index.html viewport — interactive-widget=resizes-content", HTML.includes("interactive-widget=resizes-content"));
 }
 
@@ -375,7 +375,7 @@ const pngSize = (file) => {
   ok("⑪ TownRoleplay — v1.2.0 슬림 1층 결과 카드 구조 유지(배지·data 속성만 추가)", RP.includes('data-testid="town-result"') && RP.includes("kcf-rp-result rounded-[20px] border-2 px-3 py-2.5") && RP.includes("max-h-[72dvh]") && RP.includes('(result ? "h-[32%]" : "h-[50%]")'));
 
   // ③ SW v1.2.1
-  ok("⑪ SW — 캐시 malmunclick-v1.2.1 + v1.2.1 변경 주석(깐깐·일치율·unclear·score)", SW.includes("const CACHE = 'malmunclick-v1.2.1';") && SW.includes("(v1.2.1)") && SW.includes("깐깐") && SW.includes("일치율") && SW.includes("unclear") && SW.includes("score") && SW.includes("malmunclick-v1.2.1"));
+  ok("⑪ SW — 캐시 malmunclick-v1.3.0 + v1.2.1 변경 주석(깐깐·일치율·unclear·score) 보존", SW.includes("const CACHE = 'malmunclick-v1.3.0';") && SW.includes("(v1.2.1)") && SW.includes("깐깐") && SW.includes("일치율") && SW.includes("unclear") && SW.includes("score") && SW.includes("malmunclick-v1.2.1"));
   ok("⑪ SW — 이전 버전(v1.2.0) 주석 보존", SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
 }
 

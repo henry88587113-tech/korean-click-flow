@@ -18,10 +18,17 @@ subscribeGameUiTheme()
 fetchGameUiTheme()
 
 // PWA: 서비스워커 등록(설치형 앱 + 오프라인 캐시). 실패해도 웹 사용에는 지장이 없다.
+// 🏙️ v1.3.0 — /mini-seoul/ 단독 엔트리에서는 루트 ../sw.js(scope "/")를 등록하도록 window.__KCF_SW_URL__ 을 따른다.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
-  })
+    const custom = typeof window !== 'undefined' ? window.__KCF_SW_URL__ : null;
+    const swUrl = custom || `${import.meta.env.BASE_URL}sw.js`;
+    try {
+      navigator.serviceWorker.register(swUrl, custom ? { scope: '/' } : undefined).catch(() => {});
+    } catch (_) {
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+  });
 }
 
 // 실시간 오류 자동 수집 + 🐛 버그 신고 버튼 (관제탑 bmn-monitor 연동)

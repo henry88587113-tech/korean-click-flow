@@ -33,6 +33,37 @@ export const MINIROOM_CHARS = [
 ];
 export const MINIROOM_CHAR_MAP = Object.fromEntries(MINIROOM_CHARS.map((c) => [c.id, c]));
 
+// 🐶 v1.3.0 따라다니는 강아지 2종 (말티즈 · 치와와) — 강아지샵에서 🍚 쌀알로 입양
+//   · sprite = 사람 미니미와 같은 규격(5열×4행 · 32×46 · 발끝 지면 고정) 의 걷기 스프라이트 시트 (scripts/gen_pet_sprites.py 코드 드로잉 · ₩0)
+//   · 입양하면 #/town · #/miniroom 어디서든 주인 발자국을 약 0.35초 지연으로 쫄랑쫄랑 따라온다
+//   · price 는 무료 포인트 🍚 쌀알 (현금·유료 결제 0 · 유저 간 거래 0)
+export const MINIROOM_PETS = [
+  { id: 'maltese', emoji: '🐶', name: '말티즈', nameEn: 'Maltese', desc: '하얀 복슬복슬 · 분홍 리본 · 빨간 볼', sprite: 'sprite-pet-maltese.png', price: 30 },
+  { id: 'chihuahua', emoji: '🐕', name: '치와와', nameEn: 'Chihuahua', desc: '갈색·크림 큰 귀 · 똘망한 눈', sprite: 'sprite-pet-chihuahua.png', price: 40 },
+];
+export const MINIROOM_PET_MAP = Object.fromEntries(MINIROOM_PETS.map((p) => [p.id, p]));
+export const MINIROOM_PET_SNACK_PRICE = 5; // 간식 1개 = 5🍚
+export const MINIROOM_PET_FOLLOW_DELAY_MS = 350; // 주인 발자국을 약 0.35초 지연으로 따라온다
+
+// 🛍️ v1.3.0 소품가게 진열대 — 서울 감성 소품 · 강아지 모자 등 (🍚 쌀알로 사고팔기 · 유저 간 거래 0 · 사행성 0)
+//   · sell = 되팔기 회수 쌀알 (buy 가격의 60% · 소수점 버림 · 최소 1🍚) — 사고팔기를 반복해도 손해가 나지 않는 구조가 아니다(사행성 0)
+export const PROPSTORE_ITEMS = [
+  { id: 'mug', emoji: '☕', name: '서울 머그컵', nameEn: 'Seoul Mug', price: 15, desc: '따뜻한 파스텔 머그컵' },
+  { id: 'keyring', emoji: '🔑', name: '남산 키링', nameEn: 'Namsan Keyring', price: 12, desc: '주머니 속 미니 남산타워' },
+  { id: 'sticker', emoji: '🌸', name: '벚꽃 스티커', nameEn: 'Blossom Sticker', price: 8, desc: '벚꽃 모양 스티커 한 장' },
+  { id: 'postcard', emoji: '💌', name: '서울 엽서 세트', nameEn: 'Seoul Postcard Set', price: 10, desc: '서울 풍경 엽서 묶음' },
+  { id: 'dogscarf', emoji: '🧣', name: '강아지 목도리', nameEn: 'Puppy Scarf', price: 18, desc: '포근한 미니 목도리' },
+  { id: 'doghat', emoji: '🧢', name: '강아지 모자', nameEn: 'Puppy Hat', price: 20, desc: '산책할 때 쓰는 귀여운 모자' },
+  { id: 'snowglobe', emoji: '🔮', name: '남산 스노우볼', nameEn: 'Namsan Snow Globe', price: 35, desc: '흔들면 내리는 벚꽃 눈' },
+];
+export const PROPSTORE_ITEM_MAP = Object.fromEntries(PROPSTORE_ITEMS.map((it) => [it.id, it]));
+export const PROPSTORE_SELL_RATE = 0.6;
+// 되팔기 회수 쌀알 — buy 가격의 60% (버림, 최소 1🍚)
+export function propstoreSellPrice(item) {
+  const price = Math.max(0, Math.floor(Number(item && item.price) || 0));
+  return Math.max(1, Math.floor(price * PROPSTORE_SELL_RATE));
+}
+
 // 오늘의 한국어 한마디 말풍선 프리셋 6종 (탭하면 바뀌고, 직접 20자 이내로 쓸 수도 있어요)
 export const MINIROOM_PRESETS = [
   '오늘 진짜 열심히 했어요!',

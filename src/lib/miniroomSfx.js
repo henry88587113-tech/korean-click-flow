@@ -103,6 +103,11 @@ export function playSfx(kind = "tap", force = false) {
         tone(c, { freq: 783.99, dur: 0.07, type: "sine", gain: 0.045 });
         tone(c, { freq: 1046.5, start: 0.07, dur: 0.12, type: "sine", gain: 0.045 });
         break;
+      // 🐶 v1.3.0 강아지 인사 「멍!」 — 짧은 두 번 "멍 멍" (Web Audio 합성 · 음원 파일 0)
+      case "bark":
+        tone(c, { freq: 520, freqEnd: 280, dur: 0.09, type: "triangle", gain: 0.075 });
+        tone(c, { freq: 600, freqEnd: 300, start: 0.12, dur: 0.09, type: "triangle", gain: 0.07 });
+        break;
       case "wrong":
         tone(c, { freq: 233, freqEnd: 185, dur: 0.16, type: "sine", gain: 0.055 });
         break;

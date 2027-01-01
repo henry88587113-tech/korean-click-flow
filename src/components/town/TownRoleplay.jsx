@@ -18,7 +18,7 @@ import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
 //   · 마이크 미지원·권한 거부·무음이면 직접 쓰기 입력과 보기(선택지)로 그대로 연습할 수 있다.
 //   · 🔊 듣기 · 🐢 0.7배속 느리게 듣기 = 브라우저 내장 음성(speechSynthesis)만 사용 · 추가 비용 ₩0
 
-export default function TownRoleplay({ building, rice, onSuccess, onFail, collapsed = false, onToggleCollapsed }) {
+export default function TownRoleplay({ building, rice, onSuccess, onFail, collapsed = false, onToggleCollapsed, topOffset = 60 }) {
   const scenarios = Array.isArray(building.scenarios) ? building.scenarios : [];
   const [idx, setIdx] = useState(0);
   const sc = scenarios[idx] || scenarios[0] || { title: "", npc: "", model: "", rules: [], choices: [] };
@@ -224,8 +224,9 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
       {/* ── 상단 벽 영역: 다크 틸 반투명 NPC 말풍선 + 원형 듣기 + 버튼 접기 ── */}
       {/*    v1.2.0 — 고정 상단 바(← 마을로 | 건물명 | 🍚) 아래에 안전하게 자리잡도록 safe-area 반영 */}
       <div
+        data-top-offset={topOffset}
         className="kcf-rp-top pointer-events-auto absolute inset-x-3"
-        style={{ top: "calc(60px + env(safe-area-inset-top, 0px))" }}
+        style={{ top: `calc(${topOffset}px + env(safe-area-inset-top, 0px))` }}
       >
         {collapsed ? (
           <div className="flex justify-end">{collapseBtn}</div>

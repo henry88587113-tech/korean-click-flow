@@ -1,7 +1,7 @@
 // 2027-01-01 ✨ 말문클릭 듀오링고식 첫 화면 · 2027 학생 화면 「다음 1단계」 강조 회귀 테스트
 //   node qa-gate/duolingo-home-tests.mjs
 //  ① 방문자 첫 화면 — 한 줄 소개 + 큰 주 버튼 1개(▶ 지금 1분 게임 해 보기 → #/games/hangul-roulette)
-//     + 작은 보조 링크 1개(2027 학생 로그인 → #/login?returnTo=%2Fmy-learning) · 첫 화면(visitor-catch-hero)에는 카드가 없다
+//     + 작은 보조 링크 1개(2027 학생 로그인 → #/login?returnTo=%2Fmy-learning) + v1.3.0 미니 서울 간판 링크 1개(→ /town) · 첫 화면(visitor-catch-hero)에는 카드가 없다
 //  ② [전체 게임·메뉴 보기] 접힘(기본 닫힘) 안에 기존 큰 카드 4개 · 자격증/취업센터 · 기존 홈 섹션(children) 100% 보존
 //  ③ i18n p30 — 10개 언어 모두 빈 값 0 · ko/en 정확 문구 · 비한국어 한글 누출 0
 //  ④ i18n p28 — 새 키 8개가 ko/en 키 일치 · EN 한글 누출 0 · 10개 언어 채움
@@ -37,7 +37,8 @@ const sw = read("public/sw.js");
   ok("① 작은 보조 링크 1개 — 2027 학생 로그인 → /login?returnTo=%2Fmy-learning", hero.includes('data-testid="catch-login-link"') && hero.includes('const LOGIN_RETURN_TO = "/login?returnTo=%2Fmy-learning"'));
   ok("① 한 줄 소개 — catch-intro (h1, p30.catch.title)", hero.includes('data-testid="catch-intro"') && hero.includes('t("p30.catch.title")'));
   ok("① hero 안에는 주 버튼·보조 링크만 (큰 카드·자격증 띠 없음)", !heroSection.includes("catch-card-grid") && !heroSection.includes("home-career-strip") && !heroSection.includes("catch-card-roulette"));
-  ok("① hero 버튼 = 2개만 (Link/button 2)", (heroSection.match(/data-testid="catch-(play-btn|login-link)"/g) || []).length === 2 && !/<button/.test(heroSection) && (heroSection.match(/<Link/g) || []).length === 2, String((heroSection.match(/<Link/g) || []).length));
+  ok("① hero 버튼 = 주 버튼 1 + 로그인 링크 1 + v1.3.0 미니 서울 간판 링크 1 (Link 3 · 버튼 태그 0)", (heroSection.match(/data-testid="catch-(play-btn|login-link|mini-seoul-btn)"/g) || []).length === 3 && !/<button/.test(heroSection) && (heroSection.match(/<Link/g) || []).length === 3, String((heroSection.match(/<Link/g) || []).length));
+  ok("① v1.3.0 미니 서울 (Mini Seoul) 간판 링크 — 홈 첫 화면 · /town 직행", heroSection.includes('data-testid="catch-mini-seoul-btn"') && heroSection.includes('to="/town"') && heroSection.includes('t("p30.catch.miniSeoulBtn")'));
   ok("① 접힘 기본 닫힘 — moreOpen 초기값 false", /useState\(false\)/.test(hero) && hero.includes("const [moreOpen, setMoreOpen] = useState(false)"));
 }
 

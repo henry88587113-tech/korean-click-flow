@@ -20,6 +20,8 @@ import {
   dirFromVector,
   walkColAt,
 } from "@/lib/walkSprite";
+import { PET_FOLLOW_DELAY_MS, petWidthPct, pushTrail, sampleTrail, seedTrail } from "@/lib/pet";
+import { playSfx } from "@/lib/miniroomSfx";
 import { WalkJoystick, useWalkKeys, readKeyVector } from "@/components/town/WalkJoystick";
 
 // 가운데 픽셀 미니룸 무대 — 빈 방 배경 위에 미니미 + 배치된 소품 + 말풍선 + 창밖 벚꽃잎.
@@ -77,6 +79,8 @@ export default function MiniRoomStage({
   // 🚪 v1.1.98 — 마을 현관문으로 막 들어왔을 때 문 안쪽에서 자연스럽게 스폰
   spawnAt = null,
   initialDir = "down",
+  // 🐶 v1.3.0 — 동행 강아지(말티즈·치와와) — 주인 발자국을 0.35초 지연으로 쫄랑쫄랑 따라 걷는다
+  pet = null,
 }) {
   const stageRef = useRef(null);
   const dragRef = useRef(null);
@@ -100,6 +104,16 @@ export default function MiniRoomStage({
   const nearRef = useRef(false);
   const portalRef = useRef(portal);
   portalRef.current = portal;
+  // 🐶 v1.3.0 강아지 동행 — 주인 발자국 트레일 · 강아지 DOM 참조 · 인사 팝업
+  const petRef = useRef(null);
+  const petScaleRef = useRef(null);
+  const petSpriteRef = useRef(null);
+  const petShadowRef = useRef(null);
+  const petTrailRef = useRef([]);
+  const petWalkStartRef = useRef(0);
+  const petMovingRef = useRef(false);
+  const petHappyTimerRef = useRef(null);
+  const [petHappyKey, setPetHappyKey] = useState(0);
   const [walking, setWalking] = useState(false);
   const [arriveKey, setArriveKey] = useState(0);
   const [puffKey, setPuffKey] = useState(0);
@@ -125,6 +139,9 @@ export default function MiniRoomStage({
       wrap.dataset.charX = x.toFixed(1);
       wrap.dataset.charY = y.toFixed(1);
     }
+    // 🐶 v1.3.0 — 주인이 지나간 발자국을 기록(강아지가 0.35초 뒤 이 자리를 따라온다)
+    const t = typeof performance !== "undefined" ? performance.now() : Date.now();
+    petTrailRef.current = pushTrail(petTrailRef.current, x, y, dirRef.current, t);
     const sw = scaleWrapRef.current;
     if (sw) {
       sw.style.transform = `scale(${miniroomPerspectiveScale(y)})`;
@@ -188,6 +205,59 @@ export default function MiniRoomStage({
     showFrame(dirRef.current, 0);
   }, [paintChar, showFrame, char]);
 
+  // 🐶 v1.3.0 — 따라다니는 강아지 rAF 루프: 0.35초 전 주인 발자국을 보간해 위치·원근·깊이·프레임을 바로 반영
+  useEffect(() => {
+    if (!pet) return undefined;
+    let raf = 0;
+    const tick = (now) => {
+      const s = sampleTrail(petTrailRef.current, now, PET_FOLLOW_DELAY_MS);
+      if (s) {
+        const el = petRef.current;
+        if (el) {
+          el.style.left = `${s.x}%`;
+          el.style.top = `${s.y}%`;
+          el.style.zIndex = String(miniroomZFor(s.y));
+          el.dataset.petX = s.x.toFixed(1);
+          el.dataset.petY = s.y.toFixed(1);
+          el.dataset.petMoving = s.moving ? "1" : "0";
+          el.dataset.petDir = s.dir;
+        }
+        const sw = petScaleRef.current;
+        if (sw) {
+          sw.style.transform = `scale(${miniroomPerspectiveScale(s.y)})`;
+          sw.dataset.petScale = miniroomPerspectiveScale(s.y).toFixed(3);
+        }
+        let col = 0;
+        if (s.moving) {
+          if (!petMovingRef.current) petWalkStartRef.current = now;
+          col = walkColAt(now - petWalkStartRef.current);
+        }
+        petMovingRef.current = s.moving;
+        applySpriteFrame(petSpriteRef.current, s.dir, col);
+        applyShadowScale(petShadowRef.current, col);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [pet]);
+
+  // 동행 강아지가 바뀌면 지금 주인 자리에서 새 발자국을 시작해 부드럽게 따라오게 한다
+  useEffect(() => {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    petTrailRef.current = seedTrail(posRef.current.x, posRef.current.y, dirRef.current, now);
+    petMovingRef.current = false;
+  }, [pet, char]);
+
+  // 🐶 강아지 탭 — 「멍! 💛」 팝업 + 무료 효과음(음소거 존중)
+  const handlePetTap = () => {
+    lastTouchRef.current = Date.now();
+    setPetHappyKey(Date.now());
+    playSfx("bark");
+    if (petHappyTimerRef.current) clearTimeout(petHappyTimerRef.current);
+    petHappyTimerRef.current = setTimeout(() => setPetHappyKey(0), 1100);
+  };
+
   // 아무 조작이 없어도 5~8초마다 바닥 안전 좌표로 혼자 산책
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -229,6 +299,7 @@ export default function MiniRoomStage({
     () => () => {
       if (walkRef.current.raf) cancelAnimationFrame(walkRef.current.raf);
       if (arriveTimerRef.current) clearTimeout(arriveTimerRef.current);
+      if (petHappyTimerRef.current) clearTimeout(petHappyTimerRef.current);
     },
     [],
   );
@@ -476,6 +547,51 @@ export default function MiniRoomStage({
           />
         ))}
       </div>
+
+      {/* 🐶 v1.3.0 따라다니는 강아지 — 주인 발자국을 0.35초 지연으로 쫄랑쫄랑 (원근 스케일 · y 깊이 정렬 · 타원 접지 그림자) */}
+      {pet ? (
+        <div
+          ref={petRef}
+          data-testid="miniroom-pet"
+          data-pet-id={pet.id}
+          data-pet-moving="0"
+          className="absolute -translate-x-1/2 -translate-y-full"
+          style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${petWidthPct(charDef.w)}%`, zIndex: miniroomZFor(pos.y) }}
+        >
+          <div ref={petScaleRef} className="relative w-full" style={{ transformOrigin: "50% 100%" }}>
+            <span
+              ref={petShadowRef}
+              data-testid="miniroom-pet-shadow"
+              aria-hidden="true"
+              className="kcf-mr-shadow"
+              style={{ width: "66%", height: "12%", left: "50%", bottom: "-2%" }}
+            />
+            <button
+              type="button"
+              data-testid="miniroom-pet-btn"
+              aria-label={`${pet.name}와 인사하기`}
+              onClick={handlePetTap}
+              className="relative block w-full cursor-pointer rounded-2xl border-0 bg-transparent p-0 active:scale-95"
+              style={{ WebkitTapHighlightColor: "transparent" }}
+            >
+              <span
+                ref={petSpriteRef}
+                data-testid="miniroom-pet-sprite"
+                data-pet-sprite-dir="down"
+                data-pet-sprite-col="0"
+                aria-hidden="true"
+                className="kcf-mr-sprite block w-full"
+                style={{ backgroundImage: `url(${MINIROOM_ASSET_BASE}${pet.sprite})` }}
+              />
+            </button>
+            {petHappyKey > 0 ? (
+              <span key={petHappyKey} data-testid="miniroom-pet-pop" className="kcf-pet-pop" aria-hidden="true">
+                멍! 💛
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {/* 미니미 캐릭터 — 걷기 스프라이트(앞·뒤·왼·오른 × 걷기 4프레임) + 발밑 접지 그림자 + 원근 스케일
           · 발끝(y)이 앵커 아래 끝에 정확히 닿는다 → 그림자도 같은 지면에 그려진다

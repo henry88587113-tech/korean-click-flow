@@ -1,6 +1,6 @@
-// 🏘️ 코리언클릭 타운 (v1.1.98 · 2027-01-01) — ZEP 스타일 픽셀 마을 정적 데이터
+// 🏙️ 미니 서울 (Mini Seoul) (v1.3.0 · 2027-01-02) — ZEP 스타일 픽셀 마을 정적 데이터
 //
-// · 아트 에셋: public/miniroom/town-map.png (마을 지도 1장) · inside-*.png (건물 실내 4장) — images CLI 1회 제작 정적 파일 · 추가 비용 ₩0
+// · 아트 에셋: public/miniroom/town-map.png (마을 지도 1장) · inside-*.png (건물 실내 4장) · full-*.jpg (9:16 풀블리드 실내 6장) · town-shop-*.png (강아지샵·소품가게 미니 건물 2장) — images CLI 1회 제작 정적 파일 · 추가 비용 ₩0
 // · 기존 A안 싸이월드 레트로 파스텔 픽셀 감성 그대로 · 공개 데이터에 개인정보 0
 // · 쌀알 🍚 은 방 꾸미기·체험 전용 무료 포인트 (현금·상품권 전환 불가 · 결제 UI 0)
 // · 좌표는 모두 마을 지도(768×1024) 기준 % — 화면 비율 3:4 그대로 맞춘다.
@@ -45,6 +45,24 @@ export const TOWN_PORTALS = [
     id: 'school', emoji: '🏫', name: '학교', sub: '말문클릭 학습 게임 바로 가기',
     x: 47, y: 30, r: 8, doorH: 4.8, badge: { x: 50, y: 8.5 }, door: { x: 47, y: 28, w: 15, h: 12 }, exit: { x: 48, y: 41 },
   },
+  // 🐶 v1.3.0 강아지샵 — 마을 아래 왼쪽 빈 터(지도 크림색 자리)에 미니 건물(town-shop-petshop.png)
+  {
+    id: 'petshop', emoji: '🐶', name: '강아지샵', sub: '말티즈·치와와 입양 · 간식 · 동행',
+    x: 11.5, y: 85.3, r: 7, doorH: 3.8, badge: { x: 11.5, y: 83.5 }, door: { x: 15.6, y: 94.4, w: 9, h: 7 }, exit: { x: 22.5, y: 85.0 },
+  },
+  // 🛍️ v1.3.0 소품가게 — 마을 위 오른쪽 빈 터(지도 크림색 자리)에 미니 건물(town-shop-propstore.png)
+  {
+    id: 'propstore', emoji: '🛍️', name: '소품가게', sub: '서울 소품 사고팔기 · 강아지 모자',
+    x: 83.8, y: 18.6, r: 6, doorH: 5.6, badge: { x: 77.5, y: 17.4 }, door: { x: 83.8, y: 10.2, w: 9, h: 7 }, exit: { x: 93, y: 17.8 },
+  },
+];
+
+// 🏪 v1.3.0 마을 지도 위에 그대로 얹는 미니 건물 2장 — town-map.png 의 빈 터(크림색)에 놓는다
+//   · box : 지도(768×1024) 기준 위치 % (가로는 무대 가로 %)
+//   · baseY : 발밑(지도 높이 %) — 캐릭터·강아지가 이보다 위로 가면 건물이 앞을 가린다(z-index = 발끝 y)
+export const TOWN_SHOPS = [
+  { id: 'petshop', img: 'town-shop-petshop.png', box: { left: 3.5, top: 86.4, w: 17, h: 13.4 }, baseY: 99.6 },
+  { id: 'propstore', img: 'town-shop-propstore.png', box: { left: 76.5, top: 0.8, w: 21, h: 15.2 }, baseY: 16.0 },
 ];
 
 export const TOWN_PORTAL_MAP = Object.fromEntries(TOWN_PORTALS.map((p) => [p.id, p]));
@@ -234,6 +252,107 @@ export const TOWN_BUILDINGS = {
       { id: 'verb', emoji: '🔄', title: '일상 짝꿍 동사 룰렛', sub: '동사 100쌍을 돌려요', to: '/games/verb-roulette' },
       { id: 'drill', emoji: '🗣️', title: '4단계 자동 입트임 드릴', sub: '동사 하나로 문장이 술술', to: '/games/pattern-drill' },
       { id: 'read', emoji: '📖', title: '읽기클릭', sub: '레벨별 읽기 훈련 (새 창)', href: 'https://henry88587113-tech.github.io/read-click/?t=ko' },
+    ],
+  },
+  // 🐶 v1.3.0 강아지샵 — 한국어 미션 3종(+15/-5🍚 · v1.2.1 75% 일치율 채점) + 🍚 쌀알로 입양·간식·동행
+  petshop: {
+    id: 'petshop', emoji: '🐶', name: '강아지샵', interior: null, full: 'full-petshop.jpg', tone: 'rose', shop: 'petshop',
+    npcName: '강아지샵 점주 보미', npcEmoji: '🧑‍🍳',
+    greet: '어서 오세요! 귀여운 강아지들이 기다리고 있어요 🐶',
+    desc: '말티즈·치와와를 쌀알로 입양하고 간식·동행을 골라요.',
+    scenarios: [
+      {
+        id: 'petshop-cute', title: '강아지 칭찬',
+        hint: '강아지를 보고 귀엽다고 말해요',
+        npc: '우리 강아지 어때요? 한마디 해 주세요!',
+        model: '귀여워요!',
+        reply: '고마워요! 강아지가 꼬리를 살랑살랑 흔들어요 🐶',
+        rules: [[['귀여워', '귀엽', '귀여운', '이뻐', '예뻐', '사랑스러']]],
+        choices: [
+          { text: '귀여워요!', ok: true },
+          { text: '오늘 날씨가 좋아요.', ok: false },
+          { text: '간식이 비싸요.', ok: false },
+        ],
+      },
+      {
+        id: 'petshop-snack', title: '간식 주문',
+        hint: '강아지 간식을 하나 달라고 말해요',
+        npc: '강아지 간식 필요하세요?',
+        model: '간식 하나 주세요.',
+        altModels: ['간식 한 개 주세요.', '간식 하나 주세요!'],
+        reply: '네! 맛있는 강아지 간식 하나 드릴게요!',
+        rules: [[['간식'], ['하나', '한 개', '1개', '한봉', '주세요', '주시겠어요']]],
+        choices: [
+          { text: '간식 하나 주세요.', ok: true },
+          { text: '강아지가 많아요.', ok: false },
+          { text: '여기 앉아도 돼요?', ok: false },
+        ],
+      },
+      {
+        id: 'petshop-walk', title: '산책 제안',
+        hint: '강아지와 산책하자고 말해요',
+        npc: '오늘 날씨가 좋은데, 강아지랑 뭐 할까요?',
+        model: '산책 가자!',
+        altModels: ['산책 가자요.', '산책 가요.', '산책하자!', '산책하자.', '산책할래요?', '산책할래?', '산책해요.'],
+        reply: '좋아요! 목줄 챙기고 신나게 산책해요!',
+        rules: [[['산책'], ['가자', '가요', '가', '하자', '할래', '해요']]],
+        choices: [
+          { text: '산책 가자!', ok: true },
+          { text: '라면 먹었어요.', ok: false },
+          { text: '머리가 아파요.', ok: false },
+        ],
+      },
+    ],
+  },
+  // 🛍️ v1.3.0 소품가게 — 한국어 미션 3종(+15/-5🍚 · v1.2.1 채점) + NPC 가게와 🍚 쌀알로 사고팔기
+  propstore: {
+    id: 'propstore', emoji: '🛍️', name: '소품가게', interior: null, full: 'full-propstore.jpg', tone: 'mint', shop: 'propstore',
+    npcName: '소품가게 사장님 지우', npcEmoji: '🧑',
+    greet: '어서 오세요! 서울 소품 구경하세요 🛍️',
+    desc: '서울 머그컵·키링·강아지 모자를 사고, 가진 소품을 되팔아요.',
+    scenarios: [
+      {
+        id: 'propstore-price', title: '가격 묻기',
+        hint: '물건 값을 물어봐요',
+        npc: '찾으시는 소품 있으세요?',
+        model: '이거 얼마예요?',
+        altModels: ['이거 얼마에요?', '이거 얼마예요', '이거 얼마죠?'],
+        reply: '서울 머그컵은 15쌀알이에요!',
+        rules: [[['이거', '이것', '이 물건', '머그컵', '키링', '모자', '스노우볼'], ['얼마', '가격', '값']]],
+        choices: [
+          { text: '이거 얼마예요?', ok: true },
+          { text: '오늘 날씨가 좋아요.', ok: false },
+          { text: '집에 가고 싶어요.', ok: false },
+        ],
+      },
+      {
+        id: 'propstore-discount', title: '깎아 달라고 하기',
+        hint: '조금 깎아 달라고 말해요',
+        npc: '마음에 드세요? 가격이 궁금하세요?',
+        model: '조금 깎아 주세요.',
+        altModels: ['조금만 깎아 주세요.', '좀 깎아 주세요.', '조금 깎아 줄 수 있어요?'],
+        reply: '첫 손님이라 조금만 깎아 드릴게요! ✨',
+        rules: [[['깎'], ['조금', '좀', '주세요', '줄', '할게요']]],
+        choices: [
+          { text: '조금 깎아 주세요.', ok: true },
+          { text: '간식 하나 주세요.', ok: false },
+          { text: '병원에 가요.', ok: false },
+        ],
+      },
+      {
+        id: 'propstore-sell', title: '되팔기',
+        hint: '가진 소품을 팔고 싶다고 말해요',
+        npc: '혹시 파실 물건도 있으세요?',
+        model: '이거 팔고 싶어요.',
+        altModels: ['이거 팔고 싶어요', '이거 좀 팔고 싶어요.', '이것 팔고 싶어요.'],
+        reply: '네! 확인해 보고 쌀알로 돌려드릴게요!',
+        rules: [[['팔'], ['싶어', '싶어요', '게요', '할게요', '주세요']]],
+        choices: [
+          { text: '이거 팔고 싶어요.', ok: true },
+          { text: '이거 얼마예요?', ok: false },
+          { text: '산책 가자!', ok: false },
+        ],
+      },
     ],
   },
 };

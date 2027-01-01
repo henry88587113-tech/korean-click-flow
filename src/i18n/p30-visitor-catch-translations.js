@@ -406,6 +406,31 @@ const ROWS = {
     "زيّن غرفتك · مجاناً",
     "グッズで自分の部屋を飾る · 無料",
   ],
+  // 🏙️ 2027-01-02 v1.3.0 — 미니 서울 (Mini Seoul) 간판 진입 버튼 (홈 첫 화면)
+  miniSeoulBtn: [
+    "🏙️ 미니 서울 (Mini Seoul)",
+    "🏙️ Mini Seoul",
+    "🏙️ မီနီ ဆိုးလ် (Mini Seoul)",
+    "🏙️ मिनी सियोल (Mini Seoul)",
+    "🏙️ Mini Seoul",
+    "🏙️ Mini Seoul",
+    "🏙️ มินิ โซล (Mini Seoul)",
+    "🏙️ Mini Seúl",
+    "🏙️ ميني سيول",
+    "🏙️ ミニソウル",
+  ],
+  miniSeoulSub: [
+    "강아지샵·소품가게가 있는 픽셀 마을 · 무료",
+    "A pixel village with a puppy shop · Free",
+    "ခွေးဆိုင်နှင့် ပစ္စည်းဆိုင်များပါသော ရွာကလေး · အခမဲ့",
+    "पिल्ला शॉप वाला पिक्सेल गाँव · मुफ़्त",
+    "Ngôi làng pixel có cửa hàng chó con · Miễn phí",
+    "Desa piksel dengan toko anak anjing · Gratis",
+    "หมู่บ้านพิกเซลที่มีร้านลูกสุนัข · ฟรี",
+    "Pueblo pixel con tienda de cachorros · Gratis",
+    "قرية بكسل فيها متجر كلاب · مجاناً",
+    "子犬ショップのあるピクセル村 · 無料",
+  ],
 };
 
 export const P30_TRANSLATIONS = {};
