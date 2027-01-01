@@ -120,26 +120,105 @@ export function normalizeKorean(text) {
     .trim();
 }
 
-// 롤플레잉 채점 — scenario.rules = [ 규칙, 규칙, ... ] · 규칙 = [ 키워드그룹, ... ]
-//   · 규칙 하나의 모든 키워드그룹이 (그룹 안 아무 낱말이나) 말한 문장에 들어 있으면 성공!
-//   · 규칙이 여러 개면 그중 하나만 맞으면 성공(예: "포장해 주세요" 또는 "여기서 마실게요").
-export function judgeReply(scenario, text) {
+// v1.2.1 — 깐깐한 채점 기준 (₩0 · 무료 · 서버 0)
+//   · 모범 문장과의 글자 일치율이 이 값 이상이어야 통과 (+15🍚)
+//   · 마이크 인식 신뢰도(Web Speech API confidence · 0~1)가 실제 숫자(> 0)로 들어온 경우에만 이 값 이상이어야 통과
+//     (미지원 기기·텍스트 입력은 신뢰도 검사를 건너뛴다)
+export const TOWN_PASS_SCORE = 75;
+export const TOWN_MIN_CONFIDENCE = 0.55;
+
+// 글자 편집거리(Levenshtein) — 두 문자열을 같게 만드는 최소 편집(넣기·빼기·바꾸기) 횟수
+export function levenshtein(a, b) {
+  const s = String(a ?? '');
+  const t = String(b ?? '');
+  if (s === t) return 0;
+  if (!s.length) return t.length;
+  if (!t.length) return s.length;
+  let prev = new Array(t.length + 1);
+  for (let j = 0; j <= t.length; j += 1) prev[j] = j;
+  for (let i = 1; i <= s.length; i += 1) {
+    const cur = new Array(t.length + 1);
+    cur[0] = i;
+    for (let j = 1; j <= t.length; j += 1) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = cur;
+  }
+  return prev[t.length];
+}
+
+// 정리한(공백·문장부호 제거) 두 말의 글자 일치율 0~100 정수 %
+export function textSimilarity(a, b) {
+  const x = normalizeKorean(a);
+  const y = normalizeKorean(b);
+  const maxLen = Math.max(x.length, y.length);
+  if (!maxLen) return 0;
+  const d = levenshtein(x, y);
+  return Math.max(0, Math.min(100, Math.round((1 - d / maxLen) * 100)));
+}
+
+// 롤플레잉 채점 (v1.2.1 깐깐 개편) — scenario.rules = [ 규칙, 규칙, ... ] · 규칙 = [ 키워드그룹, ... ]
+//   · 통과(ok: true, +15🍚)는 아래를 모두 만족해야 한다:
+//       1) rules 핵심 표현 충족 — 규칙 하나의 모든 키워드그룹이 (그룹 안 아무 낱말이나) 말한 문장에 들어 있을 것
+//       2) 모범 문장(scenario.model)과의 글자 일치율 >= TOWN_PASS_SCORE(75%)
+//          단, 포장·매장처럼 정반대 정상 표현이 있는 상황은 choices 의 정답 문장·scenario.altModels 도 비교해 최고 일치율을 쓴다
+//       3) opts.confidence(Web Speech API 인식 신뢰도 · 0~1)가 실제 숫자(> 0)면 >= TOWN_MIN_CONFIDENCE(0.55)
+//   · reason: 'empty'(빈 말) · 'wrong'(오답·낮은 일치율 → -5🍚) · 'unclear'(신뢰도만 낮음 → -0🍚 재도전) · 'ok'(정답)
+//   · 반환값: { ok, reason, matched, total, said, score(0~100 정수 %), rulesOk, confidencePct(있을 때만) }
+export function judgeReply(scenario, text, opts) {
   const said = normalizeKorean(text);
   const rules = scenario && Array.isArray(scenario.rules) ? scenario.rules : [];
-  if (!said) return { ok: false, reason: 'empty', matched: 0, total: 1, said };
+  // confidence — 숫자로 바로 넘기거나 { confidence } 객체로 넘길 수 있다
+  const rawConf = typeof opts === 'number' ? opts : opts && typeof opts === 'object' ? opts.confidence : undefined;
+  const conf = Number(rawConf);
+  const hasConf = rawConf !== null && rawConf !== undefined && rawConf !== '' && Number.isFinite(conf) && conf > 0;
+  const confidencePct = hasConf ? Math.round(Math.max(0, Math.min(1, conf)) * 100) : undefined;
+  const withConf = hasConf ? { confidencePct } : {};
+
+  if (!said) return { ok: false, reason: 'empty', matched: 0, total: 1, said, score: 0, rulesOk: false, ...withConf };
+
+  // 비교할 정상 문장들 — 모범 문장 + 대체 정상 문장(altModels) + 보기 중 정답 문장
+  const candidates = [];
+  const addCand = (s) => {
+    const v = normalizeKorean(s);
+    if (v && !candidates.includes(v)) candidates.push(v);
+  };
+  if (scenario && scenario.model) addCand(scenario.model);
+  if (scenario && Array.isArray(scenario.altModels)) scenario.altModels.forEach(addCand);
+  if (scenario && Array.isArray(scenario.choices)) scenario.choices.forEach((c) => c && c.ok && addCand(c.text));
+  let score = 0;
+  for (const cand of candidates) {
+    const d = levenshtein(said, cand);
+    const pct = Math.round((1 - d / Math.max(said.length, cand.length)) * 100);
+    if (pct > score) score = pct;
+    if (score >= 100) break;
+  }
+  score = Math.max(0, Math.min(100, score));
+
+  // rules 핵심 표현 검사 — 규칙 하나를 모두 채우면 충족
   let best = { matched: 0, total: 1 };
+  let rulesOk = false;
   for (const rule of rules) {
     const groups = Array.isArray(rule) ? rule.filter((g) => Array.isArray(g) && g.length) : [];
     if (!groups.length) continue;
     const total = groups.length;
     let matched = 0;
     for (const group of groups) {
-      if (group.some((k) => said.includes(normalizeKorean(k)))) matched += 1;
+      if (group.some((k) => { const key = normalizeKorean(k); return key && said.includes(key); })) matched += 1;
     }
-    if (matched === total) return { ok: true, reason: 'ok', matched, total, said };
+    if (matched === total) {
+      rulesOk = true;
+      best = { matched, total };
+      break;
+    }
     if (matched / total > best.matched / best.total) best = { matched, total };
   }
-  return { ok: false, reason: 'wrong', matched: best.matched, total: best.total, said };
+
+  const base = { matched: best.matched, total: best.total, said, score, rulesOk, ...withConf };
+  if (!rulesOk || score < TOWN_PASS_SCORE) return { ...base, ok: false, reason: 'wrong' };
+  if (hasConf && conf < TOWN_MIN_CONFIDENCE) return { ...base, ok: false, reason: 'unclear' };
+  return { ...base, ok: true, reason: 'ok' };
 }
 
 // 마을 지도 안으로 보정 (가장자리 밖으로 못 나간다)

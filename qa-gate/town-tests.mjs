@@ -1,10 +1,10 @@
-// 2027-01-01 🏘️ 코리언클릭 타운 2단계 (v1.1.97 → v1.1.98 → v1.1.99 → v1.2.0) 회귀 테스트
+// 2027-01-01 🏘️ 코리언클릭 타운 2단계 (v1.1.97 → v1.1.98 → v1.1.99 → v1.2.0 → v1.2.1 깐깐 채점) 회귀 테스트
 //   node qa-gate/town-tests.mjs
 //
 //  ① 파스텔 픽셀 에셋 — town-map.png(3:4) + inside-cafe/bank/conv/hospital.png(4:3) · public/miniroom 3MB 미만
 //  ② 마을 포털 6곳 — 🏠 내 미니룸 · 🏦 쌀알 은행 · ☕ 서울 카페 · 🏪 편의점 · 🏥 병원 · 🏫 학교 (좌표·반경·문·간판·출구)
 //  ③ 롤플레잉 상황 데이터 — 카페·편의점·병원 각 3종 · 정답 보기 정확히 1개 · 모델 문장은 채점 통과
-//  ④ 한국어 채점 judgeReply — 정답/오답/빈칸/공백·문장부호 무시/여러 표현 허용(포장 OR 매장)
+//  ④ 한국어 채점 judgeReply — v1.2.1 깐깐 개편(rules + 모범 문장 일치율 75% + confidence 0.55 · unclear 무차감) · 정답/오답/빈칸/공백·문장부호 무시/대체 정상 답
 //  ⑤ 쌀알 🍚 로직 — 성공 +15(잔액·누적 점수) · 아쉬움 -5(0 아래로 안 내려감) · 기록 townLog 최근 12줄 · 저장/복원
 //  ⑥ 이동·포털 판정 — clampTownPos · stepToward · portalDistance(가로 0.75 보정) · nearestPortal · combineVector
 //  ⑦ 배선 — App /town 라우트 · 내 방 현관문 포털 + 조이스틱 · 마을 지도·입장 버튼·은행·학교·롤플레잉 · SW v1.1.98 · fabVisibility
@@ -114,23 +114,50 @@ const pngSize = (file) => {
   ok("③ 은행 실내 데이터 — 출석·레벨·쌀알·기록", TOWN_BUILDINGS.bank.interior === "inside-bank.png" && TOWN_BUILDINGS.bank.desc.includes("출석") && TOWN_BUILDINGS.bank.desc.includes("레벨") && TOWN_BUILDINGS.bank.desc.includes("쌀알"));
 }
 
-/* ④ 한국어 채점 judgeReply */
+/* ④ 한국어 채점 judgeReply — v1.2.1 깐깐 채점 (rules 핵심 표현 + 모범 문장 글자 일치율 >= 75% + 마이크 confidence >= 0.55) */
 {
   const cafe = TOWN_BUILDINGS.cafe.scenarios;
   const conv = TOWN_BUILDINGS.conv.scenarios;
   const hos = TOWN_BUILDINGS.hospital.scenarios;
   ok("④ normalizeKorean — 소문자·공백·문장부호 제거", T.normalizeKorean("  아이스  아메리카노!! ") === "아이스아메리카노");
-  ok("④ 카페 주문 — 정답", T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요.").ok && T.judgeReply(cafe[0], "커피 한 잔 주세요!").ok && T.judgeReply(cafe[0], "라떼 할게요").ok);
+  ok("④ 기준 상수 — 일치율 75% · 신뢰도 0.55", T.TOWN_PASS_SCORE === 75 && T.TOWN_MIN_CONFIDENCE === 0.55);
+  ok("④ levenshtein 편집거리 — 같은 말 0 · 빈 문자열 길이 · 다른 글자 수", T.levenshtein("가나다", "가나다") === 0 && T.levenshtein("", "abc") === 3 && T.levenshtein("가나다", "가라마") === 2);
+  ok("④ textSimilarity — 같은 말 100% · 완전히 다른 말 0~낮음", T.textSimilarity("아이스 아메리카노 한 잔 주세요.", "아이스 아메리카노 한 잔 주세요") === 100 && T.textSimilarity("가나다", "xyz") === 0 && T.textSimilarity("아이스 아메리카노 한 잔 주세요", "음 아메리카노 뭐지 그냥 주세요 랄랄라") < 75);
+
+  // ★ v1.2.1 브리프 필수 검증 케이스
+  const okOrder = T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요");
+  ok("④ [v1.2.1] '아이스 아메리카노 한 잔 주세요' → ok:true · score>=95", okOrder.ok === true && okOrder.reason === "ok" && okOrder.score >= 95 && okOrder.rulesOk === true, JSON.stringify(okOrder));
+  const sloppy = T.judgeReply(cafe[0], "음 아메리카노 뭐지 그냥 주세요 랄랄라");
+  ok("④ [v1.2.1] 키워드만 끼워 넣은 엉뚱한 문장 → ok:false · reason wrong · score<75 (-5🍚)", sloppy.ok === false && sloppy.reason === "wrong" && sloppy.rulesOk === true && sloppy.score < 75, JSON.stringify(sloppy));
+  const shortOrder = T.judgeReply(cafe[0], "아메리카노 주세요");
+  ok("④ [v1.2.1] '아메리카노 주세요' (너무 짧음·누락) → rules는 맞지만 일치율 < 75 → ok:false · score<75", shortOrder.ok === false && shortOrder.rulesOk === true && shortOrder.score < 75 && shortOrder.score === T.textSimilarity("아메리카노 주세요", cafe[0].model), JSON.stringify(shortOrder));
+  const hereAlt = T.judgeReply(cafe[2], "여기서 마실게요");
+  ok("④ [v1.2.1] '여기서 마실게요' (포장·매장 대체 정답) → ok:true · score>=95", hereAlt.ok === true && hereAlt.score >= 95, JSON.stringify(hereAlt));
+  ok("④ [v1.2.1] '매장에서 먹을게요' 대체 정답도 ok:true", T.judgeReply(cafe[2], "매장에서 먹을게요").ok === true);
+  const confLow = T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요", { confidence: 0.3 });
+  ok("④ [v1.2.1] confidence 0.3 → ok:false · reason 'unclear' · confidencePct 30 · score 100", confLow.ok === false && confLow.reason === "unclear" && confLow.confidencePct === 30 && confLow.score >= 95, JSON.stringify(confLow));
+  const confNone = T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요", { confidence: undefined });
+  ok("④ [v1.2.1] confidence undefined (미지원 기기) → 신뢰도 검사 생략 · 정상 통과 · confidencePct 없음", confNone.ok === true && confNone.confidencePct === undefined, JSON.stringify(confNone));
+  ok("④ [v1.2.1] confidence 0 (미제공) → 생략하고 정상 통과", T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요", { confidence: 0 }).ok === true && T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요", 0).confidencePct === undefined);
+  ok("④ [v1.2.1] confidence 0.55 이상 통과 · 0.54 미만 unclear · 숫자로 바로 넘겨도 동일", T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요", { confidence: 0.55 }).ok === true && T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요", { confidence: 0.54 }).reason === "unclear" && T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요", 0.8).confidencePct === 80);
+  ok("④ [v1.2.1] 오답은 confidence가 낮아도 wrong(-5🍚) — unclear는 내용은 맞고 신뢰도만 낮은 경우", T.judgeReply(cafe[0], "오늘 날씨가 좋아요", { confidence: 0.2 }).reason === "wrong");
+
+  // 기존 규칙 + 깐깐 개편 후 정상/오답
+  ok("④ 카페 주문 — 모범 문장 그대로는 통과 · 살짝 줄인 '아이스 아메리카노 주세요'도 85% 통과", T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요.").ok && T.judgeReply(cafe[0], "아이스 아메리카노 주세요").score === 85 && T.judgeReply(cafe[0], "아이스 아메리카노 주세요").ok);
+  ok("④ 카페 주문 — 모범 문장과 다른 짧은 주문('커피 한 잔 주세요!'·'라떼 할게요')은 일치율 75% 미만으로 아쉬움", !T.judgeReply(cafe[0], "커피 한 잔 주세요!").ok && T.judgeReply(cafe[0], "커피 한 잔 주세요!").score < 75 && !T.judgeReply(cafe[0], "라떼 할게요").ok);
   ok("④ 카페 주문 — 오답", !T.judgeReply(cafe[0], "오늘 날씨가 좋아요.").ok && !T.judgeReply(cafe[0], "아메리카노").ok);
-  ok("④ 카페 사이즈 — 크게/작게/큰 사이즈 모두 통과", T.judgeReply(cafe[1], "큰 사이즈로 주세요").ok && T.judgeReply(cafe[1], "작게 주세요").ok && T.judgeReply(cafe[1], "보통이요").ok);
-  ok("④ 카페 포장·매장 — 둘 중 아무 표현이나 통과(규칙 OR)", T.judgeReply(cafe[2], "포장해 주세요.").ok && T.judgeReply(cafe[2], "여기서 마실게요.").ok && !T.judgeReply(cafe[2], "지하철역이 멀어요.").ok);
-  ok("④ 편의점 삼각김밥 — 정답/오답", T.judgeReply(conv[0], "삼각김밥 두 개 주세요").ok && T.judgeReply(conv[0], "삼각김밥 있어요?").ok && !T.judgeReply(conv[0], "물건이 비싸요").ok);
-  ok("④ 편의점 라면 위치 — 정답/오답", T.judgeReply(conv[1], "컵라면은 어디에 있어요?").ok && T.judgeReply(conv[1], "라면 어디 있어요").ok && !T.judgeReply(conv[1], "라면을 매일 끓여요").ok);
-  ok("④ 편의점 아아·카드 — 주문 규칙 / 계산 규칙 둘 다 통과", T.judgeReply(conv[2], "아이스 아메리카노 한 잔 주세요. 카드로 할게요.").ok && T.judgeReply(conv[2], "아아 한 잔 주세요").ok && T.judgeReply(conv[2], "카드로 할게요").ok && !T.judgeReply(conv[2], "오늘은 집에 가요").ok);
-  ok("④ 병원 증상 3종 — 배가 아파요 / 머리가 아파요 / 열이 나요", T.judgeReply(hos[0], "배가 아파요").ok && T.judgeReply(hos[1], "머리 아파요").ok && T.judgeReply(hos[2], "열이 나요").ok && T.judgeReply(hos[2], "열이 있어요").ok);
+  ok("④ 카페 사이즈 — 큰 사이즈/작게/작은 사이즈로/보통 사이즈로 모두 통과 · '보통이요'는 너무 짧아 아쉬움", T.judgeReply(cafe[1], "큰 사이즈로 주세요").ok && T.judgeReply(cafe[1], "작게 주세요").ok && T.judgeReply(cafe[1], "작은 사이즈로 주세요").ok && T.judgeReply(cafe[1], "보통 사이즈로 주세요").ok && !T.judgeReply(cafe[1], "보통이요").ok);
+  ok("④ 카페 사이즈 — 키워드만 끼워 넣은 엉뚱한 문장은 아쉬움", !T.judgeReply(cafe[1], "음 큰 사이즈로 뭐지 그냥 주세요 랄랄라").ok && T.judgeReply(cafe[1], "음 큰 사이즈로 뭐지 그냥 주세요 랄랄라").score < 75);
+  ok("④ 카페 포장·매장 — 포장해 주세요/여기서 마실게요 모두 통과 · 상관없는 말은 아쉬움", T.judgeReply(cafe[2], "포장해 주세요.").ok && T.judgeReply(cafe[2], "여기서 마실게요.").ok && !T.judgeReply(cafe[2], "지하철역이 멀어요.").ok && !T.judgeReply(cafe[2], "포장 뭐지 그냥 주세요 랄랄라").ok);
+  ok("④ 편의점 삼각김밥 — 모범 문장 통과 · 개수 없는 '삼각김밥 있어요?'는 일치율 56%로 아쉬움 · 오답", T.judgeReply(conv[0], "삼각김밥 두 개 주세요").ok && !T.judgeReply(conv[0], "삼각김밥 있어요?").ok && T.judgeReply(conv[0], "삼각김밥 있어요?").score < 75 && !T.judgeReply(conv[0], "물건이 비싸요").ok);
+  ok("④ 편의점 라면 위치 — 모범 문장·'라면 어디에 있어요?' 통과 · '라면 어디 있어요'는 70%로 아쉬움 · 오답", T.judgeReply(conv[1], "컵라면은 어디에 있어요?").ok && T.judgeReply(conv[1], "라면 어디에 있어요?").ok && !T.judgeReply(conv[1], "라면 어디 있어요").ok && !T.judgeReply(conv[1], "라면을 매일 끓여요").ok);
+  ok("④ 편의점 아아·카드 — 주문+결제를 다 갖춘 모범 문장만 통과 · 한쪽만 말하면 아쉬움", T.judgeReply(conv[2], "아이스 아메리카노 한 잔 주세요. 카드로 할게요.").ok && !T.judgeReply(conv[2], "아이스 아메리카노 한 잔 주세요").ok && !T.judgeReply(conv[2], "아아 한 잔 주세요").ok && !T.judgeReply(conv[2], "카드로 할게요").ok && !T.judgeReply(conv[2], "오늘은 집에 가요").ok);
+  ok("④ 병원 증상 3종 — 배가 아파요 / 머리가 아파요 / 열이 나요·열이 있어요·열이 높아요", T.judgeReply(hos[0], "배가 아파요").ok && T.judgeReply(hos[1], "머리 아파요").ok && T.judgeReply(hos[2], "열이 나요").ok && T.judgeReply(hos[2], "열이 있어요").ok && T.judgeReply(hos[2], "열이 높아요").ok);
   ok("④ 병원 오답 — 배가 고파요 · 머리가 길어요 · 밥을 먹었어요", !T.judgeReply(hos[0], "배가 고파요").ok && !T.judgeReply(hos[1], "머리가 길어요").ok && !T.judgeReply(hos[2], "밥을 먹었어요").ok);
-  ok("④ 빈 말·공백은 empty(차감 없이 다시 말하기 안내)", T.judgeReply(hos[0], "   ").reason === "empty" && T.judgeReply(hos[0], "").reason === "empty" && T.judgeReply(null, "배가 아파요").ok === false);
+  ok("④ 빈 말·공백은 empty(차감 없이 다시 말하기 안내) · score 0", T.judgeReply(hos[0], "   ").reason === "empty" && T.judgeReply(hos[0], "").reason === "empty" && T.judgeReply(hos[0], "").score === 0 && T.judgeReply(null, "배가 아파요").ok === false);
   ok("④ 잘못된 rules 도 방어", T.judgeReply({ rules: null }, "배가 아파요").ok === false);
+  ok("④ 반환값 — 모든 판정에 score(0~100 정수) 포함 · confidencePct는 있을 때만", [okOrder, sloppy, shortOrder, hereAlt, confLow, confNone].every((j) => Number.isInteger(j.score) && j.score >= 0 && j.score <= 100) && confLow.confidencePct === 30 && confNone.confidencePct === undefined);
+  ok("④ altModels — 정반대·동의 정상 답이 있는 상황(사이즈·포장/매장·열)에만 설정", Array.isArray(cafe[1].altModels) && Array.isArray(cafe[2].altModels) && Array.isArray(hos[2].altModels) && cafe[1].altModels.includes("작게 주세요.") && cafe[2].altModels.includes("여기서 마실게요.") && cafe[2].altModels.includes("매장에서 먹을게요.") && !cafe[0].altModels);
 }
 
 /* ⑤ 쌀알 🍚 로직 — 기존 kcf_miniroom_v1 상태와 연동 */
@@ -223,13 +250,13 @@ const pngSize = (file) => {
   ok("⑦ TownRoleplay — Web Speech API(ko-KR) 마이크 + speechSynthesis 듣기/0.7배속", RP.includes("window.SpeechRecognition || window.webkitSpeechRecognition") && RP.includes('rec.lang = "ko-KR"') && RP.includes("speakKorean(sc.model, 0.7)") && RP.includes("speakKorean(npcLine, 1)") && RP.includes("micSupported()"));
   ok("⑦ TownRoleplay — 마이크 미지원·권한 거부·무음이면 텍스트·보기 폴백 안내", RP.includes("마이크 권한이 꺼져 있어요") && RP.includes("잘 안 들렸어요") && RP.includes("이 기기에서는 마이크를 쓸 수 없어요"));
   ok("⑦ TownRoleplay — 채점 결과 data-ok/data-amount · +15/-5🍚 문구", RP.includes('data-testid="town-result"') && RP.includes("data-ok={result.ok ? \"1\" : \"0\"}") && RP.includes("data-amount={result.amount}") && RP.includes("+{TOWN_REWARD_RICE}🍚") && RP.includes("-{TOWN_PENALTY_RICE}🍚") && RP.includes("`+${result.amount}🍚`") && RP.includes("`-${result.amount}🍚`"));
-  ok("⑦ TownRoleplay — judgeReply 채점 사용 · 빈 입력은 차감 없이 안내", RP.includes("judgeReply(sc, value)") && RP.includes("j.reason === \"empty\"") && RP.includes("한 글자라도 말하거나 써 주세요!"));
+  ok("⑦ TownRoleplay — judgeReply 채점 사용(+confidence 전달) · 빈 입력은 차감 없이 안내", RP.includes("judgeReply(sc, value, confidence === undefined || confidence === null ? undefined : { confidence })") && RP.includes("j.reason === \"empty\"") && RP.includes("한 글자라도 말하거나 써 주세요!"));
 
   const F = await import("../src/lib/fabVisibility.js");
   ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 정확히 malmunclick-v1.2.0", SW.includes("const CACHE = 'malmunclick-v1.2.0';"));
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.2.1", SW.includes("const CACHE = 'malmunclick-v1.2.1';"));
   ok("⑦ SW 변경 주석 — v1.1.99 풀블리드 오버레이 · 1줄 반투명 상단 바 · 버튼 접기", SW.includes("(v1.1.99)") && SW.includes("풀블리드") && SW.includes("버튼 접기") && SW.includes("full-cafe.jpg"));
   ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
   ok("⑦ SW 변경 주석 — v1.1.98 스프라이트 걷기 · 접지 그림자 · 원근 · 깊이 정렬 · 문 전환", SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("접지 그림자") && SW.includes("문 전환"));
@@ -316,8 +343,40 @@ const pngSize = (file) => {
   ok("⑩ App — 리다이렉트가 쿼리·해시를 그대로 유지", APP.includes("const RecruitLegacyRedirect = () => {") && APP.includes("search: loc.search") && APP.includes("hash: loc.hash"));
 
   // ⑥ SW v1.2.0 + viewport
-  ok("⑩ SW 캐시 정확히 malmunclick-v1.2.0 · v1.2.0 변경 주석", SW.includes("const CACHE = 'malmunclick-v1.2.0';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
+  ok("⑩ SW 캐시 정확히 malmunclick-v1.2.1 · v1.2.0 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.2.1';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
   ok("⑩ index.html viewport — interactive-widget=resizes-content", HTML.includes("interactive-widget=resizes-content"));
+}
+
+/* ⑪ v1.2.1 — 🎯 타운 발음 채점 깐깐하게 개편 (₩0 · 유료 API 0 · Firestore 규칙 변경 0) */
+{
+  const RP = src("components/town/TownRoleplay.jsx");
+  const SW = read("public/sw.js");
+  const LIB = src("lib/town.js");
+
+  // ① 채점 로직 — 편집거리 기반 일치율 + confidence + unclear
+  ok("⑪ lib/town — Levenshtein 편집거리·textSimilarity·기준 상수 내보냄", LIB.includes("export function levenshtein(") && LIB.includes("export function textSimilarity(") && LIB.includes("export const TOWN_PASS_SCORE = 75;") && LIB.includes("export const TOWN_MIN_CONFIDENCE = 0.55;"));
+  ok("⑪ lib/town — score(0~100 정수 %)·confidencePct(있을 때만) 반환", LIB.includes("score = Math.max(0, Math.min(100, score));") && LIB.includes("const confidencePct = hasConf ? Math.round(Math.max(0, Math.min(1, conf)) * 100) : undefined;") && LIB.includes("const withConf = hasConf ? { confidencePct } : {};"));
+  ok("⑪ lib/town — 통과 기준: rulesOk && score >= TOWN_PASS_SCORE · confidence는 >0 숫자일 때만 검사", LIB.includes("if (!rulesOk || score < TOWN_PASS_SCORE) return { ...base, ok: false, reason: 'wrong' };") && LIB.includes("if (hasConf && conf < TOWN_MIN_CONFIDENCE) return { ...base, ok: false, reason: 'unclear' };") && LIB.includes("conf > 0"));
+  ok("⑪ lib/town — altModels·choices 정답 문장도 비교 후보에 포함(최고 일치율)", LIB.includes("Array.isArray(scenario.altModels)") && LIB.includes("scenario.choices.forEach((c) => c && c.ok && addCand(c.text))") && LIB.includes("if (pct > score) score = pct;"));
+
+  // ② UI — 표시·배지·안내 문구
+  ok("⑪ TownRoleplay — TOWN_PASS_SCORE·TOWN_MIN_CONFIDENCE 가져와 채점·표시에 사용", RP.includes("TOWN_MIN_CONFIDENCE, TOWN_PASS_SCORE") && RP.includes("{ confidence }") && RP.includes("score: j.score ?? 0") && RP.includes("confidencePct: j.confidencePct"));
+  ok("⑪ TownRoleplay — 결과 카드 안 작은 일치율 배지(town-score-badge) + data-reason/data-score", RP.includes('data-testid="town-score-badge"') && RP.includes("data-reason={resultReason}") && RP.includes("data-score={result.score ?? 0}"));
+  ok("⑪ TownRoleplay — 정답 배지 '일치율 N%' · 아쉬움 배지 '일치율 N% · 기준 75%' · 흐릿함 배지 '조금 더 또박또박 말해 보세요!'", RP.includes("`일치율 ${result.score ?? 0}%`") && RP.includes("`일치율 ${result.score ?? 0}% · 기준 ${TOWN_PASS_SCORE}%`") && RP.includes('"조금 더 또박또박 말해 보세요!"'));
+  ok("⑪ TownRoleplay — 흐릿함(unclear)은 신뢰도 % 안내 · 차감 없음(amount 0) · 다시 말하기", RP.includes("인식 신뢰도 {result.confidencePct}% · 기준 {Math.round(TOWN_MIN_CONFIDENCE * 100)}%") && RP.includes("reason: \"unclear\", amount: 0, rice") && RP.includes("아직 잘 안 들렸어요! 차감 없이 다시 말해 봐요"));
+  ok("⑪ TownRoleplay — unclear에서는 onFail(차감)을 호출하지 않는다", (() => {
+    const i = RP.indexOf('else if (j.reason === "unclear")');
+    const k = RP.indexOf("} else {", i);
+    return i > 0 && k > i && !RP.slice(i, k).includes("onFail");
+  })());
+  ok("⑪ TownRoleplay — 오답은 기존처럼 onFail(-5🍚) · 정답은 onSuccess(+15🍚)", RP.includes("onSuccess?.(building, `${sc.title} 성공`)") && RP.includes("onFail?.(building, `${sc.title} 다시 도전`)") && RP.includes("reason: \"wrong\", amount: r.amount"));
+  ok("⑪ TownRoleplay — 마이크 res.confidence를 숫자(>0)일 때만 꺼내 submit에 전달", RP.includes("typeof alt.confidence === \"number\"") && RP.includes("alt.confidence > 0 ? alt.confidence : undefined") && RP.includes("submitRef.current?.(said, conf)"));
+  ok("⑪ TownRoleplay — 규칙 줄 솔직 안내: 일치율 75% 이상 +15🍚 · 미만 -5🍚 (0 아래 방지 문구 유지)", RP.includes("일치율 {TOWN_PASS_SCORE}% 이상 +{TOWN_REWARD_RICE}🍚 · 미만 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)"));
+  ok("⑪ TownRoleplay — v1.2.0 슬림 1층 결과 카드 구조 유지(배지·data 속성만 추가)", RP.includes('data-testid="town-result"') && RP.includes("kcf-rp-result rounded-[20px] border-2 px-3 py-2.5") && RP.includes("max-h-[72dvh]") && RP.includes('(result ? "h-[32%]" : "h-[50%]")'));
+
+  // ③ SW v1.2.1
+  ok("⑪ SW — 캐시 malmunclick-v1.2.1 + v1.2.1 변경 주석(깐깐·일치율·unclear·score)", SW.includes("const CACHE = 'malmunclick-v1.2.1';") && SW.includes("(v1.2.1)") && SW.includes("깐깐") && SW.includes("일치율") && SW.includes("unclear") && SW.includes("score") && SW.includes("malmunclick-v1.2.1"));
+  ok("⑪ SW — 이전 버전(v1.2.0) 주석 보존", SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
 }
 
 /* ⑧ 안전 원칙 — 금지어 0 · 결제 UI 0 · 서버 0 · 개인정보 0 · 비현금 안내 */

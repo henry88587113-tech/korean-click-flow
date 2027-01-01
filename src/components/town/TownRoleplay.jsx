@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { judgeReply, micSupported, speakKorean } from "@/lib/town";
+import { judgeReply, micSupported, speakKorean, TOWN_MIN_CONFIDENCE, TOWN_PASS_SCORE } from "@/lib/town";
 import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
 
 // 🗣️ 마을 건물 롤플레잉(서울 카페 · 편의점 · 병원) — 무료 마이크 한국어 말하기 + 텍스트·선택지 폴백
@@ -10,6 +10,9 @@ import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
 //   · v1.2.0 결과 상태 수리: +15🍚 / -5🍚 결과가 떠 있으면 1·2·3단계 칩과 "이렇게 말해요" 카드를 자동으로 숨기고
 //     하단에 슬림한 1층 결과 카드(점수·정답/오답·내가 말한 것·지금 쌀알·다음 상황/다시 연습)만 띄운다
 //     → 화면 상단~중앙 65%+ 가 바리스타·캐릭터·배경으로 시원하게 보인다 (짧은 화면은 TOWN_CSS 미디어 쿼리로 컴팩트)
+//   · v1.2.1 깐깐 채점: rules 핵심 표현 + 모범 문장 글자 일치율 75% 이상 + (마이크 신뢰도가 들어오면) 0.55 이상 → +15🍚
+//     결과 카드에 작은 배지로 일치율 % 표시(정답 "일치율 94%" · 아쉬움 "일치율 52% · 기준 75%" · 흐릿함 "조금 더 또박또박 말해 보세요!")
+//     · 오답·낮은 일치율(wrong) = -5🍚 · 인식 신뢰도만 낮아 흐릿하게 들린 경우(unclear) = -0🍚 재도전 안내 · 정답 보기 제출은 그대로 100% 통과
 //   · 🎤 말해 보기 → Web Speech API(ko-KR · 무료 · 서버 0) → judgeReply 채점
 //   · 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다 · onSuccess/onFail 이 기존 미니룸 상태에 반영)
 //   · 마이크 미지원·권한 거부·무음이면 직접 쓰기 입력과 보기(선택지)로 그대로 연습할 수 있다.
@@ -59,25 +62,32 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
 
   useEffect(() => () => clearMic(), []);
 
-  // 채점 → 성공(+15🍚) / 아쉬움(-5🍚) 을 기존 미니룸 상태에 반영
-  const submit = (raw) => {
+  // 채점(v1.2.1 깐깐 개편) → 통과(+15🍚) · 오답(-5🍚) · 흐릿함(unclear · -0🍚 재도전)
+  //   · confidence = Web Speech API res.confidence(0~1) — 없으면(미지원 기기·직접 쓰기) 신뢰도 검사 생략
+  const submit = (raw, confidence) => {
     if (resultRef.current) return;
     const value = String(raw ?? "").trim();
-    const j = judgeReply(sc, value);
+    const j = judgeReply(sc, value, confidence === undefined || confidence === null ? undefined : { confidence });
     if (j.reason === "empty") {
       setNote("한 글자라도 말하거나 써 주세요!");
       return;
     }
     setNote("");
     const said = value.slice(0, 80);
+    const base = { said, score: j.score ?? 0, confidencePct: j.confidencePct };
     if (j.ok) {
       const r = onSuccess?.(building, `${sc.title} 성공`) || { amount: TOWN_REWARD_RICE, rice };
-      const next = { ok: true, said, amount: r.amount, rice: r.rice };
+      const next = { ...base, ok: true, reason: "ok", amount: r.amount, rice: r.rice };
+      resultRef.current = next;
+      setResult(next);
+    } else if (j.reason === "unclear") {
+      // 마이크 인식 신뢰도만 낮아 소리가 흐릿하게 들린 경우 — 쌀알 차감 없이 다시 말하기 안내
+      const next = { ...base, ok: false, reason: "unclear", amount: 0, rice };
       resultRef.current = next;
       setResult(next);
     } else {
       const r = onFail?.(building, `${sc.title} 다시 도전`) || { amount: 0, rice };
-      const next = { ok: false, said, amount: r.amount, rice: r.rice };
+      const next = { ...base, ok: false, reason: "wrong", amount: r.amount, rice: r.rice };
       resultRef.current = next;
       setResult(next);
     }
@@ -128,9 +138,13 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
       }
     };
     rec.onresult = (ev) => {
-      const said = (ev && ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || "";
+      const res = ev && ev.results && ev.results[0];
+      const alt = res && res[0];
+      const said = (alt && alt.transcript) || "";
+      // 인식 신뢰도(0~1) — 실제 숫자(> 0)로 들어온 기기에서만 채점에 반영 · 미제공 기기는 undefined
+      const conf = alt && typeof alt.confidence === "number" && Number.isFinite(alt.confidence) && alt.confidence > 0 ? alt.confidence : undefined;
       finish();
-      submitRef.current?.(said);
+      submitRef.current?.(said, conf);
     };
     rec.onerror = (ev) => {
       const code = (ev && ev.error) || "unknown";
@@ -183,6 +197,15 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
 
   const npcLine = result && result.ok && sc.reply ? sc.reply : sc.npc;
   const fallbackOpen = showFallback || Boolean(note);
+  const resultReason = result ? result.reason || (result.ok ? "ok" : "wrong") : null;
+  const resultUnclear = resultReason === "unclear";
+  const scoreBadge = !result
+    ? ""
+    : result.ok
+      ? `일치율 ${result.score ?? 0}%`
+      : resultUnclear
+        ? "조금 더 또박또박 말해 보세요!"
+        : `일치율 ${result.score ?? 0}% · 기준 ${TOWN_PASS_SCORE}%`;
 
   const collapseBtn = (
     <button
@@ -252,17 +275,24 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
                 data-testid="town-result"
                 data-ok={result.ok ? "1" : "0"}
                 data-amount={result.amount}
+                data-reason={resultReason}
+                data-score={result.score ?? 0}
+                data-confidence-pct={result.confidencePct === undefined ? "" : result.confidencePct}
                 aria-live="polite"
                 className={
                   "kcf-rp-result rounded-[20px] border-2 px-3 py-2.5 shadow-[0_12px_28px_-14px_rgba(15,23,42,0.6)] backdrop-blur-md " +
-                  (result.ok ? "border-emerald-300 bg-emerald-50/95" : "border-rose-200 bg-rose-50/95")
+                  (result.ok
+                    ? "border-emerald-300 bg-emerald-50/95"
+                    : resultUnclear
+                      ? "border-amber-300 bg-amber-50/95"
+                      : "border-rose-200 bg-rose-50/95")
                 }
               >
                 <div className="flex items-center gap-2.5">
                   <p
                     className={
                       "shrink-0 text-[30px] font-black leading-none tabular-nums " +
-                      (result.ok ? "text-emerald-600" : "text-rose-500")
+                      (result.ok ? "text-emerald-600" : resultUnclear ? "text-amber-600" : "text-rose-500")
                     }
                   >
                     {result.ok ? `+${result.amount}🍚` : result.amount === 0 ? "0🍚" : `-${result.amount}🍚`}
@@ -271,10 +301,32 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
                     <p className="break-keep text-[13px] font-black leading-tight text-slate-800">
                       {result.ok
                         ? "정확해요! 아주 좋아요 🎉"
-                        : result.amount === 0
-                          ? "아쉬워요! 쌀알이 없어서 차감은 없었어요 💪"
-                          : "아쉬워요! 괜찮아요, 다시 해 봐요 💪"}
+                        : resultUnclear
+                          ? "아직 잘 안 들렸어요! 차감 없이 다시 말해 봐요 💪"
+                          : result.amount === 0
+                            ? "아쉬워요! 쌀알이 없어서 차감은 없었어요 💪"
+                            : "아쉬워요! 괜찮아요, 다시 해 봐요 💪"}
                     </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span
+                        data-testid="town-score-badge"
+                        className={
+                          "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-black leading-none " +
+                          (result.ok
+                            ? "border-emerald-300 bg-emerald-100 text-emerald-800"
+                            : resultUnclear
+                              ? "border-amber-300 bg-amber-100 text-amber-800"
+                              : "border-rose-300 bg-rose-100 text-rose-700")
+                        }
+                      >
+                        {scoreBadge}
+                      </span>
+                      {resultUnclear && result.confidencePct !== undefined ? (
+                        <span className="text-[10.5px] font-black leading-none text-amber-700/80">
+                          인식 신뢰도 {result.confidencePct}% · 기준 {Math.round(TOWN_MIN_CONFIDENCE * 100)}%
+                        </span>
+                      ) : null}
+                    </div>
                     <p className="mt-1 line-clamp-2 break-keep text-[11.5px] font-bold leading-snug text-slate-500">내가 말한 것: “{result.said}”</p>
                     <p className="mt-0.5 text-[11.5px] font-black text-slate-500">🍚 지금 {result.rice}쌀알</p>
                   </div>
@@ -394,7 +446,7 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
                   data-testid="town-rule-line"
                   className="kcf-rp-rule mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]"
                 >
-                  성공하면 +{TOWN_REWARD_RICE}🍚 · 아쉬우면 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)
+                  일치율 {TOWN_PASS_SCORE}% 이상 +{TOWN_REWARD_RICE}🍚 · 미만 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)
                 </p>
 
                 {/* 마이크가 안 되면 직접 쓰기·보기 — 평소엔 접혀 있고, 필요할 때 펼친다 */}
