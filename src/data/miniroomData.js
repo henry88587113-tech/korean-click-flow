@@ -1,4 +1,4 @@
-// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.96 · 2027-01-01) — 정적 데이터
+// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.98 · 2027-01-01) — 정적 데이터
 //
 // · 아트 에셋: public/miniroom/*.png (images CLI 로 1회 제작한 정적 파일 · 추가 비용 ₩0)
 // · 공개 명단은 전부 익명화된 표기(앞글자+국기 또는 이름만) — 이메일·전화번호·생년월일·전체 실명 0
@@ -23,9 +23,13 @@ export const MINIROOM_PROPS = [
 export const MINIROOM_PROP_MAP = Object.fromEntries(MINIROOM_PROPS.map((p) => [p.id, p]));
 
 // 미니미 캐릭터 2종 (한복 / 후드티)
+//   · img    = 서 있는 일러스트(친구 방 목록 썸네일용 · 그대로 보존)
+//   · sprite = v1.1.98 걷기 스프라이트 시트(5열 idle+걷기 4프레임 × 4행 앞·뒤·왼·오른 · scripts/gen_walk_sprites.py 로 그린 ₩0 정적 PNG)
+//   · w      = 방 무대 너비 대비 캐릭터 너비(%) — 발밑 그림자·원근 스케일은 MiniRoomStage 가 계산
+export const MINIROOM_SPRITE = { cols: 5, rows: 4, frameW: 32, frameH: 46, scale: 4, aspect: 46 / 32 };
 export const MINIROOM_CHARS = [
-  { id: 'char-hanbok', emoji: '👧', name: '한복 미니미', img: 'char-hanbok.png', w: 15 },
-  { id: 'char-hoodie', emoji: '🧑', name: '후드티 미니미', img: 'char-hoodie.png', w: 15.5 },
+  { id: 'char-hanbok', emoji: '👧', name: '한복 미니미', img: 'char-hanbok.png', sprite: 'sprite-hanbok.png', w: 15 },
+  { id: 'char-hoodie', emoji: '🧑', name: '후드티 미니미', img: 'char-hoodie.png', sprite: 'sprite-hoodie.png', w: 15.5 },
 ];
 export const MINIROOM_CHAR_MAP = Object.fromEntries(MINIROOM_CHARS.map((c) => [c.id, c]));
 

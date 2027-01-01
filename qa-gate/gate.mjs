@@ -1139,4 +1139,22 @@ console.log("== 27) 🏘️ 코리언클릭 타운 2단계 회귀 테스트(마�
   }
 }
 
+console.log("== 28) 🚶 2D 스프라이트 걷기·원근·깊이·문 전환 회귀 테스트(스프라이트 시트·발끝 지면선·문 높이 비율·충돌·전환 연출 · SW v1.1.98)");
+{
+  // 2027-01-01 신규 — v1.1.98 · sprite-hanbok/sprite-hoodie.png(5열×4행) · 접지 그림자 · y 보간 원근 스케일
+  //                  · y 깊이 정렬(내 방 소품·마을 분수대/나무) · 건물·분수대 충돌 + 벽 미끄러짐 · 문 페이드+확대 전환 · ₩0
+  const run = spawnSync(process.execPath, ['qa-gate/walk-motion-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🚶 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('걷기 모션·원근·문 전환', `회귀 테스트 실패 — ${lines.join(' / ') || 'walk-motion-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

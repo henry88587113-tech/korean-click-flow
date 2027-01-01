@@ -1,4 +1,4 @@
-// 🏘️ 코리언클릭 타운 (v1.1.97 · 2027-01-01) — ZEP 스타일 픽셀 마을 정적 데이터
+// 🏘️ 코리언클릭 타운 (v1.1.98 · 2027-01-01) — ZEP 스타일 픽셀 마을 정적 데이터
 //
 // · 아트 에셋: public/miniroom/town-map.png (마을 지도 1장) · inside-*.png (건물 실내 4장) — images CLI 1회 제작 정적 파일 · 추가 비용 ₩0
 // · 기존 A안 싸이월드 레트로 파스텔 픽셀 감성 그대로 · 공개 데이터에 개인정보 0
@@ -18,35 +18,45 @@ export const TOWN_SAFETY_LINE = '쌀알 🍚은 방 꾸미기·체험 전용 무
 //   · r      : 입장 반경 (지도 % · 가로는 0.75 배로 보정해 잰다)
 //   · badge  : 건물 위에 뜨는 이름 간판 핀 (지도 %)
 //   · door   : 문(건물 입구) 터치 영역 — 가운데 좌표와 너비·높이 (지도 %)
+//   · doorH  : 그림에 그려진 실제 문 높이(지도 높이 %) — v1.1.98 캐릭터 키가 문 높이의 ~75~90% 가 되게 맞춘다
 //   · exit   : 건물에서 나오면 서는 자리 (지도 %)
 export const TOWN_PORTALS = [
   {
     id: 'home', emoji: '🏠', name: '내 미니룸', sub: '내 방으로 돌아가기',
-    x: 45, y: 84, r: 7, badge: { x: 50, y: 66 }, door: { x: 45, y: 81, w: 13, h: 12 }, exit: { x: 45, y: 92 },
+    x: 45, y: 84, r: 7, doorH: 6.2, badge: { x: 50, y: 66 }, door: { x: 45, y: 81, w: 13, h: 12 }, exit: { x: 45, y: 92 },
   },
   {
     id: 'bank', emoji: '🏦', name: '쌀알 은행', sub: '출석·레벨·쌀알·기록 보기',
-    x: 76, y: 65, r: 8, badge: { x: 82, y: 47 }, door: { x: 77, y: 63, w: 16, h: 12 }, exit: { x: 72, y: 76 },
+    x: 76, y: 65, r: 8, doorH: 5.4, badge: { x: 82, y: 47 }, door: { x: 77, y: 63, w: 16, h: 12 }, exit: { x: 72, y: 76 },
   },
   {
     id: 'cafe', emoji: '☕', name: '서울 카페', sub: '마이크로 한국어 주문 · 성공 +15🍚',
-    x: 26, y: 66, r: 8, badge: { x: 19, y: 47 }, door: { x: 25, y: 63, w: 16, h: 12 }, exit: { x: 31, y: 77 },
+    x: 26, y: 66, r: 8, doorH: 7.0, badge: { x: 19, y: 47 }, door: { x: 25, y: 63, w: 16, h: 12 }, exit: { x: 24.5, y: 75 },
   },
   {
     id: 'conv', emoji: '🏪', name: '편의점', sub: '삼각김밥·라면·아아 주문 · 성공 +15🍚',
-    x: 26, y: 42, r: 8, badge: { x: 19, y: 25 }, door: { x: 26, y: 40, w: 16, h: 12 }, exit: { x: 29, y: 52 },
+    x: 26, y: 42, r: 8, doorH: 5.4, badge: { x: 19, y: 25 }, door: { x: 26, y: 40, w: 16, h: 12 }, exit: { x: 37, y: 45.5 },
   },
   {
     id: 'hospital', emoji: '🏥', name: '병원', sub: '증상 말하기 · 성공 +15🍚',
-    x: 74, y: 43, r: 8, badge: { x: 82, y: 24 }, door: { x: 75, y: 41, w: 15, h: 12 }, exit: { x: 72, y: 53 },
+    x: 74, y: 43, r: 8, doorH: 4.4, badge: { x: 82, y: 24 }, door: { x: 75, y: 41, w: 15, h: 12 }, exit: { x: 64.5, y: 47 },
   },
   {
     id: 'school', emoji: '🏫', name: '학교', sub: '말문클릭 학습 게임 바로 가기',
-    x: 47, y: 30, r: 8, badge: { x: 50, y: 8.5 }, door: { x: 47, y: 28, w: 15, h: 12 }, exit: { x: 48, y: 41 },
+    x: 47, y: 30, r: 8, doorH: 4.8, badge: { x: 50, y: 8.5 }, door: { x: 47, y: 28, w: 15, h: 12 }, exit: { x: 48, y: 41 },
   },
 ];
 
 export const TOWN_PORTAL_MAP = Object.fromEntries(TOWN_PORTALS.map((p) => [p.id, p]));
+
+// 🎭 v1.1.98 앞·뒤 가림(깊이 정렬)용 마을 앞쪽 소품 — town-map.png 에서 그대로 떠낸 정적 PNG(추가 비용 ₩0)
+//   · box    : 지도(768×1024) 기준 위치 % — 원본 지도와 같은 자리에 겹쳐 둔다
+//   · baseY  : 이 소품의 발밑(지도 높이 %) — 캐릭터가 이보다 위(y가 작음)면 소품이 캐릭터를 가린다
+//   · town-map.png 위에 같은 그림을 한 겹 더 얹는 방식이라 이음새가 보이지 않는다.
+export const TOWN_OCCLUDERS = [
+  { id: 'fountain', img: 'town-fg-fountain.png', box: { left: 40, top: 41, w: 22, h: 14 }, baseY: 53.6 },
+  { id: 'tree-home', img: 'town-fg-tree.png', box: { left: 68, top: 78, w: 22, h: 14 }, baseY: 91.2 },
+];
 
 // 🎤 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다)
 export const TOWN_REWARD_RICE = 15;

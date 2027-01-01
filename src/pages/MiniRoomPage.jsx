@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import MiniRoomStage from "@/components/miniroom/MiniRoomStage";
+import DoorTransition, { DOOR_FX_MS } from "@/components/miniroom/DoorTransition";
 import MiniRoomShopSheet from "@/components/miniroom/MiniRoomShopSheet";
 import MiniRoomEarnSheet from "@/components/miniroom/MiniRoomEarnSheet";
 import MiniRoomQuizSheet from "@/components/miniroom/MiniRoomQuizSheet";
@@ -45,20 +46,21 @@ import {
 } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
-// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.96 · 2027-01-01)
+// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.98 · 2027-01-01)
 //   · #/miniroom        = 내 방(무료 체험 방) — 꾸미기 · 소품 상점 · 방명록 · 미니 퀴즈 · 친구 방
 //   · #/miniroom/:id    = 친구 방 구경(읽기 전용) + 방명록·응원 + [🎮 나도 내 방 만들기 · 무료] 바이럴 루프
 //   · 100% 무료 · 현금 결제 0 · 이 기기(localStorage)에만 저장 · 공개 명단은 전부 익명 표기(개인정보 0)
 //   · 쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트이며 현금·상품권으로 전환되지 않는다.
-//   · v1.1.96 🚶 미니미 자동 산책·터치 이동(아장아장 걷기 + 도착 흔들흔들 + 발먼지) · 소품 디테일(라면 김·시바 Zzz/숨쉬기·조명 glow·화분 살랑·태극기 팔랑)
+//   · v1.1.96 🚶 미니미 자동 산책·터치 이동(도착 흔들흔들 + 발먼지) · 소품 디테일(라면 김·시바 Zzz/숨쉬기·조명 glow·화분 살랑·태극기 팔랑)
+//   · v1.1.98 🚶 진짜 걷기 스프라이트(앞·뒤·왼·오른 × 걷기 4프레임 · 다리·팔 교대) + 발밑 접지 그림자 + y 깊이 정렬 + 원근 스케일 + 🚪 문 페이드·확대 전환
 
 const MINIROOM_CSS = `
-@keyframes kcfMrBreathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5%) scale(1.015, 0.99); } }
+@keyframes kcfMrBreathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.02); } }
 .kcf-mr-breathe { animation: kcfMrBreathe 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes kcfMrJump { 0% { transform: translateY(0) scale(1); } 22% { transform: translateY(-15%) scale(1.06, 0.94); } 48% { transform: translateY(0) scale(0.96, 1.05); } 68% { transform: translateY(-7%) scale(1.02, 0.98); } 100% { transform: translateY(0) scale(1); } }
 .kcf-mr-jump { animation: kcfMrJump 0.8s ease-out 1; transform-origin: 50% 100%; }
-@keyframes kcfMrWalk { 0%, 100% { transform: translateY(0) rotate(-3.5deg); } 50% { transform: translateY(-5.5%) rotate(3.5deg); } }
-.kcf-mr-walk { animation: kcfMrWalk 0.34s ease-in-out infinite; transform-origin: 50% 100%; }
+/* v1.1.98 걷기는 통째로 흔드는 대신 스프라이트 4프레임이 실제로 다리를 번갈아 디딘다 — .kcf-mr-walk 는 상태 표시용 */
+.kcf-mr-walk .kcf-mr-sprite { will-change: background-position; }
 @keyframes kcfMrWiggle { 0%, 100% { transform: rotate(0deg) scale(1); } 20% { transform: rotate(-6deg) scale(1.03); } 45% { transform: rotate(6deg) scale(1.03); } 70% { transform: rotate(-3deg) scale(1.01); } }
 .kcf-mr-wiggle { animation: kcfMrWiggle 0.62s ease-in-out 1; transform-origin: 50% 100%; }
 @keyframes kcfMrPuff { 0% { transform: translate(0, 0) scale(0.5); opacity: 0.95; } 100% { transform: translate(var(--px, 0px), 10px) scale(1.8); opacity: 0; } }
@@ -93,8 +95,14 @@ const MINIROOM_CSS = `
 .kcf-mr-prompt { animation: kcfMrPrompt 0.95s ease-in-out infinite; }
 @keyframes kcfMrDoorGlow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .kcf-mr-door-glow { animation: kcfMrDoorGlow 0.95s ease-in-out infinite; }
+@keyframes kcfMrLeak { 0%, 100% { opacity: 0.3; transform: translateX(-50%) scaleX(0.92); } 50% { opacity: 0.7; transform: translateX(-50%) scaleX(1.08); } }
+/* v1.1.98 걷기 스프라이트(5열×4행 배경 시트) · 발밑 타원형 접지 그림자 · 문틈 발광 힌트 */
+.kcf-mr-sprite { background-size: 500% 400%; background-position: 0% 0%; background-repeat: no-repeat; aspect-ratio: 32 / 46; image-rendering: pixelated; }
+.kcf-mr-shadow { position: absolute; border-radius: 9999px; pointer-events: none; background: radial-gradient(ellipse at center, rgba(74,52,34,0.36) 0%, rgba(74,52,34,0.22) 44%, rgba(74,52,34,0) 72%); transform: translateX(-50%) scaleX(1); transform-origin: 50% 50%; will-change: transform; }
+.kcf-mr-door-leak { border-radius: 9999px; background: radial-gradient(ellipse at center, rgba(255,226,130,0.85) 0%, rgba(255,214,102,0.35) 45%, rgba(255,214,102,0) 72%); filter: blur(1.5px); animation: kcfMrLeak 2.6s ease-in-out infinite; opacity: 0.35; }
+.kcf-mr-door-leak.is-near { opacity: 0.9; animation-duration: 1.1s; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-mr-glow, .kcf-mr-sway, .kcf-mr-wave, .kcf-mr-shiba, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop, .kcf-mr-prompt, .kcf-mr-door-glow { animation: none !important; }
+  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-mr-glow, .kcf-mr-sway, .kcf-mr-wave, .kcf-mr-shiba, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop, .kcf-mr-prompt, .kcf-mr-door-glow, .kcf-mr-door-leak { animation: none !important; }
   .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz { display: none !important; }
 }
 `;
@@ -102,6 +110,9 @@ const MINIROOM_CSS = `
 export default function MiniRoomPage() {
   const { roomId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // 🚪 v1.1.98 — 타운 현관문으로 막 들어왔으면 문 안쪽에서 스폰 + 도착 페이드
+  const fromTown = !roomId && Boolean(location.state && location.state.fromDoor === "town");
   const friend = roomId ? MINIROOM_FRIEND_MAP[roomId] : null;
   const isOwn = !roomId;
   const notFound = Boolean(roomId) && !friend;
@@ -117,6 +128,7 @@ export default function MiniRoomPage() {
   const [charHappy, setCharHappy] = useState(0);
   const [freshId, setFreshId] = useState(null);
   const [soundOn, setSoundOn] = useState(true);
+  const [doorFx, setDoorFx] = useState(fromTown ? { phase: "in", emoji: "🚪", label: "내 미니룸" } : null);
   const toastTimer = useRef(null);
   const happyTimer = useRef(null);
   const freshTimer = useRef(null);
@@ -126,6 +138,13 @@ export default function MiniRoomPage() {
     setSoundOn(isMiniroomSoundOn());
     setReady(true);
   }, []);
+
+  // 🚪 문으로 막 들어왔을 때: 도착 페이드가 끝나면 오버레이를 치운다
+  useEffect(() => {
+    if (!fromTown) return undefined;
+    const t = setTimeout(() => setDoorFx(null), DOOR_FX_MS + 60);
+    return () => clearTimeout(t);
+  }, [fromTown]);
 
   useEffect(() => {
     if (ready) saveMiniroomState(state);
@@ -363,9 +382,14 @@ export default function MiniRoomPage() {
   };
 
   // 🚪 v1.1.97 현관문 포털 — 문을 누르거나 문 앞에서 [🚪 마을로 나가기]를 누르면 코리언클릭 타운으로!
+  //   · v1.1.98 문 전환: 0.34초 부드럽게 확대·페이드된 뒤 이동하고, 도착한 타운이 0.36초 동안 드러난다
   const goTown = () => {
-    sfx("pop");
-    navigate("/town");
+    if (doorFx) return;
+    sfx("door");
+    setDoorFx({ phase: "out", emoji: "🏘️", label: "코리언클릭 타운" });
+    setTimeout(() => {
+      navigate("/town", { state: { fromDoor: "miniroom" } });
+    }, DOOR_FX_MS);
   };
   // 미니룸 무대 기준 % — 오른쪽 벽 아래 바닥 가장자리에 붙은 현관문(84, 65.5) · 반경 11% 안에 오면 펄스 버튼
   const townDoor = isOwn
@@ -499,7 +523,12 @@ export default function MiniRoomPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[520px] px-3 pb-10 pt-2">
+      <main
+        className={
+          "mx-auto max-w-[520px] px-3 pb-10 pt-2 " +
+          (doorFx ? (doorFx.phase === "out" ? "kcf-door-zoom" : "kcf-door-arrive") : "")
+        }
+      >
         {/* ── 가운데 픽셀 미니룸 ─────────────────────────────────────────── */}
         <MiniRoomStage
           placed={placed}
@@ -516,6 +545,8 @@ export default function MiniRoomPage() {
           selectedId={selectedId}
           walkControls={isOwn}
           portal={townDoor}
+          spawnAt={fromTown ? { x: 82, y: 70 } : null}
+          initialDir={fromTown ? "left" : "down"}
         />
 
         {/* 선택한 소품 조작 바 (내 방) */}
@@ -742,6 +773,9 @@ export default function MiniRoomPage() {
           </div>
         </div>
       ) : null}
+
+      {/* ── 🚪 문 전환 연출 (페이드 + 살짝 확대) ─────────────────────────── */}
+      <DoorTransition fx={doorFx} />
 
       {/* ── 작은 토스트 ────────────────────────────────────────────────── */}
       {toast ? (

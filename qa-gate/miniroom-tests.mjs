@@ -339,7 +339,7 @@ const ok = (name, cond, detail = "") => {
   ok("⑩ 없는 값도 바닥 안쪽 좌표로 방어", inQuad(MR.clampToFloor("abc", undefined)) && inQuad(MR.clampToFloor(NaN, NaN)));
   // Stage 배선
   ok("⑩ 바닥 터치 → clampToFloor → walkTo (rAF 보간)", STAGE.includes("clampToFloor(p.x, p.y)") && STAGE.includes("walkTo(spot)") && STAGE.includes("requestAnimationFrame(step)"));
-  ok("⑩ 걷기 바운스 + 좌우 방향 반전(scaleX)", STAGE.includes("kcf-mr-walk") && STAGE.includes("scaleX(-1)") && STAGE.includes("setFacing"));
+  ok("⑩ v1.1.98 걷기 스프라이트 — 방향 판정 + 걷기 4프레임 + 발밑 접지 그림자", STAGE.includes("kcf-mr-walk") && STAGE.includes("applySpriteFrame") && STAGE.includes("dirFromVector") && STAGE.includes("walkColAt") && STAGE.includes("data-testid=\"miniroom-shadow\"") && STAGE.includes("kcf-mr-sprite"));
   ok("⑩ 도착 흔들흔들 + 발먼지 3개", STAGE.includes("kcf-mr-wiggle") && STAGE.includes('data-testid="miniroom-puff"') && PAGE.includes("kcfMrPuff"));
   ok("⑩ 5~8초 자동 산책 타이머", STAGE.includes("MINIROOM_WALK_EVERY_MIN + Math.random() * (MINIROOM_WALK_EVERY_MAX - MINIROOM_WALK_EVERY_MIN)") && STAGE.includes("miniroomWalkTarget()"));
   ok("⑩ 자동 산책 목적지는 지금 자리에서 10% 이상 떨어진 곳(제자리 셀 스텝 방지)", STAGE.includes("Math.hypot(target.x - posRef.current.x, target.y - posRef.current.y) < 10"));

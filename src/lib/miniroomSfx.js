@@ -72,7 +72,7 @@ function noiseBurst(c, { start = 0, dur = 0.035, gain = 0.05 }) {
 /**
  * 효과음 재생.
  * kind: 'tap'(버튼 클릭) · 'coin'(쌀알 적립 띠링!) · 'pop'(소품 놓기 톡!) · 'clap'(응원 짝짝!)
- *       · 'levelup'(레벨업 팡파레) · 'heart'(미니미 인사) · 'wrong'(아쉬워요)
+ *       · 'levelup'(레벨업 팡파레) · 'heart'(미니미 인사) · 'wrong'(아쉬워요) · 'door'(문 열고 들어가기 휘잉)
  * force=true 면 음소거와 상관없이 한 번 울린다(음소거 해제 직후 확인음).
  */
 export function playSfx(kind = "tap", force = false) {
@@ -105,6 +105,11 @@ export function playSfx(kind = "tap", force = false) {
         break;
       case "wrong":
         tone(c, { freq: 233, freqEnd: 185, dur: 0.16, type: "sine", gain: 0.055 });
+        break;
+      case "door":
+        noiseBurst(c, { start: 0, dur: 0.2, gain: 0.03 });
+        tone(c, { freq: 392, freqEnd: 784, dur: 0.2, type: "sine", gain: 0.05 });
+        tone(c, { freq: 1174.66, start: 0.2, dur: 0.16, type: "triangle", gain: 0.04 });
         break;
       case "tap":
       default:

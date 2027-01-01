@@ -394,3 +394,23 @@ export function miniroomWalkTarget(rand = Math.random) {
   return { x: round1(out.x), y: round1(out.y) };
 }
 
+// ── 🏠 v1.1.98 원근 스케일 · 깊이 정렬(z-index) ─────────────────────────────
+//   · 방 안 깊이(뒤 벽 50.5 ↔ 앞 91.5)에 따라 캐릭터를 0.93배 ~ 1.07배로 부드럽게 키운다.
+//   · z-index 는 발끝 y 기준 — y 가 클수록(화면 아래 = 가까움) 위에 그려져 소품·문과 자연스럽게 앞뒤가 바뀐다.
+export const MINIROOM_CHAR_SCALE_BACK = 0.93;
+export const MINIROOM_CHAR_SCALE_FRONT = 1.07;
+export const MINIROOM_Z_BASE = 100;
+
+export function miniroomPerspectiveScale(y) {
+  const yy = Number.isFinite(Number(y)) ? Number(y) : MINIROOM_CHAR_HOME.y;
+  const yBack = MINIROOM_FLOOR.back.y;
+  const yFront = MINIROOM_FLOOR.front.y;
+  const k = Math.max(0, Math.min(1, (yy - yBack) / (yFront - yBack)));
+  return Math.round((MINIROOM_CHAR_SCALE_BACK + (MINIROOM_CHAR_SCALE_FRONT - MINIROOM_CHAR_SCALE_BACK) * k) * 1000) / 1000;
+}
+
+export function miniroomZFor(y) {
+  const yy = Number.isFinite(Number(y)) ? Number(y) : MINIROOM_CHAR_HOME.y;
+  return MINIROOM_Z_BASE + Math.round(yy * 10);
+}
+

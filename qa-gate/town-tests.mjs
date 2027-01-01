@@ -1,4 +1,4 @@
-// 2027-01-01 🏘️ 코리언클릭 타운 2단계 (v1.1.97) 회귀 테스트
+// 2027-01-01 🏘️ 코리언클릭 타운 2단계 (v1.1.97 → v1.1.98) 회귀 테스트
 //   node qa-gate/town-tests.mjs
 //
 //  ① 파스텔 픽셀 에셋 — town-map.png(3:4) + inside-cafe/bank/conv/hospital.png(4:3) · public/miniroom 3MB 미만
@@ -7,7 +7,8 @@
 //  ④ 한국어 채점 judgeReply — 정답/오답/빈칸/공백·문장부호 무시/여러 표현 허용(포장 OR 매장)
 //  ⑤ 쌀알 🍚 로직 — 성공 +15(잔액·누적 점수) · 아쉬움 -5(0 아래로 안 내려감) · 기록 townLog 최근 12줄 · 저장/복원
 //  ⑥ 이동·포털 판정 — clampTownPos · stepToward · portalDistance(가로 0.75 보정) · nearestPortal · combineVector
-//  ⑦ 배선 — App /town 라우트 · 내 방 현관문 포털 + 조이스틱 · 마을 지도·입장 버튼·은행·학교·롤플레잉 · SW v1.1.97 · fabVisibility
+//  ⑦ 배선 — App /town 라우트 · 내 방 현관문 포털 + 조이스틱 · 마을 지도·입장 버튼·은행·학교·롤플레잉 · SW v1.1.98 · fabVisibility
+//  ⑨ v1.1.98 — 걷기 스프라이트·발밑 그림자·원근 크기·깊이 정렬·충돌 보정·문 전환(상세 검증은 qa-gate/walk-motion-tests.mjs)
 //  ⑧ 안전 원칙 — 도토리/🌰/acorn 0 · 금지어 0 · 결제 UI 0 · 서버/유료 API 0 · 개인정보 0 · 비현금 안내 1줄 · 기존 miniroom 100% 보존
 
 import fs from "node:fs";
@@ -191,14 +192,14 @@ const pngSize = (file) => {
   const STAGE = src("components/miniroom/MiniRoomStage.jsx");
   ok("⑦ 내 방 — MiniRoomStage 에 walkControls={isOwn} · portal={townDoor}", PAGE.includes("walkControls={isOwn}") && PAGE.includes("portal={townDoor}"));
   ok("⑦ 내 방 — 현관문 포털 좌표·반경·라벨 「마을로 나가기」 · testId miniroom-door", PAGE.includes("label: \"마을로 나가기\"") && PAGE.includes("testId: \"miniroom-door\"") && PAGE.includes("x: 84") && PAGE.includes("r: 11"));
-  ok("⑦ 내 방 — 문으로 나가면 navigate('/town')", PAGE.includes("const goTown = () => {") && PAGE.includes("navigate(\"/town\")"));
+  ok("⑦ 내 방 — 문으로 나가면 navigate('/town') + v1.1.98 문 전환 상태(fromDoor)", PAGE.includes("const goTown = () => {") && PAGE.includes('navigate("/town", { state: { fromDoor: "miniroom" } })'));
   ok("⑦ 내 방 — 조이스틱 안내 줄 + 타운 바로가기 링크", PAGE.includes('data-testid="miniroom-walk-hint"') && PAGE.includes('data-testid="miniroom-town-link"') && PAGE.includes('to="/town"') && PAGE.includes("코리언클릭 타운"));
   ok("⑦ 내 방 — 기존 힌트·기능 100% 보존", PAGE.includes("바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣") && PAGE.includes('data-testid="miniroom-rice-count"') && PAGE.includes('data-testid="miniroom-counter"') && PAGE.includes('data-testid="miniroom-level-gauge"') && PAGE.includes('data-testid="miniroom-btn-shop"') && PAGE.includes("현금·상품권으로 전환되지 않아요"));
   ok("⑦ 내 방 — 조이스틱·문 펄스 CSS 키프레임 + reduced-motion 포함", PAGE.includes("@keyframes kcfMrPrompt") && PAGE.includes("@keyframes kcfMrDoorGlow") && PAGE.includes(".kcf-mr-prompt, .kcf-mr-door-glow"));
 
   ok("⑦ MiniRoomStage — 조이스틱·방향키 걷기 루프 + 포털 판정", STAGE.includes("WalkJoystick") && STAGE.includes("useWalkKeys") && STAGE.includes("readKeyVector") && STAGE.includes("MINIROOM_DOOR_SPEED") && STAGE.includes("clampToFloor(from.x + vx * MINIROOM_DOOR_SPEED * dt"));
   ok("⑦ MiniRoomStage — 현관문 버튼(문 직접 터치 즉시 이동) + 문 앞 펄스 버튼", STAGE.includes('data-testid={portal.testId || "miniroom-door"}') && STAGE.includes("portal.onEnter?.()") && STAGE.includes('data-testid="miniroom-door-prompt"') && STAGE.includes("portal.label || \"마을로 나가기\""));
-  ok("⑦ MiniRoomStage — 기존 걷기·터치 이동·산책·소품 모션 유지", STAGE.includes("walkTo(spot)") && STAGE.includes("clampToFloor(p.x, p.y)") && STAGE.includes("requestAnimationFrame(step)") && STAGE.includes("kcf-mr-walk") && STAGE.includes("scaleX(-1)") && STAGE.includes("miniroomWalkTarget()") && STAGE.includes("kcf-mr-steam") && STAGE.includes("kcf-mr-zzz") && STAGE.includes("kcf-mr-glow"));
+  ok("⑦ MiniRoomStage — 기존 걷기·터치 이동·산책·소품 모션 유지(v1.1.98 스프라이트 걷기)", STAGE.includes("walkTo(spot)") && STAGE.includes("clampToFloor(p.x, p.y)") && STAGE.includes("requestAnimationFrame(step)") && STAGE.includes("kcf-mr-walk") && STAGE.includes("applySpriteFrame") && STAGE.includes("dirFromVector") && STAGE.includes("walkColAt") && STAGE.includes("miniroomWalkTarget()") && STAGE.includes("kcf-mr-steam") && STAGE.includes("kcf-mr-zzz") && STAGE.includes("kcf-mr-glow"));
 
   const JOY = src("components/town/WalkJoystick.jsx");
   ok("⑦ WalkJoystick — 가상 조이스틱 testid · 포인터 이벤트 · touch-action none", JOY.includes('data-testid="walk-joystick"') && JOY.includes("onPointerDown") && JOY.includes("onPointerMove") && JOY.includes("onPointerUp") && JOY.includes('touchAction: "none"'));
@@ -208,9 +209,9 @@ const pngSize = (file) => {
   const TOWN = src("pages/TownPage.jsx");
   ok("⑦ TownPage — 핵심 testid (페이지·무대·지도·조이스틱·미니미·입장 버튼·힌트)", ["town-page", "town-stage", "town-map-bg", "town-character", "town-enter-btn", "town-hint", "town-hint-close", "town-rice-count", "town-sound-toggle", "town-home-link", "town-inside", "town-inside-exit", "town-inside-rice"].every((id) => TOWN.includes(`data-testid="${id}"`)));
   ok("⑦ TownPage — 6곳 포털 간판(town-badge-) + 문 터치 영역(town-portal-) + 클릭 입장", TOWN.includes("data-testid={`town-badge-${p.id}`}") && TOWN.includes("data-testid={`town-portal-${p.id}`}") && TOWN.includes("enterPortal(p)") && TOWN.includes("enterPortal(nearPortal)"));
-  ok("⑦ TownPage — 내 미니룸 포털 → navigate('/miniroom')", TOWN.includes('if (portal.id === "home")') && TOWN.includes('navigate("/miniroom")'));
+  ok("⑦ TownPage — 내 미니룸 포털 → navigate('/miniroom') + v1.1.98 문 전환 상태(fromDoor)", TOWN.includes('if (portal.id === "home")') && TOWN.includes('navigate("/miniroom", { state: { fromDoor: "town" } })'));
   ok("⑦ TownPage — 첫 입장 한 줄 힌트 + 닫기(localStorage 기억)", TOWN.includes("{TOWN_HINT_TEXT}") && TOWN.includes("TOWN_HINT_KEY") && TOWN.includes("window.localStorage.setItem(TOWN_HINT_KEY"));
-  ok("⑦ TownPage — 조이스틱 + 바닥 톡 이동 + 문 앞 반경 판정 + 걷기 연출", TOWN.includes("<WalkJoystick onChange={onJoystick}") && TOWN.includes("onPointerDown={onStageDown}") && TOWN.includes("data-townbg") && TOWN.includes("nearestPortal(posRef.current.x, posRef.current.y)") && TOWN.includes("clampTownPos(nx, ny)") && TOWN.includes("stepToward(posRef.current") && TOWN.includes("kcf-mr-walk") && TOWN.includes("scaleX(-1)") && TOWN.includes('data-testid="town-puff"'));
+  ok("⑦ TownPage — 조이스틱 + 바닥 톡 이동 + 문 앞 반경 판정 + 걷기 연출(v1.1.98 스프라이트·충돌·원근)", TOWN.includes("<WalkJoystick onChange={onJoystick}") && TOWN.includes("onPointerDown={onStageDown}") && TOWN.includes("data-townbg") && TOWN.includes("nearestPortal(posRef.current.x, posRef.current.y)") && TOWN.includes("resolveTownMove(posRef.current") && TOWN.includes("stepToward(posRef.current") && TOWN.includes("kcf-mr-walk") && TOWN.includes("applySpriteFrame") && TOWN.includes("townCharWidthPct") && TOWN.includes("townZFor") && TOWN.includes('data-testid="town-puff"'));
   ok("⑦ TownPage — 기존 미니룸 상태 로드·저장 연동 + 롤플레잉 보상·차감", TOWN.includes("loadMiniroomState()") && TOWN.includes("saveMiniroomState(state)") && TOWN.includes("rewardTownRoleplay(stateRef.current") && TOWN.includes("penalizeTownRoleplay(stateRef.current") && TOWN.includes("celebrateMiniroomQuiz()") && TOWN.includes("celebrateMiniroomLevelUp()"));
   ok("⑦ TownPage — 🏦 은행 패널(출석·레벨 게이지·쌀알·연속 출석·최근 기록)", TOWN.includes('data-testid="town-bank"') && TOWN.includes('data-testid="town-bank-attend"') && TOWN.includes('data-testid="town-bank-level"') && TOWN.includes('data-testid="town-bank-rice"') && TOWN.includes('data-testid="town-bank-streak"') && TOWN.includes('data-testid="town-bank-log"') && TOWN.includes("town-bank-log-empty") && TOWN.includes("role=\"progressbar\""));
   ok("⑦ TownPage — 🏫 학교 직통 링크(Link + 새 창 a)", TOWN.includes("data-testid={`town-school-link-${l.id}`}") && TOWN.includes('target="_blank"') && TOWN.includes("inside.links.map"));
@@ -228,8 +229,9 @@ const pngSize = (file) => {
   ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 정확히 malmunclick-v1.1.97", SW.includes("const CACHE = 'malmunclick-v1.1.97';"));
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.1.98", SW.includes("const CACHE = 'malmunclick-v1.1.98';"));
   ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
+  ok("⑦ SW 변경 주석 — v1.1.98 스프라이트 걷기 · 접지 그림자 · 원근 · 깊이 정렬 · 문 전환", SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("접지 그림자") && SW.includes("문 전환"));
   ok("⑦ SW — 이전 버전 캐시(v1.1.96) 주석 보존", SW.includes("(v1.1.96)") && SW.includes("미니미 산책"));
 }
 

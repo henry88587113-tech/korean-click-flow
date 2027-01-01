@@ -1,14 +1,114 @@
-// 🏘️ 코리언클릭 타운 — 순수 로직(한국어 주문 채점 · 포털 판정 · 이동 보정 · 마을 말하기)
-//   v1.1.97 · 2027-01-01
+// 🏘️ 코리언클릭 타운 — 순수 로직(한국어 주문 채점 · 포털 판정 · 이동 보정 · 원근 스케일 · 충돌 · 마을 말하기)
+//   v1.1.98 · 2027-01-01
 //
 // · 100% 무료 · 서버 호출 0 · 유료 API 0 — 모든 상태는 기존 localStorage(kcf_miniroom_v1)에만 저장된다.
 // · 브라우저 전역은 함수 안에서만 쓰고, 순수 함수는 Node 테스트에서 그대로 import 한다.
 
 import { TOWN_PORTALS, TOWN_BOUNDS } from '../data/townData.js';
 
-export const TOWN_SPEED = 42; // 지도 % / 초 — 걷기 속도
-export const MINIROOM_DOOR_SPEED = 34; // 내 방 % / 초 — 조이스틱·방향키 걷기 속도
+export const TOWN_SPEED = 14; // 지도 % / 초 — v1.1.98 작아진 캐릭터(몸 길이 ~4.6%)에 맞춘 자연스러운 걸음(약 3몸 길이/초)
+export const MINIROOM_DOOR_SPEED = 20; // 내 방 % / 초 — 조이스틱·방향키 걷기 속도(아장아박 자연스럽게)
 export const TOWN_ASPECT = 768 / 1024; // 지도 가로/세로 비율 (가로 % 를 세로 % 와 같은 자로 재려고 곱한다)
+export const TOWN_Z_BASE = 100; // 깊이 z-index 기준값 — z = TOWN_Z_BASE + y*10 (아래=가까울수록 위에 그려진다)
+
+// ── 원근 스케일 — 위(학교)는 작고 아래(내 집)는 크다 ────────────────────
+//   · 키 = 지도 높이 대비 % (4.1% ~ 5.45%) → 건물에 그려진 문 높이의 ~75~105% 수준
+//   · 너비(% of 무대 가로) = 키% × (지도 세로/가로) ÷ 스프라이트 비율(46/32)
+export const TOWN_CHAR_TOP_Y = 15;
+export const TOWN_CHAR_BOTTOM_Y = 92;
+export const TOWN_CHAR_H_TOP = 4.1;
+export const TOWN_CHAR_H_BOTTOM = 5.45;
+export const TOWN_SPRITE_ASPECT = 46 / 32;
+
+export function townCharHeightPct(y) {
+  const yy = Number.isFinite(Number(y)) ? Number(y) : 60;
+  const k = Math.max(0, Math.min(1, (yy - TOWN_CHAR_TOP_Y) / (TOWN_CHAR_BOTTOM_Y - TOWN_CHAR_TOP_Y)));
+  return round2(TOWN_CHAR_H_TOP + (TOWN_CHAR_H_BOTTOM - TOWN_CHAR_H_TOP) * k);
+}
+
+export function townPerspectiveScale(y) {
+  return round3(townCharHeightPct(y) / TOWN_CHAR_H_BOTTOM);
+}
+
+// 무대 가로 % 단위의 캐릭터 너비
+export function townCharWidthPct(y) {
+  return round2((townCharHeightPct(y) * (1 / TOWN_ASPECT)) / TOWN_SPRITE_ASPECT);
+}
+
+export function townZFor(y) {
+  const yy = Number.isFinite(Number(y)) ? Number(y) : 60;
+  return TOWN_Z_BASE + Math.round(yy * 10);
+}
+
+// ── 이동 가능 구역 — 건물 지붕·벽·분수대·나무 위를 둥둥 밟고 지나가지 않게 ──────
+//   · rect   : x1,y1 ~ x2,y2 (지도 % · y1 < y2)
+//   · circle : 중심 x,y 와 반지름 r (세로 % 자 · 가로는 TOWN_ASPECT 로 보정해 잰다)
+//   · margin : 캐릭터 반폭 보정(세로 % 자) — 벽에 몸이 살짝 겹치지 않게 부풀린다
+export const TOWN_CHAR_MARGIN = 0.6;
+export const TOWN_BLOCKS = [
+  // 건물 6곳 — 문 앞(트리거)까지는 다가갈 수 있고, 건물 안쪽(위)으로는 못 올라간다
+  { id: 'school', kind: 'rect', x1: 26, y1: 0, x2: 62, y2: 33.2 },
+  { id: 'conv', kind: 'rect', x1: 7, y1: 22, x2: 33.5, y2: 43.4 },
+  { id: 'hospital', kind: 'rect', x1: 69, y1: 20, x2: 96, y2: 45.8 },
+  { id: 'cafe', kind: 'rect', x1: 8, y1: 50.5, x2: 32, y2: 65.5 },
+  { id: 'bank', kind: 'rect', x1: 68.2, y1: 49.5, x2: 96, y2: 68.8 },
+  { id: 'home', kind: 'rect', x1: 33.5, y1: 69, x2: 65.5, y2: 85.5 },
+  // 광장 한가운데 분수대(둥근 물동이) — 뒤로 돌아갈 수는 있지만 통과는 못 한다
+  { id: 'fountain', kind: 'ellipse', x: 51, y: 49.8, rx: 9.0, ry: 4.0 },
+  // 큰 벚꽃 나무 · 벤치 (발밑 충돌)
+  { id: 'tree-school-r', kind: 'circle', x: 70, y: 19.5, r: 4.6 },
+  { id: 'tree-conv-l', kind: 'circle', x: 5, y: 33, r: 4.6 },
+  { id: 'tree-cafe-l', kind: 'circle', x: 4.5, y: 55, r: 4.2 },
+  { id: 'tree-hospital-r', kind: 'circle', x: 92, y: 40.5, r: 4.2 },
+  { id: 'tree-home-trunk', kind: 'circle', x: 78.5, y: 89.4, r: 1.5 },
+  { id: 'bench-plaza', kind: 'rect', x1: 55.5, y1: 37.5, x2: 65, y2: 42.5 },
+  { id: 'bench-bank', kind: 'rect', x1: 80.5, y1: 70, x2: 93, y2: 76.5 },
+];
+
+const fx2 = (n) => Math.round(n * 100) / 100;
+const fx3 = (n) => Math.round(n * 1000) / 1000;
+function round2(n) { return fx2(n); }
+function round3(n) { return fx3(n); }
+
+export function pointBlocked(x, y, blocks = TOWN_BLOCKS, margin = 0) {
+  const px = Number(x);
+  const py = Number(y);
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return true;
+  const m = Math.max(0, Number(margin) || 0);
+  const mx = m / TOWN_ASPECT; // 세로 % 자 보정을 가로 % 로
+  for (const b of blocks) {
+    if (!b) continue;
+    if (b.kind === 'circle') {
+      if (Math.hypot((px - b.x) * TOWN_ASPECT, py - b.y) <= b.r + m) return true;
+    } else if (b.kind === 'ellipse') {
+      const dx = ((px - b.x) * TOWN_ASPECT) / (b.rx * TOWN_ASPECT + m);
+      const dy = (py - b.y) / (b.ry + m);
+      if (dx * dx + dy * dy <= 1) return true;
+    } else if (px >= b.x1 - mx && px <= b.x2 + mx && py >= b.y1 - m && py <= b.y2 + m) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// 이번 프레임에 to 로 가려 할 때 — 막히면 벽을 따라 미끄러지도록 x만 / y만 순서로 시도한다
+export function resolveTownMove(from, to, opts = {}) {
+  const bounds = opts.bounds || TOWN_BOUNDS;
+  const blocks = opts.blocks || TOWN_BLOCKS;
+  const margin = opts.margin == null ? TOWN_CHAR_MARGIN : Number(opts.margin) || 0;
+  const fx = Number(from && from.x);
+  const fy = Number(from && from.y);
+  const start = clampTownPos(fx, fy, bounds);
+  const tx = Number(to && to.x);
+  const ty = Number(to && to.y);
+  const full = clampTownPos(tx, ty, bounds);
+  if (!pointBlocked(full.x, full.y, blocks, margin)) return { ...full, blocked: false, slid: false };
+  const onlyX = clampTownPos(tx, start.y, bounds);
+  if (!pointBlocked(onlyX.x, onlyX.y, blocks, margin)) return { ...onlyX, blocked: true, slid: true };
+  const onlyY = clampTownPos(start.x, ty, bounds);
+  if (!pointBlocked(onlyY.x, onlyY.y, blocks, margin)) return { ...onlyY, blocked: true, slid: true };
+  return { ...start, blocked: true, slid: false };
+}
 
 const round1 = (n) => Math.round(n * 10) / 10;
 

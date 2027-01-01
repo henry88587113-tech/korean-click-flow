@@ -9,17 +9,25 @@ import {
   MINIROOM_WALK_EVERY_MAX,
   MINIROOM_WALK_EVERY_MIN,
   clampToFloor,
+  miniroomPerspectiveScale,
   miniroomWalkTarget,
+  miniroomZFor,
 } from "@/lib/miniroom";
 import { MINIROOM_DOOR_SPEED } from "@/lib/town";
+import {
+  applyShadowScale,
+  applySpriteFrame,
+  dirFromVector,
+  walkColAt,
+} from "@/lib/walkSprite";
 import { WalkJoystick, useWalkKeys, readKeyVector } from "@/components/town/WalkJoystick";
 
 // 가운데 픽셀 미니룸 무대 — 빈 방 배경 위에 미니미 + 배치된 소품 + 말풍선 + 창밖 벚꽃잎.
 // · interactive=true(내 방): 소품을 손가락/마우스로 끌어서 옮길 수 있다(터치 완벽 대응 · touch-action:none).
 // · interactive=false(친구 방): 구경만 한다. 미니미는 언제나 톡톡 치면 반갑게 점프(하트·음표)!
-// · v1.1.96 🚶 산책: 빈 바닥을 톡 치면 그 자리로 좌우 방향 전환 + 아장아장 걷기 바운스로 이동,
-//   가만히 있어도 5~8초마다 방 안 안전 좌표로 혼자 천천히 산책한다. 말풍선은 미니미를 따라온다.
-//   (모두 순수 CSS/JS — 추가 에셋·비용 ₩0 · prefers-reduced-motion 존중)
+// · v1.1.98 🚶 진짜 걷기 스프라이트: 5열(idle+걷기 4프레임)×4행(앞·뒤·왼·오른) — 다리·팔이 실제로 교대하고
+//   발끝은 언제나 지면선에 붙어 있다. 발밑에는 걷기 주기에 맞춰 넓어졌다 좁아지는 타원형 접지 그림자.
+//   깊이(z-index)는 발끝 y 로 정렬 → 테이블·시바·화분 앞/뒤를 자연스럽게 오간다(원근 스케일 0.93~1.07배).
 const CHAR_X = MINIROOM_CHAR_HOME.x; // 무대 기준 % (가로 · 시작 위치)
 const CHAR_Y = MINIROOM_CHAR_HOME.y; // 무대 기준 % (미니미 발끝 · 시작 위치)
 const CHAR_HEAD_TOP = 30; // 말풍선이 머리 위에 뜨도록 (무대 높이 기준 %)
@@ -66,12 +74,23 @@ export default function MiniRoomStage({
   // 🕹️ v1.1.97 — 조이스틱·방향키 실시간 걷기 + 🚪 현관문 포털(마을로 나가기)
   walkControls = false,
   portal = null,
+  // 🚪 v1.1.98 — 마을 현관문으로 막 들어왔을 때 문 안쪽에서 자연스럽게 스폰
+  spawnAt = null,
+  initialDir = "down",
 }) {
   const stageRef = useRef(null);
   const dragRef = useRef(null);
   const charWrapRef = useRef(null);
+  const scaleWrapRef = useRef(null);
+  const spriteRef = useRef(null);
+  const shadowRef = useRef(null);
   const bubbleRef = useRef(null);
-  const posRef = useRef({ x: CHAR_X, y: CHAR_Y });
+  const posRef = useRef({
+    x: spawnAt && Number.isFinite(Number(spawnAt.x)) ? Number(spawnAt.x) : CHAR_X,
+    y: spawnAt && Number.isFinite(Number(spawnAt.y)) ? Number(spawnAt.y) : CHAR_Y,
+  });
+  const dirRef = useRef(["down", "up", "left", "right"].includes(initialDir) ? initialDir : "down");
+  const walkStartRef = useRef(0);
   const walkRef = useRef({ raf: 0 });
   const arriveTimerRef = useRef(null);
   const lastTouchRef = useRef(0);
@@ -81,22 +100,35 @@ export default function MiniRoomStage({
   const nearRef = useRef(false);
   const portalRef = useRef(portal);
   portalRef.current = portal;
-  const [facing, setFacing] = useState(1);
   const [walking, setWalking] = useState(false);
   const [arriveKey, setArriveKey] = useState(0);
   const [puffKey, setPuffKey] = useState(0);
   const [nearPortal, setNearPortal] = useState(false);
   const charDef = MINIROOM_CHAR_MAP[char] || MINIROOM_CHAR_MAP["char-hanbok"];
 
+  // 스프라이트 프레임 + 발밑 그림자 배율을 DOM에 바로 반영(리렌더 없이 rAF 안에서 부른다)
+  const showFrame = useCallback((dir, col) => {
+    applySpriteFrame(spriteRef.current, dir, col);
+    applyShadowScale(shadowRef.current, col);
+  }, []);
+
   // 미니미 + 말풍선 위치를 DOM에 바로 반영(매 프레임 리렌더 없이 부드럽게)
+  //   · 깊이 z-index = 발끝 y 기준 (아래로 내려올수록 소품 앞으로)
+  //   · 원근 스케일 = 방 뒤 0.93배 ~ 앞 1.07배 (발끝을 축으로)
   const paintChar = useCallback((x, y) => {
     posRef.current = { x, y };
     const wrap = charWrapRef.current;
     if (wrap) {
       wrap.style.left = `${x}%`;
       wrap.style.top = `${y}%`;
+      wrap.style.zIndex = String(miniroomZFor(y));
       wrap.dataset.charX = x.toFixed(1);
       wrap.dataset.charY = y.toFixed(1);
+    }
+    const sw = scaleWrapRef.current;
+    if (sw) {
+      sw.style.transform = `scale(${miniroomPerspectiveScale(y)})`;
+      sw.dataset.charScale = miniroomPerspectiveScale(y).toFixed(3);
     }
     const b = bubbleRef.current;
     if (b) {
@@ -114,13 +146,15 @@ export default function MiniRoomStage({
       const dy = target.y - from.y;
       const dist = Math.hypot(dx, dy);
       if (dist < 0.9) return false;
-      if (Math.abs(dx) >= 0.9) setFacing(dx < 0 ? -1 : 1);
+      const dir = dirFromVector(dx, dy, dirRef.current);
+      dirRef.current = dir;
       if (walkRef.current.raf) cancelAnimationFrame(walkRef.current.raf);
       if (arriveTimerRef.current) clearTimeout(arriveTimerRef.current);
       setArriveKey(0);
       if (reducedRef.current) {
-        // 동작 줄이기: 걷기 바운스 없이 조용히 그 자리로
+        // 동작 줄이기: 걷기 프레임 없이 조용히 그 자리로
         paintChar(target.x, target.y);
+        showFrame(dir, 0);
         setWalking(false);
         return true;
       }
@@ -130,11 +164,14 @@ export default function MiniRoomStage({
       const step = (now) => {
         const k = Math.min(1, Math.max(0, (now - t0) / dur));
         paintChar(from.x + dx * k, from.y + dy * k);
+        // 걷기 4프레임 — 실제로 다리가 번갈아 디디고 팔이 흔들린다
+        showFrame(dir, walkColAt(now - t0));
         if (k < 1) {
           walkRef.current.raf = requestAnimationFrame(step);
           return;
         }
         walkRef.current.raf = 0;
+        showFrame(dir, 0);
         setWalking(false);
         setArriveKey(Date.now());
         arriveTimerRef.current = setTimeout(() => setArriveKey(0), 900);
@@ -142,8 +179,14 @@ export default function MiniRoomStage({
       walkRef.current.raf = requestAnimationFrame(step);
       return true;
     },
-    [paintChar],
+    [paintChar, showFrame],
   );
+
+  // 첫 프레임(또는 스폰 위치)을 바로 그린다 — 문 안쪽 스폰이어도 그림자가·프레임이 맞게
+  useEffect(() => {
+    paintChar(posRef.current.x, posRef.current.y);
+    showFrame(dirRef.current, 0);
+  }, [paintChar, showFrame, char]);
 
   // 아무 조작이 없어도 5~8초마다 바닥 안전 좌표로 혼자 산책
   useEffect(() => {
@@ -190,7 +233,7 @@ export default function MiniRoomStage({
     [],
   );
 
-  // 🕹️ v1.1.97 — 조이스틱·방향키를 누르고 있는 동안 아장아장 계속 걷는다(발먼지 puff 포함).
+  // 🕹️ v1.1.97 — 조이스틱·방향키를 누르고 있는 동안 걷기 4프레임이 계속 돈다(발먼지 puff 포함).
   //   매 프레임 paintChar 로 DOM 위치만 바꿔 리렌더 없이 부드럽게 · 바닥 마름모(clampToFloor) 밖으로는 못 나간다.
   useEffect(() => {
     if (!walkControls) return undefined;
@@ -221,19 +264,23 @@ export default function MiniRoomStage({
         }
         const from = posRef.current;
         const c = clampToFloor(from.x + vx * MINIROOM_DOOR_SPEED * dt, from.y + vy * MINIROOM_DOOR_SPEED * dt);
+        const dir = dirFromVector(c.x - from.x, c.y - from.y, dirRef.current);
+        dirRef.current = dir;
         paintChar(c.x, c.y);
-        if (Math.abs(vx) > 0.15) setFacing(vx < 0 ? -1 : 1);
         if (!moving) {
           moving = true;
+          walkStartRef.current = now;
           setArriveKey(0);
           setWalking(true);
         }
+        showFrame(dir, walkColAt(now - walkStartRef.current));
         if (now - lastPuff > 420) {
           lastPuff = now;
           setPuffKey(Math.round(now));
         }
       } else if (moving) {
         moving = false;
+        showFrame(dirRef.current, 0);
         setWalking(false);
         setArriveKey(Date.now());
         arriveTimerRef.current = setTimeout(() => setArriveKey(0), 900);
@@ -252,7 +299,7 @@ export default function MiniRoomStage({
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [walkControls, keysRef, paintChar]);
+  }, [walkControls, keysRef, paintChar, showFrame]);
 
   // 조이스틱을 움직이면 그 방향 벡터를 기억(손을 떼면 0,0)
   const onJoystick = useCallback((x, y) => {
@@ -312,6 +359,7 @@ export default function MiniRoomStage({
       walkRef.current.raf = 0;
       setWalking(false);
     }
+    showFrame(dirRef.current, 0);
     onCharTap?.();
   };
 
@@ -429,74 +477,89 @@ export default function MiniRoomStage({
         ))}
       </div>
 
-      {/* 미니미 캐릭터 — 숨쉬기(평상시) · 아장아장 걷기 · 터치하면 반갑게 점프 + 하트/음표 */}
+      {/* 미니미 캐릭터 — 걷기 스프라이트(앞·뒤·왼·오른 × 걷기 4프레임) + 발밑 접지 그림자 + 원근 스케일
+          · 발끝(y)이 앵커 아래 끝에 정확히 닿는다 → 그림자도 같은 지면에 그려진다
+          · z-index 는 발끝 y 로 정렬돼 소품 앞/뒤를 자연스럽게 오간다 */}
       <div
         ref={charWrapRef}
         data-testid="miniroom-character-anchor"
         data-char-x={pos.x.toFixed(1)}
         data-char-y={pos.y.toFixed(1)}
         data-walking={walking ? "1" : "0"}
-        data-facing={facing < 0 ? "left" : "right"}
+        data-facing={dirRef.current}
         className="absolute -translate-x-1/2 -translate-y-full"
-        style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${charDef.w}%`, zIndex: 12 }}
+        style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${charDef.w}%`, zIndex: miniroomZFor(pos.y) }}
       >
-        <button
-          type="button"
-          data-testid="miniroom-character"
-          aria-label="미니미와 인사하기"
-          onClick={handleCharTap}
-          className="relative block w-full cursor-pointer rounded-2xl border-0 bg-transparent p-0 active:scale-95"
-          style={{ WebkitTapHighlightColor: "transparent" }}
-        >
-          <span key={happyKey} data-testid="miniroom-character-body" className={"block w-full " + bodyClass}>
-            <img
-              src={`${MINIROOM_ASSET_BASE}${charDef.img}`}
-              alt=""
-              draggable={false}
-              className="pointer-events-none h-auto w-full select-none"
-              style={{ transform: facing < 0 ? "scaleX(-1)" : undefined }}
-            />
-          </span>
+        <div ref={scaleWrapRef} className="relative w-full" style={{ transformOrigin: "50% 100%" }}>
+          {/* 발밑 타원형 접지 그림자 — 걷기 프레임에 맞춰 넓어졌다 좁아진다 */}
+          <span
+            ref={shadowRef}
+            data-testid="miniroom-shadow"
+            aria-hidden="true"
+            className="kcf-mr-shadow"
+            style={{ width: "62%", height: "11%", left: "50%", bottom: "-2%" }}
+          />
+          <button
+            type="button"
+            data-testid="miniroom-character"
+            aria-label="미니미와 인사하기"
+            onClick={handleCharTap}
+            className="relative block w-full cursor-pointer rounded-2xl border-0 bg-transparent p-0 active:scale-95"
+            style={{ WebkitTapHighlightColor: "transparent" }}
+          >
+            <span key={happyKey} data-testid="miniroom-character-body" className={"block w-full " + bodyClass}>
+              <span
+                ref={spriteRef}
+                data-testid="miniroom-sprite"
+                data-sprite-dir={dirRef.current}
+                data-sprite-col="0"
+                aria-hidden="true"
+                className="kcf-mr-sprite block w-full"
+                style={{ backgroundImage: `url(${MINIROOM_ASSET_BASE}${charDef.sprite})` }}
+              />
+            </span>
+            {happyKey > 0 && (
+              <span key={`h-${happyKey}`} className="pointer-events-none absolute inset-x-0 top-0 block" aria-hidden="true">
+                {HAPPY_EMOJIS.map((em, i) => (
+                  <span
+                    key={em + i}
+                    className="kcf-mr-heart text-[15px]"
+                    style={{ left: `${46 + (i - 1.5) * 18}%`, ["--dx"]: `${(i - 1.5) * 12}px`, animationDelay: `${i * 90}ms` }}
+                  >
+                    {em}
+                  </span>
+                ))}
+              </span>
+            )}
+          </button>
+          {/* 터치 인사 미니 팝 — 「반가워요!」 */}
           {happyKey > 0 && (
-            <span key={`h-${happyKey}`} className="pointer-events-none absolute inset-x-0 top-0 block" aria-hidden="true">
-              {HAPPY_EMOJIS.map((em, i) => (
+            <span key={`greet-${happyKey}`} data-testid="miniroom-greet" className="kcf-mr-greet" aria-hidden="true">
+              반가워요!
+            </span>
+          )}
+          {/* 도착하면 · 걷는 동안 작은 발먼지 2~3개 */}
+          {(arriveKey > 0 || puffKey > 0) && !reducedRef.current && (
+            <span
+              key={`puff-${arriveKey || puffKey}`}
+              className="pointer-events-none absolute inset-x-0 bottom-0 block h-[16%]"
+              data-testid="miniroom-puff"
+              aria-hidden="true"
+            >
+              {[0, 1, 2].map((i) => (
                 <span
-                  key={em + i}
-                  className="kcf-mr-heart text-[15px]"
-                  style={{ left: `${46 + (i - 1.5) * 18}%`, ["--dx"]: `${(i - 1.5) * 12}px`, animationDelay: `${i * 90}ms` }}
-                >
-                  {em}
-                </span>
+                  key={i}
+                  className="kcf-mr-puff"
+                  style={{ left: `${24 + i * 26}%`, animationDelay: `${i * 70}ms`, ["--px"]: `${(i - 1) * 10}px` }}
+                />
               ))}
             </span>
           )}
-        </button>
-        {/* 터치 인사 미니 팝 — 「반가워요!」 */}
-        {happyKey > 0 && (
-          <span key={`greet-${happyKey}`} data-testid="miniroom-greet" className="kcf-mr-greet" aria-hidden="true">
-            반가워요!
-          </span>
-        )}
-        {/* 도착하면 · 걷는 동안 작은 발먼지 2~3개 */}
-        {(arriveKey > 0 || puffKey > 0) && !reducedRef.current && (
-          <span
-            key={`puff-${arriveKey || puffKey}`}
-            className="pointer-events-none absolute inset-x-0 bottom-0 block h-[16%]"
-            data-testid="miniroom-puff"
-            aria-hidden="true"
-          >
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="kcf-mr-puff"
-                style={{ left: `${24 + i * 26}%`, animationDelay: `${i * 70}ms`, ["--px"]: `${(i - 1) * 10}px` }}
-              />
-            ))}
-          </span>
-        )}
+        </div>
       </div>
 
-      {/* 🚪 v1.1.97 현관문 포털 — 벽 아래 바닥과 이어지는 문. 문을 직접 톡 누르면 바로 마을로 나간다 */}
+      {/* 🚪 v1.1.97 현관문 포털 — 벽 아래 바닥과 이어지는 문. 문을 직접 톡 누르면 바로 마을로 나간다
+          · v1.1.98 문 아래로 새어 나오는 은은한 발광 힌트 + 문 앞에 오면 밝아지고 반짝인다 */}
       {portal ? (
         <button
           type="button"
@@ -509,13 +572,25 @@ export default function MiniRoomStage({
             portal.onEnter?.();
           }}
           className={
-            "absolute z-[13] cursor-pointer rounded-t-xl border-[3px] border-amber-900 bg-gradient-to-b from-amber-500 via-amber-600 to-amber-800 p-0 shadow-[0_4px_0_rgba(120,53,15,0.55)] transition active:scale-95 " +
+            "absolute cursor-pointer rounded-t-xl border-[3px] border-amber-900 bg-gradient-to-b from-amber-500 via-amber-600 to-amber-800 p-0 shadow-[0_4px_0_rgba(120,53,15,0.55)] transition active:scale-95 " +
             (nearPortal ? "ring-4 ring-amber-300" : "")
           }
-          style={{ left: `${portal.box.left}%`, top: `${portal.box.top}%`, width: `${portal.box.w}%`, height: `${portal.box.h}%` }}
+          style={{
+            left: `${portal.box.left}%`,
+            top: `${portal.box.top}%`,
+            width: `${portal.box.w}%`,
+            height: `${portal.box.h}%`,
+            zIndex: miniroomZFor(portal.box.top + portal.box.h),
+          }}
         >
           <span className="pointer-events-none absolute left-1/2 top-[6%] block h-[52%] w-[68%] -translate-x-1/2 rounded-t-lg border-2 border-amber-900/50 bg-amber-400/55" aria-hidden="true" />
           <span className="pointer-events-none absolute right-[14%] top-[52%] h-[8%] w-[16%] rounded-full bg-yellow-200 shadow" aria-hidden="true" />
+          {/* 닫힌 문 틈으로 새어 나오는 따뜻한 빛 — 문 앞에 오면 더 밝아진다 */}
+          <span
+            data-testid="miniroom-door-leak"
+            aria-hidden="true"
+            className={"kcf-mr-door-leak pointer-events-none absolute -bottom-[7%] left-1/2 block h-[16%] w-[120%] -translate-x-1/2 " + (nearPortal ? "is-near" : "")}
+          />
           <span className="pointer-events-none absolute -bottom-[26%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-amber-300 bg-white px-1.5 py-0.5 text-[9.5px] font-black leading-none text-amber-900">
             🚪 마을로
           </span>
@@ -527,7 +602,7 @@ export default function MiniRoomStage({
 
       {/* 🕹️ v1.1.97 모바일 가상 조이스틱 — 손가락으로 밀면 그 방향으로 걷는다 (PC 는 방향키·WASD) */}
       {walkControls ? (
-        <WalkJoystick onChange={onJoystick} className="absolute bottom-1.5 left-1.5 z-[80]" />
+        <WalkJoystick onChange={onJoystick} className="absolute bottom-1.5 left-1.5 z-[8000]" />
       ) : null}
 
       {/* 🚪 문 앞(반경 안)에 오면 펄스로 켜지는 [🚪 마을로 나가기] 버튼 */}
@@ -539,7 +614,7 @@ export default function MiniRoomStage({
             e.stopPropagation();
             portal.onEnter?.();
           }}
-          className="kcf-mr-prompt absolute bottom-[3%] left-1/2 z-[90] inline-flex min-h-[48px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 text-[15px] font-black text-amber-950 shadow-[0_10px_22px_-10px_rgba(251,146,60,0.95)] ring-4 ring-amber-200 active:scale-95"
+          className="kcf-mr-prompt absolute bottom-[3%] left-1/2 z-[9000] inline-flex min-h-[48px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 text-[15px] font-black text-amber-950 shadow-[0_10px_22px_-10px_rgba(251,146,60,0.95)] ring-4 ring-amber-200 active:scale-95"
         >
           {portal.emoji || "🚪"} {portal.label || "마을로 나가기"}
         </button>
@@ -549,7 +624,7 @@ export default function MiniRoomStage({
       <div
         ref={bubbleRef}
         className="absolute -translate-x-1/2 -translate-y-full"
-        style={{ left: `${bubbleX}%`, top: `${bubbleY}%`, zIndex: 60, maxWidth: "52%" }}
+        style={{ left: `${bubbleX}%`, top: `${bubbleY}%`, zIndex: 7000, maxWidth: "52%" }}
       >
         {interactive ? (
           <button
@@ -575,7 +650,7 @@ export default function MiniRoomStage({
         )}
       </div>
 
-      {/* 배치된 소품들 — placed 배열 순서 = z-order(뒤 → 앞) */}
+      {/* 배치된 소품들 — v1.1.98 깊이 정렬: z-index = 발밑 y 기준 → 미니미가 소품 뒤로 가면 가려지고 앞으로 나오면 덮는다 */}
       {placed.map((p, i) => {
         const def = MINIROOM_PROP_MAP[p.id];
         if (!def) return null;
@@ -606,7 +681,7 @@ export default function MiniRoomStage({
               left: `${p.x}%`,
               top: `${p.y}%`,
               width: `${def.w}%`,
-              zIndex: 20 + i,
+              zIndex: miniroomZFor(p.y),
               touchAction: "none",
               WebkitUserSelect: "none",
               WebkitTouchCallout: "none",

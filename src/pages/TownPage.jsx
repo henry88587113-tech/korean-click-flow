@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { WalkJoystick, useWalkKeys, readKeyVector } from "@/components/town/WalkJoystick";
 import TownRoleplay from "@/components/town/TownRoleplay";
+import DoorTransition, { DOOR_FX_MS } from "@/components/miniroom/DoorTransition";
 import {
   TOWN_ASSET_BASE,
   TOWN_BUILDINGS,
   TOWN_HINT_KEY,
   TOWN_HINT_TEXT,
   TOWN_MAP,
+  TOWN_OCCLUDERS,
   TOWN_PORTALS,
   TOWN_PORTAL_MAP,
   TOWN_SAFETY_LINE,
@@ -23,20 +25,36 @@ import {
   rewardTownRoleplay,
   saveMiniroomState,
 } from "@/lib/miniroom";
-import { TOWN_SPEED, clampTownPos, combineVector, nearestPortal, stepToward } from "@/lib/town";
+import {
+  TOWN_SPEED,
+  clampTownPos,
+  combineVector,
+  nearestPortal,
+  resolveTownMove,
+  stepToward,
+  townCharWidthPct,
+  townZFor,
+} from "@/lib/town";
+import { applyShadowScale, applySpriteFrame, dirFromVector, walkColAt } from "@/lib/walkSprite";
 import { celebrateMiniroomLevelUp, celebrateMiniroomQuiz } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
-// 🏘️ 코리언클릭 타운 (v1.1.97 · 2027-01-01) — ZEP 스타일 픽셀 마을 #/town
+// 🏘️ 코리언클릭 타운 (v1.1.98 · 2027-01-01) — ZEP 스타일 픽셀 마을 #/town
+//   · v1.1.98 🚶 진짜 걷기 스프라이트(앞·뒤·왼·오른 × 걷기 4프레임) + 발밑 접지 그림자 + 문 높이에 맞춘 캐릭터 키(원근 y 보간)
+//     · y 깊이 z-index 정렬(분수대·나무 뒤로 가면 가려진다) · 건물·분수대 충돌 보정(벽을 따라 미끄러짐) · 🚪 문 페이드+확대 전환
 //   · 내 미니룸(#/miniroom) 현관문으로 나와 광장에 스폰 → 조이스틱·방향키·터치로 걸어 다니며 6곳 포털 입장
 //   · 🏠 내 미니룸 · 🏦 쌀알 은행(출석·레벨·쌀알·기록) · ☕ 서울 카페 · 🏪 편의점 · 🏥 병원(한국어 롤플레잉 +15/-5🍚) · 🏫 학교(학습 게임 직통)
 //   · 100% 무료 · 서버 호출 0 · 유료 API 0 · 기존 localStorage(kcf_miniroom_v1) 상태와 100% 연동(쌀알·레벨·기록 그대로)
 
 const TOWN_CSS = `
-@keyframes kcfMrBreathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5%) scale(1.015, 0.99); } }
+@keyframes kcfMrBreathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.02); } }
 .kcf-mr-breathe { animation: kcfMrBreathe 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes kcfMrWalk { 0%, 100% { transform: translateY(0) rotate(-3.5deg); } 50% { transform: translateY(-5.5%) rotate(3.5deg); } }
-.kcf-mr-walk { animation: kcfMrWalk 0.34s ease-in-out infinite; transform-origin: 50% 100%; }
+/* v1.1.98 걷기는 통째로 흔드는 대신 스프라이트 4프레임이 실제로 다리를 번갈아 디딘다 — .kcf-mr-walk 는 상태 표시용 */
+.kcf-town-walk .kcf-town-sprite { will-change: background-position; }
+@keyframes kcfTownDoorLeak { 0%, 100% { opacity: 0.3; transform: translateX(-50%) scaleX(0.9); } 50% { opacity: 0.75; transform: translateX(-50%) scaleX(1.1); } }
+.kcf-town-sprite { background-size: 500% 400%; background-position: 0% 0%; background-repeat: no-repeat; aspect-ratio: 32 / 46; image-rendering: pixelated; }
+.kcf-town-shadow { position: absolute; border-radius: 9999px; pointer-events: none; background: radial-gradient(ellipse at center, rgba(70,50,32,0.38) 0%, rgba(70,50,32,0.22) 44%, rgba(70,50,32,0) 72%); transform: translateX(-50%) scaleX(1); transform-origin: 50% 50%; will-change: transform; z-index: 1; }
+.kcf-town-door-leak { position: absolute; height: 9%; border-radius: 9999px; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,226,130,0.95) 0%, rgba(255,214,102,0.4) 45%, rgba(255,214,102,0) 74%); filter: blur(1px); animation: kcfTownDoorLeak 2.4s ease-in-out infinite; opacity: 0.45; }
 @keyframes kcfMrWiggle { 0%, 100% { transform: rotate(0deg) scale(1); } 20% { transform: rotate(-6deg) scale(1.03); } 45% { transform: rotate(6deg) scale(1.03); } 70% { transform: rotate(-3deg) scale(1.01); } }
 .kcf-mr-wiggle { animation: kcfMrWiggle 0.62s ease-in-out 1; transform-origin: 50% 100%; }
 @keyframes kcfMrJump { 0% { transform: translateY(0) scale(1); } 22% { transform: translateY(-15%) scale(1.06, 0.94); } 48% { transform: translateY(0) scale(0.96, 1.05); } 68% { transform: translateY(-7%) scale(1.02, 0.98); } 100% { transform: translateY(0) scale(1); } }
@@ -48,7 +66,7 @@ const TOWN_CSS = `
 @keyframes kcfTownPulse { 0%, 100% { transform: translate(-50%, 0) scale(1); } 50% { transform: translate(-50%, -3px) scale(1.05); } }
 .kcf-town-pulse { animation: kcfTownPulse 0.95s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-town-pulse { animation: none !important; }
+  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-town-pulse, .kcf-town-door-leak { animation: none !important; }
   .kcf-mr-puff { display: none !important; }
 }
 `;
@@ -63,6 +81,9 @@ const readHintSeen = () => {
 
 export default function TownPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // 🚪 v1.1.98 — 내 미니룸 현관문으로 막 들어왔으면 도착 페이드 + 현관 앞 스폰(TOWN_SPAWN)
+  const fromMini = useRef(Boolean(location.state && location.state.fromDoor === "miniroom"));
   const today = useMemo(() => dayKey(), []);
   const [state, setState] = useState(null);
   const stateRef = useRef(null);
@@ -79,15 +100,25 @@ export default function TownPage() {
   const [happyKey, setHappyKey] = useState(0);
   const [nearId, setNearId] = useState(null);
   const [celebrate, setCelebrate] = useState(null);
+  const [doorFx, setDoorFx] = useState(
+    fromMini.current ? { phase: "in", emoji: "🏘️", label: "코리언클릭 타운" } : null,
+  );
 
   const stageRef = useRef(null);
   const charRef = useRef(null);
+  const spriteRef = useRef(null);
+  const shadowRef = useRef(null);
+  const dirRef = useRef("down");
+  const walkStartRef = useRef(0);
+  const doorFxRef = useRef(null);
+  doorFxRef.current = doorFx;
   const posRef = useRef({ ...TOWN_SPAWN });
   const vecRef = useRef({ x: 0, y: 0 });
   const tapRef = useRef(null);
   const nearRef = useRef(null);
   const happyTimer = useRef(null);
   const arriveTimer = useRef(null);
+  const fxTimer = useRef(null);
   const keysRef = useWalkKeys(mode === "map");
 
   useEffect(() => {
@@ -100,7 +131,16 @@ export default function TownPage() {
     return () => {
       if (happyTimer.current) clearTimeout(happyTimer.current);
       if (arriveTimer.current) clearTimeout(arriveTimer.current);
+      if (fxTimer.current) clearTimeout(fxTimer.current);
     };
+  }, []);
+
+  // 🚪 문으로 막 들어왔을 때: 도착 페이드가 끝나면 오버레이를 치운다 (현관 앞 스폰)
+  useEffect(() => {
+    if (!fromMini.current) return undefined;
+    fromMini.current = false;
+    fxTimer.current = setTimeout(() => setDoorFx(null), DOOR_FX_MS + 60);
+    return () => clearTimeout(fxTimer.current);
   }, []);
 
   useEffect(() => {
@@ -115,18 +155,32 @@ export default function TownPage() {
 
   const sfx = (kind, force = false) => playSfx(kind, force);
 
+  // 스프라이트 프레임 + 발밑 그림자 배율을 DOM에 바로 반영
+  const showFrame = useCallback((dir, col) => {
+    applySpriteFrame(spriteRef.current, dir, col);
+    applyShadowScale(shadowRef.current, col);
+  }, []);
+
+  // 캐릭터 위치·원근 크기·깊이 z-index 를 DOM에 바로 반영(리렌더 없이 매 프레임)
+  //   · 너비 = 지도 높이 대비 캐릭터 키(4.1% ~ 5.45% · y 보간) ÷ 스프라이트 비율 → 문 높이의 ~75~100%
+  //   · zIndex = 발끝 y 기준(아래일수록 위) → 분수대·나무·문 앞뒤가 자연스럽게 바뀐다
   const paintChar = useCallback((x, y) => {
     posRef.current = { x, y };
     const el = charRef.current;
     if (el) {
       el.style.left = `${x}%`;
       el.style.top = `${y}%`;
+      el.style.width = `${townCharWidthPct(y)}%`;
+      el.style.zIndex = String(townZFor(y));
       el.dataset.charX = x.toFixed(1);
       el.dataset.charY = y.toFixed(1);
+      el.dataset.charWidth = townCharWidthPct(y).toFixed(2);
     }
   }, []);
 
   // 🕹️ 마을 걷기 루프 — 조이스틱·방향키·바닥 터치 목표를 향해 걷고, 문 앞 반경 안이면 [입장] 이 켜진다
+  //   · v1.1.98: 건물·분수대·나무 충돌 보정(resolveTownMove — 벽에 막히면 벽을 따라 미끄러짐)
+  //     · 실제로 움직인 방향으로 스프라이트 4방향 행을 고르고 걷기 4프레임을 돌린다 · 멈추면 idle 프레임
   useEffect(() => {
     if (mode !== "map") return undefined;
     let raf = 0;
@@ -141,36 +195,55 @@ export default function TownPage() {
       const v = combineVector(vecRef.current, kv);
       let nx = posRef.current.x;
       let ny = posRef.current.y;
-      let moved = false;
+      let wanted = false;
       if (v.x || v.y) {
         tapRef.current = null;
         nx += v.x * TOWN_SPEED * dt;
         ny += v.y * TOWN_SPEED * dt;
-        if (Math.abs(v.x) > 0.15) setFacing(v.x < 0 ? -1 : 1);
-        moved = true;
+        wanted = true;
       } else if (tapRef.current) {
         const r = stepToward(posRef.current, tapRef.current, TOWN_SPEED * dt);
-        const dx = r.x - posRef.current.x;
         nx = r.x;
         ny = r.y;
-        if (Math.abs(dx) > 0.02) setFacing(dx < 0 ? -1 : 1);
         if (r.arrived) tapRef.current = null;
-        moved = true;
+        wanted = true;
       }
-      if (moved) {
-        const c = clampTownPos(nx, ny);
-        paintChar(c.x, c.y);
-        if (!moving) {
-          moving = true;
-          setArriveKey(0);
-          setWalking(true);
-        }
-        if (now - lastPuff > 420) {
-          lastPuff = now;
-          setPuffKey(Math.round(now));
+      if (wanted) {
+        // 건물·분수대·나무를 통과하지 못하게 — 막히면 x만/y만 시도해 벽을 따라 미끄러진다
+        const mv = resolveTownMove(posRef.current, { x: nx, y: ny });
+        const dx = mv.x - posRef.current.x;
+        const dy = mv.y - posRef.current.y;
+        const movedNow = Math.abs(dx) > 0.005 || Math.abs(dy) > 0.005;
+        if (movedNow) {
+          const dir = dirFromVector(dx, dy, dirRef.current);
+          dirRef.current = dir;
+          paintChar(mv.x, mv.y);
+          if (!moving) {
+            moving = true;
+            walkStartRef.current = now;
+            setArriveKey(0);
+            setWalking(true);
+          }
+          showFrame(dir, walkColAt(now - walkStartRef.current));
+          if (now - lastPuff > 420) {
+            lastPuff = now;
+            setPuffKey(Math.round(now));
+          }
+        } else if (mv.blocked) {
+          // 벽에 딱 붙어 더 못 가면 바닥 터치 목표는 포기한다(계속 제자리걸음 방지)
+          tapRef.current = null;
+          if (moving) {
+            moving = false;
+            showFrame(dirRef.current, 0);
+            setWalking(false);
+            setArriveKey(Date.now());
+            if (arriveTimer.current) clearTimeout(arriveTimer.current);
+            arriveTimer.current = setTimeout(() => setArriveKey(0), 900);
+          }
         }
       } else if (moving) {
         moving = false;
+        showFrame(dirRef.current, 0);
         setWalking(false);
         setArriveKey(Date.now());
         if (arriveTimer.current) clearTimeout(arriveTimer.current);
@@ -186,7 +259,13 @@ export default function TownPage() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [mode, paintChar, keysRef]);
+  }, [mode, paintChar, keysRef, showFrame]);
+
+  // 첫 프레임(스폰 위치)을 바로 그린다 — 위치·원근 크기·그림자·깊이 z 를 DOM 에 먼저 박아 둔다
+  useEffect(() => {
+    paintChar(posRef.current.x, posRef.current.y);
+    showFrame(dirRef.current, 0);
+  }, [paintChar, showFrame]);
 
   const onJoystick = useCallback((x, y) => {
     vecRef.current = { x, y };
@@ -208,31 +287,67 @@ export default function TownPage() {
     if (next) playSfx("tap", true);
   };
 
+  // 🚪 문 전환 헬퍼 — 0.34초 확대·페이드(out) → 화면 교체 → 0.36초 드러나기(in)
+  const runDoorFx = (outFx, switchScene, inFx) => {
+    if (doorFxRef.current) return;
+    doorFxRef.current = outFx;
+    sfx("door");
+    setDoorFx({ phase: "out", ...outFx });
+    if (fxTimer.current) clearTimeout(fxTimer.current);
+    fxTimer.current = setTimeout(() => {
+      switchScene();
+      if (!inFx) {
+        setDoorFx(null);
+        return;
+      }
+      setDoorFx({ phase: "in", ...inFx });
+      fxTimer.current = setTimeout(() => setDoorFx(null), DOOR_FX_MS + 60);
+    }, DOOR_FX_MS);
+  };
+
   const enterPortal = (portal) => {
     if (!portal) return;
     sfx("tap");
     dismissHint();
     if (portal.id === "home") {
-      navigate("/miniroom");
+      runDoorFx(
+        { emoji: "🚪", label: "내 미니룸" },
+        () => navigate("/miniroom", { state: { fromDoor: "town" } }),
+        null,
+      );
       return;
     }
     nearRef.current = null;
     setNearId(null);
-    setInsideId(portal.id);
-    setMode("inside");
+    runDoorFx(
+      { emoji: portal.emoji, label: portal.name },
+      () => {
+        setInsideId(portal.id);
+        setMode("inside");
+      },
+      { emoji: portal.emoji, label: portal.name },
+    );
   };
 
   const exitInside = () => {
     const p = TOWN_PORTAL_MAP[insideId];
     const ex = (p && p.exit) || TOWN_SPAWN;
-    sfx("tap");
-    posRef.current = { ...ex };
-    setPosState({ ...ex });
-    nearRef.current = null;
-    setNearId(null);
-    tapRef.current = null;
-    setMode("map");
-    setInsideId(null);
+    runDoorFx(
+      { emoji: p ? p.emoji : "🚪", label: "마을로 나가기" },
+      () => {
+        sfx("tap");
+        dirRef.current = "down";
+        posRef.current = { ...ex };
+        setPosState({ ...ex });
+        nearRef.current = null;
+        setNearId(null);
+        tapRef.current = null;
+        setMode("map");
+        setInsideId(null);
+        showFrame("down", 0);
+      },
+      { emoji: "🏘️", label: "코리언클릭 타운" },
+    );
   };
 
   const onStageDown = (e) => {
@@ -348,7 +463,12 @@ export default function TownPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[520px] px-2 pb-6 pt-2">
+      <main
+        className={
+          "mx-auto max-w-[520px] px-2 pb-6 pt-2 " +
+          (doorFx ? (doorFx.phase === "out" ? "kcf-door-zoom" : "kcf-door-arrive") : "")
+        }
+      >
         {mode === "map" ? (
           <div
             ref={stageRef}
@@ -366,7 +486,28 @@ export default function TownPage() {
               className="absolute inset-0 h-full w-full select-none"
             />
 
-            {/* 건물 6곳 — 이름 간판 핀 + 문 터치 영역(문을 눌러도 바로 입장) */}
+            {/* 🎭 v1.1.98 앞·뒤 가림(깊이 정렬) — 분수대·벚꽃 나무를 지도 위에 한 겹 더 얹어 두고,
+                캐릭터가 그 뒤(y가 작음)로 가면 소품이 캐릭터를 가린다(z-index = 발밑 y) */}
+            {TOWN_OCCLUDERS.map((o) => (
+              <img
+                key={o.id}
+                src={`${TOWN_ASSET_BASE}${o.img}`}
+                alt=""
+                data-testid={`town-occluder-${o.id}`}
+                aria-hidden="true"
+                draggable={false}
+                className="pointer-events-none absolute select-none"
+                style={{
+                  left: `${o.box.left}%`,
+                  top: `${o.box.top}%`,
+                  width: `${o.box.w}%`,
+                  height: `${o.box.h}%`,
+                  zIndex: townZFor(o.baseY),
+                }}
+              />
+            ))}
+
+            {/* 건물 6곳 — 이름 간판 핀 + 닫힌 문 발광 힌트 + 문 터치 영역(문을 눌러도 바로 입장) */}
             {TOWN_PORTALS.map((p) => (
               <React.Fragment key={p.id}>
                 <button
@@ -379,13 +520,27 @@ export default function TownPage() {
                     enterPortal(p);
                   }}
                   className={
-                    "absolute z-[30] inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full border-2 border-white bg-white/95 px-2 py-1 text-[11px] font-black leading-none text-slate-800 shadow-[0_4px_10px_-4px_rgba(15,23,42,0.55)] active:scale-95 " +
+                    "absolute z-[3000] inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full border-2 border-white bg-white/95 px-2 py-1 text-[11px] font-black leading-none text-slate-800 shadow-[0_4px_10px_-4px_rgba(15,23,42,0.55)] active:scale-95 " +
                     (nearId === p.id ? "ring-2 ring-amber-400" : "")
                   }
                   style={{ left: `${p.badge.x}%`, top: `${p.badge.y}%` }}
                 >
                   <span aria-hidden="true">{p.emoji}</span> {p.name}
                 </button>
+                {/* 닫힌 문 틈으로 새어 나오는 따뜻한 빛 — 문이 어디 있는지 은은하게 알려 준다 */}
+                <span
+                  data-testid={`town-door-leak-${p.id}`}
+                  aria-hidden="true"
+                  data-near={nearId === p.id ? "1" : "0"}
+                  className="kcf-town-door-leak"
+                  style={{
+                    left: `${p.door.x}%`,
+                    top: `${p.door.y + p.door.h * 0.34}%`,
+                    width: `${p.door.w * 0.62}%`,
+                    zIndex: 40,
+                    opacity: nearId === p.id ? 0.95 : undefined,
+                  }}
+                />
                 <button
                   type="button"
                   data-testid={`town-portal-${p.id}`}
@@ -397,25 +552,44 @@ export default function TownPage() {
                     enterPortal(p);
                   }}
                   className={
-                    "absolute z-[26] -translate-x-1/2 -translate-y-1/2 rounded-xl border-0 bg-transparent p-0 " +
+                    "absolute -translate-x-1/2 -translate-y-1/2 rounded-xl border-0 bg-transparent p-0 " +
                     (nearId === p.id ? "animate-pulse ring-4 ring-amber-300/90" : "")
                   }
-                  style={{ left: `${p.door.x}%`, top: `${p.door.y}%`, width: `${p.door.w}%`, height: `${p.door.h}%` }}
+                  style={{
+                    left: `${p.door.x}%`,
+                    top: `${p.door.y}%`,
+                    width: `${p.door.w}%`,
+                    height: `${p.door.h}%`,
+                    zIndex: townZFor(p.door.y + p.door.h / 2),
+                  }}
                 />
               </React.Fragment>
             ))}
 
-            {/* 미니미 — 아장아장 걷기(scaleX 방향 반전 · 바운스) + 발먼지 */}
+            {/* 미니미 — v1.1.98 걷기 스프라이트(앞·뒤·왼·오른 × 걷기 4프레임) + 발밑 접지 그림자 + 원근 크기 + 깊이 정렬
+                · 앵커 아래 끝 = 발끝(지면 y). 그림자는 같은 지면에 그려지고 걷기 프레임에 맞춰 넓어졌다 좁아진다 */}
             <div
               ref={charRef}
               data-testid="town-character-anchor"
               data-char-x={posState.x.toFixed(1)}
               data-char-y={posState.y.toFixed(1)}
               data-walking={walking ? "1" : "0"}
-              data-facing={facing < 0 ? "left" : "right"}
+              data-facing={dirRef.current}
               className="absolute -translate-x-1/2 -translate-y-full"
-              style={{ left: `${posState.x}%`, top: `${posState.y}%`, width: "12.5%", zIndex: 40 }}
+              style={{
+                left: `${posState.x}%`,
+                top: `${posState.y}%`,
+                width: `${townCharWidthPct(posState.y)}%`,
+                zIndex: townZFor(posState.y),
+              }}
             >
+              <span
+                ref={shadowRef}
+                data-testid="town-shadow"
+                aria-hidden="true"
+                className="kcf-town-shadow"
+                style={{ width: "64%", height: "13%", left: "50%", bottom: "-3%" }}
+              />
               <button
                 type="button"
                 data-testid="town-character"
@@ -425,16 +599,18 @@ export default function TownPage() {
                   e.stopPropagation();
                   onCharTap();
                 }}
-                className="relative block w-full cursor-pointer rounded-2xl border-0 bg-transparent p-0 active:scale-95"
-                style={{ WebkitTapHighlightColor: "transparent" }}
+                className="relative block w-full cursor-pointer rounded-xl border-0 bg-transparent p-0 active:scale-95"
+                style={{ WebkitTapHighlightColor: "transparent", zIndex: 2 }}
               >
                 <span key={happyKey} data-testid="town-character-body" className={"block w-full " + bodyClass}>
-                  <img
-                    src={`${TOWN_ASSET_BASE}${charDef.img}`}
-                    alt=""
-                    draggable={false}
-                    className="pointer-events-none h-auto w-full select-none"
-                    style={{ transform: facing < 0 ? "scaleX(-1)" : undefined }}
+                  <span
+                    ref={spriteRef}
+                    data-testid="town-sprite"
+                    data-sprite-dir={dirRef.current}
+                    data-sprite-col="0"
+                    aria-hidden="true"
+                    className="kcf-town-sprite block w-full"
+                    style={{ backgroundImage: `url(${TOWN_ASSET_BASE}${charDef.sprite})` }}
                   />
                 </span>
                 {happyKey > 0 ? (
@@ -457,6 +633,7 @@ export default function TownPage() {
                   data-testid="town-puff"
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 bottom-0 block h-[14%]"
+                  style={{ zIndex: 3 }}
                 >
                   {[0, 1, 2].map((i) => (
                     <span
@@ -480,14 +657,14 @@ export default function TownPage() {
                   e.stopPropagation();
                   enterPortal(nearPortal);
                 }}
-                className="kcf-town-pulse absolute bottom-[3%] left-1/2 z-[90] inline-flex min-h-[54px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-400 px-4 text-[16px] font-black text-amber-950 shadow-[0_12px_24px_-12px_rgba(251,146,60,0.95)] ring-4 ring-amber-200 active:scale-95"
+                className="kcf-town-pulse absolute bottom-[3%] left-1/2 z-[5000] inline-flex min-h-[54px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-400 px-4 text-[16px] font-black text-amber-950 shadow-[0_12px_24px_-12px_rgba(251,146,60,0.95)] ring-4 ring-amber-200 active:scale-95"
               >
                 {nearPortal.emoji} 입장 · {nearPortal.name}
               </button>
             ) : null}
 
             {/* 🕹️ 가상 조이스틱(하단 왼쪽) — PC 는 방향키·WASD */}
-            <WalkJoystick onChange={onJoystick} className="absolute bottom-2 left-2 z-[95]" />
+            <WalkJoystick onChange={onJoystick} className="absolute bottom-2 left-2 z-[6000]" />
           </div>
         ) : null}
 
@@ -640,6 +817,9 @@ export default function TownPage() {
           {TOWN_SAFETY_LINE} · 이 기기에만 저장돼요
         </p>
       </main>
+
+      {/* ── 🚪 문 전환 연출 (페이드 + 살짝 확대) ─────────────────────────── */}
+      <DoorTransition fx={doorFx} />
 
       {/* ── 레벨 업 축하 모션 ── */}
       {celebrate ? (
