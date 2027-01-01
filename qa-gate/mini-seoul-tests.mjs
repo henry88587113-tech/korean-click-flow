@@ -502,6 +502,8 @@ const jpgSize = (file) => {
   }
   ok("⑦ v1.3.1 BFS — 강아지샵 오른쪽 앞(21~27, 88~96) 통로로 걸어가면 바로 강아지샵 [입장] (경로 막힘 0)", reach.some(([x, y]) => x >= 21.4 && x <= 27 && y >= 88 && y <= 96 && (T.nearestPortal(x, y) || {}).id === "petshop"));
   ok("⑦ v1.3.1 BFS — 소품가게 왼쪽 문 앞 통로(69~75.5, 6~16.25)로 걸어가면 바로 소품가게 [입장] (경로 막힘 0)", reach.some(([x, y]) => x >= 69 && x <= 75.6 && y >= 6 && y <= 16.3 && (T.nearestPortal(x, y) || {}).id === "propstore"));
+  ok("⑦ v1.3.1 BFS — 소품가게 사잇길(학교 오른쪽 ~ 병원 왼쪽 x 63~68 · y 8~32)이 실제로 뚫려 있다 — 나무(tree-school-r) 둥치 충돌로 축소", !T.pointBlocked(66, 20, undefined, T.TOWN_CHAR_MARGIN) && !T.pointBlocked(66, 25, undefined, T.TOWN_CHAR_MARGIN) && reach.filter(([x, y]) => x >= 63 && x <= 68 && y >= 8 && y <= 32).length >= 100);
+  ok("⑦ v1.3.1 — 소품가게 건물 아래 앞마당(80~92, 17~19.2)에서도 [입장]이 켜질 만큼 앞쪽 통로가 열려 있다", reach.some(([x, y]) => x >= 80 && x <= 92 && y >= 17 && y <= 19.3 && (T.nearestPortal(x, y) || {}).id === "propstore"));
 
   // 출구 — 나오면 충돌 밖 · 어느 포털 반경 밖(바로 다시 입장되지 않는다) · 걸어갈 수 있는 곳
   ok("⑦ v1.3.1 — 8곳 출구 모두 충돌 블록 밖 · 어느 포털 반경 밖", TOWN_PORTALS.every((p) => !T.pointBlocked(p.exit.x, p.exit.y, undefined, T.TOWN_CHAR_MARGIN) && T.nearestPortal(p.exit.x, p.exit.y) === null), TOWN_PORTALS.filter((p) => T.pointBlocked(p.exit.x, p.exit.y, undefined, T.TOWN_CHAR_MARGIN) || T.nearestPortal(p.exit.x, p.exit.y) !== null).map((p) => p.id).join(","));

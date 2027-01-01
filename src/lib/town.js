@@ -59,7 +59,10 @@ export const TOWN_BLOCKS = [
   // 광장 한가운데 분수대(둥근 물동이) — 뒤로 돌아갈 수는 있지만 통과는 못 한다
   { id: 'fountain', kind: 'ellipse', x: 51, y: 49.8, rx: 9.0, ry: 4.0 },
   // 큰 벚꽃 나무 · 벤치 (발밑 충돌)
-  { id: 'tree-school-r', kind: 'circle', x: 70, y: 19.5, r: 4.6 },
+  //   v1.3.1 — 나무는 둥치만 막는다(집 앞 나무 tree-home-trunk 와 같은 방식 · r 2.2).
+  //   v1.3.0까지 r 4.6 으로 나무 꼭대기 전체를 막아, 학교 오른쪽 벽(블록 x2 62)과 나무 사이 통로가 0.3% 밖에 남지 않아
+  //   소품가게(오른쪽 위)로 걸어 올라가는 길이 사실상 막혀 있었다 → 둥치 기준으로 줄여 학교 오른쪽 ~ 병원 왼쪽 사잇길(x 63~68)을 연다.
+  { id: 'tree-school-r', kind: 'circle', x: 70, y: 22.5, r: 2.2 },
   { id: 'tree-conv-l', kind: 'circle', x: 5, y: 33, r: 4.6 },
   { id: 'tree-cafe-l', kind: 'circle', x: 4.5, y: 55, r: 4.2 },
   { id: 'tree-hospital-r', kind: 'circle', x: 92, y: 40.5, r: 4.2 },
