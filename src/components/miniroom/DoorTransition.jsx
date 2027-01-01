@@ -13,7 +13,7 @@ const DOOR_FX_CSS = `
 @keyframes kcfDoorZoom { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.07); opacity: 0.3; } }
 @keyframes kcfDoorArrive { 0% { transform: scale(0.93); opacity: 0.35; } 100% { transform: scale(1); opacity: 1; } }
 .kcf-door-fx { position: fixed; inset: 0; z-index: 2147483550; display: grid; place-items: center; pointer-events: none; background: radial-gradient(circle at 50% 46%, rgba(255,249,232,0.97) 0%, rgba(254,235,200,0.94) 46%, rgba(253,214,170,0.9) 100%); }
-.kcf-door-fx-out { animation: kcfDoorFxOut 0.34s ease-in both; }
+.kcf-door-fx-out { animation: kcfDoorFxOut 0.34s ease-out both; }
 .kcf-door-fx-in { animation: kcfDoorFxIn 0.36s ease-out both; }
 .kcf-door-fx-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 22px; border-radius: 24px; border: 3px solid #fff; background: rgba(255,255,255,0.74); box-shadow: 0 18px 38px -18px rgba(180,120,40,0.7); animation: kcfDoorCard 0.34s ease-out both; }
 .kcf-door-fx-emoji { font-size: 42px; line-height: 1; }
