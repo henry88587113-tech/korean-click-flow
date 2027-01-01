@@ -151,7 +151,14 @@ export default function MiniRoomStage({
       timer = setTimeout(() => {
         if (cancelled) return;
         const busy = dragRef.current || walkRef.current.raf || Date.now() - lastTouchRef.current < 2500;
-        if (!reducedRef.current && !document.hidden && !busy) walkTo(miniroomWalkTarget());
+        if (!reducedRef.current && !document.hidden && !busy) {
+          // 지금 자리에서 너무 가까우면 제자리 셀 스텝처럼 보이므로, 최소 10% 이상 떨어진 안전 좌표를 고른다.
+          let target = miniroomWalkTarget();
+          for (let i = 0; i < 8 && Math.hypot(target.x - posRef.current.x, target.y - posRef.current.y) < 10; i += 1) {
+            target = miniroomWalkTarget();
+          }
+          if (Math.hypot(target.x - posRef.current.x, target.y - posRef.current.y) >= 8) walkTo(target);
+        }
         schedule();
       }, delay);
     };

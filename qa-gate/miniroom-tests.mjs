@@ -342,6 +342,7 @@ const ok = (name, cond, detail = "") => {
   ok("⑩ 걷기 바운스 + 좌우 방향 반전(scaleX)", STAGE.includes("kcf-mr-walk") && STAGE.includes("scaleX(-1)") && STAGE.includes("setFacing"));
   ok("⑩ 도착 흔들흔들 + 발먼지 3개", STAGE.includes("kcf-mr-wiggle") && STAGE.includes('data-testid="miniroom-puff"') && PAGE.includes("kcfMrPuff"));
   ok("⑩ 5~8초 자동 산책 타이머", STAGE.includes("MINIROOM_WALK_EVERY_MIN + Math.random() * (MINIROOM_WALK_EVERY_MAX - MINIROOM_WALK_EVERY_MIN)") && STAGE.includes("miniroomWalkTarget()"));
+  ok("⑩ 자동 산책 목적지는 지금 자리에서 10% 이상 떨어진 곳(제자리 셀 스텝 방지)", STAGE.includes("Math.hypot(target.x - posRef.current.x, target.y - posRef.current.y) < 10"));
   ok("⑩ 소품 드래그 중에는 걷기 트리거 분리", STAGE.includes("if (dragRef.current) return;") && STAGE.includes('e.target?.dataset?.roombg === "1"'));
   ok("⑩ 미니미 터치 → 점프 + 하트/음표 + 「반가워요!」 미니 팝", STAGE.includes("kcf-mr-jump") && STAGE.includes("kcf-mr-heart") && STAGE.includes("반가워요!") && STAGE.includes('data-testid="miniroom-greet"'));
   ok("⑩ 말풍선이 미니미를 따라다님 + 화면 밖 잘림 방지 clamp", STAGE.includes("bubbleRef") && STAGE.includes("BUBBLE_MIN_X") && STAGE.includes("BUBBLE_MAX_X") && STAGE.includes("paintChar"));
