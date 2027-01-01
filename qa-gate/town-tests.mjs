@@ -256,7 +256,7 @@ const pngSize = (file) => {
   ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 정확히 malmunclick-v1.3.0", SW.includes("const CACHE = 'malmunclick-v1.3.0';"));
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.3.1", SW.includes("const CACHE = 'malmunclick-v1.3.1';"));
   ok("⑦ SW 변경 주석 — v1.1.99 풀블리드 오버레이 · 1줄 반투명 상단 바 · 버튼 접기", SW.includes("(v1.1.99)") && SW.includes("풀블리드") && SW.includes("버튼 접기") && SW.includes("full-cafe.jpg"));
   ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
   ok("⑦ SW 변경 주석 — v1.1.98 스프라이트 걷기 · 접지 그림자 · 원근 · 깊이 정렬 · 문 전환", SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("접지 그림자") && SW.includes("문 전환"));
@@ -343,7 +343,7 @@ const pngSize = (file) => {
   ok("⑩ App — 리다이렉트가 쿼리·해시를 그대로 유지", APP.includes("const RecruitLegacyRedirect = () => {") && APP.includes("search: loc.search") && APP.includes("hash: loc.hash"));
 
   // ⑥ SW v1.2.0 + viewport
-  ok("⑩ SW 캐시 정확히 malmunclick-v1.3.0 · v1.2.0 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.3.0';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
+  ok("⑩ SW 캐시 정확히 malmunclick-v1.3.1 · v1.2.0 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.3.1';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
   ok("⑩ index.html viewport — interactive-widget=resizes-content", HTML.includes("interactive-widget=resizes-content"));
 }
 
@@ -375,7 +375,7 @@ const pngSize = (file) => {
   ok("⑪ TownRoleplay — v1.2.0 슬림 1층 결과 카드 구조 유지(배지·data 속성만 추가)", RP.includes('data-testid="town-result"') && RP.includes("kcf-rp-result rounded-[20px] border-2 px-3 py-2.5") && RP.includes("max-h-[72dvh]") && RP.includes('(result ? "h-[32%]" : "h-[50%]")'));
 
   // ③ SW v1.2.1
-  ok("⑪ SW — 캐시 malmunclick-v1.3.0 + v1.2.1 변경 주석(깐깐·일치율·unclear·score) 보존", SW.includes("const CACHE = 'malmunclick-v1.3.0';") && SW.includes("(v1.2.1)") && SW.includes("깐깐") && SW.includes("일치율") && SW.includes("unclear") && SW.includes("score") && SW.includes("malmunclick-v1.2.1"));
+  ok("⑪ SW — 캐시 malmunclick-v1.3.1 + v1.2.1 변경 주석(깐깐·일치율·unclear·score) 보존", SW.includes("const CACHE = 'malmunclick-v1.3.1';") && SW.includes("(v1.2.1)") && SW.includes("깐깐") && SW.includes("일치율") && SW.includes("unclear") && SW.includes("score") && SW.includes("malmunclick-v1.2.1"));
   ok("⑪ SW — 이전 버전(v1.2.0) 주석 보존", SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
 }
 

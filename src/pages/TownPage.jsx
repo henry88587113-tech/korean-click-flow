@@ -14,6 +14,8 @@ import {
   TOWN_OCCLUDERS,
   TOWN_PORTALS,
   TOWN_PORTAL_MAP,
+  TOWN_PORTAL_Z,
+  TOWN_DOOR_LEAK_Z,
   TOWN_SAFETY_LINE,
   TOWN_SHOPS,
   TOWN_SPAWN,
@@ -51,7 +53,8 @@ import { applyShadowScale, applySpriteFrame, dirFromVector, walkColAt } from "@/
 import { celebrateMiniroomLevelUp, celebrateMiniroomQuiz } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
-// 🏙️ 미니 서울 (Mini Seoul) (v1.3.0 · 2027-01-02) — ZEP 스타일 파스텔 픽셀 마을 #/town
+// 🏙️ 미니 서울 (Mini Seoul) (v1.3.1 · 2027-01-02) — ZEP 스타일 파스텔 픽셀 마을 #/town
+//   · v1.3.1 🔧 8곳 문 진입 수리 — 문 터치 박스를 건물 본체로 확대 + zIndex 2500(건물·소품 위, 간판 3000 아래) · 문 발광 힌트 분리(p.leak · 2490) · 강아지샵·소품가게 걸어서 입장 트리거/출구 재조정
 //   · v1.3.0 🐶 따라다니는 강아지(말티즈·치와와 · 주인 발자국 0.35초 지연) · 강아지샵(petshop) · 소품가게(propstore) 포털 2곳 추가(8곳)
 //     · 강아지샵: 한국어 미션 3종 + 🍚 쌀알로 입양·간식·동행 / 소품가게: 한국어 미션 3종 + 사고팔기(유저 간 거래 0) · 📲 앱 설치 버튼
 //   · v1.1.98 🚶 걷기 스프라이트 + 접지 그림자 + 원근 크기 + y 깊이 정렬 + 문 전환
@@ -712,7 +715,7 @@ export default function TownPage() {
               />
             ))}
 
-            {/* 건물 6곳 — 이름 간판 핀 + 닫힌 문 발광 힌트 + 문 터치 영역(문을 눌러도 바로 입장) */}
+            {/* 건물 8곳 — 이름 간판 핀 + 닫힌 문 발광 힌트 + 문 터치 영역(건물 본체를 눌러도 바로 입장) */}
             {TOWN_PORTALS.map((p) => (
               <React.Fragment key={p.id}>
                 <button
@@ -732,20 +735,23 @@ export default function TownPage() {
                 >
                   <span aria-hidden="true">{p.emoji}</span> {p.name}
                 </button>
-                {/* 닫힌 문 틈으로 새어 나오는 따뜻한 빛 — 문이 어디 있는지 은은하게 알려 준다 */}
+                {/* 닫힌 문 틈으로 새어 나오는 따뜻한 빛 — 문이 어디 있는지 은은하게 알려 준다
+                    v1.3.1 — 문 터치 박스가 건물 본체로 넓어진 대신, 발광 힌트는 실제 문 위치(p.leak)에만 그리고
+                    zIndex 는 미니 건물(townZFor(baseY))·캐릭터 위 · 문 버튼(2500) 아래로 올려 어떤 건물에도 가리지 않는다 */}
                 <span
                   data-testid={`town-door-leak-${p.id}`}
                   aria-hidden="true"
                   data-near={nearId === p.id ? "1" : "0"}
                   className="kcf-town-door-leak"
                   style={{
-                    left: `${p.door.x}%`,
-                    top: `${p.door.y + p.door.h * 0.34}%`,
-                    width: `${p.door.w * 0.62}%`,
-                    zIndex: 40,
+                    left: `${p.leak.x}%`,
+                    top: `${p.leak.y}%`,
+                    width: `${p.leak.w}%`,
+                    zIndex: TOWN_DOOR_LEAK_Z,
                     opacity: nearId === p.id ? 0.95 : undefined,
                   }}
                 />
+                {/* v1.3.1 — 문 터치 박스: 8곳 모두 건물 본체를 넉넉히 덮어 어디를 눌러도 바로 입장 · zIndex 2500(건물·소품 위, 간판 배지 z-[3000] 아래) */}
                 <button
                   type="button"
                   data-testid={`town-portal-${p.id}`}
@@ -765,7 +771,7 @@ export default function TownPage() {
                     top: `${p.door.y}%`,
                     width: `${p.door.w}%`,
                     height: `${p.door.h}%`,
-                    zIndex: townZFor(p.door.y + p.door.h / 2),
+                    zIndex: TOWN_PORTAL_Z,
                   }}
                 />
               </React.Fragment>

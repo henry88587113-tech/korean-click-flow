@@ -17,9 +17,13 @@ import { fileURLToPath } from "node:url";
 import {
   TOWN_PORTALS,
   TOWN_PORTAL_MAP,
+  TOWN_PORTAL_Z,
+  TOWN_DOOR_LEAK_Z,
   TOWN_BUILDINGS,
   TOWN_SHOPS,
   TOWN_MAP,
+  TOWN_BOUNDS,
+  TOWN_SPAWN,
 } from "../src/data/townData.js";
 import {
   MINIROOM_PETS,
@@ -315,7 +319,7 @@ const jpgSize = (file) => {
   ok("⑤ 포털 8곳 — petshop · propstore 추가", TOWN_PORTALS.length === 8 && TOWN_PORTAL_MAP.petshop && TOWN_PORTAL_MAP.propstore);
   ok("⑤ 강아지샵 포털 — 🐶 강아지샵 · 소품가게 포털 — 🛍️ 소품가게", TOWN_PORTAL_MAP.petshop.emoji === "🐶" && TOWN_PORTAL_MAP.petshop.name === "강아지샵" && TOWN_PORTAL_MAP.propstore.emoji === "🛍️" && TOWN_PORTAL_MAP.propstore.name === "소품가게");
   ok("⑤ 새 포털 좌표·배지·문·출구 — 지도 0~100% 안 · 걷기 범위 안", [TOWN_PORTAL_MAP.petshop, TOWN_PORTAL_MAP.propstore].every((p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100 && p.badge && p.door && p.exit && p.r > 0 && p.exit.x >= 5 && p.exit.x <= 95 && p.exit.y >= 6 && p.exit.y <= 96));
-  ok("⑤ 기존 건물 6곳과 겹치지 않게 빈 터에 배치 — 새 포털 트리거가 다른 건물 블록 안이 아니다", [TOWN_PORTAL_MAP.petshop, TOWN_PORTAL_MAP.propstore].every((p) => !T.pointBlocked(p.x, p.y)) && T.TOWN_BLOCKS.some((b) => b.id === "petshop") && T.TOWN_BLOCKS.some((b) => b.id === "propstore"));
+  ok("⑤ 기존 건물 6곳과 겹치지 않게 빈 터에 배치 — 새 포털 트리거가 다른 건물 블록 안이 아니다(자기 건물 블록 제외)", [TOWN_PORTAL_MAP.petshop, TOWN_PORTAL_MAP.propstore].every((p) => !T.pointBlocked(p.x, p.y, T.TOWN_BLOCKS.filter((b) => b.id !== p.id))) && T.TOWN_BLOCKS.some((b) => b.id === "petshop") && T.TOWN_BLOCKS.some((b) => b.id === "propstore"));
   ok("⑤ 미니 건물 PNG 2장(town-shop-petshop.png · town-shop-propstore.png) 존재 · 지도 안 좌표", TOWN_SHOPS.length === 2 && TOWN_SHOPS.every((s) => exists(`public/miniroom/${s.img}`) && s.box.left >= 0 && s.box.top >= 0 && s.box.left + s.box.w <= 100 && s.box.top + s.box.h <= 100 && s.baseY > 0));
   for (const s of TOWN_SHOPS) {
     const buf = exists(`public/miniroom/${s.img}`) ? fs.readFileSync(path.join(ROOT, "public/miniroom", s.img)) : null;
@@ -429,10 +433,89 @@ const jpgSize = (file) => {
   })());
 }
 
-/* ⑦ SW v1.3.0 */
+/* ⑦ v1.3.1 🔧 문 진입 수리 — 마을 8곳 전수 검증 (z-index · 문 터치 박스 · 걸어서 입장 BFS · 출구 안전) */
+{
+  const TOWN = src("pages/TownPage.jsx");
+  const shopMaxZ = Math.max(...TOWN_SHOPS.map((s) => T.townZFor(s.baseY)));
+  ok("⑦ v1.3.1 — 문 터치 z 상수: TOWN_PORTAL_Z 2500 · TOWN_DOOR_LEAK_Z 2490(미니 건물 z보다 위 · 간판 3000 아래)", TOWN_PORTAL_Z === 2500 && TOWN_DOOR_LEAK_Z === 2490 && TOWN_DOOR_LEAK_Z > shopMaxZ && TOWN_DOOR_LEAK_Z < TOWN_PORTAL_Z && TOWN_PORTAL_Z < 3000, `shopMaxZ ${shopMaxZ}`);
+  ok("⑦ v1.3.1 — TownPage 문 버튼은 zIndex: TOWN_PORTAL_Z · 발광 힌트는 zIndex: TOWN_DOOR_LEAK_Z (옛 zIndex: townZFor(p.door...) 잔존 0)", TOWN.includes("zIndex: TOWN_PORTAL_Z") && TOWN.includes("zIndex: TOWN_DOOR_LEAK_Z") && !TOWN.includes("zIndex: townZFor(p.door.y") && TOWN.includes("zIndex: 40") === false);
+  ok("⑦ v1.3.1 — 8곳 모두 문 버튼 z(2500) > 건물·미니 건물·오클루더·캐릭터 z · 간판 배지 z-[3000] 유지", TOWN_PORTALS.every((p) => TOWN_PORTAL_Z > T.townZFor(p.door.y + p.door.h / 2) && TOWN_PORTAL_Z > T.townZFor(Math.min(96, p.door.y + p.door.h / 2))) && TOWN.includes('z-[3000]') && TOWN.includes("data-testid={`town-badge-${p.id}`}"));
+  ok("⑦ v1.3.1 — 발광 힌트는 실제 문 위치(p.leak.x · p.leak.y · p.leak.w)에 그린다 (건물 본체 박스 중심이 아니라 문 위)", TOWN.includes("left: `${p.leak.x}%") && TOWN.includes("top: `${p.leak.y}%") && TOWN.includes("width: `${p.leak.w}%") && TOWN_PORTALS.every((p) => p.leak && Math.abs(p.leak.x - p.door.x) <= p.door.w / 2 && Math.abs(p.leak.y - p.door.y) <= p.door.h / 2 && p.leak.w > 0 && p.leak.w < 10));
+  ok("⑦ v1.3.1 — 문 버튼 클릭 → enterPortal(p) 그대로 (문·건물 본체 어디를 눌러도 입장)", TOWN.includes("data-testid={`town-portal-${p.id}`}") && TOWN.includes("enterPortal(p);") && TOWN.includes("aria-label={`${p.name} 문 · 입장`}"));
+
+  // 문 터치 박스 — 8곳 모두 최소 14×12 · 지도 안 · 서로 겹침 0 · 미니 건물은 본체를 완전히 덮는다
+  ok("⑦ v1.3.1 — 8곳 문 터치 박스 모두 최소 w 14 · h 12 이상(손가락으로 톡 누르기 쉽게)", TOWN_PORTALS.every((p) => p.door.w >= 14 && p.door.h >= 12), TOWN_PORTALS.map((p) => `${p.id} ${p.door.w}×${p.door.h}`).join(" "));
+  ok("⑦ v1.3.1 — 8곳 문 박스 모두 지도 0~100% 안", TOWN_PORTALS.every((p) => p.door.x - p.door.w / 2 >= 0 && p.door.x + p.door.w / 2 <= 100 && p.door.y - p.door.h / 2 >= 0 && p.door.y + p.door.h / 2 <= 100));
+  ok("⑦ v1.3.1 — 문 박스 8곳 서로 겹침 0 (엉뚱한 건물로 들어가지 않는다)", (() => {
+    for (let i = 0; i < TOWN_PORTALS.length; i += 1) {
+      for (let j = i + 1; j < TOWN_PORTALS.length; j += 1) {
+        const a = TOWN_PORTALS[i].door, b = TOWN_PORTALS[j].door;
+        const ox = Math.min(a.x + a.w / 2, b.x + b.w / 2) - Math.max(a.x - a.w / 2, b.x - b.w / 2);
+        const oy = Math.min(a.y + a.h / 2, b.y + b.h / 2) - Math.max(a.y - a.h / 2, b.y - b.h / 2);
+        if (ox > 0 && oy > 0) return false;
+      }
+    }
+    return true;
+  })());
+  ok("⑦ v1.3.1 — 강아지샵·소품가게 문 박스가 미니 건물 본체(town-shop-*.png box)를 완전히 덮는다", TOWN_SHOPS.every((s) => {
+    const p = TOWN_PORTAL_MAP[s.id];
+    return p && p.door.x - p.door.w / 2 <= s.box.left && p.door.x + p.door.w / 2 >= s.box.left + s.box.w && p.door.y - p.door.h / 2 <= s.box.top && p.door.y + p.door.h / 2 >= s.box.top + s.box.h;
+  }));
+
+  // 걸어서 입장 — 8곳 모두 보행 가능한 문 앞(front)에서 [입장]이 바로 켜진다
+  ok("⑦ v1.3.1 — 8곳 모두 문 앞 좌표(front) 있음", TOWN_PORTALS.every((p) => p.front && Number.isFinite(p.front.x) && Number.isFinite(p.front.y)));
+  for (const p of TOWN_PORTALS) {
+    ok(`⑦ v1.3.1 ${p.emoji} ${p.name} — 문 앞(front ${p.front.x}, ${p.front.y})이 충돌 블록 밖 · 이 포털 반경 안 · nearestPortal === ${p.id}`, !T.pointBlocked(p.front.x, p.front.y, undefined, T.TOWN_CHAR_MARGIN) && T.portalDistance(p, p.front.x, p.front.y) <= p.r && (T.nearestPortal(p.front.x, p.front.y) || {}).id === p.id, `d=${T.portalDistance(p, p.front.x, p.front.y).toFixed(2)} r=${p.r}`);
+  }
+  ok("⑦ v1.3.1 — 강아지샵 트리거가 지붕 위(11.5, 85.3)에서 실제 문 앞(15.7, 95.0)으로 이동 · 반경 8", (() => {
+    const p = TOWN_PORTAL_MAP.petshop;
+    return p.y >= 92 && p.y <= 96 && Math.abs(p.x - 15.7) < 1 && p.r >= 7.5;
+  })(), JSON.stringify(TOWN_PORTAL_MAP.petshop));
+  ok("⑦ v1.3.1 — 소품가게 트리거가 왼쪽 문 앞 통로(79, 12.5)로 이동 · 반경 7", (() => {
+    const p = TOWN_PORTAL_MAP.propstore;
+    return p.x >= 76 && p.x <= 82 && p.y >= 8 && p.y <= 16 && p.r >= 6.5;
+  })(), JSON.stringify(TOWN_PORTAL_MAP.propstore));
+
+  // BFS — 스폰에서 실제 보행(캐릭터 반폭 margin 0.6 포함)으로 8곳 모두 문 앞 반경 안에 도달한다
+  const step = 0.25;
+  const key = (x, y) => `${x.toFixed(2)},${y.toFixed(2)}`;
+  const q = [{ x: TOWN_SPAWN.x, y: TOWN_SPAWN.y }];
+  const seen = new Set([key(TOWN_SPAWN.x, TOWN_SPAWN.y)]);
+  while (q.length) {
+    const c = q.shift();
+    for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+      const nx = Math.round((c.x + dx) * 100) / 100;
+      const ny = Math.round((c.y + dy) * 100) / 100;
+      if (nx < TOWN_BOUNDS.minX || nx > TOWN_BOUNDS.maxX || ny < TOWN_BOUNDS.minY || ny > TOWN_BOUNDS.maxY) continue;
+      if (T.pointBlocked(nx, ny, undefined, T.TOWN_CHAR_MARGIN)) continue;
+      const k = key(nx, ny);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      q.push({ x: nx, y: ny });
+    }
+  }
+  const reach = Array.from(seen).map((k) => k.split(",").map(Number));
+  ok("⑦ v1.3.1 BFS — 스폰에서 걸어 다닐 수 있는 칸 2만 칸 이상(캐릭터 margin 포함)", reach.length >= 20000, String(reach.length));
+  for (const p of TOWN_PORTALS) {
+    const own = reach.filter(([x, y]) => T.portalDistance(p, x, y) <= p.r && (T.nearestPortal(x, y) || {}).id === p.id);
+    ok(`⑦ v1.3.1 BFS ${p.emoji} ${p.name} — 걸어서 반경 안에 들어가 [입장]이 켜지는 칸 40개 이상`, own.length >= 40, `${own.length}칸`);
+  }
+  ok("⑦ v1.3.1 BFS — 강아지샵 오른쪽 앞(21~27, 88~96) 통로로 걸어가면 바로 강아지샵 [입장] (경로 막힘 0)", reach.some(([x, y]) => x >= 21.4 && x <= 27 && y >= 88 && y <= 96 && (T.nearestPortal(x, y) || {}).id === "petshop"));
+  ok("⑦ v1.3.1 BFS — 소품가게 왼쪽 문 앞 통로(69~75.5, 6~16.25)로 걸어가면 바로 소품가게 [입장] (경로 막힘 0)", reach.some(([x, y]) => x >= 69 && x <= 75.6 && y >= 6 && y <= 16.3 && (T.nearestPortal(x, y) || {}).id === "propstore"));
+
+  // 출구 — 나오면 충돌 밖 · 어느 포털 반경 밖(바로 다시 입장되지 않는다) · 걸어갈 수 있는 곳
+  ok("⑦ v1.3.1 — 8곳 출구 모두 충돌 블록 밖 · 어느 포털 반경 밖", TOWN_PORTALS.every((p) => !T.pointBlocked(p.exit.x, p.exit.y, undefined, T.TOWN_CHAR_MARGIN) && T.nearestPortal(p.exit.x, p.exit.y) === null), TOWN_PORTALS.filter((p) => T.pointBlocked(p.exit.x, p.exit.y, undefined, T.TOWN_CHAR_MARGIN) || T.nearestPortal(p.exit.x, p.exit.y) !== null).map((p) => p.id).join(","));
+  ok("⑦ v1.3.1 — 8곳 출구 모두 스폰에서 걸어 닿는 곳(갇힌 주머니 아님)", TOWN_PORTALS.every((p) => seen.has(key(p.exit.x, p.exit.y))), TOWN_PORTALS.filter((p) => !seen.has(key(p.exit.x, p.exit.y))).map((p) => p.id).join(","));
+  ok("⑦ v1.3.1 — 강아지샵·소품가게 출구가 건물 이미지보다 앞(캐릭터가 건물에 가리지 않는다)", TOWN_PORTAL_MAP.petshop.exit.y > TOWN_SHOPS.find((s) => s.id === "petshop").baseY - 5 && TOWN_PORTAL_MAP.propstore.exit.y > TOWN_SHOPS.find((s) => s.id === "propstore").baseY - 8 && TOWN_PORTAL_MAP.petshop.exit.x > 20.5 && TOWN_PORTAL_MAP.propstore.exit.x < 76.5);
+  ok("⑦ v1.3.1 — 강아지샵·소품가게가 기존 6곳 블록과 겹치지 않는다 (기존 6곳 블록 경계 그대로)", ["school", "conv", "hospital", "cafe", "bank", "home"].every((id) => T.TOWN_BLOCKS.some((b) => b.id === id)) && T.TOWN_BLOCKS.some((b) => b.id === "petshop") && T.TOWN_BLOCKS.some((b) => b.id === "propstore"));
+}
+
+/* ⑦ SW v1.3.1 */
 {
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 malmunclick-v1.3.0", SW.includes("const CACHE = 'malmunclick-v1.3.0';"));
+  ok("⑦ SW 캐시 malmunclick-v1.3.1", SW.includes("const CACHE = 'malmunclick-v1.3.1';"));
+  ok("⑦ SW v1.3.1 변경 주석 — 문 진입 수리 · zIndex 2500 · 걸어서 입장 · malmunclick-v1.3.1", SW.includes("(v1.3.1)") && SW.includes("zIndex 2500") && SW.includes("강아지샵") && SW.includes("소품가게") && SW.includes("malmunclick-v1.3.1"));
+  ok("⑦ SW 캐시 malmunclick-v1.3.0", SW.includes("const CACHE = 'malmunclick-v1.3.0';") === false && SW.includes("SW 캐시 malmunclick-v1.3.0"));
   ok("⑦ SW CORE — mini-seoul/ · mini-seoul/manifest.json · 아이콘 포함", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'") && SW.includes("'./mini-seoul/icon-192.png'") && SW.includes("'./mini-seoul/icon-512.png'"));
   ok("⑦ SW — 화면 이동은 캐시에 있는 같은 주소(./mini-seoul/)를 먼저, 없으면 index.html 폴백", SW.includes("caches.match(req).then((hit) => hit || caches.match('./index.html'))"));
   ok("⑦ SW v1.3.0 변경 주석 — 단독 앱 설치·강아지·강아지샵·소품가게·malmunclick-v1.3.0", SW.includes("(v1.3.0)") && SW.includes("미니 서울 (Mini Seoul)") && SW.includes("강아지샵") && SW.includes("소품가게") && SW.includes("0.35초") && SW.includes("malmunclick-v1.3.0"));
@@ -441,8 +524,8 @@ const jpgSize = (file) => {
 }
 
 if (fails.length) {
-  console.log(`\n🏙️ 미니 서울 v1.3.0 회귀 테스트: ${pass}건 통과 · 실패 ${fails.length}`);
+  console.log(`\n🏙️ 미니 서울 v1.3.1 회귀 테스트: ${pass}건 통과 · 실패 ${fails.length}`);
   for (const f of fails) console.log(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(`🏙️ 미니 서울 v1.3.0 회귀 테스트: ${pass}/${pass} PASS`);
+console.log(`🏙️ 미니 서울 v1.3.1(문 진입 수리 포함) 회귀 테스트: ${pass}/${pass} PASS`);
