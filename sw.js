@@ -1,6 +1,16 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-01 수정 (v1.1.94) — 🔐 Google 로그인 팝업 우회 · 인앱 브라우저 주소 복사 배너 · 🔗 「다음 1판 바로 하기 ▶」 게임 연결 (Firestore 변경 0 · ₩0 · 라우트 그대로):
+     · 구글 로그인 중복 클릭 잠금(in-flight) — 두 번째 팝업 auth/cancelled-popup-request 예방 · 열림 중 버튼 잠금 + 'Google 로그인 창을 여는 중…'
+     · auth/popup-blocked · 미지원 환경이면 signInWithRedirect 로 자동 폴백 + getRedirectResult 복귀 처리(returnTo 이동 · 취소/오류 안내 1회)
+     · 사용자가 팝업을 닫은 auth/popup-closed-by-user · auth/cancelled-popup-request 는 오류 신고(텔레메트리) 0 · 조용한 인라인 안내 + [🎮 로그인 없이 무료 게임 해 보기]
+     · 카카오톡·인스타그램·페이스북·왓츠앱·라인 인앱 브라우저: Google OAuth 가 막혀(disallowed_useragent) 팝업 대신 1탭 [📋 주소 복사해서 Chrome/Safari로 열기] 배너(복사 완료/실패 안내 · KO/EN 포함 10개 언어 · p32.googleAuth)
+     · 게임은 로그인 없이 그대로 100% 무료(게스트 막힘 0)
+     · 결과·완료 화면 큰 주황 버튼 [다음 1판 바로 하기 ▶]: 한글 소리 룰렛 → 일상 짝꿍 동사 룰렛 → 4단계 자동 입트임 드릴 → K-드라마 말투 변신 → 전국 팔도 사투리 룰렛 → 읽기클릭(무료 PWA)
+     · 🧪 뮤즈 자동검수 FAIL 3건 수리: ① 방탈출 s036 “___ 가져다 주세요.” (음식을 우리 집까지) · ② 대결 완료 화면 방 코드·문제 수 0 표기 방지(URL 코드·기억 meta·완주 index 폴백 · normalizeRoom 문서 ID 코드 복구) · ③ 대결 입장 국기 목록 라벨을 로마자 영문명(Korea·Japan·China·Thailand·India·Myanmar·Saudi Arabia 등)으로 바꿔 □ 박스 깨짐 제거
+     · SW 캐시 malmunclick-v1.1.94
+
    ⚠️ 2027-01-01 수정 (v1.1.93) — ✨ 듀오링고식 첫 화면 · 2027 학생 화면 「오늘 할 다음 1단계」만 크게 (기능·라우트·데이터 삭제 0 · Firestore 변경 0 · ₩0):
      · 방문자 첫 화면(VisitorCatchHero) — 맨 위에는 한 줄 소개 + 큰 주 버튼 1개 [▶ 지금 1분 게임 해 보기](#/games/hangul-roulette · 로그인 없이 1탭 직결) + 작은 보조 링크 1개 [2027 학생 로그인](#/login?returnTo=%2Fmy-learning → 로그인 뒤 마이페이지)만
      · 기존 첫 화면의 큰 그림 카드 4개(룰렛·스펠링 비·스피드 게임 시트·3D 카페/읽기 시트) · 자격증 안내·취업센터 · 기존 홈 섹션 전부는 [📂 전체 게임·메뉴 보기] 접힘(기본 닫힘) 안에 그대로 보존 (삭제 0)
@@ -273,7 +283,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.93';
+const CACHE = 'malmunclick-v1.1.94';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

@@ -201,6 +201,10 @@
   .sum-stats span{font-size:11px;color:#92400e;font-weight:800}
   .sum-stats b{font-size:17px;font-weight:900;color:#0f172a}
   #quizAgain{width:100%}
+  /* 🔗 다음 1판 바로 하기 — 퀴즈 결과에서 읽기클릭으로 (2027-01-01) */
+  .chain-btn{width:100%; min-height:56px; margin-top:10px; border:0; border-radius:16px; padding:12px 10px; cursor:pointer; font-family:inherit;
+    font-size:17px; font-weight:900; line-height:1.2; color:#fff; background:linear-gradient(140deg,#fb923c,#f97316 60%,#ea580c); box-shadow:0 5px 0 #c2410c;}
+  .chain-btn:active{transform:translateY(2px); box-shadow:0 2px 0 #c2410c}
 
   /* ── story ────────────────────────────── */
   .storybar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px}
@@ -380,6 +384,7 @@
           <div><span>최고 점수</span><b id="sumBest">0</b></div>
         </div>
         <button type="button" class="btn primary" id="quizAgain">🔄 다시 도전</button>
+        <button type="button" class="chain-btn" id="nextGameBtn" data-testid="next-game-btn">다음 1판 바로 하기 ▶ 읽기클릭</button>
       </div>
     </section>
 
@@ -1283,6 +1288,15 @@
   });
   $('#qNext').addEventListener('click', nextQuiz);
   $('#quizAgain').addEventListener('click', function(){ sfxClick(); startNewQuiz(); });
+  /* 🔗 다음 1판 바로 하기 — 마지막은 무료 읽기 PWA '읽기클릭'으로 (₩0 · 로그인 없음) */
+  function goNextGame(){
+    try{
+      var url = 'https://henry88587113-tech.github.io/read-click/?from=malmunclick-chain';
+      var w = (window.top && window.top !== window) ? window.top : window;
+      w.location.href = url;
+    }catch(e){}
+  }
+  $('#nextGameBtn').addEventListener('click', goNextGame);
 
   $('#gSay').addEventListener('click', function(){ sfxClick(); speakNow(storyLine().ko, 1); });
   $('#gSlowBtn').addEventListener('click', function(){ sfxClick(); speakNow(storyLine().ko, 0.7); });

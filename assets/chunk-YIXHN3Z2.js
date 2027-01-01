@@ -1,1 +1,9 @@
-import{N as u}from"./chunk-D54SY5FM.js";import{e as a}from"./chunk-7N33IFQP.js";a();async function i(t,n){let e=await u.functions.invoke(t,n),r=e?.data??e;if(!r||r.ok===!1)throw new Error(r?.error||"\uC694\uCCAD \uC2E4\uD328");return r}async function v({review_scope:t,game_type:n,rating:e,title:r,content:o}){return i("submitReview",{review_scope:t,game_type:n,rating:e,title:r,content:o})}async function m({action:t,review_id:n,moderation_note:e}){return i("manageReview",{action:t,review_id:n,moderation_note:e})}async function f({review_id:t,reason_type:n,description:e}){return i("submitReviewReport",{review_id:t,reason_type:n,description:e})}async function p({report_id:t,action:n,admin_note:e}){return i("manageReviewReport",{report_id:t,action:n,admin_note:e})}async function y({scope:t,game_type:n,rating:e,sort:r,search:o,page:c,limit:s}={}){return i("getPublicReviews",{review_scope:t,game_type:n,rating:e,sort:r,search:o,page:c,limit:s})}async function b(){return i("getReviewSummary",{})}export{v as a,m as b,f as c,p as d,y as e,b as f};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export const a=void 0;
+export const b=void 0;
+export const c=void 0;
+export const d=void 0;
+export const e=void 0;
+export const f=void 0;
