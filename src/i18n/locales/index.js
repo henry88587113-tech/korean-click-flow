@@ -40,6 +40,7 @@ import { P28_TRANSLATIONS } from "../p28-class60-translations";
 import { P29_TRANSLATIONS } from "../p29-onboarding-video-translations";
 import { P30_TRANSLATIONS } from "../p30-visitor-catch-translations";
 import { P31_TRANSLATIONS } from "../p31-myanmar2027-translations";
+import { P32_TRANSLATIONS } from "../p32-google-auth-translations";
 import { BATTLE_TRANSLATIONS } from "../battle-translations";
 import { UI_TRANSLATIONS } from "../ui-translations";
 
@@ -135,6 +136,8 @@ for (const lang of Object.keys(rawLocales)) {
   if (P30_TRANSLATIONS[lang]) mergedLocales[lang] = deepMerge(mergedLocales[lang], p30);
   // 🇲🇲 2026-12-30 코리언클릭 미얀마 2027 도전반 (#/recruit-mm) — my · ko · en 3개 언어만 병합한다.
   if (P31_TRANSLATIONS[lang]) mergedLocales[lang] = deepMerge(mergedLocales[lang], { p31: P31_TRANSLATIONS[lang] });
+  // 🔐 2027-01-01 Google 로그인 팝업 우회 · 인앱 브라우저 주소 복사 안내 — { p32: { googleAuth } }
+  if (P32_TRANSLATIONS[lang]) mergedLocales[lang] = deepMerge(mergedLocales[lang], { p32: P32_TRANSLATIONS[lang] });
 }
 
 export default mergedLocales;

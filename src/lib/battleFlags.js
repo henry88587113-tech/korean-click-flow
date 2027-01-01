@@ -9,21 +9,26 @@
  *  · 국기가 없는 옛 참가자(flag 필드 없음)는 이름만 그대로 보여 준다(fallback).
  */
 
-/** 학생이 고를 수 있는 국기 — 라벨은 각 나라 말로 적어 언어와 상관없이 알아볼 수 있게 한다 */
+/**
+ * 학생이 고를 수 있는 국기 — 라벨은 로마자 영문명으로 적는다.
+ * 2027-01-01 뮤즈 검수 FAIL: 日本·中国·ไทย·भारत·বাংলাদেশ·नेपाल·မြန်မာ·السعودية 같은
+ * 비라틴 문자 라벨이 한국어 글꼴만 있는 기기(리눅스·일부 모바일)에서 □ 박스로 깨졌다.
+ * 국기 이모지(Twemoji 글꼴)는 그대로 두고, 라벨만 어느 기기에서나 그려지는 영문명으로 바꿔 깨짐을 없앤다.
+ */
 export const BATTLE_FLAGS = [
-  { code: 'kr', emoji: '🇰🇷', label: '한국' },
+  { code: 'kr', emoji: '🇰🇷', label: 'Korea' },
   { code: 'us', emoji: '🇺🇸', label: 'USA' },
-  { code: 'jp', emoji: '🇯🇵', label: '日本' },
-  { code: 'cn', emoji: '🇨🇳', label: '中国' },
-  { code: 'vn', emoji: '🇻🇳', label: 'Việt Nam' },
+  { code: 'jp', emoji: '🇯🇵', label: 'Japan' },
+  { code: 'cn', emoji: '🇨🇳', label: 'China' },
+  { code: 'vn', emoji: '🇻🇳', label: 'Vietnam' },
   { code: 'id', emoji: '🇮🇩', label: 'Indonesia' },
-  { code: 'th', emoji: '🇹🇭', label: 'ไทย' },
-  { code: 'in', emoji: '🇮🇳', label: 'भारत' },
-  { code: 'bd', emoji: '🇧🇩', label: 'বাংলাদেশ' },
-  { code: 'np', emoji: '🇳🇵', label: 'नेपाल' },
-  { code: 'mm', emoji: '🇲🇲', label: 'မြန်မာ' },
-  { code: 'es', emoji: '🇪🇸', label: 'España' },
-  { code: 'sa', emoji: '🇸🇦', label: 'السعودية' },
+  { code: 'th', emoji: '🇹🇭', label: 'Thailand' },
+  { code: 'in', emoji: '🇮🇳', label: 'India' },
+  { code: 'bd', emoji: '🇧🇩', label: 'Bangladesh' },
+  { code: 'np', emoji: '🇳🇵', label: 'Nepal' },
+  { code: 'mm', emoji: '🇲🇲', label: 'Myanmar' },
+  { code: 'es', emoji: '🇪🇸', label: 'Spain' },
+  { code: 'sa', emoji: '🇸🇦', label: 'Saudi Arabia' },
 ];
 
 const FLAG_SET = new Set(BATTLE_FLAGS.map((f) => f.emoji));

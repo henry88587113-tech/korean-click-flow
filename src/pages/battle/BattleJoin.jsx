@@ -43,6 +43,9 @@ export default function BattleJoin() {
   const pidRef = useRef(getBattlePid());
   const answeredRef = useRef(-1);
   const nameTouchedRef = useRef(false);
+  // 방 코드·제목·문제 수를 한 번이라도 확인하면 기억해 둔다 — 완료 화면에서 방 정보가 잠깐 비어 와도
+  // '방 코드 · 문제 수 0' 처럼 비지 않게. (뮤즈 검수 FAIL: 완료 화면 빈 코드·0 표기)
+  const roomMetaRef = useRef({ code: '', unitTitle: '', level: '', levelLabel: '', total: 0 });
 
   const me = useMemo(() => (room?.players || []).find((p) => p.pid === pidRef.current) || null, [room]);
 
@@ -108,7 +111,28 @@ export default function BattleJoin() {
     }
   }
 
-  const total = room?.questions?.length || room?.question_count || 0;
+  // 방 문서에 코드·문항 수가 빠지거나 늦게 와도 URL 의 방 코드와 기억해 둔 값으로 정확히 보여 준다.
+  const roomQuestionCount = Math.max(
+    Array.isArray(room?.questions) ? room.questions.length : 0,
+    Number(room?.question_count) || 0
+  );
+  if (room) {
+    const m = roomMetaRef.current;
+    if (room.code) m.code = String(room.code).toUpperCase();
+    if (room.unit_title) m.unitTitle = String(room.unit_title);
+    if (room.level) m.level = String(room.level);
+    if (room.level_label) m.levelLabel = String(room.level_label);
+    if (roomQuestionCount > 0) m.total = roomQuestionCount;
+  }
+  const roomMeta = roomMetaRef.current;
+  const roomCode = String(room?.code || roomMeta.code || code || '').toUpperCase();
+  const unitTitle = room?.unit_title || roomMeta.unitTitle || '';
+  const levelText = room?.level
+    ? t(`battle.diff.${room.level}.label`)
+    : (room?.level_label || roomMeta.levelLabel || (roomMeta.level ? t(`battle.diff.${roomMeta.level}.label`) : ''));
+  const totalBeforeFinish = roomQuestionCount || roomMeta.total || 0;
+  // 완주한 학생은 me.index 가 실제 문항 수(다음 문제 번호)까지 올라가므로 마지막 보루로 쓴다.
+  const total = totalBeforeFinish || ((me?.finished_ms || doneLocal) ? Number(me?.index) || 0 : 0);
   const currentIndex = me ? Math.min(Math.max(0, Number(me.index) || 0), Math.max(0, total - 1)) : 0;
   const question = room?.questions?.[currentIndex] || null;
   const finished = !!me?.finished_ms || doneLocal || (!!me && total > 0 && Number(me.index) >= total);
@@ -182,9 +206,9 @@ export default function BattleJoin() {
           <p className="inline-flex items-center gap-1.5 break-keep text-[10.5px] font-black uppercase tracking-[0.28em] po-gold-text">
             <Swords className="h-3 w-3" /> {t('battle.lobby.eyebrow')}
           </p>
-          <h1 className="mt-1 text-lg font-black" data-no-i18n>{room.unit_title}</h1>
-          <p className="mt-0.5 break-keep text-[11px] text-slate-400">
-            {t('battle.lobby.code')} {room.code} · {t('battle.lobby.count')} {total} · {room.level ? t(`battle.diff.${room.level}.label`) : room.level_label}
+          <h1 className="mt-1 text-lg font-black" data-no-i18n>{unitTitle}</h1>
+          <p className="mt-0.5 break-keep text-[11px] text-slate-400" data-testid="battle-join-meta">
+            {t('battle.lobby.code')} {roomCode} · {t('battle.lobby.count')} {total}{levelText ? ` · ${levelText}` : ''}
           </p>
         </header>
 
@@ -222,14 +246,14 @@ export default function BattleJoin() {
                           }}
                           aria-pressed={active}
                           data-testid={`battle-flag-${f.code}`}
-                          className={`flex min-w-0 items-center gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] font-bold transition-colors ${
+                          className={`flex min-h-[40px] min-w-0 items-center gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] font-bold transition-colors ${
                             active
                               ? 'border-amber-300 bg-amber-300/20 text-amber-50 shadow-[0_0_18px_-8px_rgba(246,222,148,0.95)]'
                               : 'border-white/10 bg-black/35 text-slate-300 hover:border-amber-200/40'
                           }`}
                         >
                           <span className="kcf-flag shrink-0 text-base leading-none" aria-hidden="true">{f.emoji}</span>
-                          <span className="min-w-0 truncate" data-no-i18n>{f.label}</span>
+                          <span className="min-w-0 break-words text-left text-[10.5px] leading-[1.15]" data-no-i18n>{f.label}</span>
                         </button>
                       );
                     })}

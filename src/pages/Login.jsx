@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,11 @@ import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import InAppBrowserBanner from "@/components/auth/InAppBrowserBanner";
 import { useI18n } from "@/i18n/I18nContext";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import { unlockDeviceLimit, relockDeviceLimit, isDeviceLimitBypassed } from "@/lib/deviceId";
+import { detectInAppBrowser, GOOGLE_AUTH_NOTICE_EVENT } from "@/lib/googleAuth";
 
 export default function Login() {
   const { t } = useI18n();
@@ -20,6 +22,10 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Google 로그인 상태 — 중복 팝업 방지(열림 중 버튼 잠금) + 조용한 안내(취소·인앱·실패)
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState(null);
+  const inApp = detectInAppBrowser();
   // 관리자·QA 테스트 기기 해제 (1기기 1계정 제한 예외)
   const [showUnlock, setShowUnlock] = useState(false);
   const [unlockCode, setUnlockCode] = useState("");
@@ -52,9 +58,51 @@ export default function Login() {
     }
   };
 
-  const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", returnTo);
-  };
+  // 리디렉트 복귀 결과·안내 1회 확인 (팝업 차단으로 signInWithRedirect 에 넘어갔던 경우)
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(base44.auth.completeGoogleRedirect?.())
+      .then(() => {
+        if (!alive) return;
+        const notice = base44.auth.takeGoogleAuthNotice?.();
+        if (notice) setGoogleNotice(notice);
+      })
+      .catch(() => {});
+    const onNotice = (e) => {
+      if (e?.detail) {
+        setGoogleNotice(e.detail);
+        try { base44.auth.takeGoogleAuthNotice?.(); } catch { /* noop */ }
+      }
+    };
+    window.addEventListener(GOOGLE_AUTH_NOTICE_EVENT, onNotice);
+    return () => {
+      alive = false;
+      window.removeEventListener(GOOGLE_AUTH_NOTICE_EVENT, onNotice);
+    };
+  }, []);
+
+  const handleGoogle = useCallback(async () => {
+    if (googleBusy) return;
+    if (inApp) {
+      // 카카오톡·인스타 등 인앱 브라우저 — Google OAuth 자체가 막혀 있어 팝업을 띄우지 않는다.
+      setGoogleNotice({ kind: "inapp" });
+      return;
+    }
+    setGoogleNotice(null);
+    setGoogleBusy(true);
+    try {
+      const res = await base44.auth.loginWithProvider("google", returnTo);
+      if (res?.canceled) setGoogleNotice({ kind: "cancel" });
+      else if (res?.inAppBrowser) setGoogleNotice({ kind: "inapp" });
+      else if (res?.redirecting) setGoogleNotice({ kind: "redirecting" });
+      else if (res?.inFlight) { /* 이미 로그인 창을 여는 중 — 아무것도 하지 않는다 */ }
+      else if (!res?.ok && res?.error) setGoogleNotice({ kind: "error", code: res.code || "" });
+    } catch (err) {
+      setGoogleNotice({ kind: "error", code: err?.code || "" });
+    } finally {
+      setGoogleBusy(false);
+    }
+  }, [googleBusy, inApp, returnTo]);
 
   return (
     <AuthLayout
@@ -70,14 +118,61 @@ export default function Login() {
         </>
       }
     >
+      <InAppBrowserBanner />
+
       <Button
         variant="outline"
-        className="w-full h-12 text-sm font-medium mb-6"
+        className="w-full h-12 text-sm font-medium mb-3"
         onClick={handleGoogle}
+        disabled={googleBusy}
+        data-testid="google-login-btn"
       >
-        <GoogleIcon className="w-5 h-5 mr-2" />
-        {t("auth.googleLogin")}
+        {googleBusy ? (
+          <>
+            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+            {t("p32.googleAuth.openingMsg")}
+          </>
+        ) : (
+          <>
+            <GoogleIcon className="w-5 h-5 mr-2" />
+            {t("auth.googleLogin")}
+          </>
+        )}
       </Button>
+
+      {googleNotice?.kind === "cancel" && (
+        <div
+          data-testid="google-auth-cancel-msg"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm font-semibold leading-relaxed text-amber-900"
+        >
+          <p>{t("p32.googleAuth.canceledMsg")}</p>
+          <Link
+            to="/games/hangul-roulette"
+            data-testid="google-auth-guest-link"
+            className="mt-2 flex min-h-[46px] w-full items-center justify-center rounded-xl bg-emerald-600 px-3 text-sm font-extrabold text-white"
+          >
+            {t("p32.googleAuth.guestBtn")}
+          </Link>
+        </div>
+      )}
+      {googleNotice?.kind === "inapp" && (
+        <div
+          data-testid="google-auth-inapp-msg"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm font-semibold leading-relaxed text-amber-900"
+        >
+          {t("p32.googleAuth.inAppBlockedMsg")}
+        </div>
+      )}
+      {googleNotice?.kind === "redirecting" && (
+        <div data-testid="google-auth-redirecting-msg" className="mb-4 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-800">
+          {t("p32.googleAuth.redirectingMsg")}
+        </div>
+      )}
+      {googleNotice?.kind === "error" && (
+        <div data-testid="google-auth-error-msg" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive">
+          {t("p32.googleAuth.failedMsg")}
+        </div>
+      )}
 
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">

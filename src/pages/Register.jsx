@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { checkDeviceSignupAllowed, recordDeviceSignup } from "@/lib/signupDeviceGuard";
@@ -10,10 +10,12 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { Checkbox } from "@/components/ui/checkbox";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import InAppBrowserBanner from "@/components/auth/InAppBrowserBanner";
 import { toast } from "@/components/ui/use-toast";
 import { useI18n } from "@/i18n/I18nContext";
 import { trackSignupSubmit } from "@/services/attributionService";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { detectInAppBrowser, GOOGLE_AUTH_NOTICE_EVENT } from "@/lib/googleAuth";
 
 const CONSENT_NOTICE = "회원가입을 위해 이용약관과 개인정보처리방침에 동의해주세요.";
 
@@ -27,6 +29,10 @@ export default function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Google 가입 상태 — 중복 팝업 방지 + 조용한 안내(취소·인앱·실패)
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState(null);
+  const inApp = detectInAppBrowser();
   const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
@@ -106,13 +112,46 @@ export default function Register() {
     }
   };
 
-  const handleGoogle = () => {
+  // 리디렉트 복귀 결과·안내 1회 확인 (팝업 차단으로 signInWithRedirect 에 넘어갔던 경우)
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(base44.auth.completeGoogleRedirect?.())
+      .then(() => {
+        if (!alive) return;
+        const notice = base44.auth.takeGoogleAuthNotice?.();
+        if (notice) setGoogleNotice(notice);
+      })
+      .catch(() => {});
+    const onNotice = (e) => {
+      if (e?.detail) {
+        setGoogleNotice(e.detail);
+        try { base44.auth.takeGoogleAuthNotice?.(); } catch { /* noop */ }
+      }
+    };
+    window.addEventListener(GOOGLE_AUTH_NOTICE_EVENT, onNotice);
+    return () => {
+      alive = false;
+      window.removeEventListener(GOOGLE_AUTH_NOTICE_EVENT, onNotice);
+    };
+  }, []);
+
+  const handleGoogle = useCallback(async () => {
+    if (googleBusy) return;
     if (!agreedTerms || !agreedPrivacy) {
       setError(CONSENT_NOTICE);
       return;
     }
-    // 구글 가입도 같은 원칙(1기기 1계정) — 이미 이 기기로 가입한 계정이 있으면 시작하지 않는다.
-    checkDeviceSignupAllowed({}).then((deviceCheck) => {
+    if (inApp) {
+      // 카카오톡·인스타 등 인앱 브라우저 — Google OAuth 자체가 막혀 있어 팝업을 띄우지 않는다.
+      setGoogleNotice({ kind: "inapp" });
+      return;
+    }
+    setError("");
+    setGoogleNotice(null);
+    setGoogleBusy(true);
+    try {
+      // 구글 가입도 같은 원칙(1기기 1계정) — 이미 이 기기로 가입한 계정이 있으면 시작하지 않는다.
+      const deviceCheck = await checkDeviceSignupAllowed({});
       if (!deviceCheck.allowed) {
         setError(deviceCheck.message || t("p2.auth.deviceAlreadyUsed"));
         return;
@@ -122,9 +161,24 @@ export default function Register() {
         "malmoonclick_pending_consent",
         JSON.stringify({ terms_agreed: true, privacy_agreed: true, consent_source: "google_signup" })
       );
-      base44.auth.loginWithProvider("google", returnTo);
-    });
-  };
+      const res = await base44.auth.loginWithProvider("google", returnTo);
+      if (res?.canceled) {
+        try { sessionStorage.removeItem("malmoonclick_pending_consent"); } catch { /* noop */ }
+        setGoogleNotice({ kind: "cancel" });
+      } else if (res?.inAppBrowser) {
+        try { sessionStorage.removeItem("malmoonclick_pending_consent"); } catch { /* noop */ }
+        setGoogleNotice({ kind: "inapp" });
+      } else if (res?.redirecting) {
+        setGoogleNotice({ kind: "redirecting" });
+      } else if (res?.inFlight) { /* 이미 로그인 창을 여는 중 */ }
+      else if (!res?.ok && res?.error) setGoogleNotice({ kind: "error", code: res.code || "" });
+    } catch (err) {
+      try { sessionStorage.removeItem("malmoonclick_pending_consent"); } catch { /* noop */ }
+      setGoogleNotice({ kind: "error", code: err?.code || "" });
+    } finally {
+      setGoogleBusy(false);
+    }
+  }, [agreedTerms, agreedPrivacy, googleBusy, inApp, returnTo, t]);
 
   if (showOtp) {
     return (
@@ -194,14 +248,61 @@ export default function Register() {
         </>
       }
     >
+      <InAppBrowserBanner />
+
       <Button
         variant="outline"
-        className="w-full h-12 text-sm font-medium mb-6"
+        className="w-full h-12 text-sm font-medium mb-3"
         onClick={handleGoogle}
+        disabled={googleBusy}
+        data-testid="google-signup-btn"
       >
-        <GoogleIcon className="w-5 h-5 mr-2" />
-        {t("auth.googleLogin")}
+        {googleBusy ? (
+          <>
+            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+            {t("p32.googleAuth.openingMsg")}
+          </>
+        ) : (
+          <>
+            <GoogleIcon className="w-5 h-5 mr-2" />
+            {t("auth.googleLogin")}
+          </>
+        )}
       </Button>
+
+      {googleNotice?.kind === "cancel" && (
+        <div
+          data-testid="google-auth-cancel-msg"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm font-semibold leading-relaxed text-amber-900"
+        >
+          <p>{t("p32.googleAuth.canceledMsg")}</p>
+          <Link
+            to="/games/hangul-roulette"
+            data-testid="google-auth-guest-link"
+            className="mt-2 flex min-h-[46px] w-full items-center justify-center rounded-xl bg-emerald-600 px-3 text-sm font-extrabold text-white"
+          >
+            {t("p32.googleAuth.guestBtn")}
+          </Link>
+        </div>
+      )}
+      {googleNotice?.kind === "inapp" && (
+        <div
+          data-testid="google-auth-inapp-msg"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm font-semibold leading-relaxed text-amber-900"
+        >
+          {t("p32.googleAuth.inAppBlockedMsg")}
+        </div>
+      )}
+      {googleNotice?.kind === "redirecting" && (
+        <div data-testid="google-auth-redirecting-msg" className="mb-4 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-800">
+          {t("p32.googleAuth.redirectingMsg")}
+        </div>
+      )}
+      {googleNotice?.kind === "error" && (
+        <div data-testid="google-auth-error-msg" className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive">
+          {t("p32.googleAuth.failedMsg")}
+        </div>
+      )}
 
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">

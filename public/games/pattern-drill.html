@@ -151,6 +151,10 @@ h1{margin:0;font-size:clamp(17px,4.8vw,26px);font-weight:900;letter-spacing:-.03
 .big-btn{border:0;border-radius:18px;padding:15px 22px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,#3b82f6,#6366f1);box-shadow:0 6px 0 rgba(0,0,0,.12);width:100%;max-width:360px}
 .big-btn:active{transform:translateY(2px)}
 .done-box .big-btn{margin:4px 0 6px}
+/* 🔗 다음 1판 바로 하기 — 완료 박스에서 다음 게임으로 (2027-01-01) */
+.chain-btn{width:100%; max-width:360px; min-height:54px; border:0; border-radius:18px; padding:12px 14px; margin:2px 0 6px; font-size:17px; font-weight:900; color:#fff; line-height:1.2;
+  background:linear-gradient(135deg,#fb923c,#f97316 60%,#ea580c); box-shadow:0 6px 0 #c2410c;}
+.chain-btn:active{transform:translateY(2px); box-shadow:0 2px 0 #c2410c}
 
 /* ---------- 안내 카드 ---------- */
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto}
@@ -296,6 +300,7 @@ h1{margin:0;font-size:clamp(17px,4.8vw,26px);font-weight:900;letter-spacing:-.03
         <div class="done-title" id="s1doneTitle">1단계 완료!</div>
         <div class="done-sub" id="s1doneSub">동사는 그대로, 명사만 바꿔 말했어요.</div>
         <button type="button" class="big-btn" id="s1go2">2단계로 가기 ▶</button>
+        <button type="button" class="chain-btn" id="s1chain" data-next-game="kdrama-tone">다음 1판 바로 하기 ▶ K-드라마 말투 변신</button>
       </div>
     </section>
 
@@ -349,6 +354,7 @@ h1{margin:0;font-size:clamp(17px,4.8vw,26px);font-weight:900;letter-spacing:-.03
         <div class="done-title">2단계 완료!</div>
         <div class="done-sub">같은 명사가 현재·과거·미래·부정 4가지로 변신하는 걸 말했어요.</div>
         <button type="button" class="big-btn" id="s2go3">3단계로 가기 ▶</button>
+        <button type="button" class="chain-btn" id="s2chain" data-next-game="kdrama-tone">다음 1판 바로 하기 ▶ K-드라마 말투 변신</button>
       </div>
     </section>
 
@@ -391,6 +397,7 @@ h1{margin:0;font-size:clamp(17px,4.8vw,26px);font-weight:900;letter-spacing:-.03
         <div class="done-title" id="s3doneTitle">3단계 드릴 완료!</div>
         <div class="done-sub" id="s3doneSub"></div>
         <button type="button" class="big-btn" id="s3go4">4단계로 가기 ▶</button>
+        <button type="button" class="chain-btn" id="s3chain" data-next-game="kdrama-tone">다음 1판 바로 하기 ▶ K-드라마 말투 변신</button>
         <div class="minor-row"><button type="button" class="minor" id="s3again">한 번 더 🔁</button></div>
       </div>
     </section>
@@ -430,6 +437,7 @@ h1{margin:0;font-size:clamp(17px,4.8vw,26px);font-weight:900;letter-spacing:-.03
         <div class="done-title" id="s4doneTitle">스피드 톡 완료!</div>
         <div class="done-sub" id="s4doneSub"></div>
         <div class="ctrls one"><button type="button" class="big-btn" id="s4again">한 번 더! 🔁</button></div>
+        <button type="button" class="chain-btn" id="s4chain" data-testid="next-game-btn" data-next-game="kdrama-tone">다음 1판 바로 하기 ▶ K-드라마 말투 변신</button>
       </div>
     </section>
   </main>
@@ -1463,6 +1471,22 @@ function syncSegs(){
   $$('#speedSeg button').forEach(function(b){ b.classList.toggle('on', Number(b.getAttribute('data-speed')) === state.speed); });
   $$('#micLangSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-miclang') === state.micLang); });
   var mseg = $('#micLangSeg'); if(mseg) mseg.hidden = state.lang !== 'both';
+  syncChainBtns();
+}
+/* 🔗 다음 1판 바로 하기 버튼 문구 — 한국어/영어 모드에 맞춰 바꿉다 */
+function syncChainBtns(){
+  var en = state.lang === 'en';
+  $$('.chain-btn').forEach(function(b){
+    b.textContent = en ? 'Next 1-min game ▶ K-Drama Tone Switch' : '다음 1판 바로 하기 ▶ K-드라마 말투 변신';
+  });
+}
+function goNextGame(){
+  try{
+    var base = location.pathname.replace(/games\/[^/]*$/, '');
+    var url = location.origin + base + '#/games/kdrama-tone';
+    var w = (window.top && window.top !== window) ? window.top : window;
+    w.location.href = url;
+  }catch(e){}
 }
 function setMicLang(l){
   if(l !== 'ko' && l !== 'en') return;
@@ -1586,6 +1610,7 @@ function bind(){
   $('#s4right').addEventListener('click', function(){ judge4(true); });
   $('#s4wrong').addEventListener('click', function(){ judge4(false); });
   $('#s4again').addEventListener('click', startStep4);
+  $$('.chain-btn').forEach(function(b){ b.addEventListener('click', goNextGame); });
 }
 
 /* ====================== 시작 ====================== */

@@ -101,9 +101,11 @@ function normalizeRoom(raw) {
   if (raw.__entity && raw.__entity !== BATTLE_ENTITY) return null;
   const playersMap = raw.players && typeof raw.players === 'object' && !Array.isArray(raw.players) ? raw.players : {};
   const players = Object.entries(playersMap).map(([pid, p]) => normalizePlayer(p, pid));
+  // 문서에 code 필드가 없거나 비어도 문서 ID(battle_XXXXXX)에서 방 코드를 되살린다.
+  const codeFromId = String(raw.__id || '').replace(/^battle_/i, '');
   return {
     ...raw,
-    code: String(raw.code || '').toUpperCase(),
+    code: String(raw.code || codeFromId || '').toUpperCase(),
     questions: Array.isArray(raw.questions) ? raw.questions : [],
     players,
     question_count: num(raw.question_count, Array.isArray(raw.questions) ? raw.questions.length : 0),

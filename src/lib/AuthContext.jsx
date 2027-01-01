@@ -43,6 +43,12 @@ export const AuthProvider = ({ children }) => {
     setIsLoadingPublicSettings(false);
   }, [checkUserAuth]);
 
+  // 구글 로그인이 팝업 차단 등으로 리디렉트에 넘어갔던 경우, 돌아온 결과를 여기서 마무리한다.
+  // (복귀 전에 기억한 returnTo 로 이동 · 취소/실패 안내는 로그인 화면이 꺼내 간다)
+  useEffect(() => {
+    Promise.resolve(authApi.completeGoogleRedirect?.()).catch(() => {});
+  }, []);
+
   useEffect(() => {
     const unsubscribe = authApi.onChange(async (fbUser) => {
       if (fbUser) {

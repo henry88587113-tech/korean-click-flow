@@ -193,6 +193,11 @@
          font-size:18px; font-weight:900; color:#fff; letter-spacing:-.3px;
          background:linear-gradient(150deg,#241d5c,#4f46e5); box-shadow:0 9px 20px rgba(35,28,90,.24); }
   .next:active{ transform:translateY(1px) scale(.995); }
+  /* 🔗 다음 1판 바로 하기 — 결과 카드에서 다음 게임으로 (2027-01-01) */
+  .next-game{ width:100%; min-height:56px; margin-top:8px; border:0; border-radius:17px; padding:12px 10px; cursor:pointer; font-family:inherit;
+              font-size:17px; font-weight:900; letter-spacing:-.3px; color:#fff; line-height:1.2;
+              background:linear-gradient(150deg,#fb923c,#f97316 60%,#ea580c); box-shadow:0 4px 0 #c2410c; }
+  .next-game:active{ transform:translateY(2px); box-shadow:0 2px 0 #c2410c; }
 
   /* ── tools ── */
   .tools{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:12px; }
@@ -328,6 +333,7 @@
       <button type="button" class="mic" id="micBtn" data-testid="mic">🎤 따라 말하기</button>
     </div>
     <button class="next" id="nextBtn" type="button" data-testid="next">➡️ 다음</button>
+    <button class="next-game" id="nextGameBtn" type="button" data-testid="next-game-btn">다음 1판 바로 하기 ▶ 4단계 입트임 드릴</button>
   </section>
 
   <div class="tools">
@@ -397,7 +403,7 @@
     quizRow:$('#quizRow'), askLine:$('#askLine'),
     hintCard:$('#hintCard'), result:$('#result'), verdict:$('#verdict'), corr:$('#corr'), tip:$('#tip'),
     koLine:$('#koLine'), enLine:$('#enLine'), pron:$('#pron'), speakRow:$('#speakRow'), micBtn:$('#micBtn'),
-    nextBtn:$('#nextBtn'), modeBtn:$('#modeBtn'), wrongBtn:$('#wrongBtn'), resetBtn:$('#resetBtn'),
+    nextBtn:$('#nextBtn'), nextGameBtn:$('#nextGameBtn'), modeBtn:$('#modeBtn'), wrongBtn:$('#wrongBtn'), resetBtn:$('#resetBtn'),
     guide:$('#guide'), guideX:$('#guideX'), startBtn:$('#startBtn'), helpBtn:$('#helpBtn'), sfxBtn:$('#sfxBtn'), toast:$('#toast'),
     boardBtn:$('#boardBtn'), starBoard:$('#starBoard'), starBoardX:$('#starBoardX'),
     boardGrid:$('#boardGrid'), boardShow:$('#boardShow'), sbCount:$('#sbCount')
@@ -459,6 +465,11 @@
   /* ── 화면: 언어·테마·진행률 ── */
   function renderLang(){
     document.body.classList.toggle('lang-en', S.lang === 'en');
+    if(el.nextGameBtn){
+      el.nextGameBtn.textContent = S.lang === 'en'
+        ? 'Next 1-min game ▶ 4-Step Speaking Drill'
+        : '다음 1판 바로 하기 ▶ 4단계 입트임 드릴';
+    }
     Array.prototype.forEach.call(el.langBar.querySelectorAll('button'), function(b){
       var on = b.getAttribute('data-lang') === S.lang;
       b.classList.toggle('on', on);
@@ -1009,6 +1020,17 @@
     quizPick(parseInt(b.getAttribute('data-i'), 10));
   });
   el.nextBtn.addEventListener('click', nextRound);
+  /* 🔗 다음 1판 바로 하기 — 같은 출처 해시 라우트로 이동(iframe 안이면 부모 화면을 바꿘다) */
+  if(el.nextGameBtn){
+    el.nextGameBtn.addEventListener('click', function(){
+      try{
+        var base = location.pathname.replace(/games\/[^/]*$/, '');
+        var url = location.origin + base + '#/games/pattern-drill';
+        var w = (window.top && window.top !== window) ? window.top : window;
+        w.location.href = url;
+      }catch(e){}
+    });
+  }
 
   el.speakRow.addEventListener('click', function(e){
     var b = e.target.closest('button[data-spk]');

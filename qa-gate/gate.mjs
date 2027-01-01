@@ -1066,4 +1066,39 @@ console.log("== 23) ✨ 듀오링고식 첫 화면 · 2027 학생 화면 「다�
   }
 }
 
+console.log("== 24) 🔐 Google 로그인 팝업 우회 · 인앱 주소 복사 배너 · 🔗 다음 1판 바로 하기 회귀 테스트");
+{
+  // 2027-01-01 신규 — 중복 팝업 in-flight 가드 · 취소는 신고 0(조용한 안내 + 무료 게임 링크) · popup-blocked → signInWithRedirect + getRedirectResult 복귀
+  //                  · 카카오톡·인스타·페북·왓츠앱·라인 인앱 배너(1탭 주소 복사) · p32.googleAuth 10개 언어 · 게임 5종 결과/완료에 [다음 1판 바로 하기 ▶] · SW v1.1.94
+  const run = spawnSync(process.execPath, ['qa-gate/google-auth-chain-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🔐 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('Google 로그인 우회·다음 1판 연결', `회귀 테스트 실패 — ${lines.join(' / ') || 'google-auth-chain-tests.mjs 확인'}`);
+  }
+}
+
+console.log("== 25) 🧪 뮤즈 자동검수 2027-01-01 FAIL 3건 수리 회귀 테스트(대결 문항·완료 화면·국기 목록)");
+{
+  // 2027-01-01 신규 — s036 “___ 가져다 주세요.” (음식을 우리 집까지) · 대결 완료 화면 방 코드/문제 수 0 방지 · 국기 라벨 로마자 영문명
+  const run = spawnSync(process.execPath, ['qa-gate/muse0101-fixes-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🧪 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('뮤즈 FAIL 3건 수리', `회귀 테스트 실패 — ${lines.join(' / ') || 'muse0101-fixes-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

@@ -10,6 +10,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
@@ -19,9 +21,25 @@ import {
 } from 'firebase/auth';
 import { auth, isAdminEmail } from '@/lib/firebase';
 import { reportUserBlock } from '@/lib/errorReporter';
+import {
+  detectInAppBrowser,
+  isInAppBrowser,
+  isGoogleUserCancelCode,
+  isGooglePopupFallbackCode,
+  normalizeReturnPath,
+  readGoogleRedirectPending,
+  saveGoogleRedirectPending,
+  clearGoogleRedirectPending,
+  writeGoogleAuthNotice,
+  takeGoogleAuthNotice as takeGoogleAuthNoticeFromStorage,
+} from '@/lib/googleAuth';
 import { createEntityApi } from './db';
 
 let currentUserCache = null;
+// 구글 로그인 팝업이 떠 있는 동안 두 번째 팝업이 겹쳐 열리지 않게 막는다(auth/cancelled-popup-request 예방).
+let googleSignInInFlight = false;
+// getRedirectResult 는 한 번만 확인한다(React StrictMode·재마운트에도 중복 호출 0).
+let googleRedirectCheck = null;
 
 function displayNameFrom(user) {
   return user?.displayName || String(user?.email || '').split('@')[0] || '학습자';
@@ -113,20 +131,103 @@ export const authApi = {
     return { ok: true };
   },
 
+  /**
+   * 구글 로그인 — 팝업 우선, 막히면 리디렉트 폴백, 인앱 브라우저는 주소 복사 안내.
+   * 반환값:
+   *  · { ok:true }                     팝업 로그인 성공(화면 이동함)
+   *  · { ok:false, canceled:true }     사용자가 팝업을 닫음 → 조용한 인라인 안내(신고 안 함)
+   *  · { ok:false, inFlight:true }     이미 로그인 창을 여는 중(중복 클릭 무시)
+   *  · { ok:false, inAppBrowser:true } 카카오톡·인스타 등 인앱 브라우저 → 주소 복사 배너 안내
+   *  · { ok:false, redirecting:true }  팝업이 막혀 signInWithRedirect 로 이동함
+   */
   async loginWithProvider(provider, returnTo = '/') {
     if (provider !== 'google') throw new Error(`unsupported_provider:${provider}`);
+    const safeReturn = normalizeReturnPath(returnTo);
+    if (isInAppBrowser()) {
+      return { ok: false, inAppBrowser: true, browser: detectInAppBrowser() };
+    }
+    if (googleSignInInFlight) return { ok: false, inFlight: true };
+    googleSignInInFlight = true;
     const prov = new GoogleAuthProvider();
     prov.setCustomParameters({ prompt: 'select_account' });
     try {
       await signInWithPopup(auth, prov);
+      const target = `#${safeReturn}`;
+      window.location.replace(`${window.location.pathname}${target}`);
+      return { ok: true };
     } catch (e) {
-      // 🚨 조용한 구글 로그인 실패 신고 — 사용자가 팝업을 닫았으면 코드에 따라 severity:'cancel' 참고 구분
-      reportUserBlock({ site: 'malmun', action: 'login', code: e?.code || 'google-login-failed', message: e?.message || '구글 로그인 실패' });
+      const code = String(e?.code || '');
+      // 사용자가 직접 팝업을 닫음 — 오류 텔레메트리로 보내지 않고 화면에서 조용히 안내한다.
+      if (isGoogleUserCancelCode(code)) {
+        return { ok: false, canceled: true, code };
+      }
+      // 팝업이 차단됨 — 같은 탭에서 리디렉트 로그인으로 이어 간다.
+      if (isGooglePopupFallbackCode(code)) {
+        try {
+          saveGoogleRedirectPending(safeReturn);
+          await signInWithRedirect(auth, prov);
+          return { ok: false, redirecting: true, code };
+        } catch (re) {
+          clearGoogleRedirectPending();
+          reportUserBlock({ site: 'malmun', action: 'login', code: re?.code || code || 'google-redirect-failed', message: re?.message || '구글 로그인 리디렉트 실패' });
+          throw re;
+        }
+      }
+      // 🚨 조용한 구글 로그인 실패 신고 — 실제 실패만(닫기 취소는 위에서 조용히 처리)
+      reportUserBlock({ site: 'malmun', action: 'login', code: code || 'google-login-failed', message: e?.message || '구글 로그인 실패' });
       throw e;
+    } finally {
+      googleSignInInFlight = false;
     }
-    const target = returnTo && returnTo.startsWith('/') ? `#${returnTo}` : '#/';
-    window.location.replace(`${window.location.pathname}${target}`);
-    return { ok: true };
+  },
+
+  /**
+   * signInWithRedirect 로 돌아온 결과를 마무리한다.
+   *  · 로그인 성공 → 리디렉트 전에 기억한 returnTo 화면으로 보낸다.
+   *  · 취소 → 조용한 안내 1회를 남긴다(신고 안 함).
+   *  · 실패 → 신고 + 로그인 화면에 보여 줄 안내를 남긴다.
+   * 페이지 로드 때 AuthContext 와 Login 이 함께 불러도 한 번만 실행된다.
+   */
+  completeGoogleRedirect() {
+    if (googleRedirectCheck) return googleRedirectCheck;
+    googleRedirectCheck = (async () => {
+      const pending = readGoogleRedirectPending();
+      if (!pending) return { ok: false, skipped: true };
+      try {
+        const result = await getRedirectResult(auth);
+        clearGoogleRedirectPending();
+        if (result?.user) {
+          const target = normalizeReturnPath(pending.returnTo);
+          const nextUrl = `${window.location.origin}${window.location.pathname}#${target}`;
+          const here = `${window.location.origin}${window.location.pathname}${window.location.hash || ''}`;
+          if (here !== nextUrl) window.location.replace(nextUrl);
+          return { ok: true, redirect: true, returnTo: target };
+        }
+        writeGoogleAuthNotice({ kind: 'cancel', code: '' });
+        return { ok: false, canceled: true };
+      } catch (e) {
+        clearGoogleRedirectPending();
+        const code = String(e?.code || '');
+        if (isGoogleUserCancelCode(code)) {
+          writeGoogleAuthNotice({ kind: 'cancel', code });
+          return { ok: false, canceled: true, code };
+        }
+        reportUserBlock({ site: 'malmun', action: 'login', code: code || 'google-redirect-failed', message: e?.message || '구글 리디렉트 로그인 실패' });
+        writeGoogleAuthNotice({ kind: 'error', code });
+        return { ok: false, error: true, code };
+      }
+    })();
+    return googleRedirectCheck;
+  },
+
+  /** 리디렉트 복귀 안내를 1회 꺼내 간다 */
+  takeGoogleAuthNotice() {
+    return takeGoogleAuthNoticeFromStorage();
+  },
+  /** 테스트용 — 모듈 상태(중복 팝업 가드·리디렉트 확인 캐시)를 초기화 */
+  __resetGoogleAuthState() {
+    googleSignInInFlight = false;
+    googleRedirectCheck = null;
   },
 
   async logout(redirectUrl) {
