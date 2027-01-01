@@ -1,6 +1,14 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v1.3.1) — 🔧 미니 서울 문 진입 수리 — 마을 8곳(내 미니룸·은행·카페·편의점·병원·학교·강아지샵·소품가게) 문을 쉽게 눌러 들어가게 (₩0 · 유료 API 0 · Firestore 규칙 변경 0):
+     · 문 터치 영역(z-index) 수리: 모든 town-portal-* 버튼을 zIndex 2500으로 통일 — 미니 건물(townZFor(baseY) 최대 1096)·소품·캐릭터 위, 이름 간판 배지(z-[3000]) 아래 → 강아지샵·소품가게도 문/반짝임 링이 건물 이미지에 가리지 않는다
+     · 문 발광 힌트(town-door-leak-*)는 실제 문 위치(p.leak)로 분리하고 zIndex 2490(건물 이미지 위)으로 올림
+     · 문 터치 박스 8곳 모두 건물 본체를 넉넉히 덮게 확대(최소 14×12% · 강아지샵 17.2×13.6% · 소품가게 21.2×15.4%) — 건물 아무 데나 톡 눌러도 바로 입장
+     · 걸어서 입장 동선 수리: 강아지샵 트리거를 지붕 위(11.5, 85.3) → 실제 문 앞(15.7, 95.0 · 반경 8)으로, 소품가게는 왼쪽 문 앞(79, 12.5 · 반경 7)으로 옮겨 보행 가능 구역에서 바로 [입장] 활성 · 출구도 반경 밖 안전 좌표로 조정
+     · 8곳 모두 정면 좌표(front) · BFS 도달성 · 출구 안전 · 문 박스 겹침 0 자동 테스트 추가 · 기존 기능 100% 보존
+     · SW 캐시 malmunclick-v1.3.1
+
    ⚠️ 2027-01-02 수정 (v1.3.0) — 🏙️ 미니 서울 (Mini Seoul) v1.3.0 — 단독 앱 설치 + 따라다니는 강아지 + 강아지샵 + 소품가게 (₩0 · 유료 API 0 · Firestore 규칙 변경 0):
      · 단독 앱 설치: /mini-seoul/ (public/mini-seoul/manifest.json — name "미니 서울 (Mini Seoul)" · start_url·scope "/mini-seoul/" · display standalone · 파스텔 크림/민트 theme_color) + 전용 아이콘 icon-192.png · icon-512.png · icon-maskable-512.png (A안 파스텔 픽셀 남산타워+강아지 · images CLI 1회 ₩0)
      · /mini-seoul/ 로 들어가면 #/town 으로 바로 열리고(빌드가 dist/mini-seoul/index.html 단독 엔트리 생성 · 매니페스트는 /mini-seoul/manifest.json), town·miniroom 상단 [📲 앱 설치] 버튼(Android beforeinstallprompt + iOS Safari 공유→홈 화면에 추가 안내 모달) · 루트 manifest.json 은 그대로
@@ -364,7 +372,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.3.0';
+const CACHE = 'malmunclick-v1.3.1';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
