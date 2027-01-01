@@ -63,17 +63,21 @@ export const TOWN_REWARD_RICE = 15;
 export const TOWN_PENALTY_RICE = 5;
 
 // 건물 6곳 — 실내 배경 · NPC · 롤플레잉 상황 · 학교 직통 링크
+//   · v1.1.99 풀블리드 9:16 배경(full-*.jpg) — 실내에 들어가면 화면 가득(여백 0%) 차고, 그 위에 반투명 플로팅 UI가 뜬다.
+//     (기존 inside-*.png 4:3 실내 이미지와 interior 필드는 그대로 보존 · 학교는 기존 화면 그대로)
 export const TOWN_BUILDINGS = {
   home: {
     id: 'home', emoji: '🏠', name: '내 미니룸', interior: null,
     route: '/miniroom', desc: '내 방으로 돌아가요',
   },
   bank: {
-    id: 'bank', emoji: '🏦', name: '쌀알 은행', interior: 'inside-bank.png', tone: 'emerald',
+    id: 'bank', emoji: '🏦', name: '쌀알 은행', interior: 'inside-bank.png', full: 'full-bank.jpg', tone: 'emerald',
+    npcName: '은행원 수진', npcEmoji: '🧑‍💼',
+    greet: '어서 오세요! 오늘의 쌀알 통장을 확인해 드릴게요.',
     desc: '오늘 출석·지식 레벨·보유 쌀알·최근 적립/차감 기록을 볼 수 있어요.',
   },
   cafe: {
-    id: 'cafe', emoji: '☕', name: '서울 카페', interior: 'inside-cafe.png', tone: 'amber',
+    id: 'cafe', emoji: '☕', name: '서울 카페', interior: 'inside-cafe.png', full: 'full-cafe.jpg', tone: 'amber',
     npcName: '바리스타 민지', npcEmoji: '🧑‍🍳',
     greet: '어서 오세요! 오늘도 한국어로 주문해 볼까요?',
     scenarios: [
@@ -122,7 +126,7 @@ export const TOWN_BUILDINGS = {
     ],
   },
   conv: {
-    id: 'conv', emoji: '🏪', name: '편의점', interior: 'inside-conv.png', tone: 'sky',
+    id: 'conv', emoji: '🏪', name: '편의점', interior: 'inside-conv.png', full: 'full-conv.jpg', tone: 'sky',
     npcName: '편의점 점원', npcEmoji: '🧑‍💼',
     greet: '어서 오세요! 천천히 구경하세요.',
     scenarios: [
@@ -171,7 +175,7 @@ export const TOWN_BUILDINGS = {
     ],
   },
   hospital: {
-    id: 'hospital', emoji: '🏥', name: '병원', interior: 'inside-hospital.png', tone: 'emerald',
+    id: 'hospital', emoji: '🏥', name: '병원', interior: 'inside-hospital.png', full: 'full-hospital.jpg', tone: 'emerald',
     npcName: '간호사 선생님', npcEmoji: '👩‍⚕️',
     greet: '어서 오세요. 어디가 불편하세요?',
     scenarios: [

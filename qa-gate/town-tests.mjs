@@ -229,10 +229,52 @@ const pngSize = (file) => {
   ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 정확히 malmunclick-v1.1.98", SW.includes("const CACHE = 'malmunclick-v1.1.98';"));
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.1.99", SW.includes("const CACHE = 'malmunclick-v1.1.99';"));
+  ok("⑦ SW 변경 주석 — v1.1.99 풀블리드 오버레이 · 1줄 반투명 상단 바 · 버튼 접기", SW.includes("(v1.1.99)") && SW.includes("풀블리드") && SW.includes("버튼 접기") && SW.includes("full-cafe.jpg"));
   ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
   ok("⑦ SW 변경 주석 — v1.1.98 스프라이트 걷기 · 접지 그림자 · 원근 · 깊이 정렬 · 문 전환", SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("접지 그림자") && SW.includes("문 전환"));
   ok("⑦ SW — 이전 버전 캐시(v1.1.96) 주석 보존", SW.includes("(v1.1.96)") && SW.includes("미니미 산책"));
+}
+
+/* ⑨ v1.1.99 풀블리드 오버레이 개편 — 실내 4곳(서울 카페·쌀알 은행·편의점·병원) 여백 0% + 반투명 플로팅 UI */
+{
+  const dir = "public/miniroom";
+  const jpgSize = (n) => {
+    const b = fs.readFileSync(path.join(ROOT, dir, n));
+    if (b.length < 24 || b[0] !== 0xff || b[1] !== 0xd8) return null;
+    // JPEG SOF0/SOF2 마커에서 가로·세로를 읽는다
+    let i = 2;
+    while (i < b.length - 9) {
+      if (b[i] !== 0xff) break;
+      const m = b[i + 1];
+      const len = b.readUInt16BE(i + 2);
+      if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
+        return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7), bytes: b.length };
+      }
+      i += 2 + len;
+    }
+    return null;
+  };
+  for (const id of ["cafe", "bank", "conv", "hospital"]) {
+    const f = `full-${id}.jpg`;
+    ok(`⑨ ${f} 존재 · 9:16(720×1280) JPEG`, exists(`${dir}/${f}`) && (() => { const s = jpgSize(f); return Boolean(s) && s.w === 720 && s.h === 1280 && s.w * 16 === s.h * 9; })());
+    const s = exists(`${dir}/${f}`) ? jpgSize(f) : null;
+    ok(`⑨ ${f} 가볍게(150~350KB · 모바일 로딩)`, Boolean(s) && s.bytes >= 150 * 1024 && s.bytes <= 350 * 1024, s ? `${Math.round(s.bytes / 1024)}KB` : "없음");
+    ok(`⑨ ${id} — TOWN_BUILDINGS.full = ${f} · 기존 interior(4:3)도 그대로`, TOWN_BUILDINGS[id].full === f && TOWN_BUILDINGS[id].interior === `inside-${id}.png`);
+  }
+  ok("⑨ 학교·내 미니룸은 풀블리드 배경 없음(기존 화면 그대로)", !TOWN_BUILDINGS.school.full && !TOWN_BUILDINGS.home.full);
+  ok("⑨ 은행 NPC 인사 — 은행원 이름·첫 인사", Boolean(TOWN_BUILDINGS.bank.npcName && TOWN_BUILDINGS.bank.greet));
+  const TOWN = src("pages/TownPage.jsx");
+  ok("⑨ TownPage — 풀블리드 배경: fixed inset-0 · h-[100dvh] · w-full · bg-cover · bg-center", TOWN.includes('data-fullbleed="1"') && TOWN.includes("fixed inset-0 z-[45] h-[100dvh] w-full") && TOWN.includes('backgroundSize: "cover"') && TOWN.includes('backgroundPosition: "center"') && TOWN.includes("backgroundImage: `url(${TOWN_ASSET_BASE}${fullInside.full})`"));
+  ok("⑨ TownPage — 실내 들어가면 기존 헤더 숨김(1줄 반투명 상단 바만) — ← 마을로 | 건물명 | 🍚 쌀알", TOWN.includes("{!fullInside ? (") && TOWN.includes("← 마을로") && TOWN.includes("{fullInside.name}") && TOWN.includes('data-testid="town-inside-rice">{rice}'));
+  ok("⑨ TownPage — 은행 풀블리드 오버레이: 말풍선·듣기·버튼 접기 + 기존 은행 testid 그대로", TOWN.includes('data-testid="town-bank-greet"') && TOWN.includes('data-testid="town-bank-listen"') && TOWN.includes('data-testid="town-overlay-collapse"') && TOWN.includes("버튼 접기") && TOWN.includes("버튼 펼치기") && TOWN.includes("speakKorean(fullInside.greet, 1)"));
+  ok("⑨ TownPage — 미세 하단 스크림 + 문 전환·걷기·문앞 입장·조이스틱 등 기존 기능 유지", TOWN.includes("bg-gradient-to-t from-slate-900/30") && TOWN.includes("const runDoorFx = (outFx, switchScene, inFx) => {") && TOWN.includes("<WalkJoystick onChange={onJoystick}"));
+  const RP = src("components/town/TownRoleplay.jsx");
+  ok("⑨ TownRoleplay — 다크 틸 반투명 말풍선 rgba(38,62,72,0.88) · 이름 골드 · 본문 화이트", RP.includes("bg-[rgba(38,62,72,0.88)]") && RP.includes("text-amber-300") && RP.includes("text-white"));
+  ok("⑨ TownRoleplay — 원형 듣기 버튼(rounded-full · 58px) + 버튼 접기/펼치기 토글", RP.includes("grid h-[58px] w-[58px] shrink-0 place-items-center rounded-full") && RP.includes('data-testid="town-overlay-collapse"') && RP.includes("collapsed ? \"버튼 펼치기\" : \"버튼 접기\""));
+  ok("⑨ TownRoleplay — 하단 유리 카드(반투명 backdrop-blur) + 굵은 골드 🎤 말해 보기 (+15 쌀알)", RP.includes("bg-white/85") && RP.includes("backdrop-blur-md") && RP.includes("🎤 말해 보기 (+${TOWN_REWARD_RICE} 쌀알)") && RP.includes("from-amber-400 via-amber-300 to-amber-400"));
+  ok("⑨ TownRoleplay — 직접 쓰기·보기 폴백 접힘/펼침(마이크 실패 시 자동 펼침) 보존", RP.includes('data-testid="town-fallback-toggle"') && RP.includes("if (note) setShowFallback(true);") && RP.includes('data-testid="town-text-input"') && RP.includes("data-testid={`town-choice-${i}`}"));
+  ok("⑨ TownRoleplay — 접으면 말풍선·하단 UI 모두 숨김(그림만 크게)", RP.includes("{!collapsed ? (") && RP.includes("collapsed ? (\n          <div className=\"flex justify-end\">{collapseBtn}</div>"));
 }
 
 /* ⑧ 안전 원칙 — 금지어 0 · 결제 UI 0 · 서버 0 · 개인정보 0 · 비현금 안내 */

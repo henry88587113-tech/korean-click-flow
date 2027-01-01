@@ -1,6 +1,16 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-01 수정 (v1.1.99) — 🖼️ 코리언클릭 타운 실내 4곳 풀블리드 오버레이 개편 (서울 카페·쌀알 은행·편의점·병원 · 여백 0% · ₩0 · Firestore 변경 0):
+     · 실내 4곳에 화면 가득 차는 9:16 풀블리드 배경(full-cafe.jpg · full-bank.jpg · full-conv.jpg · full-hospital.jpg · 720×1280 · 각 155~253KB) — position:fixed · height:100dvh · width:100% · background-size:cover · background-position:center
+     · 건물 안에 들어가면 기존 중복 상단 헤더(← 내 방 | 코리언클릭 타운 | 🍚)를 숨기고, 1줄 반투명 상단 바(← 마을로 | 건물명 | 🍚 쌀알)만 띄운다
+     · 상단 벽 영역: 다크 틸 반투명 NPC 말풍선(rgba(38,62,72,0.88) · 이름 골드 · 본문 화이트) + 원형 듣기 버튼 + 버튼 접기/펼치기 토글(접으면 온전히 방 그림만 크게 감상)
+     · 하단 바닥 영역: 미세 하단 스크림 + 반투명 유리 카드(1·2·3단계 칩 · “이렇게 말해요” 예문 + 듣기 + 0.7배속 느리게) + 굵은 골드 🎤 말해 보기 (+15 쌀알) — 중앙의 캐릭터·카운터·창문은 가리지 않는다
+     · 🏦 쌀알 은행: 은행원 말풍선 + 유리 카드(오늘 출석·지식 레벨 게이지·보유 쌀알·연속 출석·최근 기록) 그대로
+     · 마이크가 안 되면 ⌨️ 직접 쓰기·보기(텍스트 입력·제출·선택지 3개)가 자동으로 펼쳐지는 폴백 그대로 보존
+     · 기존 기능 100% 보존(무료 마이크 음성 인식 · +15/-5🍚 0 이하 방지 · 비현금 안내 · localStorage kcf_miniroom_v1 · #/miniroom ↔ #/town 걷기 스프라이트·문 전환 · 학교 링크 · firestore.rules 무변경)
+     · SW 캐시 malmunclick-v1.1.99
+
    ⚠️ 2027-01-01 수정 (v1.1.98) — 🚶 2D 스프라이트 걷기·원근·깊이·문 전환 업그레이드 (#/miniroom · #/town · ₩0 · Firestore 변경 0):
      · 🚶 진짜 걷기 스프라이트 시트(sprite-hanbok.png · sprite-hoodie.png — 5열 idle+걷기 4프레임 × 4행 앞·뒤·왼·오른 · 논리 픽셀 32×46 · scripts/gen_walk_sprites.py 로 그린 ₩0 정적 PNG): 다리·팔이 실제로 교대하고 발끝은 언제나 지면선에 붙는다 · 이동 벡터로 4방향 판정 · 멈추면 idle 프레임
      · 발밑 타원형 접지 그림자(radial-gradient) — 걷기 프레임에 맞춰 넓어졌다 좁아진다(front stride 1.06 ↔ passing 0.86배)
@@ -321,7 +331,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.98';
+const CACHE = 'malmunclick-v1.1.99';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

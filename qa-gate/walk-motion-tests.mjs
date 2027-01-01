@@ -338,7 +338,7 @@ function decodePng(file) {
     return total < 3 * 1024 * 1024 && total > 1024 * 1024;
   })());
   const SW = read("public/sw.js");
-  ok("⑥ SW 캐시 malmunclick-v1.1.98 + 변경 주석", SW.includes("const CACHE = 'malmunclick-v1.1.98';") && SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("문 전환"));
+  ok("⑥ SW 캐시 malmunclick-v1.1.99 + 이전 버전(v1.1.98) 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.1.99';") && SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("문 전환"));
   ok("⑥ TOWN_MAP 그대로(768×1024) · 기존 에셋 11장 보존", TOWN_MAP.w === 768 && TOWN_MAP.h === 1024 && ["room-empty.png", "char-hanbok.png", "char-hoodie.png", "town-map.png", "inside-cafe.png"].every((f) => exists(`public/miniroom/${f}`)));
 }
 
