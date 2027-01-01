@@ -1048,4 +1048,22 @@ console.log("== 22) 💼 취업센터 경기데이터드림 실측 데이터 · 
   }
 }
 
+console.log("== 23) ✨ 듀오링고식 첫 화면 · 2027 학생 화면 「다음 1단계」 강조 회귀 테스트");
+{
+  // 2027-01-01 신규 — 첫 화면 큰 버튼 1개(▶ 지금 1분 게임 해 보기) + 보조 링크 1개(2027 학생 로그인) · [전체 게임·메뉴 보기] 접힘 안에 기존 카드/메뉴 100% 보존
+  //                  · p30·p28 10개 언어(빈 값 0 · EN 한글 누출 0) · Class60Section 다음 1단계만 next 강조 + 완료 ✓ · 5단계 후기 폼 접힘 · SW v1.1.93
+  const run = spawnSync(process.execPath, ['qa-gate/duolingo-home-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^✨ /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('듀오링고식 첫 화면·다음 1단계', `회귀 테스트 실패 — ${lines.join(' / ') || 'duolingo-home-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

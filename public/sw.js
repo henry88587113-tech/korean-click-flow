@@ -1,6 +1,14 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-01 수정 (v1.1.93) — ✨ 듀오링고식 첫 화면 · 2027 학생 화면 「오늘 할 다음 1단계」만 크게 (기능·라우트·데이터 삭제 0 · Firestore 변경 0 · ₩0):
+     · 방문자 첫 화면(VisitorCatchHero) — 맨 위에는 한 줄 소개 + 큰 주 버튼 1개 [▶ 지금 1분 게임 해 보기](#/games/hangul-roulette · 로그인 없이 1탭 직결) + 작은 보조 링크 1개 [2027 학생 로그인](#/login?returnTo=%2Fmy-learning → 로그인 뒤 마이페이지)만
+     · 기존 첫 화면의 큰 그림 카드 4개(룰렛·스펠링 비·스피드 게임 시트·3D 카페/읽기 시트) · 자격증 안내·취업센터 · 기존 홈 섹션 전부는 [📂 전체 게임·메뉴 보기] 접힘(기본 닫힘) 안에 그대로 보존 (삭제 0)
+     · 2027 학생 화면(Class60Section #/my-learning) — 1→2→3→4→5 중 완료한 단계는 작은 ✓ 한 줄, 아직 안 한 가장 앞 1단계만 가장 큰 버튼 + 은은한 펄스 하이라이트 + 「👉 지금 이것만 누르세요!」 배지 · 화면 맨 위에 오늘 할 다음 1단계 요약 띠(class60-next-strip) · 완료하면 다음 단계로 부드럽게 이동
+     · 5단계 후기 폼은 다음 차례가 됐을 때 펼쳐지고, 그 전에는 작은 줄 + [⭐ 후기 쓰기] 버튼으로 접힘(기존 저장 기능·testid 그대로)
+     · 영어 모드(en) 완전 분리 — Play a 1-Min Game Now · 2027 Student Login · See All Games & Menu · Just tap this one now! (한국어 혼재 0 · p30·p28 10개 언어 키 동기화)
+     · SW 캐시 malmunclick-v1.1.93
+
    ⚠️ 2027-01-01 수정 (v1.1.92) — 🔍 전수감사 데이터 결함 수리(문항만 정리 · 게임 규칙·화면 변경 없음):
      · D1 빈칸 채우기(fill_blank) 같은 조사가 여러 번 나오는 58문항 — '이번 여행___는 서울에서' 처럼 첫 글자만 가려 낱말 중간이 가려지고 정답이 남던 문제 → maskFillBlankSentence 가 데이터의 빈칸 위치(blank_index)를 최우선으로 쓰고, 없으면 '앞 낱말에 붙은 어절 끝'(조사 자리) 출현을 고른다 (public/content/kcf-bank/fill_blank.json 58문항에 blank_index 추가 · intermediates 6 + advanced 52)
      · D5 타이핑·동사 타이핑 문제 코드 100건 중복 제거 — typing.json 의 100문항 코드/배치코드를 typing_verb_korean_beginner_base_* 로 분리(동사 타이핑 300문항 코드는 그대로 · 학습기록이 겹치지 않게)
@@ -265,7 +273,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.92';
+const CACHE = 'malmunclick-v1.1.93';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

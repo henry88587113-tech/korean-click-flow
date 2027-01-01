@@ -152,6 +152,16 @@ export const P28_TRANSLATIONS = {
       videoConsentOn: "📢 SNS 동의",
 
       footerNote: "100% 무료 · 폰·컴퓨터 모두 돼요 · 하루 60분, 일주일에 3번이면 충분해요.",
+
+      // 🎯 2027-01-01 듀오링고식 — 오늘 할 「다음 1단계」만 크게 + 완료한 단계는 작은 ✓
+      nextStripLabel: "오늘 할 다음 1단계",
+      nextBadge: "👉 지금 이것만 누르세요!",
+      nextReviewCta: "⭐ 후기 쓰고 오늘 마무리 →",
+      allDoneBadge: "🎉 오늘 5단계 모두 끝났어요!",
+      openReviewBtn: "⭐ 후기 쓰기",
+      viewReviewBtn: "⭐ 내 후기 보기",
+      closeReviewBtn: "접기",
+      step5WaitHint: "1~4단계를 마치면 다음 차례가 돼요",
     },
   },
   en: {
@@ -303,6 +313,16 @@ export const P28_TRANSLATIONS = {
       videoConsentOn: "📢 SNS OK",
 
       footerNote: "100% free · works on phone and computer · 60 min a day, 3 times a week is enough.",
+
+      // 🎯 2027-01-01 Duolingo-style — only today's next step stands out; finished steps are a small ✓
+      nextStripLabel: "Your next step today",
+      nextBadge: "👉 Just tap this one now!",
+      nextReviewCta: "⭐ Write your review & finish today →",
+      allDoneBadge: "🎉 All 5 steps done for today!",
+      openReviewBtn: "⭐ Write review",
+      viewReviewBtn: "⭐ See my review",
+      closeReviewBtn: "Close",
+      step5WaitHint: "Comes next after steps 1–4",
     },
   },
 };
@@ -323,7 +343,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "မူလက ပိတ်ထားသည် · မအမှန်ခြစ်လည်း အိမ်စာ/သင်တန်း/လက်မှတ်အတွက် ဆုံးရှုံးမှု မရှိပါ",
     "snsBadgeYes": "📢 SNS OK",
     "snsBadgeNo": "🔒 သီးသန့်",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "ယနေ့ နောက်ထပ် အဆင့် ၁",
+    "nextBadge": "👉 ယခု ဒါကိုပဲ နှိပ်ပါ!",
+    "nextReviewCta": "⭐ သုံးသပ်ချက်ရေးပြီး ယနေ့ ပြီးဆုံးမည် →",
+    "allDoneBadge": "🎉 ယနေ့ အဆင့် ၅ ခုလုံး ပြီးပါပြီ!",
+    "openReviewBtn": "⭐ သုံးသပ်ချက် ရေးရန်",
+    "viewReviewBtn": "⭐ ကျွန်ုပ်၏ သုံးသပ်ချက် ကြည့်ရန်",
+    "closeReviewBtn": "ပိတ်ရန်",
+    "step5WaitHint": "အဆင့် ၁–၄ ပြီးမှ နောက်တစ်ခု ဖြစ်လာမည်"
   },
   "hi": {
     "homeworkTitle": "🎬 वीडियो होमवर्क: असली गेमप्ले 15–30 सेकंड (ज़रूरी)",
@@ -338,7 +366,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "डिफ़ॉल्ट रूप से बंद · टिक न करने पर होमवर्क, क्लास या सर्टिफ़िकेट पर कोई असर नहीं",
     "snsBadgeYes": "📢 SNS OK",
     "snsBadgeNo": "🔒 निजी",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "आज का अगला 1 कदम",
+    "nextBadge": "👉 अभी बस यही दबाएँ!",
+    "nextReviewCta": "⭐ समीक्षा लिखें और आज पूरा करें →",
+    "allDoneBadge": "🎉 आज के पाँचों कदम पूरे!",
+    "openReviewBtn": "⭐ समीक्षा लिखें",
+    "viewReviewBtn": "⭐ मेरी समीक्षा देखें",
+    "closeReviewBtn": "समेटें",
+    "step5WaitHint": "कदम 1–4 के बाद अगला आता है"
   },
   "vi": {
     "homeworkTitle": "🎬 Video bài tập: quay cảnh chơi game thật 15–30 giây (bắt buộc)",
@@ -353,7 +389,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "Mặc định tắt · Không tích cũng không ảnh hưởng bài tập, lớp hay chứng chỉ",
     "snsBadgeYes": "📢 SNS OK",
     "snsBadgeNo": "🔒 Riêng tư",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "Bước tiếp theo hôm nay",
+    "nextBadge": "👉 Bây giờ chỉ bấm cái này!",
+    "nextReviewCta": "⭐ Viết nhận xét và kết thúc hôm nay →",
+    "allDoneBadge": "🎉 Hôm nay đã xong cả 5 bước!",
+    "openReviewBtn": "⭐ Viết nhận xét",
+    "viewReviewBtn": "⭐ Xem nhận xét của tôi",
+    "closeReviewBtn": "Thu gọn",
+    "step5WaitHint": "Sẽ đến sau khi xong bước 1–4"
   },
   "id": {
     "homeworkTitle": "🎬 PR video: rekaman bermain game asli 15–30 detik (wajib)",
@@ -368,7 +412,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "Bawaan mati · Tidak dicentang tidak merugikan PR, kelas, atau sertifikat",
     "snsBadgeYes": "📢 SNS OK",
     "snsBadgeNo": "🔒 Privat",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "Langkah berikutnya hari ini",
+    "nextBadge": "👉 Sekarang cukup tekan ini!",
+    "nextReviewCta": "⭐ Tulis ulasan & selesaikan hari ini →",
+    "allDoneBadge": "🎉 Semua 5 langkah hari ini selesai!",
+    "openReviewBtn": "⭐ Tulis ulasan",
+    "viewReviewBtn": "⭐ Lihat ulasan saya",
+    "closeReviewBtn": "Tutup",
+    "step5WaitHint": "Muncul setelah langkah 1–4 selesai"
   },
   "th": {
     "homeworkTitle": "🎬 การบ้านวิดีโอ: อัดการเล่นเกมจริง 15–30 วินาที (จำเป็น)",
@@ -383,7 +435,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "ค่าเริ่มต้นปิด · ไม่ติ๊กก็ไม่มีผลเสียต่อการบ้าน คลาส หรือใบรับรอง",
     "snsBadgeYes": "📢 SNS OK",
     "snsBadgeNo": "🔒 ส่วนตัว",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "ขั้นต่อไปของวันนี้",
+    "nextBadge": "👉 ตอนนี้กดแค่นี้!",
+    "nextReviewCta": "⭐ เขียนรีวิวแล้วจบวันนี้ →",
+    "allDoneBadge": "🎉 วันนี้ครบทั้ง 5 ขั้นแล้ว!",
+    "openReviewBtn": "⭐ เขียนรีวิว",
+    "viewReviewBtn": "⭐ ดูรีวิวของฉัน",
+    "closeReviewBtn": "ย่อ",
+    "step5WaitHint": "จะตามมาหลังทำขั้น 1–4 เสร็จ"
   },
   "es": {
     "homeworkTitle": "🎬 Tarea de video: partida real de 15–30 s (obligatoria)",
@@ -398,7 +458,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "Desactivado por defecto · No marcarlo no afecta a la tarea, la clase ni el certificado",
     "snsBadgeYes": "📢 SNS OK",
     "snsBadgeNo": "🔒 Privado",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "Tu siguiente paso de hoy",
+    "nextBadge": "👉 ¡Ahora solo pulsa esto!",
+    "nextReviewCta": "⭐ Escribe tu reseña y termina hoy →",
+    "allDoneBadge": "🎉 ¡Los 5 pasos de hoy están listos!",
+    "openReviewBtn": "⭐ Escribir reseña",
+    "viewReviewBtn": "⭐ Ver mi reseña",
+    "closeReviewBtn": "Cerrar",
+    "step5WaitHint": "Viene después de los pasos 1–4"
   },
   "ar": {
     "homeworkTitle": "🎬 واجب الفيديو: تسجيل لعب حقيقي 15–30 ثانية (إلزامي)",
@@ -413,7 +481,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "مُعطّل افتراضيًا · عدم التحديد لا يضر بالواجب أو الحصة أو الشهادة",
     "snsBadgeYes": "📢 SNS OK",
     "snsBadgeNo": "🔒 خاص",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "خطوتك التالية اليوم",
+    "nextBadge": "👉 الآن اضغط هذا فقط!",
+    "nextReviewCta": "⭐ اكتب تقييمك وأنهِ اليوم →",
+    "allDoneBadge": "🎉 اكتملت الخطوات الخمس اليوم!",
+    "openReviewBtn": "⭐ اكتب تقييمًا",
+    "viewReviewBtn": "⭐ عرض تقييمي",
+    "closeReviewBtn": "إغلاق",
+    "step5WaitHint": "يأتي بعد إتمام الخطوات 1–4"
   },
   "ja": {
     "homeworkTitle": "🎬 宿題動画：実際のゲームプレイ15〜30秒（必須）",
@@ -428,7 +504,15 @@ const P28_EXTRA_CLASS60 = {
     "snsConsentNote": "初期値はオフ（未チェック）です · チェックしなくても宿題保存・授業・修了に不利益はまったくありません",
     "snsBadgeYes": "📢 SNS 同意",
     "snsBadgeNo": "🔒 非公開",
-    "videoConsentOn": "📢 SNS OK"
+    "videoConsentOn": "📢 SNS OK",
+    "nextStripLabel": "今日の次のステップ1つ",
+    "nextBadge": "👉 今はこれだけ押そう！",
+    "nextReviewCta": "⭐ 感想を書いて今日は終わり →",
+    "allDoneBadge": "🎉 今日の5ステップ全部完了！",
+    "openReviewBtn": "⭐ 感想を書く",
+    "viewReviewBtn": "⭐ 自分の感想を見る",
+    "closeReviewBtn": "閉じる",
+    "step5WaitHint": "ステップ1〜4が終わると次に来ます"
   }
 };
 
