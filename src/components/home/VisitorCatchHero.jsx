@@ -201,6 +201,25 @@ export default function VisitorCatchHero({ children }) {
               </div>
             </div>
 
+            {/* 🍚 2027-01-01 v1.1.95 — 싸이월드 레트로 픽셀 미니룸 진입 카드 1개 (접힘 안 · 첫 화면 초심플 유지) */}
+            <div className="mx-auto max-w-3xl px-3 pb-3 sm:px-4">
+              <Link
+                to="/miniroom"
+                data-testid="catch-miniroom-card"
+                onClick={() => setMoreOpen(false)}
+                className="flex min-h-[72px] w-full items-center gap-3 rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50 via-rose-50 to-sky-50 px-3 py-2.5 text-left shadow-sm transition hover:border-amber-400 active:scale-[0.99]"
+              >
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-[28px] leading-none shadow-sm" aria-hidden="true">
+                  🍚
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-black text-amber-950">{t("p30.catch.miniroomCard")}</span>
+                  <span className="block break-keep text-[12px] font-bold text-amber-800/80">{t("p30.catch.miniroomCardSub")}</span>
+                </span>
+                <span className="shrink-0 text-slate-400" aria-hidden="true">›</span>
+              </Link>
+            </div>
+
             {children}
           </div>
         )}

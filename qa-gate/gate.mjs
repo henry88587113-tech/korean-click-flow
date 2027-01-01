@@ -1101,4 +1101,22 @@ console.log("== 25) 🧪 뮤즈 자동검수 2027-01-01 FAIL 3건 수리 회귀 
   }
 }
 
+console.log("== 26) 🍚 싸이월드 레트로 픽셀 미니룸 1단계 회귀 테스트(에셋·쌀알 적립·미니 퀴즈·손맛 연출·모바일)");
+{
+  // 2027-01-01 신규 — v1.1.95 · #/miniroom · #/miniroom/:roomId · 공개 명단 익명 23명(개인정보 0) · 쌀알 🍚 전용 무료 포인트(현금 전환 불가)
+  //                  · 레벨 5단계(새싹·도전자·대화러·유창러·한국어 도사) · 적립 6가지 · ⚡ 1문제 +10🍚 · canvas-confetti·CSS 모션·Web Audio 효과음
+  const run = spawnSync(process.execPath, ['qa-gate/miniroom-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🍚 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('싸이월드 레트로 픽셀 미니룸', `회귀 테스트 실패 — ${lines.join(' / ') || 'miniroom-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

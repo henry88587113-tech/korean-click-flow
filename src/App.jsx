@@ -63,6 +63,8 @@ const DictationGamePage = lazy(() => import('@/pages/DictationGamePage'));
 const RankingsPage = lazy(() => import('@/pages/RankingsPage'));
 // 🏆 학습 보상 — 연속 출석 불꽃 · 비환전 학습 별 꾸미기 상점 · 주간 리그 · 30일 완주 목표(로그인 없이도 이 기기 기록으로 동작)
 const RewardsPage = lazy(() => import('@/pages/RewardsPage'));
+// 🍚 싸이월드 레트로 픽셀 미니룸 (v1.1.95) — #/miniroom(내 방) · #/miniroom/:roomId(친구 방) · 100% 무료 체험 모드
+const MiniRoomPage = lazy(() => import('@/pages/MiniRoomPage'));
 // 👾 몬스터 단어 막기 (Word Defense) — 2026-12-28 정식 탑재 (시제 45 + 뜻 66 · 3단계 안내 · 10개 언어)
 const WordDefensePage = lazy(() => import('@/pages/WordDefensePage'));
 // 🧩 링고 매치 · 🌧️ 링고 클릭: 워드 레인 — 2026-12-28 정식 탑재 (주은 님 기획 v2 · MP3 138개 · BGM ₩0)
@@ -336,6 +338,9 @@ const AuthenticatedApp = () => {
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/support" element={<SupportCenterPage />} />
       <Route path="/reviews" element={<ReviewsPage />} />
+      {/* 🍚 싸이월드 레트로 픽셀 미니룸 — 내 방(#/miniroom) · 친구 방(#/miniroom/:roomId) · 로그인 없이 무료 체험 */}
+      <Route path="/miniroom" element={<MiniRoomPage />} />
+      <Route path="/miniroom/:roomId" element={<MiniRoomPage />} />
       <Route path="/refund-policy" element={<RefundPolicyPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPolicyPage />} />

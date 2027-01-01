@@ -381,6 +381,31 @@ const ROWS = {
     "💼 مركز التوظيف",
     "💼 就職センター",
   ],
+  // 🍚 2027-01-01 v1.1.95 — 싸이월드 레트로 픽셀 미니룸 진입 카드 (전체 게임·메뉴 보기 접힘 안 · 첫 화면 초심플 유지)
+  miniroomCard: [
+    "🍚 내 픽셀 미니룸",
+    "🍚 My Pixel Miniroom",
+    "🍚 ကျွန်ုပ်၏ ပစ်ဆယ် မီနီအခန်း",
+    "🍚 मेरा पिक्सेल मिनीरूम",
+    "🍚 Phòng mini pixel của tôi",
+    "🍚 Miniroom Piksel Saya",
+    "🍚 มินิรูมพิกเซลของฉัน",
+    "🍚 Mi mini-habitación pixel",
+    "🍚 غرفتي المصغّرة بالبكسل",
+    "🍚 私のピクセルミニルーム",
+  ],
+  miniroomCardSub: [
+    "소품으로 내 방 꾸미기 · 무료",
+    "Decorate your own room · Free",
+    "ပစ္စည်းများဖြင့် ကိုယ်ပိုင်အခန်း ပြင်ဆင်ပါ · အခမဲ့",
+    "सजावट का सामान से अपना कमरा सजाएँ · मुफ़्त",
+    "Trang trí phòng của bạn · Miễn phí",
+    "Hias kamar kamu · Gratis",
+    "ตกแต่งห้องของคุณ · ฟรี",
+    "Decora tu habitación · Gratis",
+    "زيّن غرفتك · مجاناً",
+    "グッズで自分の部屋を飾る · 無料",
+  ],
 };
 
 export const P30_TRANSLATIONS = {};

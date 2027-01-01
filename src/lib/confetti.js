@@ -129,6 +129,79 @@ export function celebrateEscape() {
   ]);
 }
 
+/**
+ * 🍚 미니룸 전용 축하 — 쌀알·반짝이·꽃가루 팡! (canvas-confetti · ISC 라이선스 · 추가 비용 ₩0)
+ *  · 시트(모달) 위로 보이도록 잠깐 캔버스 층을 올린다.
+ */
+let miniroomShapes = null;
+function miniroomShapesList() {
+  if (miniroomShapes) return miniroomShapes;
+  try {
+    const rice = typeof confetti.shapeFromText === "function" ? confetti.shapeFromText({ text: "🍚", scalar: 2 }) : null;
+    miniroomShapes = rice ? [rice, "circle", "square", "star"] : ["circle", "square", "star"];
+  } catch {
+    miniroomShapes = ["circle", "square", "star"];
+  }
+  return miniroomShapes;
+}
+
+function boostLayer(ms = 2600) {
+  try {
+    ensureCannon();
+    const el = document.getElementById("kcf-confetti-canvas");
+    if (!el) return;
+    el.style.zIndex = "2147483300";
+    window.setTimeout(() => {
+      try {
+        el.style.zIndex = String(Z_INDEX);
+      } catch {
+        /* noop */
+      }
+    }, ms);
+  } catch {
+    /* noop */
+  }
+}
+
+/** ⚡ 오늘의 1문제 정답 — 쌀알 + 반짝이 팡! */
+export function celebrateMiniroomQuiz() {
+  boostLayer();
+  return sequence([
+    [0, { particleCount: 55, spread: 70, startVelocity: 36, origin: { x: 0.5, y: 0.58 }, ticks: 160, colors: ["#fbbf24", "#fde68a", "#34d399", "#60a5fa", "#f472b6"], shapes: miniroomShapesList() }],
+    [140, { particleCount: 30, spread: 55, startVelocity: 30, origin: { x: 0.28, y: 0.66 }, ticks: 140, colors: ["#fbbf24", "#f9a8d4", "#a7f3d0"], shapes: miniroomShapesList() }],
+    [240, { particleCount: 30, spread: 55, startVelocity: 30, origin: { x: 0.72, y: 0.66 }, ticks: 140, colors: ["#fde68a", "#93c5fd", "#fbcfe8"], shapes: miniroomShapesList() }],
+  ]);
+}
+
+/** 🛍️ 소품 구매 — 쌀알이 톡톡 튀는 작은 축하. */
+export function celebrateMiniroomBuy() {
+  boostLayer(1800);
+  return sequence([
+    [0, { particleCount: 36, spread: 62, startVelocity: 32, origin: { x: 0.5, y: 0.62 }, ticks: 130, colors: ["#fbbf24", "#fde68a", "#f59e0b"], shapes: miniroomShapesList() }],
+  ]);
+}
+
+/** 👏 응원 박수 — 분홍 꽃가루 짝짝!. */
+export function celebrateMiniroomCheer() {
+  boostLayer(1800);
+  return sequence([
+    [0, { particleCount: 34, spread: 80, startVelocity: 30, origin: { x: 0.5, y: 0.55 }, ticks: 130, colors: ["#fb7185", "#fbcfe8", "#fde68a", "#f9a8d4"], shapes: ["circle", "star"] }],
+    [150, { particleCount: 22, angle: 60, spread: 50, origin: { x: 0, y: 0.66 }, ticks: 110, colors: ["#fb7185", "#fbcfe8"], shapes: ["circle", "star"] }],
+    [220, { particleCount: 22, angle: 120, spread: 50, origin: { x: 1, y: 0.66 }, ticks: 110, colors: ["#fb7185", "#fde68a"], shapes: ["circle", "star"] }],
+  ]);
+}
+
+/** 🎉 레벨 업 — 양쪽에서 쌀알·꽃가루가 크게 팡팡! */
+export function celebrateMiniroomLevelUp() {
+  boostLayer(3200);
+  return sequence([
+    [0, { particleCount: 80, spread: 78, startVelocity: 42, origin: { x: 0.5, y: 0.66 }, ticks: 190, colors: ["#fbbf24", "#fde68a", "#34d399", "#60a5fa"], shapes: miniroomShapesList() }],
+    [140, { particleCount: 50, angle: 62, spread: 60, origin: { x: 0, y: 0.72 }, ticks: 170, colors: ["#fbbf24", "#f472b6", "#34d399"], shapes: miniroomShapesList() }],
+    [220, { particleCount: 50, angle: 118, spread: 60, origin: { x: 1, y: 0.72 }, ticks: 170, colors: ["#fbbf24", "#60a5fa", "#a7f3d0"], shapes: miniroomShapesList() }],
+    [420, { particleCount: 70, spread: 100, startVelocity: 36, origin: { x: 0.5, y: 0.44 }, ticks: 220, colors: ["#fde68a", "#fbcfe8", "#93c5fd"], shapes: miniroomShapesList() }],
+  ]);
+}
+
 /** 테스트·검수용: 폭죽 캔버스가 실제로 붙었는지 확인한다. */
 export function hasConfettiCanvas() {
   try {
