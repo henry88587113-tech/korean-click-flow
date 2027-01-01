@@ -1120,4 +1120,23 @@ console.log("== 26) 🍚 싸이월드 레트로 픽셀 미니룸 1단계 회귀 
   }
 }
 
+console.log("== 27) 🏘️ 코리언클릭 타운 2단계 회귀 테스트(마을 지도·6곳 포털·현관문·조이스틱·롤플레잉 +15/-5🍚·은행·학교 · SW v1.1.97)");
+{
+  // 2027-01-01 신규 — v1.1.97 · #/town(ZEP 스타일 픽셀 마을) · 내 미니룸 현관문 포털 + 조이스틱/방향키 걷기
+  //                  · 카페/편의점/병원 한국어 말하기(무료 마이크 Web Speech + 텍스트·보기 폴백) · 성공 +15🍚 / 아쉬움 -5🍚(0 아래로 안 내려감)
+  //                  · 쌀알 은행(출석·레벨·쌀알·기록) · 학교 학습 게임 직통 · 기존 miniroom 기능 100% 보존 · 서버 0 · ₩0
+  const run = spawnSync(process.execPath, ['qa-gate/town-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🏘️ /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('코리언클릭 타운 2단계', `회귀 테스트 실패 — ${lines.join(' / ') || 'town-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

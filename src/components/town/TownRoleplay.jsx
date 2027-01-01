@@ -1,0 +1,398 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { judgeReply, micSupported, speakKorean } from "@/lib/town";
+import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
+
+// 🗣️ 마을 건물 롤플레잉(서울 카페 · 편의점 · 병원) — 무료 마이크 한국어 말하기 + 텍스트·선택지 폴백
+//   · 🎤 말해 보기 → Web Speech API(ko-KR · 무료 · 서버 0) → judgeReply 채점
+//   · 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다 · onSuccess/onFail 이 기존 미니룸 상태에 반영)
+//   · 마이크 미지원·권한 거부·무음이면 직접 쓰기 입력과 보기(선택지)로 그대로 연습할 수 있다.
+//   · 🔊 듣기 · 🐢 0.7배속 느리게 듣기 = 브라우저 내장 음성(speechSynthesis)만 사용 · 추가 비용 ₩0
+
+const TONES = {
+  amber: { main: "from-amber-400 to-orange-400", text: "text-amber-950", soft: "border-amber-200 bg-amber-50 text-amber-900" },
+  sky: { main: "from-sky-400 to-cyan-400", text: "text-sky-950", soft: "border-sky-200 bg-sky-50 text-sky-900" },
+  emerald: { main: "from-emerald-400 to-green-500", text: "text-emerald-950", soft: "border-emerald-200 bg-emerald-50 text-emerald-900" },
+};
+
+export default function TownRoleplay({ building, rice, onSuccess, onFail }) {
+  const scenarios = Array.isArray(building.scenarios) ? building.scenarios : [];
+  const [idx, setIdx] = useState(0);
+  const sc = scenarios[idx] || scenarios[0] || { title: "", npc: "", model: "", rules: [], choices: [] };
+  const [result, setResult] = useState(null); // { ok, said, amount, rice }
+  const [listening, setListening] = useState(false);
+  const [text, setText] = useState("");
+  const [note, setNote] = useState("");
+  const recRef = useRef(null);
+  const timerRef = useRef(null);
+  const resultRef = useRef(null);
+  const submitRef = useRef(null);
+  const tone = TONES[building.tone] || TONES.amber;
+  const supported = useMemo(() => micSupported(), []);
+
+  resultRef.current = result;
+
+  const clearMic = () => {
+    const rec = recRef.current;
+    recRef.current = null;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (rec) {
+      try {
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.stop();
+      } catch {
+        /* noop */
+      }
+    }
+    setListening(false);
+  };
+
+  useEffect(() => () => clearMic(), []);
+
+  // 채점 → 성공(+15🍚) / 아쉬움(-5🍚) 을 기존 미니룸 상태에 반영
+  const submit = (raw) => {
+    if (resultRef.current) return;
+    const value = String(raw ?? "").trim();
+    const j = judgeReply(sc, value);
+    if (j.reason === "empty") {
+      setNote("한 글자라도 말하거나 써 주세요!");
+      return;
+    }
+    setNote("");
+    const said = value.slice(0, 80);
+    if (j.ok) {
+      const r = onSuccess?.(building, `${sc.title} 성공`) || { amount: TOWN_REWARD_RICE, rice };
+      const next = { ok: true, said, amount: r.amount, rice: r.rice };
+      resultRef.current = next;
+      setResult(next);
+    } else {
+      const r = onFail?.(building, `${sc.title} 다시 도전`) || { amount: 0, rice };
+      const next = { ok: false, said, amount: r.amount, rice: r.rice };
+      resultRef.current = next;
+      setResult(next);
+    }
+    setText("");
+  };
+  submitRef.current = submit;
+
+  const startMic = () => {
+    if (resultRef.current) return;
+    if (listening) {
+      clearMic();
+      return;
+    }
+    setNote("");
+    const Ctor = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+    if (!Ctor) {
+      setNote("이 기기에서는 마이크를 쓸 수 없어요. 아래에 직접 쓰거나 보기를 눌러 주세요 👇");
+      return;
+    }
+    let rec = null;
+    try {
+      rec = new Ctor();
+    } catch {
+      setNote("이 기기에서는 마이크를 쓸 수 없어요. 아래에 직접 쓰거나 보기를 눌러 주세요 👇");
+      return;
+    }
+    rec.lang = "ko-KR";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      if (recRef.current === rec) recRef.current = null;
+      setListening(false);
+      try {
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.stop();
+      } catch {
+        /* noop */
+      }
+    };
+    rec.onresult = (ev) => {
+      const said = (ev && ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || "";
+      finish();
+      submitRef.current?.(said);
+    };
+    rec.onerror = (ev) => {
+      const code = (ev && ev.error) || "unknown";
+      finish();
+      setNote(
+        code === "not-allowed" || code === "service-not-allowed"
+          ? "마이크 권한이 꺼져 있어요. 아래에 직접 쓰거나 보기를 눌러 주세요 👇"
+          : code === "no-speech"
+            ? "잘 안 들렸어요. 한 번 더 말하거나 아래 보기를 눌러 주세요 👇"
+            : "마이크를 쓰기 어려워요. 아래에 직접 쓰거나 보기를 눌러 주세요 👇",
+      );
+    };
+    rec.onend = () => {
+      if (done) return;
+      finish();
+      setNote((prev) => prev || "잘 안 들렸어요. 한 번 더 말하거나 아래 보기를 눌러 주세요 👇");
+    };
+    recRef.current = rec;
+    setListening(true);
+    try {
+      rec.start();
+    } catch {
+      finish();
+      setNote("마이크를 시작하지 못했어요. 아래에 직접 쓰거나 보기를 눌러 주세요 👇");
+      return;
+    }
+    timerRef.current = setTimeout(() => {
+      if (done) return;
+      finish();
+      setNote((prev) => prev || "잘 안 들렸어요. 한 번 더 말하거나 아래 보기를 눌러 주세요 👇");
+    }, 9000);
+  };
+
+  const pickScenario = (i) => {
+    if (i === idx) return;
+    clearMic();
+    resultRef.current = null;
+    setResult(null);
+    setIdx(i);
+    setText("");
+    setNote("");
+  };
+  const retry = () => {
+    clearMic();
+    resultRef.current = null;
+    setResult(null);
+    setText("");
+    setNote("");
+  };
+
+  const npcLine = result && result.ok && sc.reply ? sc.reply : sc.npc;
+
+  return (
+    <div data-testid="town-roleplay" data-building={building.id} className="mt-2">
+      {/* NPC 대화 말풍선 */}
+      <div className="flex items-end gap-2">
+        <span
+          aria-hidden="true"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-white bg-white text-[26px] shadow-sm"
+        >
+          {building.npcEmoji}
+        </span>
+        <div className="min-w-0 flex-1 rounded-2xl rounded-bl-sm border-2 border-white bg-white/95 px-3 py-2 shadow-sm">
+          <p className="text-[11px] font-black leading-none text-slate-500">{building.npcName}</p>
+          <p data-testid="town-npc-line" className="mt-1 break-keep text-[14px] font-black leading-snug text-slate-800">
+            {npcLine}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="town-npc-listen"
+          aria-label="점원 말 듣기"
+          onClick={() => speakKorean(npcLine, 1)}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-sky-200 bg-sky-50 text-[16px] active:scale-95"
+        >
+          🔊
+        </button>
+      </div>
+
+      {/* 상황 선택 칩 3개 */}
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {scenarios.map((s, i) => (
+          <button
+            key={s.id}
+            type="button"
+            data-testid={`town-scenario-${i}`}
+            aria-pressed={i === idx}
+            onClick={() => pickScenario(i)}
+            className={
+              "min-h-[42px] rounded-xl border-2 px-1 py-0.5 text-[11.5px] font-black leading-tight active:scale-95 " +
+              (i === idx ? "border-amber-400 bg-amber-100 text-amber-950" : "border-slate-200 bg-white text-slate-500")
+            }
+          >
+            {i + 1}. {s.title}
+          </button>
+        ))}
+      </div>
+
+      {/* 이렇게 말해요 + 듣기(1x) / 🐢 0.7배속 */}
+      <div className="mt-2 rounded-2xl border-2 border-amber-200 bg-white px-3 py-2">
+        <p className="text-[11px] font-black leading-none text-amber-700">
+          💬 이렇게 말해요 <span className="font-bold text-slate-400">· {sc.hint}</span>
+        </p>
+        <p data-testid="town-model" className="mt-1 break-keep text-[16px] font-black leading-snug text-slate-900">
+          “{sc.model}”
+        </p>
+        <div className="mt-1.5 flex gap-1.5">
+          <button
+            type="button"
+            data-testid="town-listen-btn"
+            onClick={() => speakKorean(sc.model, 1)}
+            className="min-h-[40px] flex-1 rounded-xl border-2 border-sky-200 bg-sky-50 px-2 text-[12.5px] font-black text-sky-800 active:scale-95"
+          >
+            🔊 듣기
+          </button>
+          <button
+            type="button"
+            data-testid="town-slow-btn"
+            onClick={() => speakKorean(sc.model, 0.7)}
+            className="min-h-[40px] flex-1 rounded-xl border-2 border-emerald-200 bg-emerald-50 px-2 text-[12.5px] font-black text-emerald-800 active:scale-95"
+          >
+            🐢 0.7배속
+          </button>
+        </div>
+      </div>
+
+      {result ? (
+        <div
+          data-testid="town-result"
+          data-ok={result.ok ? "1" : "0"}
+          data-amount={result.amount}
+          aria-live="polite"
+          className={
+            "mt-2 rounded-2xl border-2 p-3 text-center " +
+            (result.ok ? "border-emerald-300 bg-emerald-50" : "border-rose-200 bg-rose-50")
+          }
+        >
+          <p
+            className={
+              "text-[34px] font-black leading-none " + (result.ok ? "text-emerald-600" : "text-rose-500")
+            }
+          >
+            {result.ok ? `+${result.amount}🍚` : result.amount === 0 ? "0🍚" : `-${result.amount}🍚`}
+          </p>
+          <p className="mt-1.5 break-keep text-[14px] font-black text-slate-800">
+            {result.ok
+              ? "정확해요! 아주 좋아요 🎉"
+              : result.amount === 0
+                ? "아쉬워요! 쌀알이 없어서 차감은 없었어요 💪"
+                : "아쉬워요! 괜찮아요, 다시 해 봐요 💪"}
+          </p>
+          <p className="mt-1 break-keep text-[12px] font-bold text-slate-500">내가 말한 것: “{result.said}”</p>
+          <p className="mt-0.5 text-[11.5px] font-black text-slate-500">🍚 지금 {result.rice}쌀알</p>
+          {result.ok ? (
+            <div className="mt-2 flex gap-1.5">
+              <button
+                type="button"
+                data-testid="town-next-btn"
+                onClick={() => pickScenario((idx + 1) % scenarios.length)}
+                className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 px-2 text-[14px] font-black text-white active:scale-95"
+              >
+                ➡️ 다음 상황
+              </button>
+              <button
+                type="button"
+                data-testid="town-retry-btn"
+                onClick={retry}
+                className="min-h-[46px] flex-1 rounded-xl border-2 border-slate-200 bg-white px-2 text-[14px] font-black text-slate-700 active:scale-95"
+              >
+                🔁 다시 연습
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mt-2 flex gap-1.5">
+                <button
+                  type="button"
+                  data-testid="town-slow-hint-btn"
+                  onClick={() => speakKorean(sc.model, 0.7)}
+                  className="min-h-[46px] flex-1 rounded-xl border-2 border-emerald-200 bg-white px-1 text-[13px] font-black text-emerald-800 active:scale-95"
+                >
+                  🐢 0.7배속으로 듣기
+                </button>
+                <button
+                  type="button"
+                  data-testid="town-retry-btn"
+                  onClick={retry}
+                  className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-1 text-[14px] font-black text-amber-950 active:scale-95"
+                >
+                  🎤 다시 말하기
+                </button>
+              </div>
+              <p className="mt-1 break-keep text-[11px] font-bold text-slate-500">
+                힌트: “{sc.model}” 처럼 말해 보세요
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            data-testid="town-mic-btn"
+            aria-pressed={listening}
+            onClick={startMic}
+            className={
+              "mt-2 flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r px-3 text-[18px] font-black shadow-[0_12px_24px_-12px_rgba(15,23,42,0.55)] ring-4 active:scale-[0.98] " +
+              (listening ? "animate-pulse from-rose-500 to-red-500 text-white ring-rose-200" : tone.main + " " + tone.text + " ring-white/70")
+            }
+          >
+            {listening ? "🔴 듣고 있어요… (다시 누르면 그만)" : "🎤 말해 보기"}
+          </button>
+          <p className="mt-1 break-keep text-center text-[11px] font-bold text-slate-500">
+            {supported ? "마이크가 안 되면 아래에 직접 써도 돼요!" : "이 기기에서는 마이크를 쓸 수 없어요. 아래에 직접 쓰거나 보기를 눌러요!"}
+          </p>
+          {note ? (
+            <p
+              data-testid="town-roleplay-note"
+              className="mt-1 break-keep rounded-xl bg-rose-50 px-3 py-1.5 text-center text-[12px] font-black text-rose-700"
+            >
+              {note}
+            </p>
+          ) : null}
+
+          {/* 텍스트 폴백 — 마이크가 안 되거나 조용한 곳에서도 그대로 연습 */}
+          <div className="mt-2 flex gap-1.5">
+            <input
+              data-testid="town-text-input"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") submit(text);
+              }}
+              placeholder="여기에 한국어로 써 보세요"
+              maxLength={60}
+              className="min-h-[46px] min-w-0 flex-1 rounded-xl border-2 border-slate-200 bg-white px-3 text-[14px] font-bold text-slate-800 outline-none focus:border-amber-400"
+            />
+            <button
+              type="button"
+              data-testid="town-text-submit"
+              onClick={() => submit(text)}
+              className="min-h-[46px] shrink-0 rounded-xl bg-slate-800 px-4 text-[14px] font-black text-white active:scale-95"
+            >
+              제출
+            </button>
+          </div>
+
+          {/* 선택지 폴백 */}
+          <p className="mt-2 text-[11px] font-black leading-none text-slate-500">👇 보기를 눌러도 돼요</p>
+          <div className="mt-1 grid gap-1.5">
+            {sc.choices.map((c, i) => (
+              <button
+                key={`${sc.id}-choice-${i}`}
+                type="button"
+                data-testid={`town-choice-${i}`}
+                onClick={() => submit(c.text)}
+                className="min-h-[44px] rounded-xl border-2 border-slate-200 bg-white px-3 py-1 text-left text-[13.5px] font-black leading-snug text-slate-800 active:scale-[0.98]"
+              >
+                {c.text}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <p data-testid="town-rule-line" className="mt-2 break-keep text-center text-[11px] font-black text-slate-500">
+        성공하면 +{TOWN_REWARD_RICE}🍚 · 아쉬우면 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)
+      </p>
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ import {
   MINIROOM_WELCOME_OWNED,
   MINIROOM_WELCOME_PLACED,
 } from '../data/miniroomData.js';
+import { TOWN_REWARD_RICE, TOWN_PENALTY_RICE } from '../data/townData.js';
 
 export const MINIROOM_STORAGE_KEY = 'kcf_miniroom_v1';
 export const MINIROOM_INITIAL_RICE = 30;
@@ -21,6 +22,8 @@ export const ATTEND_REWARD = 20;
 export const STREAK3_REWARD = 30;
 export const GUESTBOOK_MAX_PER_ROOM = 30;
 export const GUESTBOOK_TEXT_MAX = 40;
+// 🏘️ v1.1.97 코리언클릭 타운 — 롤플레잉 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다) · 최근 기록 12줄
+export const TOWN_LOG_MAX = 12;
 
 export const RICE_SAFETY_LINE = '쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트이며 현금·상품권으로 전환되지 않습니다.';
 export const RICE_SAFETY_LINE_EN = 'Rice points are free in-app points for room items only and have no cash value.';
@@ -77,6 +80,7 @@ export function defaultState() {
     quizDay: null,
     quizCount: 0,
     visited: [],
+    townLog: [],
   };
 }
 
@@ -110,6 +114,19 @@ export function normalizeState(raw) {
   if (typeof raw.quizDay === 'string') out.quizDay = raw.quizDay;
   if (Number.isFinite(Number(raw.quizCount))) out.quizCount = Math.max(0, Math.floor(Number(raw.quizCount)));
   if (Array.isArray(raw.visited)) out.visited = raw.visited.filter((x) => typeof x === 'string');
+  if (Array.isArray(raw.townLog)) {
+    out.townLog = raw.townLog
+      .filter((e) => e && typeof e === 'object')
+      .slice(0, TOWN_LOG_MAX)
+      .map((e) => ({
+        kind: e.kind === 'spend' ? 'spend' : 'gain',
+        amount: Math.max(0, Math.floor(Number(e.amount) || 0)),
+        emoji: typeof e.emoji === 'string' && e.emoji ? e.emoji : '🍚',
+        place: typeof e.place === 'string' ? e.place.slice(0, 30) : '',
+        label: typeof e.label === 'string' ? e.label.slice(0, 40) : '',
+        t: Number.isFinite(Number(e.t)) ? Number(e.t) : 0,
+      }));
+  }
   return out;
 }
 
@@ -145,6 +162,45 @@ export function sliceChars(text, max) {
 export function grantRice(state, amount) {
   const add = Math.max(0, Math.floor(Number(amount) || 0));
   return { ...state, rice: state.rice + add, lifetime: state.lifetime + add };
+}
+
+// 🏘️ 타운 기록 한 줄 추가 — 최근 기록 12줄만 남긴다 (최신이 맨 앞)
+export function addTownLog(state, entry) {
+  const cur = Array.isArray(state.townLog) ? state.townLog : [];
+  const row = {
+    kind: entry && entry.kind === 'spend' ? 'spend' : 'gain',
+    amount: Math.max(0, Math.floor(Number(entry && entry.amount) || 0)),
+    emoji: (entry && entry.emoji) || '🍚',
+    place: (entry && entry.place) || '',
+    label: (entry && entry.label) || '',
+    t: Number.isFinite(Number(entry && entry.t)) ? Number(entry.t) : Date.now(),
+  };
+  return { ...state, townLog: [row, ...cur].slice(0, TOWN_LOG_MAX) };
+}
+
+// 🏘️ 마을 롤플레잉 성공 — +15🍚 (잔액·누적 지식 점수 함께) + 기록
+//   townData 를 직접 import 하지 않고 상수만 받아 쓴다(테스트에서 순수 함수로 검증)
+export function rewardTownRoleplay(state, placeEmoji, placeName, label, reward = TOWN_REWARD_RICE) {
+  const add = Math.max(0, Math.floor(Number(reward) || 0));
+  const next = grantRice(state, add);
+  return {
+    ok: true,
+    amount: add,
+    state: addTownLog(next, { kind: 'gain', amount: add, emoji: placeEmoji, place: placeName, label }),
+  };
+}
+
+// 🏘️ 마을 롤플레잉 아쉬움 — -5🍚 (쌀알은 0 아래로 내려가지 않는다 · 누적 지식 점수는 그대로)
+export function penalizeTownRoleplay(state, placeEmoji, placeName, label, penalty = TOWN_PENALTY_RICE) {
+  const want = Math.max(0, Math.floor(Number(penalty) || 0));
+  const have = Math.max(0, Math.floor(Number(state.rice) || 0));
+  const amount = Math.min(have, want);
+  const next = { ...state, rice: have - amount };
+  return {
+    ok: true,
+    amount,
+    state: addTownLog(next, { kind: 'spend', amount, emoji: placeEmoji, place: placeName, label }),
+  };
 }
 
 // 📅 오늘 출석 — 하루 1번 +20🍚, 연속 3일째마다 보너스 +30🍚

@@ -1,0 +1,268 @@
+// 2027-01-01 🏘️ 코리언클릭 타운 2단계 (v1.1.97) 회귀 테스트
+//   node qa-gate/town-tests.mjs
+//
+//  ① 파스텔 픽셀 에셋 — town-map.png(3:4) + inside-cafe/bank/conv/hospital.png(4:3) · public/miniroom 3MB 미만
+//  ② 마을 포털 6곳 — 🏠 내 미니룸 · 🏦 쌀알 은행 · ☕ 서울 카페 · 🏪 편의점 · 🏥 병원 · 🏫 학교 (좌표·반경·문·간판·출구)
+//  ③ 롤플레잉 상황 데이터 — 카페·편의점·병원 각 3종 · 정답 보기 정확히 1개 · 모델 문장은 채점 통과
+//  ④ 한국어 채점 judgeReply — 정답/오답/빈칸/공백·문장부호 무시/여러 표현 허용(포장 OR 매장)
+//  ⑤ 쌀알 🍚 로직 — 성공 +15(잔액·누적 점수) · 아쉬움 -5(0 아래로 안 내려감) · 기록 townLog 최근 12줄 · 저장/복원
+//  ⑥ 이동·포털 판정 — clampTownPos · stepToward · portalDistance(가로 0.75 보정) · nearestPortal · combineVector
+//  ⑦ 배선 — App /town 라우트 · 내 방 현관문 포털 + 조이스틱 · 마을 지도·입장 버튼·은행·학교·롤플레잉 · SW v1.1.97 · fabVisibility
+//  ⑧ 안전 원칙 — 도토리/🌰/acorn 0 · 금지어 0 · 결제 UI 0 · 서버/유료 API 0 · 개인정보 0 · 비현금 안내 1줄 · 기존 miniroom 100% 보존
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  TOWN_ASSET_BASE,
+  TOWN_BOUNDS,
+  TOWN_BUILDINGS,
+  TOWN_HINT_TEXT,
+  TOWN_MAP,
+  TOWN_PENALTY_RICE,
+  TOWN_PORTALS,
+  TOWN_PORTAL_MAP,
+  TOWN_REWARD_RICE,
+  TOWN_SAFETY_LINE,
+  TOWN_SPAWN,
+} from "../src/data/townData.js";
+import {
+  MINIROOM_CHAR_MAP,
+  MINIROOM_PROP_MAP,
+  MINIROOM_WELCOME_OWNED,
+  MINIROOM_WELCOME_PLACED,
+} from "../src/data/miniroomData.js";
+import * as MR from "../src/lib/miniroom.js";
+import * as T from "../src/lib/town.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const src = (rel) => read(`src/${rel}`);
+const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
+let pass = 0;
+const fails = [];
+const ok = (name, cond, detail = "") => {
+  if (cond) pass += 1;
+  else fails.push(`${name}${detail ? " — " + detail : ""}`);
+};
+
+const pngSize = (file) => {
+  const b = fs.readFileSync(file);
+  if (b.length < 24 || b[0] !== 0x89 || b[1] !== 0x50 || b[2] !== 0x4e || b[3] !== 0x47) return null;
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), bytes: b.length };
+};
+
+/* ① 파스텔 픽셀 에셋 */
+{
+  const dir = "public/miniroom";
+  const files = fs.existsSync(path.join(ROOT, dir)) ? fs.readdirSync(path.join(ROOT, dir)) : [];
+  const want = ["town-map.png", "inside-cafe.png", "inside-bank.png", "inside-conv.png", "inside-hospital.png"];
+  ok("① 마을 지도 + 건물 실내 4장 모두 존재", want.every((f) => files.includes(f)), want.filter((f) => !files.includes(f)).join(","));
+  const map = pngSize(path.join(ROOT, dir, "town-map.png"));
+  ok("① town-map.png PNG · 3:4 비율(768×1024)", Boolean(map) && map.w === TOWN_MAP.w && map.h === TOWN_MAP.h && TOWN_MAP.w * 4 === TOWN_MAP.h * 3, map && `${map.w}×${map.h}`);
+  for (const n of ["cafe", "bank", "conv", "hospital"]) {
+    const s = pngSize(path.join(ROOT, dir, `inside-${n}.png`));
+    ok(`① inside-${n}.png PNG · 4:3(800×600)`, Boolean(s) && s.w === 800 && s.h === 600, s && `${s.w}×${s.h}`);
+  }
+  const total = files.filter((f) => f.endsWith(".png")).reduce((a, f) => a + fs.statSync(path.join(ROOT, dir, f)).size, 0);
+  ok("① public/miniroom 전체 PNG 3MB 미만(정적 에셋 · 추가 비용 ₩0)", total > 0 && total < 3 * 1024 * 1024, `${Math.round(total / 1024)}KB`);
+  ok("① 기존 11장(빈 방·미니미 2·소품 8) 그대로 보존", ["room-empty.png", "char-hanbok.png", "char-hoodie.png", ...Object.values(MINIROOM_PROP_MAP).map((p) => p.img)].every((f) => files.includes(f)));
+  ok("① TOWN_ASSET_BASE = ./miniroom/", TOWN_ASSET_BASE === "./miniroom/");
+  ok("① 건물 실내 이미지 경로 — bank/cafe/conv/hospital", ["bank", "cafe", "conv", "hospital"].every((id) => TOWN_BUILDINGS[id].interior === `inside-${id}.png` && files.includes(TOWN_BUILDINGS[id].interior)));
+}
+
+/* ② 마을 포털 6곳 */
+{
+  ok("② 포털 6곳", TOWN_PORTALS.length === 6, String(TOWN_PORTALS.length));
+  ok("② 포털 id — home·bank·cafe·conv·hospital·school", TOWN_PORTALS.map((p) => p.id).join(",") === "home,bank,cafe,conv,hospital,school");
+  ok("② 포털 id 중복 0", new Set(TOWN_PORTALS.map((p) => p.id)).size === 6);
+  ok("② 포털 이름 — 내 미니룸·쌀알 은행·서울 카페·편의점·병원·학교", ["내 미니룸", "쌀알 은행", "서울 카페", "편의점", "병원", "학교"].every((n, i) => TOWN_PORTALS[i].name === n));
+  ok("② 포털마다 이모지·설명·배지·문·출구", TOWN_PORTALS.every((p) => p.emoji && p.name && p.sub && p.badge && p.door && p.exit && p.r > 0));
+  const inBounds = (x, y) => x >= 0 && x <= 100 && y >= 0 && y <= 100;
+  ok("② 포털 좌표·배지·문·출구 모두 지도 0~100% 안", TOWN_PORTALS.every((p) => inBounds(p.x, p.y) && inBounds(p.badge.x, p.badge.y) && inBounds(p.door.x, p.door.y) && p.door.w > 0 && p.door.h > 0 && inBounds(p.exit.x, p.exit.y)));
+  ok("② 모든 포털 트리거 좌표가 걷기 범위(TOWN_BOUNDS) 안", TOWN_PORTALS.every((p) => p.x >= TOWN_BOUNDS.minX && p.x <= TOWN_BOUNDS.maxX && p.y >= TOWN_BOUNDS.minY && p.y <= TOWN_BOUNDS.maxY));
+  ok("② 스폰(내 미니룸 문 앞)은 어느 포털 반경 밖 — 바로 입장 버튼이 켜지지 않는다", T.nearestPortal(TOWN_SPAWN.x, TOWN_SPAWN.y) === null && T.clampTownPos(TOWN_SPAWN.x, TOWN_SPAWN.y).x === TOWN_SPAWN.x);
+  ok("② 건물 출구에 서면 그 건물 반경 밖(나오자마자 다시 입장되지 않음)", TOWN_PORTALS.every((p) => T.nearestPortal(p.exit.x, p.exit.y) === null), TOWN_PORTALS.filter((p) => T.nearestPortal(p.exit.x, p.exit.y)).map((p) => p.id).join(","));
+  ok("② 각 포털 문 앞 좌표에 서면 그 포털이 잡힌다", TOWN_PORTALS.every((p) => (T.nearestPortal(p.x, p.y) || {}).id === p.id));
+  ok("② TOWN_PORTAL_MAP 조회", TOWN_PORTAL_MAP.bank.name === "쌀알 은행" && TOWN_PORTAL_MAP.home.route === undefined);
+  ok("② 첫 입장 한 줄 힌트 문구 그대로", TOWN_HINT_TEXT === "조이스틱·터치로 걷고, 문 앞에서 [입장]을 눌러요!");
+  ok("② 보상·차감 상수 +15 / -5", TOWN_REWARD_RICE === 15 && TOWN_PENALTY_RICE === 5);
+}
+
+/* ③ 롤플레잉 상황 데이터 */
+{
+  for (const id of ["cafe", "conv", "hospital"]) {
+    const b = TOWN_BUILDINGS[id];
+    ok(`③ ${id} 상황 3종 · NPC 이름·이모지·첫 인사`, Array.isArray(b.scenarios) && b.scenarios.length === 3 && b.npcName && b.npcEmoji && b.greet);
+    ok(`③ ${id} 상황 id 중복 0`, new Set(b.scenarios.map((s) => s.id)).size === 3);
+    for (const sc of b.scenarios) {
+      ok(`③ ${id}/${sc.id} 제목·힌트·NPC 대사·모델 문장·응답`, Boolean(sc.title && sc.hint && sc.npc && sc.model && sc.reply));
+      ok(`③ ${id}/${sc.id} 채점 규칙 있음`, Array.isArray(sc.rules) && sc.rules.length >= 1 && sc.rules.every((r) => Array.isArray(r) && r.length >= 1 && r.every((g) => Array.isArray(g) && g.length >= 1)));
+      ok(`③ ${id}/${sc.id} 보기 3개 · 정답 보기 정확히 1개`, Array.isArray(sc.choices) && sc.choices.length === 3 && sc.choices.filter((c) => c.ok).length === 1);
+      ok(`③ ${id}/${sc.id} 모델 문장은 채점 통과`, T.judgeReply(sc, sc.model).ok === true, sc.model);
+      for (const c of sc.choices) {
+        const j = T.judgeReply(sc, c.text);
+        ok(`③ ${id}/${sc.id} 보기 판정 일치 — ${c.text}`, j.ok === Boolean(c.ok), `ok=${j.ok}`);
+      }
+    }
+  }
+  const school = TOWN_BUILDINGS.school;
+  ok("③ 학교 직통 링크 4개 — 한글 소리 룰렛·짝꿍 동사 룰렛·입트임 드릴·읽기클릭", Array.isArray(school.links) && school.links.length === 4 && school.links.map((l) => l.id).join(",") === "hangul,verb,drill,read");
+  ok("③ 학교 링크 주소 — /games/hangul-roulette · /games/verb-roulette · /games/pattern-drill", school.links[0].to === "/games/hangul-roulette" && school.links[1].to === "/games/verb-roulette" && school.links[2].to === "/games/pattern-drill");
+  ok("③ 읽기클릭은 새 창 외부 링크(무료 PWA)", /^https:\/\/henry88587113-tech\.github\.io\/read-click\//.test(school.links[3].href || ""));
+  ok("③ 은행 실내 데이터 — 출석·레벨·쌀알·기록", TOWN_BUILDINGS.bank.interior === "inside-bank.png" && TOWN_BUILDINGS.bank.desc.includes("출석") && TOWN_BUILDINGS.bank.desc.includes("레벨") && TOWN_BUILDINGS.bank.desc.includes("쌀알"));
+}
+
+/* ④ 한국어 채점 judgeReply */
+{
+  const cafe = TOWN_BUILDINGS.cafe.scenarios;
+  const conv = TOWN_BUILDINGS.conv.scenarios;
+  const hos = TOWN_BUILDINGS.hospital.scenarios;
+  ok("④ normalizeKorean — 소문자·공백·문장부호 제거", T.normalizeKorean("  아이스  아메리카노!! ") === "아이스아메리카노");
+  ok("④ 카페 주문 — 정답", T.judgeReply(cafe[0], "아이스 아메리카노 한 잔 주세요.").ok && T.judgeReply(cafe[0], "커피 한 잔 주세요!").ok && T.judgeReply(cafe[0], "라떼 할게요").ok);
+  ok("④ 카페 주문 — 오답", !T.judgeReply(cafe[0], "오늘 날씨가 좋아요.").ok && !T.judgeReply(cafe[0], "아메리카노").ok);
+  ok("④ 카페 사이즈 — 크게/작게/큰 사이즈 모두 통과", T.judgeReply(cafe[1], "큰 사이즈로 주세요").ok && T.judgeReply(cafe[1], "작게 주세요").ok && T.judgeReply(cafe[1], "보통이요").ok);
+  ok("④ 카페 포장·매장 — 둘 중 아무 표현이나 통과(규칙 OR)", T.judgeReply(cafe[2], "포장해 주세요.").ok && T.judgeReply(cafe[2], "여기서 마실게요.").ok && !T.judgeReply(cafe[2], "지하철역이 멀어요.").ok);
+  ok("④ 편의점 삼각김밥 — 정답/오답", T.judgeReply(conv[0], "삼각김밥 두 개 주세요").ok && T.judgeReply(conv[0], "삼각김밥 있어요?").ok && !T.judgeReply(conv[0], "물건이 비싸요").ok);
+  ok("④ 편의점 라면 위치 — 정답/오답", T.judgeReply(conv[1], "컵라면은 어디에 있어요?").ok && T.judgeReply(conv[1], "라면 어디 있어요").ok && !T.judgeReply(conv[1], "라면을 매일 끓여요").ok);
+  ok("④ 편의점 아아·카드 — 주문 규칙 / 계산 규칙 둘 다 통과", T.judgeReply(conv[2], "아이스 아메리카노 한 잔 주세요. 카드로 할게요.").ok && T.judgeReply(conv[2], "아아 한 잔 주세요").ok && T.judgeReply(conv[2], "카드로 할게요").ok && !T.judgeReply(conv[2], "오늘은 집에 가요").ok);
+  ok("④ 병원 증상 3종 — 배가 아파요 / 머리가 아파요 / 열이 나요", T.judgeReply(hos[0], "배가 아파요").ok && T.judgeReply(hos[1], "머리 아파요").ok && T.judgeReply(hos[2], "열이 나요").ok && T.judgeReply(hos[2], "열이 있어요").ok);
+  ok("④ 병원 오답 — 배가 고파요 · 머리가 길어요 · 밥을 먹었어요", !T.judgeReply(hos[0], "배가 고파요").ok && !T.judgeReply(hos[1], "머리가 길어요").ok && !T.judgeReply(hos[2], "밥을 먹었어요").ok);
+  ok("④ 빈 말·공백은 empty(차감 없이 다시 말하기 안내)", T.judgeReply(hos[0], "   ").reason === "empty" && T.judgeReply(hos[0], "").reason === "empty" && T.judgeReply(null, "배가 아파요").ok === false);
+  ok("④ 잘못된 rules 도 방어", T.judgeReply({ rules: null }, "배가 아파요").ok === false);
+}
+
+/* ⑤ 쌀알 🍚 로직 — 기존 kcf_miniroom_v1 상태와 연동 */
+{
+  const s0 = MR.defaultState();
+  ok("⑤ 기본 상태에 townLog [] 추가 · 기존 값 그대로(쌀알 30·웰컴 3개)", Array.isArray(s0.townLog) && s0.townLog.length === 0 && s0.rice === 30 && s0.lifetime === 30 && s0.owned.length === MINIROOM_WELCOME_OWNED.length && s0.placed.length === MINIROOM_WELCOME_PLACED.length);
+  const r1 = MR.rewardTownRoleplay(s0, "☕", "서울 카페", "음료 주문하기 성공");
+  ok("⑤ 성공 +15🍚 — 잔액 45 · 누적 지식 점수 45", r1.ok && r1.amount === 15 && r1.state.rice === 45 && r1.state.lifetime === 45);
+  ok("⑤ 성공 기록 — gain · 15 · ☕ 서울 카페 · 라벨", r1.state.townLog.length === 1 && r1.state.townLog[0].kind === "gain" && r1.state.townLog[0].amount === 15 && r1.state.townLog[0].emoji === "☕" && r1.state.townLog[0].place === "서울 카페" && r1.state.townLog[0].label === "음료 주문하기 성공");
+  ok("⑤ 원본 상태 불변", s0.rice === 30 && s0.townLog.length === 0);
+  const p1 = MR.penalizeTownRoleplay(r1.state, "🏪", "편의점", "다시 도전");
+  ok("⑤ 아쉬움 -5🍚 — 잔액 40 · 누적 지식 점수는 그대로 45", p1.ok && p1.amount === 5 && p1.state.rice === 40 && p1.state.lifetime === 45);
+  ok("⑤ 차감 기록 — spend · 5 · 최신이 맨 앞", p1.state.townLog.length === 2 && p1.state.townLog[0].kind === "spend" && p1.state.townLog[0].amount === 5 && p1.state.townLog[1].kind === "gain");
+  const low = { ...s0, rice: 3 };
+  const pLow = MR.penalizeTownRoleplay(low, "🏥", "병원", "다시 도전");
+  ok("⑤ 쌀알 3🍚 일 때 아쉬움 — 3만 차감되고 0 (음수 없음)", pLow.amount === 3 && pLow.state.rice === 0 && pLow.state.townLog[0].amount === 3);
+  const zero = { ...s0, rice: 0 };
+  const pZero = MR.penalizeTownRoleplay(zero, "🏥", "병원", "다시 도전");
+  ok("⑤ 쌀알 0🍚 일 때 아쉬움 — 차감 0 · 잔액 0 유지(음수 방지)", pZero.amount === 0 && pZero.state.rice === 0);
+  let logState = s0;
+  for (let i = 0; i < 20; i += 1) logState = MR.rewardTownRoleplay(logState, "☕", "서울 카페", `연습 ${i}`).state;
+  ok("⑤ 기록은 최근 12줄만 유지", logState.townLog.length === MR.TOWN_LOG_MAX && MR.TOWN_LOG_MAX === 12 && logState.townLog[0].label === "연습 19");
+  ok("⑤ 레벨 연동 — 누적 90 + 15 = 105 → Lv.2 도전자", MR.levelFor(90).level === 1 && MR.levelFor(90 + TOWN_REWARD_RICE).level === 2);
+  const broken = MR.normalizeState({ rice: 10, lifetime: 10, townLog: [{ kind: "x", amount: -9, emoji: 5, place: "가".repeat(80), label: "나".repeat(80), t: "abc" }, null, "bad", ...Array.from({ length: 30 }, (_, i) => ({ kind: "gain", amount: 15, place: "p", label: `l${i}`, t: i }))] });
+  ok("⑤ normalizeState — townLog 정리(12줄 · 음수 0 · 문자열 제한)", broken.townLog.length === 12 && broken.townLog.every((e) => e.amount >= 0 && e.kind === "gain" || e.kind === "spend") && broken.townLog[0].place.length <= 30 && broken.townLog[0].label.length <= 40);
+  ok("⑤ normalizeState(null) — townLog 빈 배열", Array.isArray(MR.normalizeState(null).townLog) && MR.normalizeState(null).townLog.length === 0);
+  const mem = new Map();
+  const fakeStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  MR.saveMiniroomState(r1.state, fakeStorage);
+  const loaded = MR.loadMiniroomState(fakeStorage);
+  ok("⑤ kcf_miniroom_v1 저장 → 복원 라운드트립(쌀알·기록 그대로)", loaded.rice === 45 && loaded.townLog.length === 1 && loaded.townLog[0].place === "서울 카페" && loaded.message === s0.message);
+  ok("⑤ 타운 기록만 추가 — 기존 필드(퀴즈·방명록·응원·말풍선) 손대지 않음", MR.rewardTownRoleplay(MR.answerQuiz(s0, "2027-01-01").state, "☕", "서울 카페", "x").state.quizCount === 1 && MR.rewardTownRoleplay(MR.addCheer(s0, "me").state, "☕", "서울 카페", "x").state.cheers.me === 1);
+}
+
+/* ⑥ 이동·포털 판정 순수 로직 */
+{
+  ok("⑥ clampTownPos — 범위 밖을 가장자리로", T.clampTownPos(-50, 500).x === TOWN_BOUNDS.minX && T.clampTownPos(-50, 500).y === TOWN_BOUNDS.maxY && T.clampTownPos(999, -999).x === TOWN_BOUNDS.maxX && T.clampTownPos(999, -999).y === TOWN_BOUNDS.minY);
+  ok("⑥ clampTownPos — NaN/문자도 안전한 좌표로", Number.isFinite(T.clampTownPos(NaN, "abc").x) && Number.isFinite(T.clampTownPos(undefined, undefined).y));
+  ok("⑥ portalDistance — 가로는 0.75배(3:4 지도 비율)로 보정", Math.abs(T.portalDistance({ x: 50, y: 50 }, 60, 50) - 7.5) < 0.001 && T.portalDistance({ x: 50, y: 50 }, 50, 50) === 0);
+  ok("⑥ nearestPortal — 반경 밖이면 null · 안이면 그 포털", T.nearestPortal(50, 47) === null && T.nearestPortal(50, 47, [{ id: "x", x: 50, y: 50, r: 5 }]).id === "x");
+  ok("⑥ nearestPortal — 두 포털 반경이 겹치면 더 가까운 쪽", T.nearestPortal(31, 64, [{ id: "a", x: 26, y: 64, r: 12 }, { id: "b", x: 34, y: 64, r: 12 }]).id === "b");
+  const st1 = T.stepToward({ x: 0, y: 0 }, { x: 10, y: 0 }, 4);
+  ok("⑥ stepToward — 한 프레임에 step 만큼 다가감", Math.abs(st1.x - 4) < 0.001 && st1.arrived === false);
+  const st2 = T.stepToward({ x: 9, y: 0 }, { x: 10, y: 0 }, 4);
+  ok("⑥ stepToward — 남은 거리보다 크면 도착", st2.arrived === true && st2.x === 10);
+  ok("⑥ stepToward — 제자리 목표도 도착 처리", T.stepToward({ x: 5, y: 5 }, { x: 5, y: 5 }, 1).arrived === true);
+  ok("⑥ combineVector — 조이스틱 우선 · 방향키는 길이 1로 정규화", T.combineVector({ x: 0.5, y: 0 }, { x: 0, y: -1 }).x === 0.5 && Math.abs(T.combineVector({ x: 0, y: 0 }, { x: 1, y: 1 }).x - Math.SQRT1_2) < 0.001 && T.combineVector({}, {}).x === 0);
+  ok("⑥ TOWN_SPEED 양수 · 지도 비율 상수", T.TOWN_SPEED > 0 && Math.abs(T.TOWN_ASPECT - 0.75) < 1e-9);
+  ok("⑥ 캐릭터 2종(한복·후드티) 타운에서도 그대로 사용", Boolean(MINIROOM_CHAR_MAP["char-hanbok"] && MINIROOM_CHAR_MAP["char-hoodie"]));
+}
+
+/* ⑦ 배선 — 라우트 · 내 방 현관문 · 조이스틱 · 마을 · 은행 · 학교 · 롤플레잉 · SW */
+{
+  const APP = src("App.jsx");
+  ok("⑦ App — TownPage lazy import + /town 라우트", APP.includes("const TownPage = lazy(() => import('@/pages/TownPage'));") && APP.includes('path="/town" element={<TownPage />}'));
+  ok("⑦ App — 기존 /miniroom · /miniroom/:roomId 라우트 그대로", APP.includes('path="/miniroom" element={<MiniRoomPage />}') && APP.includes('path="/miniroom/:roomId" element={<MiniRoomPage />}'));
+
+  const PAGE = src("pages/MiniRoomPage.jsx");
+  const STAGE = src("components/miniroom/MiniRoomStage.jsx");
+  ok("⑦ 내 방 — MiniRoomStage 에 walkControls={isOwn} · portal={townDoor}", PAGE.includes("walkControls={isOwn}") && PAGE.includes("portal={townDoor}"));
+  ok("⑦ 내 방 — 현관문 포털 좌표·반경·라벨 「마을로 나가기」 · testId miniroom-door", PAGE.includes("label: \"마을로 나가기\"") && PAGE.includes("testId: \"miniroom-door\"") && PAGE.includes("x: 84") && PAGE.includes("r: 11"));
+  ok("⑦ 내 방 — 문으로 나가면 navigate('/town')", PAGE.includes("const goTown = () => {") && PAGE.includes("navigate(\"/town\")"));
+  ok("⑦ 내 방 — 조이스틱 안내 줄 + 타운 바로가기 링크", PAGE.includes('data-testid="miniroom-walk-hint"') && PAGE.includes('data-testid="miniroom-town-link"') && PAGE.includes('to="/town"') && PAGE.includes("코리언클릭 타운"));
+  ok("⑦ 내 방 — 기존 힌트·기능 100% 보존", PAGE.includes("바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣") && PAGE.includes('data-testid="miniroom-rice-count"') && PAGE.includes('data-testid="miniroom-counter"') && PAGE.includes('data-testid="miniroom-level-gauge"') && PAGE.includes('data-testid="miniroom-btn-shop"') && PAGE.includes("현금·상품권으로 전환되지 않아요"));
+  ok("⑦ 내 방 — 조이스틱·문 펄스 CSS 키프레임 + reduced-motion 포함", PAGE.includes("@keyframes kcfMrPrompt") && PAGE.includes("@keyframes kcfMrDoorGlow") && PAGE.includes(".kcf-mr-prompt, .kcf-mr-door-glow"));
+
+  ok("⑦ MiniRoomStage — 조이스틱·방향키 걷기 루프 + 포털 판정", STAGE.includes("WalkJoystick") && STAGE.includes("useWalkKeys") && STAGE.includes("readKeyVector") && STAGE.includes("MINIROOM_DOOR_SPEED") && STAGE.includes("clampToFloor(from.x + vx * MINIROOM_DOOR_SPEED * dt"));
+  ok("⑦ MiniRoomStage — 현관문 버튼(문 직접 터치 즉시 이동) + 문 앞 펄스 버튼", STAGE.includes('data-testid={portal.testId || "miniroom-door"}') && STAGE.includes("portal.onEnter?.()") && STAGE.includes('data-testid="miniroom-door-prompt"') && STAGE.includes("portal.label || \"마을로 나가기\""));
+  ok("⑦ MiniRoomStage — 기존 걷기·터치 이동·산책·소품 모션 유지", STAGE.includes("walkTo(spot)") && STAGE.includes("clampToFloor(p.x, p.y)") && STAGE.includes("requestAnimationFrame(step)") && STAGE.includes("kcf-mr-walk") && STAGE.includes("scaleX(-1)") && STAGE.includes("miniroomWalkTarget()") && STAGE.includes("kcf-mr-steam") && STAGE.includes("kcf-mr-zzz") && STAGE.includes("kcf-mr-glow"));
+
+  const JOY = src("components/town/WalkJoystick.jsx");
+  ok("⑦ WalkJoystick — 가상 조이스틱 testid · 포인터 이벤트 · touch-action none", JOY.includes('data-testid="walk-joystick"') && JOY.includes("onPointerDown") && JOY.includes("onPointerMove") && JOY.includes("onPointerUp") && JOY.includes('touchAction: "none"'));
+  ok("⑦ WalkJoystick — PC 방향키 ↑↓←→ + WASD", ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w:", "s:", "a:", "d:", "W:", "S:", "A:", "D:"].every((k) => JOY.includes(k)) && JOY.includes("e.preventDefault()") && JOY.includes('el.tagName === "INPUT"'));
+  ok("⑦ WalkJoystick — 손을 떼면 0,0(걷기 멈춤) · 대각선 정규화", JOY.includes("emit(0, 0)") && JOY.includes("Math.hypot(x, y)") && JOY.includes("x / len"));
+
+  const TOWN = src("pages/TownPage.jsx");
+  ok("⑦ TownPage — 핵심 testid (페이지·무대·지도·조이스틱·미니미·입장 버튼·힌트)", ["town-page", "town-stage", "town-map-bg", "town-character", "town-enter-btn", "town-hint", "town-hint-close", "town-rice-count", "town-sound-toggle", "town-home-link", "town-inside", "town-inside-exit", "town-inside-rice"].every((id) => TOWN.includes(`data-testid="${id}"`)));
+  ok("⑦ TownPage — 6곳 포털 간판(town-badge-) + 문 터치 영역(town-portal-) + 클릭 입장", TOWN.includes("data-testid={`town-badge-${p.id}`}") && TOWN.includes("data-testid={`town-portal-${p.id}`}") && TOWN.includes("enterPortal(p)") && TOWN.includes("enterPortal(nearPortal)"));
+  ok("⑦ TownPage — 내 미니룸 포털 → navigate('/miniroom')", TOWN.includes('if (portal.id === "home")') && TOWN.includes('navigate("/miniroom")'));
+  ok("⑦ TownPage — 첫 입장 한 줄 힌트 + 닫기(localStorage 기억)", TOWN.includes("{TOWN_HINT_TEXT}") && TOWN.includes("TOWN_HINT_KEY") && TOWN.includes("window.localStorage.setItem(TOWN_HINT_KEY"));
+  ok("⑦ TownPage — 조이스틱 + 바닥 톡 이동 + 문 앞 반경 판정 + 걷기 연출", TOWN.includes("<WalkJoystick onChange={onJoystick}") && TOWN.includes("onPointerDown={onStageDown}") && TOWN.includes("data-townbg") && TOWN.includes("nearestPortal(posRef.current.x, posRef.current.y)") && TOWN.includes("clampTownPos(nx, ny)") && TOWN.includes("stepToward(posRef.current") && TOWN.includes("kcf-mr-walk") && TOWN.includes("scaleX(-1)") && TOWN.includes('data-testid="town-puff"'));
+  ok("⑦ TownPage — 기존 미니룸 상태 로드·저장 연동 + 롤플레잉 보상·차감", TOWN.includes("loadMiniroomState()") && TOWN.includes("saveMiniroomState(state)") && TOWN.includes("rewardTownRoleplay(stateRef.current") && TOWN.includes("penalizeTownRoleplay(stateRef.current") && TOWN.includes("celebrateMiniroomQuiz()") && TOWN.includes("celebrateMiniroomLevelUp()"));
+  ok("⑦ TownPage — 🏦 은행 패널(출석·레벨 게이지·쌀알·연속 출석·최근 기록)", TOWN.includes('data-testid="town-bank"') && TOWN.includes('data-testid="town-bank-attend"') && TOWN.includes('data-testid="town-bank-level"') && TOWN.includes('data-testid="town-bank-rice"') && TOWN.includes('data-testid="town-bank-streak"') && TOWN.includes('data-testid="town-bank-log"') && TOWN.includes("town-bank-log-empty") && TOWN.includes("role=\"progressbar\""));
+  ok("⑦ TownPage — 🏫 학교 직통 링크(Link + 새 창 a)", TOWN.includes("data-testid={`town-school-link-${l.id}`}") && TOWN.includes('target="_blank"') && TOWN.includes("inside.links.map"));
+  ok("⑦ TownPage — 실내 진입·나오기(출구 좌표로 복귀) · reduced-motion 존중", TOWN.includes("setMode(\"inside\")") && TOWN.includes("const exitInside = () => {") && TOWN.includes("p && p.exit") && TOWN.includes("@media (prefers-reduced-motion: reduce)") && TOWN.includes("kcf-town-pulse"));
+
+  const RP = src("components/town/TownRoleplay.jsx");
+  ok("⑦ TownRoleplay — 핵심 testid (마이크·0.7배속·텍스트 입력·보기·결과)", ["town-roleplay", "town-npc-line", "town-model", "town-mic-btn", "town-listen-btn", "town-slow-btn", "town-text-input", "town-text-submit", "town-result", "town-retry-btn", "town-next-btn", "town-slow-hint-btn", "town-rule-line", "town-npc-listen", "town-roleplay-note"].every((id) => RP.includes(`data-testid="${id}"`)));
+  ok("⑦ TownRoleplay — 보기 3개(town-choice-i) · 상황 칩 3개(town-scenario-i)", RP.includes("data-testid={`town-choice-${i}`}") && RP.includes("data-testid={`town-scenario-${i}`}") && RP.includes("scenarios.map"));
+  ok("⑦ TownRoleplay — Web Speech API(ko-KR) 마이크 + speechSynthesis 듣기/0.7배속", RP.includes("window.SpeechRecognition || window.webkitSpeechRecognition") && RP.includes('rec.lang = "ko-KR"') && RP.includes("speakKorean(sc.model, 0.7)") && RP.includes("speakKorean(npcLine, 1)") && RP.includes("micSupported()"));
+  ok("⑦ TownRoleplay — 마이크 미지원·권한 거부·무음이면 텍스트·보기 폴백 안내", RP.includes("마이크 권한이 꺼져 있어요") && RP.includes("잘 안 들렸어요") && RP.includes("이 기기에서는 마이크를 쓸 수 없어요"));
+  ok("⑦ TownRoleplay — 채점 결과 data-ok/data-amount · +15/-5🍚 문구", RP.includes('data-testid="town-result"') && RP.includes("data-ok={result.ok ? \"1\" : \"0\"}") && RP.includes("data-amount={result.amount}") && RP.includes("+{TOWN_REWARD_RICE}🍚") && RP.includes("-{TOWN_PENALTY_RICE}🍚") && RP.includes("`+${result.amount}🍚`") && RP.includes("`-${result.amount}🍚`"));
+  ok("⑦ TownRoleplay — judgeReply 채점 사용 · 빈 입력은 차감 없이 안내", RP.includes("judgeReply(sc, value)") && RP.includes("j.reason === \"empty\"") && RP.includes("한 글자라도 말하거나 써 주세요!"));
+
+  const F = await import("../src/lib/fabVisibility.js");
+  ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
+
+  const SW = read("public/sw.js");
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.1.97", SW.includes("const CACHE = 'malmunclick-v1.1.97';"));
+  ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
+  ok("⑦ SW — 이전 버전 캐시(v1.1.96) 주석 보존", SW.includes("(v1.1.96)") && SW.includes("미니미 산책"));
+}
+
+/* ⑧ 안전 원칙 — 금지어 0 · 결제 UI 0 · 서버 0 · 개인정보 0 · 비현금 안내 */
+{
+  const files = {
+    "pages/TownPage.jsx": src("pages/TownPage.jsx"),
+    "pages/MiniRoomPage.jsx": src("pages/MiniRoomPage.jsx"),
+    "components/town/TownRoleplay.jsx": src("components/town/TownRoleplay.jsx"),
+    "components/town/WalkJoystick.jsx": src("components/town/WalkJoystick.jsx"),
+    "components/miniroom/MiniRoomStage.jsx": src("components/miniroom/MiniRoomStage.jsx"),
+    "data/townData.js": src("data/townData.js"),
+    "lib/town.js": src("lib/town.js"),
+    "lib/miniroom.js": src("lib/miniroom.js"),
+  };
+  const entries = Object.entries(files);
+  const stale = entries.filter(([, v]) => /도토리|🌰|acorn/i.test(v)).map(([k]) => k);
+  ok("⑧ 도토리/🌰/acorn 잔존 0 (타운·미니룸 코드 전체)", stale.length === 0, stale.join(","));
+  const banned = entries.filter(([, v]) => /e스포츠|국가공인|취업\s*보장|누구나\s*무료|과금\s*0원/.test(v)).map(([k]) => k);
+  ok("⑧ 금지어 0 (e스포츠·국가공인·취업 보장·누구나 무료·과금 0원)", banned.length === 0, banned.join(","));
+  const joined = Object.values(files).join("\n");
+  ok("⑧ 현금 결제·구독·환전 UI 0", !/stripe|checkout|결제하기|구독하기|충전하기|환전하기/i.test(joined) && !/priceKRW|원 결제/.test(joined));
+  ok("⑧ 서버 호출 0 — Firestore·유료 API·fetch 없음(기존 localStorage 체험 모드)", !/firebase|firestore|setDoc\(|addDoc\(|getDocs\(|collection\(|generativelanguage|openai|gemini|fetch\(/i.test(joined));
+  ok("⑧ 이메일·전화번호 하드코딩 0", !/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(joined) && !/010-\d{4}-\d{4}/.test(joined));
+  ok("⑧ 비현금 안내 1줄 — TOWN_SAFETY_LINE 정확히", TOWN_SAFETY_LINE === "쌀알 🍚은 방 꾸미기·체험 전용 무료 포인트이며 현금·상품권으로 전환되지 않아요");
+  ok("⑧ 타운 페이지가 비현금 안내 + 기존 RICE_SAFETY_LINE 표시", src("pages/TownPage.jsx").includes("{TOWN_SAFETY_LINE}") && src("pages/TownPage.jsx").includes("{RICE_SAFETY_LINE}") && src("data/townData.js").includes("현금·상품권으로 전환되지 않아요"));
+  ok("⑧ TownPage·TownRoleplay — 유료 API·광고·외부 스크립트 0 (Link·a 만 사용)", !/<script|adsbygoogle|gtag\(/i.test(files["pages/TownPage.jsx"] + files["components/town/TownRoleplay.jsx"]));
+  ok("⑧ 미니룸 비현금 안내·기존 기능 문자열 그대로", files["pages/MiniRoomPage.jsx"].includes("쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트") && files["pages/MiniRoomPage.jsx"].includes("TODAY") && files["pages/MiniRoomPage.jsx"].includes("TOTAL"));
+}
+
+if (fails.length) {
+  console.log(`\n🏘️ 코리언클릭 타운 회귀 테스트: ${pass}건 통과 · 실패 ${fails.length}`);
+  for (const f of fails) console.log(`  ✗ ${f}`);
+  process.exit(1);
+}
+console.log(`🏘️ 코리언클릭 타운 회귀 테스트: ${pass}/${pass} PASS`);

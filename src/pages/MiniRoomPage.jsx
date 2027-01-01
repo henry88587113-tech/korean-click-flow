@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import MiniRoomStage from "@/components/miniroom/MiniRoomStage";
 import MiniRoomShopSheet from "@/components/miniroom/MiniRoomShopSheet";
 import MiniRoomEarnSheet from "@/components/miniroom/MiniRoomEarnSheet";
@@ -89,14 +89,19 @@ const MINIROOM_CSS = `
 .kcf-mr-shake { animation: kcfMrShake 0.45s ease-out 1; }
 @keyframes kcfMrPop { 0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } 35% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(0.96); } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .kcf-mr-pop { animation: kcfMrPop 0.5s ease-out 1 both; }
+@keyframes kcfMrPrompt { 0%, 100% { transform: translate(-50%, 0) scale(1); } 50% { transform: translate(-50%, -3px) scale(1.05); } }
+.kcf-mr-prompt { animation: kcfMrPrompt 0.95s ease-in-out infinite; }
+@keyframes kcfMrDoorGlow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.kcf-mr-door-glow { animation: kcfMrDoorGlow 0.95s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-mr-glow, .kcf-mr-sway, .kcf-mr-wave, .kcf-mr-shiba, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop { animation: none !important; }
+  .kcf-mr-breathe, .kcf-mr-jump, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz, .kcf-mr-glow, .kcf-mr-sway, .kcf-mr-wave, .kcf-mr-shiba, .kcf-mr-popin, .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-shake, .kcf-mr-pop, .kcf-mr-prompt, .kcf-mr-door-glow { animation: none !important; }
   .kcf-mr-petal, .kcf-mr-heart, .kcf-mr-puff, .kcf-mr-greet, .kcf-mr-steam, .kcf-mr-zzz { display: none !important; }
 }
 `;
 
 export default function MiniRoomPage() {
   const { roomId } = useParams();
+  const navigate = useNavigate();
   const friend = roomId ? MINIROOM_FRIEND_MAP[roomId] : null;
   const isOwn = !roomId;
   const notFound = Boolean(roomId) && !friend;
@@ -357,6 +362,25 @@ export default function MiniRoomPage() {
     setSheet((cur) => (cur === name ? null : name));
   };
 
+  // 🚪 v1.1.97 현관문 포털 — 문을 누르거나 문 앞에서 [🚪 마을로 나가기]를 누르면 코리언클릭 타운으로!
+  const goTown = () => {
+    sfx("pop");
+    navigate("/town");
+  };
+  // 미니룸 무대 기준 % — 오른쪽 벽 아래 바닥 가장자리에 붙은 현관문(84, 65.5) · 반경 11% 안에 오면 펄스 버튼
+  const townDoor = isOwn
+    ? {
+        x: 84,
+        y: 65.5,
+        r: 11,
+        emoji: "🚪",
+        label: "마을로 나가기",
+        testId: "miniroom-door",
+        box: { left: 77.5, top: 40.5, w: 13, h: 25 },
+        onEnter: goTown,
+      }
+    : null;
+
   // ── 없는 방 ────────────────────────────────────────────────────────────
   if (notFound) {
     return (
@@ -490,6 +514,8 @@ export default function MiniRoomPage() {
           happyKey={charHappy}
           freshId={freshId}
           selectedId={selectedId}
+          walkControls={isOwn}
+          portal={townDoor}
         />
 
         {/* 선택한 소품 조작 바 (내 방) */}
@@ -624,9 +650,21 @@ export default function MiniRoomPage() {
             <span className="break-keep">🎮 나도 내 방 만들기 · 무료</span>
           </Link>
         ) : (
-          <p className="mt-2.5 text-center text-[11.5px] font-bold text-slate-500">
-            바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣
-          </p>
+          <>
+            <p className="mt-2.5 text-center text-[11.5px] font-bold text-slate-500">
+              바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣
+            </p>
+            <p data-testid="miniroom-walk-hint" className="mt-1 break-keep text-center text-[11.5px] font-black text-amber-700">
+              🕹️ 조이스틱·방향키로 걸어서 🚪 현관문으로 나가면 코리언클릭 타운이에요!
+            </p>
+            <Link
+              to="/town"
+              data-testid="miniroom-town-link"
+              className="mx-auto mt-2 flex min-h-[44px] w-full max-w-[300px] items-center justify-center rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-3 text-[13.5px] font-black text-emerald-800 active:scale-95"
+            >
+              🏘️ 코리언클릭 타운 바로 가기
+            </Link>
+          </>
         )}
 
         <p className="mt-2.5 break-keep text-center text-[10.5px] font-bold leading-relaxed text-slate-400">
