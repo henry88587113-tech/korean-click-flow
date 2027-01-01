@@ -73,8 +73,8 @@ const ALL = allQuestions();
     byCode.kr === "Korea" && byCode.jp === "Japan" && byCode.cn === "China" && byCode.th === "Thailand" && byCode.in === "India" && byCode.mm === "Myanmar" && byCode.sa === "Saudi Arabia",
     JSON.stringify(byCode));
   const join = src("pages/battle/BattleJoin.jsx");
-  ok("③ BattleJoin 국기 버튼 — 라벨 잘림(truncate) 대신 줄바꿈 가능한 작은 글자(10.5px) · 최소 높이 40px", join.includes('className="min-w-0 break-words text-left text-[10.5px] leading-[1.15]"') && join.includes("min-h-[40px] min-w-0 items-center") && !join.includes('<span className="min-w-0 truncate" data-no-i18n>{f.label}</span>'));
-  ok("③ 국기 이모지는 기존 Twemoji 전용 글꼴(.kcf-flag) 그대로", join.includes('className="kcf-flag shrink-0 text-base leading-none"'));
+  ok("③ BattleJoin 국기 버튼 — 국기 위·라벨 아래 2줄(48px) · 라벨 한 줄(nowrap 10.5px)이라 단어 중간 잘림 0", join.includes('className="whitespace-nowrap text-[10.5px] leading-none"') && join.includes("min-h-[48px] min-w-0 flex-col items-center justify-center") && !join.includes('<span className="min-w-0 truncate" data-no-i18n>{f.label}</span>'));
+  ok("③ 국기 이모지는 기존 Twemoji 전용 글꼴(.kcf-flag) 그대로", join.includes('className="kcf-flag shrink-0 text-lg leading-none"'));
   ok("③ flagForLang·normalizeBattleFlag 동작 유지", (() => {
     const m = src("lib/battleFlags.js");
     return m.includes("export function flagForLang") && m.includes("export function normalizeBattleFlag") && m.includes("const FLAG_SET = new Set(BATTLE_FLAGS.map((f) => f.emoji))");

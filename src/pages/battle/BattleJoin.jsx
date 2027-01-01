@@ -246,14 +246,14 @@ export default function BattleJoin() {
                           }}
                           aria-pressed={active}
                           data-testid={`battle-flag-${f.code}`}
-                          className={`flex min-h-[40px] min-w-0 items-center gap-1 rounded-lg border px-1.5 py-1.5 text-[11px] font-bold transition-colors ${
+                          className={`flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-[11px] font-bold transition-colors ${
                             active
                               ? 'border-amber-300 bg-amber-300/20 text-amber-50 shadow-[0_0_18px_-8px_rgba(246,222,148,0.95)]'
                               : 'border-white/10 bg-black/35 text-slate-300 hover:border-amber-200/40'
                           }`}
                         >
-                          <span className="kcf-flag shrink-0 text-base leading-none" aria-hidden="true">{f.emoji}</span>
-                          <span className="min-w-0 break-words text-left text-[10.5px] leading-[1.15]" data-no-i18n>{f.label}</span>
+                          <span className="kcf-flag shrink-0 text-lg leading-none" aria-hidden="true">{f.emoji}</span>
+                          <span className="whitespace-nowrap text-[10.5px] leading-none" data-no-i18n>{f.label}</span>
                         </button>
                       );
                     })}
