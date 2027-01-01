@@ -1,6 +1,19 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v1.3.0) — 🏙️ 미니 서울 (Mini Seoul) v1.3.0 — 단독 앱 설치 + 따라다니는 강아지 + 강아지샵 + 소품가게 (₩0 · 유료 API 0 · Firestore 규칙 변경 0):
+     · 단독 앱 설치: /mini-seoul/ (public/mini-seoul/manifest.json — name "미니 서울 (Mini Seoul)" · start_url·scope "/mini-seoul/" · display standalone · 파스텔 크림/민트 theme_color) + 전용 아이콘 icon-192.png · icon-512.png · icon-maskable-512.png (A안 파스텔 픽셀 남산타워+강아지 · images CLI 1회 ₩0)
+     · /mini-seoul/ 로 들어가면 #/town 으로 바로 열리고(빌드가 dist/mini-seoul/index.html 단독 엔트리 생성 · 매니페스트는 /mini-seoul/manifest.json), town·miniroom 상단 [📲 앱 설치] 버튼(Android beforeinstallprompt + iOS Safari 공유→홈 화면에 추가 안내 모달) · 루트 manifest.json 은 그대로
+     · 홈(#/) 첫 화면에 「🏙️ 미니 서울 (Mini Seoul)」 간판 진입 버튼 추가
+     · 이름표 통일: 코리언클릭 타운 → 미니 서울 (Mini Seoul) (#/town·#/miniroom 헤더·안내·문 전환·공유 문구)
+     · 🐶 따라다니는 강아지: 말티즈(하얀 복슬복슬·분홍 리본·빨간 볼) · 치와와(갈색·크림 큰 귀·똘망한 눈) 스프라이트 시트(sprite-pet-maltese.png · sprite-pet-chihuahua.png · 5열×4행 32×46 · 발끝 지면 고정 · scripts/gen_pet_sprites.py 코드 드로잉 ₩0)
+     · 입양한 강아지를 동행으로 선택하면 #/town·#/miniroom 어디서든 주인 발자국을 약 0.35초 지연으로 쫄랑쫄랑 따라 걷기(발자국 보간 · y 깊이 정렬 · 타원 접지 그림자) · 강아지 탭 → 「멍! 💛」 하트 팝업 + 무료 효과음(음소거 존중)
+     · localStorage(kcf_miniroom_v1) 하위 호환 필드 추가: pets · activePet · petSnackCount · inventory · ownedProps (옛 세이브·빈 값도 크래시 0)
+     · 🐶 강아지샵(petshop) · 🛍️ 소품가게(propstore) 마을 포털 2곳 추가(8곳) — town-map.png 빈 터에 미니 건물(town-shop-petshop.png · town-shop-propstore.png) + 9:16 풀블리드 실내(full-petshop.jpg · full-propstore.jpg · 720×1280)
+     · 강아지샵: 한국어 미션 3종(귀여워요! · 간식 하나 주세요. · 산책 가자!) + 🍚 쌀알로 말티즈/치와와 입양·간식 구매·동행 선택 / 소품가게: 한국어 미션 3종(이거 얼마예요? · 조금 깎아 주세요. · 이거 팔고 싶어요.) + NPC 가게와 사과팔기(보유 소품 되팔기 → 쌀알 회수 · 유저 간 거래 0 · 사행성 0)
+     · 두 가게 모두 v1.2.0 슬림 1층 결과 카드 + v1.2.1 75% 일치율/신뢰도 채점 그대로 · 기존 기능 100% 보존 · 토토리/🌰 0
+     · SW 캐시 malmunclick-v1.3.0
+
    ⚠️ 2027-01-02 수정 (v1.2.1) — 🎯 타운 발음 채점 깐깐하게 개편 (₩0 · 유료 API 0 · Firestore 규칙 변경 0):
      · judgeReply: 기존 rules 핵심 표현 체크 + 모범 문장(scenario.model)과의 글자 단위 일치율(Levenshtein 편집거리 0~100%) 계산 — 둘 다 만족해야 통과(+15🍚)
      · 통과 기준: 일치율 >= 75% · 마이크 인식 신뢰도(Web Speech API confidence)가 실제 숫자(> 0)로 들어온 경우에만 >= 0.55(미제공 기기·직접 쓰기는 신뢰도 검사 생략)
@@ -351,8 +364,8 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.2.1';
-const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'malmunclick-v1.3.0';
+const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
 function cachePut(req, res) {
@@ -400,7 +413,7 @@ self.addEventListener('fetch', (event) => {
       Promise.race([
         network,
         new Promise((_, reject) => setTimeout(() => reject(new Error('navigation-timeout')), NAV_TIMEOUT_MS)),
-      ]).catch(() => caches.match('./index.html').then((hit) => hit || network))
+      ]).catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')).then((hit) => hit || network))
     );
     return;
   }
