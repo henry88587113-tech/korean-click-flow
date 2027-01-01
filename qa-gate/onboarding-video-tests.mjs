@@ -91,8 +91,8 @@ const ok = (name, cond, detail = "") => {
 /* ⑥ SW · ₩0 */
 {
   const sw = read("public/sw.js");
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑥ SW malmunclick-v1.1.69 이상 (현재 v1.1.70 · 2026-12-29 스펠링 비)", !!m && Number(m[1]) >= 69, m && m[0]);
+  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑥ SW malmunclick-v1.1.69 이상 (현재 v1.1.70 · 2026-12-29 스펠링 비)", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 69)), m && m[0]);
   ok("⑥ SW 변경 주석 — 안내 영상(90초) 배너", sw.includes("2027 시작 안내 영상(90초) 배너") && sw.includes("p29(onboardingVideo)"));
   const comp = src("components/student/OnboardingVideoBanner.jsx");
   const p29 = src("i18n/p29-onboarding-video-translations.js");

@@ -1,6 +1,17 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-01 수정 (v1.2.0) — 🔧 타운 결과 카드 겹침 수리 · NPC 호칭 · 은행 중복 안내 · #/recruit 리다이렉트 (₩0 · Firestore 변경 0):
+     · 결과(+15🍚 / -5🍚)가 뜬 상태에서는 1·2·3단계 칩과 “이렇게 말해요” 예문 카드를 자동으로 숨기고, 하단에 슬림한 1층 결과 카드(점수·정답/오답·내가 말한 것·지금 N쌀알·➡️ 다음 상황/🔁 다시 연습)만 표시 → 바리스타·한복 캐릭터·배경이 화면 상단~중앙 65%+ 로 시원하게 보인다
+     · 상단 1줄 바(← 마을로 | 건물명 | 🍚 쌀알)를 position: fixed · safe-area 패딩으로 화면 맨 위에 고정 — 스크롤·키보드·어떤 상태에서도 안 잘림
+     · 짧은 폰 화면(360×640 · 390×700)에서는 @media (max-height: 720px) 로 하단 UI 여백·패딩을 컴팩트 조정(말풍선·칩·예문 카드·🎤 버튼·규칙 줄) · 하단 패널 max-h 72dvh
+     · 병원 NPC 호칭 ‘간호사 선생님’ → ‘의사 선생님’ (청진기 흰 가운 그림과 일치)
+     · 쌀알 은행 하단에 두 번 보이던 비현금 안내 제거 — TOWN_SAFETY_LINE 1줄로 정리
+     · 옛 링크 #/recruit → #/recruit-2027 자동 리다이렉트(쿼리·해시 유지 · 404 없음)
+     · viewport meta interactive-widget=resizes-content — 키보드가 올라와도 고정 상단 바가 화면 안에 남는다
+     · 기존 기능 100% 보존(걷기 스프라이트·문 전환·무료 마이크 +15/-5🍚 · 폴백 · 은행 · 학교 · 비현금 안내 · ₩0)
+     · SW 캐시 malmunclick-v1.2.0
+
    ⚠️ 2027-01-01 수정 (v1.1.99) — 🖼️ 코리언클릭 타운 실내 4곳 풀블리드 오버레이 개편 (서울 카페·쌀알 은행·편의점·병원 · 여백 0% · ₩0 · Firestore 변경 0):
      · 실내 4곳에 화면 가득 차는 9:16 풀블리드 배경(full-cafe.jpg · full-bank.jpg · full-conv.jpg · full-hospital.jpg · 720×1280 · 각 155~253KB) — position:fixed · height:100dvh · width:100% · background-size:cover · background-position:center
      · 건물 안에 들어가면 기존 중복 상단 헤더(← 내 방 | 코리언클릭 타운 | 🍚)를 숨기고, 1줄 반투명 상단 바(← 마을로 | 건물명 | 🍚 쌀알)만 띄운다
@@ -331,7 +342,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.1.99';
+const CACHE = 'malmunclick-v1.2.0';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

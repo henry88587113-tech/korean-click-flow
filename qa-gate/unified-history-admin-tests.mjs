@@ -251,8 +251,8 @@ const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
   }
   ok("⑥ 읽기 전용 — 쓰기 API 0건", bad === "", bad);
   ok("⑥ 보안 규칙 파일 변경 없음 (rules 에서 read: true 유지)", read("firebase/firestore.rules").includes("allow read: if true"));
-  const swVer = read("public/sw.js").match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑥ SW 버전 malmunclick-v1.1.67+", !!swVer && Number(swVer[1]) >= 67, swVer && swVer[0]);
+  const swVer = read("public/sw.js").match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑥ SW 버전 malmunclick-v1.1.67+", !!swVer && (Number(swVer[1]) > 1 || (Number(swVer[1]) === 1 && Number(swVer[2]) >= 67)), swVer && swVer[0]);
   const header = read("src/components/SiteHeader.jsx");
   ok("⑥ 390px 헤더 오른쪽 끝 넘침 수리 (우측 묶음 gap-0.5 · 설치버튼 px-2 · 🏆 링크 sm 이상만)", header.includes('className="flex shrink-0 items-center gap-0.5 sm:gap-1 xl:gap-1.5"') && header.includes('variant="header" className="px-2 sm:px-2.5 lg:px-2 xl:px-2.5"') && header.includes('"hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full text-base transition'));
   ok("⑥ 헤더 모바일 메뉴에 🏆 보상 링크 유지", header.includes('data-testid="mobile-rewards-cta"'));

@@ -303,8 +303,8 @@ const UH = await import("../src/lib/unifiedHistory.js");
   for (const [name, text] of Object.entries(newFiles)) if (paidRe.test(text)) bad += `${name} `;
   ok("⑨ 유료 API · Storage 업로드 0 (₩0)", bad === "", bad);
   const sw = read("public/sw.js");
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑨ SW malmunclick-v1.1.76+", !!m && Number(m[1]) >= 76, m && m[0]);
+  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑨ SW malmunclick-v1.1.76+", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 76)), m && m[0]);
   ok("⑨ SW 변경 주석 — 60분 수업 · 후기 · 영상 숙제 · 관리자 분석", sw.includes("주 3회 × 60분 자동 수업") && sw.includes("kc2027_session_reviews") && sw.includes("영상 숙제") && sw.includes("신호등 필터"));
   ok("⑨ SW v1.1.76 변경 주석 — 실제 게임 플레이 15~30초 · SNS 홍보 활용 동의 · snsConsentVersion", sw.includes("snsConsentVersion") && sw.includes("SNS 홍보 활용 동의") && sw.includes("15~30초"));
   // 기존 라우트·화면 무변경 확인 (라우트 문자열 그대로)

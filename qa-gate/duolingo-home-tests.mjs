@@ -113,8 +113,8 @@ const sw = read("public/sw.js");
 
 /* ⑥ SW · 라우트 */
 {
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑥ SW malmunclick-v1.1.93+", !!m && Number(m[1]) >= 93, m && m[0]);
+  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑥ SW malmunclick-v1.1.93+", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 93)), m && m[0]);
   ok("⑥ SW 변경 주석 — 듀오링고식 첫 화면 · 다음 1단계", sw.includes("듀오링고식 첫 화면") && sw.includes("지금 이것만 누르세요") && sw.includes("Play a 1-Min Game Now"));
   ok("⑥ 기존 라우트 그대로 — /games/hangul-roulette · /login · /my-learning · /recruit-2027 · /games · /career-center · /games/spelling-bee · /games/lingo-match",
     ["/games/hangul-roulette", "/login", "/my-learning", "/recruit-2027", "/games", "/career-center", "/games/spelling-bee", "/games/lingo-match", "/games/satoori-roulette", "/games/kdrama-tone"].every((p) => app.includes(`path="${p}"`)));

@@ -142,8 +142,8 @@ const LANGS10 = ["ko", "en", "my", "hi", "vi", "id", "th", "es", "ar", "ja"];
 
 /* ⑧ SW malmunclick-v1.1.81 · ₩0 */
 {
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑧ SW malmunclick-v1.1.81 (>= 81)", !!m && Number(m[1]) >= 81, m && m[0]);
+  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑧ SW malmunclick-v1.1.81 (>= 81)", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 81)), m && m[0]);
   ok("⑧ SW 변경 주석 — v1.1.81 선별 발급 · 동기 부여 공지 카드", sw.includes("v1.1.81") && sw.includes("선별 발급") && sw.includes("동기 부여"));
   ok("⑧ v1.1.80 전역 언어 오염 수리 주석 보존", sw.includes("v1.1.80") && sw.includes("pageLang"));
   const paidRe = /generativelanguage|openai\.com|gemini|stripe|firebase\/storage|uploadBytes|getDownloadURL/i;

@@ -1,4 +1,4 @@
-// 2027-01-01 🏘️ 코리언클릭 타운 2단계 (v1.1.97 → v1.1.98) 회귀 테스트
+// 2027-01-01 🏘️ 코리언클릭 타운 2단계 (v1.1.97 → v1.1.98 → v1.1.99 → v1.2.0) 회귀 테스트
 //   node qa-gate/town-tests.mjs
 //
 //  ① 파스텔 픽셀 에셋 — town-map.png(3:4) + inside-cafe/bank/conv/hospital.png(4:3) · public/miniroom 3MB 미만
@@ -229,7 +229,7 @@ const pngSize = (file) => {
   ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 정확히 malmunclick-v1.1.99", SW.includes("const CACHE = 'malmunclick-v1.1.99';"));
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.2.0", SW.includes("const CACHE = 'malmunclick-v1.2.0';"));
   ok("⑦ SW 변경 주석 — v1.1.99 풀블리드 오버레이 · 1줄 반투명 상단 바 · 버튼 접기", SW.includes("(v1.1.99)") && SW.includes("풀블리드") && SW.includes("버튼 접기") && SW.includes("full-cafe.jpg"));
   ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
   ok("⑦ SW 변경 주석 — v1.1.98 스프라이트 걷기 · 접지 그림자 · 원근 · 깊이 정렬 · 문 전환", SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("접지 그림자") && SW.includes("문 전환"));
@@ -275,6 +275,49 @@ const pngSize = (file) => {
   ok("⑨ TownRoleplay — 하단 유리 카드(반투명 backdrop-blur) + 굵은 골드 🎤 말해 보기 (+15 쌀알)", RP.includes("bg-white/85") && RP.includes("backdrop-blur-md") && RP.includes("🎤 말해 보기 (+${TOWN_REWARD_RICE} 쌀알)") && RP.includes("from-amber-400 via-amber-300 to-amber-400"));
   ok("⑨ TownRoleplay — 직접 쓰기·보기 폴백 접힘/펼침(마이크 실패 시 자동 펼침) 보존", RP.includes('data-testid="town-fallback-toggle"') && RP.includes("if (note) setShowFallback(true);") && RP.includes('data-testid="town-text-input"') && RP.includes("data-testid={`town-choice-${i}`}"));
   ok("⑨ TownRoleplay — 접으면 말풍선·하단 UI 모두 숨김(그림만 크게)", RP.includes("{!collapsed ? (") && RP.includes("collapsed ? (\n          <div className=\"flex justify-end\">{collapseBtn}</div>"));
+}
+
+/* ⑩ v1.2.0 수리 — 결과 카드 겹침(슬림 1층) · 병원 의사 선생님 · 은행 중복 안내 1줄 · #/recruit → #/recruit-2027 */
+{
+  const APP = src("App.jsx");
+  const TOWN = src("pages/TownPage.jsx");
+  const RP = src("components/town/TownRoleplay.jsx");
+  const SW = read("public/sw.js");
+  const HTML = read("index.html");
+
+  // ① 병원 NPC 호칭
+  ok("⑩ 병원 NPC — '의사 선생님'(청진기 흰 가운 그림과 일치)", TOWN_BUILDINGS.hospital.npcName === "의사 선생님");
+  ok("⑩ '간호사 선생님' 잔존 0 (townData)", !src("data/townData.js").includes("간호사 선생님"));
+
+  // ② 결과 상태 슬림 1층 카드 — 칩·예문 카드는 결과와 함께 렌더되지 않는다
+  const resIdx = RP.indexOf("{result ? (");
+  const normalIdx = RP.indexOf("kcf-rp-chips grid grid-cols-3");
+  ok("⑩ TownRoleplay — 결과 분기({result ? ( )가 칩·예문 카드보다 먼저", resIdx > 0 && normalIdx > resIdx);
+  ok("⑩ TownRoleplay — 결과 상태: 다음 상황·다시 연습·지금 N쌀알·내가 말한 것", RP.includes("➡️ 다음 상황") && RP.includes("🔁 다시 연습") && RP.includes("🍚 지금 {result.rice}쌀알") && RP.includes("내가 말한 것: “{result.said}”"));
+  ok("⑩ TownRoleplay — 결과 상태 하단 스크림 축소(h-[32%])", RP.includes('(result ? "h-[32%]" : "h-[50%]")'));
+  ok("⑩ TownRoleplay — 하단 패널 max-h 72dvh", RP.includes("max-h-[72dvh]"));
+  const resultBranch = RP.slice(resIdx, normalIdx);
+  ok("⑩ TownRoleplay — 결과 분기 안에 칩(town-scenario)·예문 카드(town-model) 없음", resultBranch.length > 0 && !resultBranch.includes("town-scenario-") && !resultBranch.includes('data-testid="town-model"'));
+  ok("⑩ TownRoleplay — 결과 상태에서도 오답이면 다시 말하기·힌트·0.7배속 듣기 유지", resultBranch.includes("🎤 다시 말하기") && resultBranch.includes("힌트: “{sc.model}” 처럼 말해 보세요") && resultBranch.includes("🐢 0.7배속으로 듣기"));
+
+  // ③ 상단 1줄 바 fixed 고정 · 짧은 화면 컴팩트
+  ok("⑩ TownPage — 상단 1줄 바 position:fixed (z-[70]) + safe-area 패딩", TOWN.includes("kcf-full-top fixed inset-x-0 top-0 z-[70] flex items-center gap-2 px-3") && TOWN.includes('paddingTop: "calc(12px + env(safe-area-inset-top, 0px))"'));
+  ok("⑩ TownPage — 짧은 화면 컴팩트 미디어 쿼리(@media (max-height: 720px))", TOWN.includes("@media (max-height: 720px)") && TOWN.includes(".kcf-rp-chips > button") && TOWN.includes(".kcf-rp-model ") && TOWN.includes(".kcf-rp-mic"));
+  ok("⑩ TownRoleplay — NPC 말풍선 top safe-area 반영", RP.includes('top: "calc(60px + env(safe-area-inset-top, 0px))"'));
+
+  // ④ 은행 중복 비현금 안내 제거 — 풀블리드 은행 카드에는 TOWN_SAFETY_LINE 1줄만
+  const fullPart = TOWN.slice(TOWN.indexOf('data-fullbleed="1"'));
+  ok("⑩ 은행 풀블리드 — RICE_SAFETY_LINE 제거(중복 안내 0)", fullPart.length > 0 && !fullPart.includes("{RICE_SAFETY_LINE}"));
+  ok("⑩ 은행 풀블리드 — TOWN_SAFETY_LINE 정확히 1줄", (fullPart.match(/\{TOWN_SAFETY_LINE\}/g) || []).length === 1);
+  ok("⑩ TownPage — 풀블리드 은행 출석 도장 안내 문구 유지", fullPart.includes("출석 도장은 내 방 [📖 적립 방법]에서 찍어요"));
+
+  // ⑤ #/recruit → #/recruit-2027 자동 리다이렉트
+  ok("⑩ App — /recruit → /recruit-2027 라우트 + replace 이동", APP.includes('path="/recruit" element={<RecruitLegacyRedirect />}') && APP.includes("pathname: '/recruit-2027'") && APP.includes("replace />"));
+  ok("⑩ App — 리다이렉트가 쿼리·해시를 그대로 유지", APP.includes("const RecruitLegacyRedirect = () => {") && APP.includes("search: loc.search") && APP.includes("hash: loc.hash"));
+
+  // ⑥ SW v1.2.0 + viewport
+  ok("⑩ SW 캐시 정확히 malmunclick-v1.2.0 · v1.2.0 변경 주석", SW.includes("const CACHE = 'malmunclick-v1.2.0';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
+  ok("⑩ index.html viewport — interactive-widget=resizes-content", HTML.includes("interactive-widget=resizes-content"));
 }
 
 /* ⑧ 안전 원칙 — 금지어 0 · 결제 UI 0 · 서버 0 · 개인정보 0 · 비현금 안내 */

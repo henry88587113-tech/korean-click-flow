@@ -70,6 +70,22 @@ const TOWN_CSS = `
   .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-town-pulse, .kcf-town-door-leak { animation: none !important; }
   .kcf-mr-puff { display: none !important; }
 }
+/* v1.2.0 — 짧은 폰 화면(360×640 · 390×700)에서도 하단 UI가 중앙 캐릭터·바리스타를 덮지 않게 여백·패딩 컴팩트 조정 */
+@media (max-height: 720px) {
+  .kcf-rp-top { top: calc(56px + env(safe-area-inset-top, 0px)) !important; }
+  .kcf-rp-npc { padding: 8px 12px; }
+  .kcf-rp-npc [data-testid="town-npc-line"] { margin-top: 4px; font-size: 14px; }
+  .kcf-rp-top [data-testid="town-npc-listen"] { height: 50px; width: 50px; font-size: 12.5px; }
+  .kcf-rp-chips { gap: 5px; }
+  .kcf-rp-chips > button { min-height: 34px; font-size: 11px; padding-top: 2px; padding-bottom: 2px; }
+  .kcf-rp-model { margin-top: 6px; padding: 7px 12px; }
+  .kcf-rp-model [data-testid="town-model"] { margin-top: 4px; font-size: 15px; }
+  .kcf-rp-model-btns { margin-top: 6px; }
+  .kcf-rp-model-btns > button { min-height: 38px; font-size: 12.5px; }
+  .kcf-rp-mic { margin-top: 6px; min-height: 52px; font-size: 17px; }
+  .kcf-rp-rule { margin-top: 3px; font-size: 9.5px; }
+  .kcf-rp-result { padding: 8px 12px; }
+}
 `;
 
 const readHintSeen = () => {
@@ -847,7 +863,11 @@ export default function TownPage() {
           }}
         >
           {/* ── 1줄 반투명 상단 바: ← 마을로 | 건물명 | 🍚 쌀알 ── */}
-          <div className="absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 pt-3">
+          {/*    v1.2.0 — position: fixed 로 화면 맨 위에 고정(스크롤·키보드·어떤 상태에서도 안 잘림) */}
+          <div
+            className="kcf-full-top fixed inset-x-0 top-0 z-[70] flex items-center gap-2 px-3"
+            style={{ paddingTop: "calc(12px + env(safe-area-inset-top, 0px))" }}
+          >
             <button
               type="button"
               data-testid="town-inside-exit"
@@ -988,7 +1008,7 @@ export default function TownPage() {
                         )}
                       </div>
                       <p className="mt-1.5 break-keep text-center text-[10.5px] font-bold text-slate-500">
-                        출석 도장은 내 방 [📖 적립 방법]에서 찍어요 · {RICE_SAFETY_LINE}
+                        출석 도장은 내 방 [📖 적립 방법]에서 찍어요
                       </p>
                     </div>
                     <p className="mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]">

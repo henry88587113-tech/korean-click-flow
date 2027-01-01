@@ -304,8 +304,8 @@ const ok = (name, cond, detail = "") => {
   ok("⑨ 하단 3큰버튼(상점·방명록·친구방) + ⚡ 1문제 풀고 +10🍚 + 📖 적립 방법", ["miniroom-btn-shop", "miniroom-btn-guestbook", "miniroom-btn-friends", "miniroom-quiz-open", "miniroom-earn-open"].every((id) => PAGE.includes(`data-testid="${id}"`)));
   ok("⑨ 공유 — navigator.share + 링크 복사(shareLink) 재사용", PAGE.includes("shareLink(") && src("components/SiteShareButton.jsx").includes("navigator.share"));
   const SW = read("public/sw.js");
-  const m = SW.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑨ SW malmunclick-v1.1.95+", !!m && Number(m[1]) >= 95, m && m[0]);
+  const m = SW.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑨ SW malmunclick-v1.1.95+", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 95)), m && m[0]);
   ok("⑨ SW 변경 주석 — 싸이월드 레트로 픽셀 미니룸 · 쌀알 🍚", SW.includes("싸이월드 레트로 픽셀 미니룸") && SW.includes("쌀알"));
   ok("⑨ 기존 라우트 그대로 — /games/hangul-roulette · /login · /my-learning · /recruit-2027 · /support · /reviews", ["/games/hangul-roulette", "/login", "/my-learning", "/recruit-2027", "/support", "/reviews"].every((p) => APP.includes(`path="${p}"`)));
 }
@@ -356,8 +356,8 @@ const ok = (name, cond, detail = "") => {
   ok("⑩ 새 모션 키프레임 전부 prefers-reduced-motion 에 포함", ["kcf-mr-walk", "kcf-mr-wiggle", "kcf-mr-puff", "kcf-mr-greet", "kcf-mr-steam", "kcf-mr-zzz", "kcf-mr-glow", "kcf-mr-sway", "kcf-mr-wave", "kcf-mr-shiba"].every((c) => PAGE.slice(PAGE.indexOf("@media (prefers-reduced-motion: reduce)")).includes(c)));
   ok("⑩ 기존 미니미 숨쉬기·점프·하트 유지", PAGE.includes("kcfMrBreathe") && PAGE.includes("kcfMrJump") && PAGE.includes("kcfMrHeart") && STAGE.includes('data-testid="miniroom-character"'));
   ok("⑩ 하단 힌트 문구 — 바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣", PAGE.includes("바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣"));
-  const m96 = SW.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑩ SW malmunclick-v1.1.96+", !!m96 && Number(m96[1]) >= 96, m96 && m96[0]);
+  const m96 = SW.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑩ SW malmunclick-v1.1.96+", !!m96 && (Number(m96[1]) > 1 || (Number(m96[1]) === 1 && Number(m96[2]) >= 96)), m96 && m96[0]);
   ok("⑩ SW 변경 주석 — v1.1.96 미니미 산책·모션 업그레이드", SW.includes("(v1.1.96)") && SW.includes("미니미 산책"));
 }
 

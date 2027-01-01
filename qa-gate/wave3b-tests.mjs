@@ -269,7 +269,7 @@ const at = (d) => Date.parse(PRE_ISO) + d * DAY_MS;
   ok("⑥ 서비스: student_history 저장 + 접수판 미러(소유자만) · 동의 미러는 이메일 키만", svc.includes("saveLevelTest") && svc.includes("mirrorToApp") && svc.includes("isEmailKey") && svc.includes("updateDoc("));
   ok("⑥ 미러 자가 보정 syncResearchMirror + 모집 페이지에서 제출/기존 확인 때 호출", svc.includes("export async function syncResearchMirror") && rec.includes("syncResearchMirror") && (rec.match(/syncResearchMirror\(/g) || []).length >= 2);
   const sw = read("public/sw.js");
-  ok("⑥ SW 캐시 malmunclick-v1.1.65+ · writer 안내", /const CACHE = 'malmunclick-v1\.1\.(6[5-9]|[7-9]\d)'/.test(sw) && sw.includes("kc2027-writer.html"));
+  ok("⑥ SW 캐시 malmunclick-v1.1.65+ · writer 안내", /const CACHE = 'malmunclick-v1\.(?:1\.(?:6[5-9]|[7-9]\d)|[2-9]\.\d+)'/.test(sw) && sw.includes("kc2027-writer.html"));
   const guide = read("src/lib/recruit2027.js");
   ok("⑥ 안내 문구 레벨테스트 링크 → #/kc2027-level-test", guide.includes("#/kc2027-level-test"));
 }

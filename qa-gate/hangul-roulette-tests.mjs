@@ -355,8 +355,8 @@ ok("⑩ {n} 자리표시자 — ko/en 필수 키에 있음 · 번역 파일이 l
 console.log("== ⑪ 서비스워커");
 ok("⑪ SW malmunclick-v1.1.66+ · v1.1.66 주석", () => {
   const sw = rootFile("public/sw.js");
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  assert.ok(m && Number(m[1]) >= 66, `SW 버전 ${m && m[0]}`);
+  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  assert.ok(m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 66)), `SW 버전 ${m && m[0]}`);
   assert.ok(sw.includes("한글 소리 룰렛"), "SW 변경 주석 없음");
 });
 

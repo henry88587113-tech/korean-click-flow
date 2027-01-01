@@ -176,7 +176,7 @@ export const TOWN_BUILDINGS = {
   },
   hospital: {
     id: 'hospital', emoji: '🏥', name: '병원', interior: 'inside-hospital.png', full: 'full-hospital.jpg', tone: 'emerald',
-    npcName: '간호사 선생님', npcEmoji: '👩‍⚕️',
+    npcName: '의사 선생님', npcEmoji: '👩‍⚕️',
     greet: '어서 오세요. 어디가 불편하세요?',
     scenarios: [
       {

@@ -3,7 +3,7 @@ import { Toaster as ShadcnToaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { HashRouter as Router, Route, Routes } from 'react-router-dom';
+import { HashRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -156,6 +156,12 @@ const TopikMockPage = lazy(() => import('@/pages/TopikMockPage'));
 const TopikGamePage = lazy(() => import('@/pages/TopikGamePage'));
 // Add page imports here
 
+// 🔗 v1.2.0 — 옛 모집 링크(#/recruit)로 들어와도 404 없이 즉시 2027 신청 화면(#/recruit-2027)으로 이동
+//   · 물음표 쿼리(?lang=en · ?from=...)와 #해시는 그대로 이어 붙인다
+const RecruitLegacyRedirect = () => {
+  const loc = useLocation();
+  return <Navigate to={{ pathname: '/recruit-2027', search: loc.search, hash: loc.hash }} replace />;
+};
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -377,6 +383,7 @@ const AuthenticatedApp = () => {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/classroom" element={<ClassroomPage />} />
       <Route path="/sentence-guide" element={<SentenceGuidePage />} />
+      <Route path="/recruit" element={<RecruitLegacyRedirect />} />
       <Route path="/recruit-2027" element={<Recruit2027Page />} />
       {/* 🇲🇲 미얀마 2027 전용 모집·신청 — 미얀마어 기본(한·영 토글) · 기존 recruit_applications_2027 에 track/src/lang 태그 저장 */}
       <Route path="/recruit-mm" element={<RecruitMyanmarPage />} />

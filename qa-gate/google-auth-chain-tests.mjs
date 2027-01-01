@@ -206,8 +206,8 @@ const app = src("App.jsx");
 {
   ok("⑦ v1.1.93 첫 화면 단순화 유지 — VisitorCatchHero 큰 주 버튼 1개 · 접힘 메뉴", src("components/home/VisitorCatchHero.jsx").includes('data-testid="catch-play-btn"') && src("components/home/VisitorCatchHero.jsx").includes('data-testid="home-more-panel"'));
   ok("⑦ 게스트 무료 플레이 막힘 0 — 게임 라우트는 ProtectedRoute 밖 · 게스트 차단 로직 추가 0", app.includes('<Route path="/games/hangul-roulette" element={<HangulRoulettePage />} />') && !/loginWithProvider[\s\S]{0,200}guest/i.test(auth));
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.1\.(\d+)'/);
-  ok("⑦ SW malmunclick-v1.1.94+", !!m && Number(m[1]) >= 94, m && m[0]);
+  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
+  ok("⑦ SW malmunclick-v1.1.94+", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 94)), m && m[0]);
   ok("⑦ SW 변경 주석 — Google 로그인 팝업 우회 · 다음 1판 바로 하기", sw.includes("v1.1.94") && sw.includes("다음 1판 바로 하기") && sw.includes("주소 복사"));
   ok("⑦ 바뀐 코드에 유료 API 호출 0 (₩0)", ![auth, google, login, register, banner, src("lib/gameChain.js")].some((s) => /generativelanguage|openai|gemini|stripe/i.test(s)));
 }

@@ -7,6 +7,9 @@ import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
 //     - 상단 벽: 다크 틸 NPC 말풍선(rgba(38,62,72,0.88) · 이름 골드 · 본문 화이트) + 원형 듣기 + 버튼 접기/펼치기
 //     - 하단 바닥: 1·2·3단계 칩 · "이렇게 말해요" 유리 카드(듣기 + 0.7배속 느리게) · 굵은 골드 🎤 말해 보기 (+15 쌀알)
 //     - 버튼을 접으면 온전히 방 그림만 크게 감상할 수 있다(다시 누르면 펼쳐짐)
+//   · v1.2.0 결과 상태 수리: +15🍚 / -5🍚 결과가 떠 있으면 1·2·3단계 칩과 "이렇게 말해요" 카드를 자동으로 숨기고
+//     하단에 슬림한 1층 결과 카드(점수·정답/오답·내가 말한 것·지금 쌀알·다음 상황/다시 연습)만 띄운다
+//     → 화면 상단~중앙 65%+ 가 바리스타·캐릭터·배경으로 시원하게 보인다 (짧은 화면은 TOWN_CSS 미디어 쿼리로 컴팩트)
 //   · 🎤 말해 보기 → Web Speech API(ko-KR · 무료 · 서버 0) → judgeReply 채점
 //   · 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다 · onSuccess/onFail 이 기존 미니룸 상태에 반영)
 //   · 마이크 미지원·권한 거부·무음이면 직접 쓰기 입력과 보기(선택지)로 그대로 연습할 수 있다.
@@ -196,13 +199,17 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
   return (
     <div data-testid="town-roleplay" data-building={building.id} className="pointer-events-none absolute inset-0 z-20">
       {/* ── 상단 벽 영역: 다크 틸 반투명 NPC 말풍선 + 원형 듣기 + 버튼 접기 ── */}
-      <div className="pointer-events-auto absolute inset-x-3 top-[62px]">
+      {/*    v1.2.0 — 고정 상단 바(← 마을로 | 건물명 | 🍚) 아래에 안전하게 자리잡도록 safe-area 반영 */}
+      <div
+        className="kcf-rp-top pointer-events-auto absolute inset-x-3"
+        style={{ top: "calc(60px + env(safe-area-inset-top, 0px))" }}
+      >
         {collapsed ? (
           <div className="flex justify-end">{collapseBtn}</div>
         ) : (
           <>
             <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1 rounded-[20px] border-2 border-sky-100/70 bg-[rgba(38,62,72,0.88)] px-3.5 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.85)] backdrop-blur-[2px]">
+              <div className="kcf-rp-npc min-w-0 flex-1 rounded-[20px] border-2 border-sky-100/70 bg-[rgba(38,62,72,0.88)] px-3.5 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.85)] backdrop-blur-[2px]">
                 <p className="text-[12px] font-black leading-none text-amber-300">{building.npcName}</p>
                 <p data-testid="town-npc-line" className="mt-1.5 break-keep text-[15px] font-black leading-snug text-white">
                   {npcLine}
@@ -223,225 +230,238 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
         )}
       </div>
 
-      {/* ── 하단 바닥 영역: 1·2·3단계 칩 · 이렇게 말해요 유리 카드 · 굵은 골드 말해 보기 ── */}
+      {/* ── 하단 바닥 영역 ── */}
       {!collapsed ? (
         <>
-          {/* 미세 하단 스크림 — 글자가 방 그림 위에서도 또렷하게 */}
+          {/* 미세 하단 스크림 — 결과가 뜨면 더 얇게(캐릭터·배경을 가리지 않는다) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[50%] bg-gradient-to-t from-slate-900/30 via-slate-900/5 to-transparent"
+            className={
+              "pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-slate-900/30 via-slate-900/5 to-transparent " +
+              (result ? "h-[32%]" : "h-[50%]")
+            }
           />
-          <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[80dvh] overflow-y-auto overscroll-contain px-3 pb-1.5">
-          {/* 상황 선택 칩 3개 */}
-          <div className="grid grid-cols-3 gap-1.5">
-            {scenarios.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                data-testid={`town-scenario-${i}`}
-                aria-pressed={i === idx}
-                onClick={() => pickScenario(i)}
+          <div
+            className="kcf-rp-bottom pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[72dvh] overflow-y-auto overscroll-contain px-3 pb-1.5"
+            style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom, 0px))" }}
+          >
+            {result ? (
+              /* ── v1.2.0 결과 상태: 슬림한 1층 결과 카드만 ──
+                 1·2·3단계 칩과 "이렇게 말해요" 예문 카드는 자동으로 숨겨 화면 상단~중앙 65%+ 가 캐릭터·배경으로 보인다 */
+              <div
+                data-testid="town-result"
+                data-ok={result.ok ? "1" : "0"}
+                data-amount={result.amount}
+                aria-live="polite"
                 className={
-                  "min-h-[40px] rounded-[16px] border-2 px-1 py-0.5 text-[12px] font-black leading-tight shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95 " +
-                  (i === idx
-                    ? "border-amber-300 bg-amber-100/95 text-amber-950"
-                    : "border-white/80 bg-white/80 text-slate-600")
+                  "kcf-rp-result rounded-[20px] border-2 px-3 py-2.5 shadow-[0_12px_28px_-14px_rgba(15,23,42,0.6)] backdrop-blur-md " +
+                  (result.ok ? "border-emerald-300 bg-emerald-50/95" : "border-rose-200 bg-rose-50/95")
                 }
               >
-                {i + 1}. {s.title}
-              </button>
-            ))}
-          </div>
-
-          {/* 이렇게 말해요 + 듣기(1x) / 0.7배속 느리게 */}
-          <div className="mt-2 rounded-[20px] border-2 border-white/90 bg-white/85 px-3.5 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md">
-            <p className="text-[11.5px] font-black leading-none text-amber-700">
-              이렇게 말해요 <span className="font-bold text-amber-700/70">· {sc.hint}</span>
-            </p>
-            <p data-testid="town-model" className="mt-1.5 break-keep text-[17px] font-black leading-snug text-slate-900">
-              “{sc.model}”
-            </p>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                data-testid="town-listen-btn"
-                onClick={() => speakKorean(sc.model, 1)}
-                className="min-h-[44px] flex-1 rounded-[14px] border-2 border-sky-200 bg-sky-50 px-2 text-[13.5px] font-black text-sky-700 active:scale-95"
-              >
-                듣기
-              </button>
-              <button
-                type="button"
-                data-testid="town-slow-btn"
-                onClick={() => speakKorean(sc.model, 0.7)}
-                className="min-h-[44px] flex-1 rounded-[14px] border-2 border-emerald-200 bg-emerald-50 px-2 text-[13.5px] font-black text-emerald-700 active:scale-95"
-              >
-                0.7배속 느리게
-              </button>
-            </div>
-          </div>
-
-          {result ? (
-            <div
-              data-testid="town-result"
-              data-ok={result.ok ? "1" : "0"}
-              data-amount={result.amount}
-              aria-live="polite"
-              className={
-                "mt-2 rounded-[20px] border-2 px-3.5 py-3 text-center shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md " +
-                (result.ok ? "border-emerald-300 bg-emerald-50/95" : "border-rose-200 bg-rose-50/95")
-              }
-            >
-              <p
-                className={
-                  "text-[34px] font-black leading-none " + (result.ok ? "text-emerald-600" : "text-rose-500")
-                }
-              >
-                {result.ok ? `+${result.amount}🍚` : result.amount === 0 ? "0🍚" : `-${result.amount}🍚`}
-              </p>
-              <p className="mt-1.5 break-keep text-[14px] font-black text-slate-800">
-                {result.ok
-                  ? "정확해요! 아주 좋아요 🎉"
-                  : result.amount === 0
-                    ? "아쉬워요! 쌀알이 없어서 차감은 없었어요 💪"
-                    : "아쉬워요! 괜찮아요, 다시 해 봐요 💪"}
-              </p>
-              <p className="mt-1 break-keep text-[12px] font-bold text-slate-500">내가 말한 것: “{result.said}”</p>
-              <p className="mt-0.5 text-[11.5px] font-black text-slate-500">🍚 지금 {result.rice}쌀알</p>
-              {result.ok ? (
-                <div className="mt-2 flex gap-1.5">
-                  <button
-                    type="button"
-                    data-testid="town-next-btn"
-                    onClick={() => pickScenario((idx + 1) % scenarios.length)}
-                    className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 px-2 text-[14px] font-black text-white active:scale-95"
+                <div className="flex items-center gap-2.5">
+                  <p
+                    className={
+                      "shrink-0 text-[30px] font-black leading-none tabular-nums " +
+                      (result.ok ? "text-emerald-600" : "text-rose-500")
+                    }
                   >
-                    ➡️ 다음 상황
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="town-retry-btn"
-                    onClick={retry}
-                    className="min-h-[46px] flex-1 rounded-xl border-2 border-slate-200 bg-white px-2 text-[14px] font-black text-slate-700 active:scale-95"
-                  >
-                    🔁 다시 연습
-                  </button>
+                    {result.ok ? `+${result.amount}🍚` : result.amount === 0 ? "0🍚" : `-${result.amount}🍚`}
+                  </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-keep text-[13px] font-black leading-tight text-slate-800">
+                      {result.ok
+                        ? "정확해요! 아주 좋아요 🎉"
+                        : result.amount === 0
+                          ? "아쉬워요! 쌀알이 없어서 차감은 없었어요 💪"
+                          : "아쉬워요! 괜찮아요, 다시 해 봐요 💪"}
+                    </p>
+                    <p className="mt-1 line-clamp-2 break-keep text-[11.5px] font-bold leading-snug text-slate-500">내가 말한 것: “{result.said}”</p>
+                    <p className="mt-0.5 text-[11.5px] font-black text-slate-500">🍚 지금 {result.rice}쌀알</p>
+                  </div>
                 </div>
-              ) : (
-                <>
+                {result.ok ? (
                   <div className="mt-2 flex gap-1.5">
                     <button
                       type="button"
-                      data-testid="town-slow-hint-btn"
-                      onClick={() => speakKorean(sc.model, 0.7)}
-                      className="min-h-[46px] flex-1 rounded-xl border-2 border-emerald-200 bg-white px-1 text-[13px] font-black text-emerald-800 active:scale-95"
+                      data-testid="town-next-btn"
+                      onClick={() => pickScenario((idx + 1) % scenarios.length)}
+                      className="min-h-[44px] flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 px-2 text-[14px] font-black text-white active:scale-95"
                     >
-                      🐢 0.7배속으로 듣기
+                      ➡️ 다음 상황
                     </button>
                     <button
                       type="button"
                       data-testid="town-retry-btn"
                       onClick={retry}
-                      className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-1 text-[14px] font-black text-amber-950 active:scale-95"
+                      className="min-h-[44px] flex-1 rounded-xl border-2 border-slate-200 bg-white px-2 text-[14px] font-black text-slate-700 active:scale-95"
                     >
-                      🎤 다시 말하기
+                      🔁 다시 연습
                     </button>
                   </div>
-                  <p className="mt-1 break-keep text-[11px] font-bold text-slate-500">
-                    힌트: “{sc.model}” 처럼 말해 보세요
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                data-testid="town-mic-btn"
-                aria-pressed={listening}
-                onClick={startMic}
-                className={
-                  "mt-2 flex min-h-[62px] w-full items-center justify-center gap-2 rounded-[20px] px-3 text-[19px] font-black shadow-[0_14px_28px_-14px_rgba(245,158,11,0.95)] ring-2 active:scale-[0.98] " +
-                  (listening
-                    ? "animate-pulse bg-gradient-to-r from-rose-500 to-red-500 text-white ring-rose-200"
-                    : "bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-amber-950 ring-amber-200")
-                }
-              >
-                {listening ? "🔴 듣고 있어요… (다시 누르면 그만)" : `🎤 말해 보기 (+${TOWN_REWARD_RICE} 쌀알)`}
-              </button>
-
-              <p
-                data-testid="town-rule-line"
-                className="mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]"
-              >
-                성공하면 +{TOWN_REWARD_RICE}🍚 · 아쉬우면 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)
-              </p>
-
-              {/* 마이크가 안 되면 직접 쓰기·보기 — 평소엔 접혀 있고, 필요할 때 펼친다 */}
-              <div className="mt-1 flex justify-center">
-                <button
-                  type="button"
-                  data-testid="town-fallback-toggle"
-                  aria-expanded={fallbackOpen}
-                  onClick={() => setShowFallback((v) => !v)}
-                  className="inline-flex min-h-[30px] items-center rounded-full bg-white/80 px-3 text-[11px] font-black text-slate-600 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95"
-                >
-                  ⌨️ 직접 쓰기·보기 {fallbackOpen ? "접기" : "열기"}
-                </button>
-              </div>
-
-              {fallbackOpen ? (
-                <div className="mt-1.5 rounded-[18px] border-2 border-white/90 bg-white/90 px-3 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md">
-                  {note ? (
-                    <p
-                      data-testid="town-roleplay-note"
-                      className="mb-1.5 break-keep rounded-xl bg-rose-50 px-3 py-1.5 text-center text-[12px] font-black text-rose-700"
-                    >
-                      {note}
+                ) : (
+                  <>
+                    <div className="mt-2 flex gap-1.5">
+                      <button
+                        type="button"
+                        data-testid="town-slow-hint-btn"
+                        onClick={() => speakKorean(sc.model, 0.7)}
+                        className="min-h-[44px] flex-1 rounded-xl border-2 border-emerald-200 bg-white px-1 text-[13px] font-black text-emerald-800 active:scale-95"
+                      >
+                        🐢 0.7배속으로 듣기
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="town-retry-btn"
+                        onClick={retry}
+                        className="min-h-[44px] flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-1 text-[14px] font-black text-amber-950 active:scale-95"
+                      >
+                        🎤 다시 말하기
+                      </button>
+                    </div>
+                    <p className="mt-1 break-keep text-[11px] font-bold text-slate-500">
+                      힌트: “{sc.model}” 처럼 말해 보세요
                     </p>
-                  ) : null}
-                  <p className="break-keep text-center text-[11px] font-bold text-slate-500">
-                    {supported ? "마이크가 안 되면 아래에 직접 써도 돼요!" : "이 기기에서는 마이크를 쓸 수 없어요. 아래에 직접 쓰거나 보기를 눌러요!"}
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                {/* 상황 선택 칩 3개 */}
+                <div className="kcf-rp-chips grid grid-cols-3 gap-1.5">
+                  {scenarios.map((s, i) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      data-testid={`town-scenario-${i}`}
+                      aria-pressed={i === idx}
+                      onClick={() => pickScenario(i)}
+                      className={
+                        "min-h-[40px] rounded-[16px] border-2 px-1 py-0.5 text-[12px] font-black leading-tight shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95 " +
+                        (i === idx
+                          ? "border-amber-300 bg-amber-100/95 text-amber-950"
+                          : "border-white/80 bg-white/80 text-slate-600")
+                      }
+                    >
+                      {i + 1}. {s.title}
+                    </button>
+                  ))}
+                </div>
+
+                {/* 이렇게 말해요 + 듣기(1x) / 0.7배속 느리게 */}
+                <div className="kcf-rp-model mt-2 rounded-[20px] border-2 border-white/90 bg-white/85 px-3.5 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md">
+                  <p className="text-[11.5px] font-black leading-none text-amber-700">
+                    이렇게 말해요 <span className="font-bold text-amber-700/70">· {sc.hint}</span>
                   </p>
-                  <div className="mt-1.5 flex gap-1.5">
-                    <input
-                      data-testid="town-text-input"
-                      value={text}
-                      onChange={(e) => setText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") submit(text);
-                      }}
-                      placeholder="여기에 한국어로 써 보세요"
-                      maxLength={60}
-                      className="min-h-[44px] min-w-0 flex-1 rounded-xl border-2 border-slate-200 bg-white px-3 text-[14px] font-bold text-slate-800 outline-none focus:border-amber-400"
-                    />
+                  <p data-testid="town-model" className="mt-1.5 break-keep text-[17px] font-black leading-snug text-slate-900">
+                    “{sc.model}”
+                  </p>
+                  <div className="kcf-rp-model-btns mt-2 flex gap-2">
                     <button
                       type="button"
-                      data-testid="town-text-submit"
-                      onClick={() => submit(text)}
-                      className="min-h-[44px] shrink-0 rounded-xl bg-slate-800 px-4 text-[14px] font-black text-white active:scale-95"
+                      data-testid="town-listen-btn"
+                      onClick={() => speakKorean(sc.model, 1)}
+                      className="min-h-[44px] flex-1 rounded-[14px] border-2 border-sky-200 bg-sky-50 px-2 text-[13.5px] font-black text-sky-700 active:scale-95"
                     >
-                      제출
+                      듣기
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="town-slow-btn"
+                      onClick={() => speakKorean(sc.model, 0.7)}
+                      className="min-h-[44px] flex-1 rounded-[14px] border-2 border-emerald-200 bg-emerald-50 px-2 text-[13.5px] font-black text-emerald-700 active:scale-95"
+                    >
+                      0.7배속 느리게
                     </button>
                   </div>
-                  <p className="mt-1.5 text-[11px] font-black leading-none text-slate-500">👇 보기를 눌러도 돼요</p>
-                  <div className="mt-1 grid gap-1.5">
-                    {sc.choices.map((c, i) => (
-                      <button
-                        key={`${sc.id}-choice-${i}`}
-                        type="button"
-                        data-testid={`town-choice-${i}`}
-                        onClick={() => submit(c.text)}
-                        className="min-h-[44px] rounded-xl border-2 border-slate-200 bg-white px-3 py-1 text-left text-[13.5px] font-black leading-snug text-slate-800 active:scale-[0.98]"
-                      >
-                        {c.text}
-                      </button>
-                    ))}
-                  </div>
                 </div>
-              ) : null}
-            </>
-          )}
+
+                <button
+                  type="button"
+                  data-testid="town-mic-btn"
+                  aria-pressed={listening}
+                  onClick={startMic}
+                  className={
+                    "kcf-rp-mic mt-2 flex min-h-[62px] w-full items-center justify-center gap-2 rounded-[20px] px-3 text-[19px] font-black shadow-[0_14px_28px_-14px_rgba(245,158,11,0.95)] ring-2 active:scale-[0.98] " +
+                    (listening
+                      ? "animate-pulse bg-gradient-to-r from-rose-500 to-red-500 text-white ring-rose-200"
+                      : "bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-amber-950 ring-amber-200")
+                  }
+                >
+                  {listening ? "🔴 듣고 있어요… (다시 누르면 그만)" : `🎤 말해 보기 (+${TOWN_REWARD_RICE} 쌀알)`}
+                </button>
+
+                <p
+                  data-testid="town-rule-line"
+                  className="kcf-rp-rule mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]"
+                >
+                  성공하면 +{TOWN_REWARD_RICE}🍚 · 아쉬우면 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)
+                </p>
+
+                {/* 마이크가 안 되면 직접 쓰기·보기 — 평소엔 접혀 있고, 필요할 때 펼친다 */}
+                <div className="mt-1 flex justify-center">
+                  <button
+                    type="button"
+                    data-testid="town-fallback-toggle"
+                    aria-expanded={fallbackOpen}
+                    onClick={() => setShowFallback((v) => !v)}
+                    className="inline-flex min-h-[30px] items-center rounded-full bg-white/80 px-3 text-[11px] font-black text-slate-600 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95"
+                  >
+                    ⌨️ 직접 쓰기·보기 {fallbackOpen ? "접기" : "열기"}
+                  </button>
+                </div>
+
+                {fallbackOpen ? (
+                  <div className="mt-1.5 rounded-[18px] border-2 border-white/90 bg-white/90 px-3 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md">
+                    {note ? (
+                      <p
+                        data-testid="town-roleplay-note"
+                        className="mb-1.5 break-keep rounded-xl bg-rose-50 px-3 py-1.5 text-center text-[12px] font-black text-rose-700"
+                      >
+                        {note}
+                      </p>
+                    ) : null}
+                    <p className="break-keep text-center text-[11px] font-bold text-slate-500">
+                      {supported ? "마이크가 안 되면 아래에 직접 써도 돼요!" : "이 기기에서는 마이크를 쓸 수 없어요. 아래에 직접 쓰거나 보기를 눌러요!"}
+                    </p>
+                    <div className="mt-1.5 flex gap-1.5">
+                      <input
+                        data-testid="town-text-input"
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") submit(text);
+                        }}
+                        placeholder="여기에 한국어로 써 보세요"
+                        maxLength={60}
+                        className="min-h-[44px] min-w-0 flex-1 rounded-xl border-2 border-slate-200 bg-white px-3 text-[14px] font-bold text-slate-800 outline-none focus:border-amber-400"
+                      />
+                      <button
+                        type="button"
+                        data-testid="town-text-submit"
+                        onClick={() => submit(text)}
+                        className="min-h-[44px] shrink-0 rounded-xl bg-slate-800 px-4 text-[14px] font-black text-white active:scale-95"
+                      >
+                        제출
+                      </button>
+                    </div>
+                    <p className="mt-1.5 text-[11px] font-black leading-none text-slate-500">👇 보기를 눌러도 돼요</p>
+                    <div className="mt-1 grid gap-1.5">
+                      {sc.choices.map((c, i) => (
+                        <button
+                          key={`${sc.id}-choice-${i}`}
+                          type="button"
+                          data-testid={`town-choice-${i}`}
+                          onClick={() => submit(c.text)}
+                          className="min-h-[44px] rounded-xl border-2 border-slate-200 bg-white px-3 py-1 text-left text-[13.5px] font-black leading-snug text-slate-800 active:scale-[0.98]"
+                        >
+                          {c.text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
           </div>
         </>
       ) : null}
