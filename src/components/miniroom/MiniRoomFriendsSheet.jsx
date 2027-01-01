@@ -44,7 +44,13 @@ export default function MiniRoomFriendsSheet({ open, onClose, friends, currentRo
                   🎮 {f.games}판 · 🍚 {f.rice} · TODAY {f.today}
                 </p>
                 <p className="truncate text-[11px] font-black text-amber-700">
-                  {mp ? `${mp.emoji} ${mp.name}` : ""} · {lv.emoji} {lv.label}
+                  {mp ? (
+                    <>
+                      <span className={mp.id === "flag" ? "kcf-flag" : ""}>{mp.emoji}</span> {mp.name}
+                    </>
+                  ) : null}
+                  {mp ? " · " : ""}
+                  {lv.emoji} {lv.label}
                 </p>
               </div>
               <Link

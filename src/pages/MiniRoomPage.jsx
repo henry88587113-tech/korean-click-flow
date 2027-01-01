@@ -476,7 +476,7 @@ export default function MiniRoomPage() {
             className="mt-1.5 flex items-center justify-between gap-2 rounded-2xl border-2 border-amber-200 bg-amber-50 px-2.5 py-1.5"
           >
             <span className="min-w-0 truncate text-[12px] font-black text-amber-900">
-              {selectedDef.emoji} {selectedDef.name} — 끌어서 옮겨 보세요!
+              <span className={selectedDef.id === "flag" ? "kcf-flag" : ""}>{selectedDef.emoji}</span> {selectedDef.name} — 끌어서 옮겨 보세요!
             </span>
             <span className="flex shrink-0 gap-1">
               <button
