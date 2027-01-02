@@ -1,6 +1,17 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v2.3.2) — 📤 미니 서울 공유 버튼(초간단 1개 · 한·영 자동 · OS 공유 시트/링크 복사) (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
+     · 성헌님 제보("미니서울 앱은 공유버튼이 없어") — /town 상단 바 제목 줄 오른쪽에 작고 귀여운 [📤 공유] 버튼 1개(영어 UI 는 [📤 Share])
+       — 미니룸 상단 바와 같은 배치: 첫 줄 ⬅ 내 방 · 🍚 · 📲 앱 설치 · 🔊 / 둘째 줄 🏙️ 미니 서울 · 📤 공유 → 390px 에서도 버튼 겹침 0 · 글자 잘림 0
+     · 공유 주소: https://malmoonclick.com/mini-seoul/?from=town_share — /mini-seoul/ 첫 진입 리다이렉트가 ?from=town_share 를 그대로 유지 → fromTag.js 가 90일 기억(받은 친구 유입 경로 추적)
+     · 공유 문구(한·영 UI 언어 자동): KO "귀여운 서울 마을 걸어 다니며 한국어 배우는 미니 서울! 나랑 같이 놀자 🇰🇷🍚" / EN "Explore Mini Seoul & learn real Korean by walking around Ikseondong, Hongdae & Gyeongbokgung! 🇰🇷🍚"
+     · 지원 기기(Android·iOS): navigator.share 로 OS 공유 시트 바로 열기 → "공유했어요! 💌" / "Shared! 💌" · 사용자가 그냥 닫은 취소(AbortError)는 토스트 없음
+     · PC 등 미지원 또는 취소 외 실패: navigator.clipboard.writeText → execCommand('copy') 폴백으로 복사 + "링크가 복사됐어요! 친구에게 붙여넣기 하세요" / "Link copied! Share it with a friend" 토스트 · 복사도 실패하면 "주소를 복사하지 못했어요…" 안내
+     · src/lib/townShare.js 신규(공유 도우미 — shareLangOf · townSharePayload · townShareLabel · townShareToast · shareTown) · TownPage onShare 배선(data-testid town-share · town-share-toast)
+     · live_activity 허용 이벤트(visit·game_start·game_complete·login_click·install_click·leave)에 '공유'가 없어 다른 이벤트를 억지로 남기지 않는다(잘못된 지표 0) · ?from=town_share 가 유입 추적 담당
+     · v2.3.1 바닥 터치 이동·분수대 가림 수리 · v2.3.0 오답 맞춤 학습·보상 · v2.2.x 남산·경복궁·듣기·마이크 전부 100% 보존 · SW 캐시 malmunclick-v2.3.2
+
    ⚠️ 2027-01-02 수정 (v2.3.1) — 👆 미니 서울 바닥 터치 이동(Tap-to-Walk) + 🛠️ 분수대 아바타 가림 수리 (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
      · 👆 바닥 터치 이동 — 바닥(지도 그림)을 톡 치면 그 자리까지 기존 BFS 경로찾기(findTownPath · 말로 이동 v2.1.0 과 같은 엔진)로 건물·분수대를 피해 꺾어서 걷는다(순간이동 0 · v2.3.0까지는 직선으로만 걷다 건물에 막혀 멈췄다)
        — src/lib/townTap.js 신규: planTownTapWalk(지금 자리 → 톡 친 곳) · townTapCandidates · snapTownTapTarget · townTapFree · TAP_SNAP_RADIUS 7
@@ -464,7 +475,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v2.3.1';
+const CACHE = 'malmunclick-v2.3.2';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
