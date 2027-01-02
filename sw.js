@@ -1,6 +1,19 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v2.3.1) — 👆 미니 서울 바닥 터치 이동(Tap-to-Walk) + 🛠️ 분수대 아바타 가림 수리 (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
+     · 👆 바닥 터치 이동 — 바닥(지도 그림)을 톡 치면 그 자리까지 기존 BFS 경로찾기(findTownPath · 말로 이동 v2.1.0 과 같은 엔진)로 건물·분수대를 피해 꺾어서 걷는다(순간이동 0 · v2.3.0까지는 직선으로만 걷다 건물에 막혀 멈췄다)
+       — src/lib/townTap.js 신규: planTownTapWalk(지금 자리 → 톡 친 곳) · townTapCandidates · snapTownTapTarget · townTapFree · TAP_SNAP_RADIUS 7
+       — 막힌 곳(물동이·잔디·건물 벽)을 톡 치면 반경 7 안의 가장 가까운 '설 수 있는 칸'으로 스냅해 그곳까지 걷는다(건물 통과 0) · 갈 수 있는 칸이 없으면 "거기에는 못 가요! 🚶 걸을 수 있는 길을 톡 쳐 주세요" 안내(조용히 무시하지 않는다)
+       — 도착지에 파스텔 물결 리플(town-tap-ripple · kcfTapRipple) + 반짝 점 → "아, 여기로 걸어가는구나!" · 도착하면 기존 먼지 먼지 연출 + 리플 사라짐
+       — 조이스틱·방향키·🎤 가자!(말로 이동)·문 입장·구역 전환 순간 바닥 터치 이동은 즉시 취소(손이 이긴다) · 버튼·간판·지하철 탭·문 터치 박스·모달에서 시작한 터치는 무시 · 건물 문 터치 입장(v1.3.1) 그대로
+       — 4개 구역(익선동·홍대·남산·경복궁) 모두 같은 규칙 · 강아지는 기존 발자국 0.35초 지연 따라오기 그대로 · 쌀알 보상 0(말로 이동 +5🍚 와 분리)
+     · 🛠️ 분수대 아바타 가림 수리 — 실폰 스크린샷: 분수대 오른쪽 물동이 옆(x≈59 · y≈53)에 서면 분수대 오클루더(z 53.6)가 아바타(z≈53)보다 위에 그려져 몸이 통째로 가려지고 머리카락 꼭대기만 보였다
+       — 원인: 충돌 타원(중심 51,49.8 · rx 9 · ry 4)이 실제 물동이 그림(실루엣 x 41.0~60.9 · y 42.1~54.2)보다 좁아 몸이 물동이 안에 설 수 있었다
+       — 수리: townData.js TOWN_OCCLUDERS 에 solid 실루엣 상자(PNG 알파에서 측정) 추가 + town.js townOccluderReserve() 가 아바타 몸 크기(스프라이트 불투명 픽셀 ≈72%×98%)만큼 부풀린 '가림 예약 칸' TOWN_OCCLUDER_BLOCKS(분수대 4칸·집 앞 벚꽃나무 2칸)를 TOWN_BLOCKS 에 포함 → 가려지는 자리에는 아예 설 수 없다(분수대·나무 둘 다)
+       — 기존 포털 문 앞(front)·출구(exit)·스폰·BFS 도달성 전부 그대로(회귀 테스트로 확인) · TOWN_BLOCKS 에 예약 칸이 늘어난 것 외 건물 6곳·분수대 타원·나무·벤치 블록은 그대로
+     · 🔒 v2.3.0 오답 맞춤 학습·보상·Lv.2 랜덤 변형 · v2.2.2 vid·returning · v2.2.1 마이크 수리 · v2.2.0 남산·경복궁·듣기(TTS) · v2.1.0 말로 이동 · v2.0.0 100% 보존 · SW 캐시 malmunclick-v2.3.1
+
    ⚠️ 2027-01-02 수정 (v2.3.0) — 🧠 미니 서울 v2.3.0 오답 맞춤 학습(간격 반복) · 보상 차감 없음 · 🎲 Lv.2 랜덤 변형 (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
      · 🧠 src/lib/townMastery.js 신규 — 이 기기 localStorage(kcf_town_mastery_v1)에만 저장(서버 0 · IP·이름·이메일 0 · 공식 배틀링고 랭킹과 완전 분리)
        — 문제별 기록 { id, shopId, attempts, wrongCount, streak, mastered, level, lastAt, nextReviewAt, needsReview, passDay, triesToday, reviewPasses }
@@ -451,7 +464,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v2.3.0';
+const CACHE = 'malmunclick-v2.3.1';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
