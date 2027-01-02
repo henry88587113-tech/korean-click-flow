@@ -1,6 +1,13 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v2.2.2) — 🔁 live_activity 익명 방문자 ID vid · 재방문(D1+) returning · is_internal 추가 (배틀링고·읽기클릭과 같은 규칙 · ₩0 · IP·이메일 0%):
+     · vid: localStorage bl_vid 에 1번만 무작위 생성('v'+16진수 20자리 · 예 v3f9a…) — 하루가 지나도 같은 값이라 고유 방문자·재방문을 셀 수 있다
+     · returning(boolean · visit 문서에만): 이 브라우저가 오늘(KST) 이전 날에 이미 방문했으면 true (방문 날짜 bl_vdays 최근 30일 · visit 성공 HTTP 200 시 기록)
+     · is_internal(boolean · 모든 문서): 운영진·검수·로봇 → 관제탑 실사용 집계에서 뺌 (?internal=1 · Playwright webdriver · Headless UA · bl_internal='1')
+     · 하드 제외(요청 0건 · 예전 그대로): ?qa=1·?e2e=1·?robot=1·?me=1·?exclude=1 · bmn_exclude_visit=1 · localhost
+     · 기존 live_activity 필드 8개(site·event·route·device·sid·day·siteDay·bucket)+from·tz·lang·src 그대로 · 게임·미니서울로직 무손상 · SW 캐시 malmunclick-v2.2.2
+
    ⚠️ 2027-01-02 수정 (v2.2.1) — 🔧 말문클릭 마이크 P0 긴급 수리 (워드 레인·링고 매치 · ₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
      · 🌧️ 워드 레인(word-rain.html): ?lang=en|ko|... 앱 언어 연동 — UI 버튼·안내·토스트·버튼 라벨 한국어/영어 현지화(data-default-lang 하드코딩 의존 제거 · ko/en 선택기는 유지)
        — interim·오답 transcript 도 화면에 크게 `들은 말: “…” — 다시!` / `Heard: “…” — try again!` 즉시 표시
@@ -428,7 +435,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v2.2.1';
+const CACHE = 'malmunclick-v2.2.2';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
