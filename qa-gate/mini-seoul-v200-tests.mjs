@@ -73,9 +73,9 @@ const jpgSize = (file) => {
 {
   ok("① 구역 4곳 — 익선동 · 홍대 · 남산 · 경복궁", TOWN_DISTRICTS.length === 4 && TOWN_DISTRICTS.map((d) => d.id).join(",") === "iksun,hongdae,namsan,gyeongbok");
   ok("① 번호 1~4 · 이름 순서", TOWN_DISTRICTS.every((d, i) => d.no === i + 1) && TOWN_DISTRICTS.map((d) => d.name).join(",") === "익선동,홍대,남산,경복궁");
-  ok("① 익선동·홍대 = open · 남산·경복궁 = soon(곧 오픈)", TOWN_DISTRICT_MAP.iksun.status === "open" && TOWN_DISTRICT_MAP.hongdae.status === "open" && TOWN_DISTRICT_MAP.namsan.status === "soon" && TOWN_DISTRICT_MAP.gyeongbok.status === "soon");
+  ok("① v2.2.0 — 4개 구역 모두 open (남산·경복궁도 열렸다 · soon 0)", TOWN_DISTRICTS.every((d) => d.status === "open"));
   ok("① open 구역 지도 파일 존재(익선동 town-map.png · 홍대 town-map-hongdae.png)", TOWN_DISTRICTS.filter((d) => d.status === "open").every((d) => d.mapImg && exists(`public/miniroom/${d.mapImg}`)));
-  ok("① soon 구역은 지도 없음(자리만 준비)", TOWN_DISTRICTS.filter((d) => d.status === "soon").every((d) => d.mapImg === null));
+  ok("① open 구역은 모두 지도 파일 존재(익선동·홍대·남산·경복궁)", TOWN_DISTRICTS.filter((d) => d.status === "open").every((d) => d.mapImg && exists(`public/miniroom/${d.mapImg}`)));
   ok("① 기존 익선동 8곳 그대로 — TOWN_PORTALS 8 · TOWN_BUILDINGS 8 키 보존", TOWN_PORTALS.length === 8 && ["home", "bank", "cafe", "conv", "hospital", "school", "petshop", "propstore"].every((id) => TOWN_BUILDINGS[id]));
   ok("① 구역 저장 키 kcf_town_district_v1", TOWN_DISTRICT_KEY === "kcf_town_district_v1");
 
@@ -83,11 +83,11 @@ const jpgSize = (file) => {
   ok("① TownPage — 지하철 이동 스위처(🚇 지하철 이동 · town-subway-switcher · town-district-<id>)", TOWN.includes('data-testid="town-subway-switcher"') && TOWN.includes("🚇 지하철 이동") && TOWN.includes("data-testid={`town-district-${d.id}`}") && TOWN.includes("TOWN_DISTRICTS.map"));
   ok("① TownPage — 곧 오픈 안내 배지(town-district-badge-<id> · 곧 오픈) + 누르면 안내(town-district-notice)", TOWN.includes("data-testid={`town-district-badge-${d.id}`}") && TOWN.includes("곧 오픈") && TOWN.includes('data-testid="town-district-notice"'));
   ok("① TownPage — switchDistrict 로 구역 전환 · 고른 구역을 localStorage 에 기억", TOWN.includes("const switchDistrict = (d) => {") && TOWN.includes("window.localStorage.setItem(TOWN_DISTRICT_KEY, d.id)"));
-  ok("① TownPage — 지금 구역의 지도·포털·충돌·스폰을 골라 쓴다(activePortals · activeMap · activeBlocks)", TOWN.includes("const activePortals = isHongdae ? HONGDAE_PORTALS : TOWN_PORTALS") && TOWN.includes("const activeMap = isHongdae ? HONGDAE_MAP : TOWN_MAP") && TOWN.includes("const activeBlocks = isHongdae ? HONGDAE_BLOCKS : TOWN_BLOCKS"));
+  ok("① TownPage — 지금 구역의 지도·포털·충돌·스폰을 골라 쓴다(v2.2.0 DISTRICT_DATA · activePortals · activeMap · activeBlocks)", TOWN.includes("const DISTRICT_DATA = {") && TOWN.includes("const activePortals = dd.portals;") && TOWN.includes("const activeMap = dd.map;") && TOWN.includes("const activeBlocks = dd.blocks;"));
   ok("① TownPage — 걷기 루프가 구역 포털·충돌을 그대로 쓴다(portalsRef · blocksRef)", TOWN.includes("nearestPortal(posRef.current.x, posRef.current.y, portalsRef.current)") && TOWN.includes("resolveTownMove(posRef.current, { x: nx, y: ny }, { blocks: blocksRef.current })"));
   ok("① TownPage — 지도 그림 src 는 activeMap.img · data-district 표시", TOWN.includes("src={`${TOWN_ASSET_BASE}${activeMap.img}`}") && TOWN.includes("data-district={district}"));
-  ok("① TownPage — 익선동 미니 건물(TOWN_SHOPS)·오클루더(TOWN_OCCLUDERS)는 익선동 지도에서만(!isHongdae)", TOWN.includes("!isHongdae && TOWN_SHOPS.map") && TOWN.includes("!isHongdae && TOWN_OCCLUDERS.map"));
-  ok("① TownPage — 홍대 건물 입장/퇴장도 기존 공통 경로(HONGDAE_PORTAL_MAP · HONGDAE_BUILDINGS 폴백)", TOWN.includes("TOWN_PORTAL_MAP[insideId] || HONGDAE_PORTAL_MAP[insideId]") && TOWN.includes("TOWN_BUILDINGS[insideId] || HONGDAE_BUILDINGS[insideId]"));
+  ok("① TownPage — 익선동 미니 건물(TOWN_SHOPS)·오클루더(TOWN_OCCLUDERS)는 익선동 지도에서만(isIksun)", TOWN.includes("isIksun && TOWN_SHOPS.map") && TOWN.includes("isIksun && TOWN_OCCLUDERS.map"));
+  ok("① TownPage — 건물 입장/퇴장도 기존 공통 경로(구역별 portalMap · buildings)", TOWN.includes("districtData(district).portalMap[insideId]") && TOWN.includes("districtData(district).buildings[insideId]"));
 }
 
 /* ② 홍대 지도·포털 6곳 */

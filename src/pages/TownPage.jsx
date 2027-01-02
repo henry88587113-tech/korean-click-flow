@@ -28,6 +28,16 @@ import {
   HONGDAE_PORTALS,
   HONGDAE_PORTAL_MAP,
   HONGDAE_BUILDINGS,
+  NAMSAN_MAP,
+  NAMSAN_SPAWN,
+  NAMSAN_PORTALS,
+  NAMSAN_PORTAL_MAP,
+  NAMSAN_BUILDINGS,
+  GYEONGBOK_MAP,
+  GYEONGBOK_SPAWN,
+  GYEONGBOK_PORTALS,
+  GYEONGBOK_PORTAL_MAP,
+  GYEONGBOK_BUILDINGS,
   TOWN_BOUNDS,
 } from "@/data/townData";
 import { MINIROOM_CHAR_MAP, MINIROOM_PET_MAP } from "@/data/miniroomData";
@@ -56,6 +66,8 @@ import {
   TOWN_BLOCKS,
   TOWN_CHAR_MARGIN,
   HONGDAE_BLOCKS,
+  NAMSAN_BLOCKS,
+  GYEONGBOK_BLOCKS,
   clampTownPos,
   combineVector,
   nearestPortal,
@@ -90,6 +102,15 @@ import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSf
 //   · 내 미니룸(#/miniroom) 현관문으로 나와 광장에 스폰 → 조이스틱·방향키·터치로 걸어 다니며 6곳 포털 입장
 //   · 🏠 내 미니룸 · 🏦 쌀알 은행(출석·레벨·쌀알·기록) · ☕ 서울 카페 · 🏪 편의점 · 🏥 병원(한국어 롤플레잉 +15/-5🍚) · 🏫 학교(학습 게임 직통)
 //   · 100% 무료 · 서버 호출 0 · 유료 API 0 · 기존 localStorage(kcf_miniroom_v1) 상태와 100% 연동(쌀알·레벨·기록 그대로)
+
+// 🚇 v2.2.0 지하철 4개 구역(익선동·홍대·남산·경복궁) 공통 표 — 지도·스폰·포털·충돌·실내를 구역 id 로 바로 골라 쓴다
+const DISTRICT_DATA = {
+  iksun: { map: TOWN_MAP, spawn: TOWN_SPAWN, portals: TOWN_PORTALS, portalMap: TOWN_PORTAL_MAP, blocks: TOWN_BLOCKS, buildings: TOWN_BUILDINGS },
+  hongdae: { map: HONGDAE_MAP, spawn: HONGDAE_SPAWN, portals: HONGDAE_PORTALS, portalMap: HONGDAE_PORTAL_MAP, blocks: HONGDAE_BLOCKS, buildings: HONGDAE_BUILDINGS },
+  namsan: { map: NAMSAN_MAP, spawn: NAMSAN_SPAWN, portals: NAMSAN_PORTALS, portalMap: NAMSAN_PORTAL_MAP, blocks: NAMSAN_BLOCKS, buildings: NAMSAN_BUILDINGS },
+  gyeongbok: { map: GYEONGBOK_MAP, spawn: GYEONGBOK_SPAWN, portals: GYEONGBOK_PORTALS, portalMap: GYEONGBOK_PORTAL_MAP, blocks: GYEONGBOK_BLOCKS, buildings: GYEONGBOK_BUILDINGS },
+};
+const districtData = (id) => DISTRICT_DATA[id] || DISTRICT_DATA.iksun;
 
 const TOWN_CSS = `
 @keyframes kcfMrBreathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.02); } }
@@ -199,6 +220,8 @@ export default function TownPage() {
   const [voiceTarget, setVoiceTarget] = useState(null); // 걸어가고 있는 포털(안내용)
   const [voiceNotice, setVoiceNotice] = useState(null); // { kind, text, sub, id } 잠깐 뜨는 말풍선
   const [voiceArriveKey, setVoiceArriveKey] = useState(0); // 도착 신호
+  // 🔊 v2.2.0 듣기(TTS) 안내 토스트 — 기기에 한국어 음성이 없거나 speechSynthesis 가 실패하면 잠깐 뜬다
+  const [ttsNotice, setTtsNotice] = useState("");
   // 🐶 v1.3.0 지금 따라다니는 강아지(동행 중) — state 가 바뀔 때마다 다시 계산
   const activePetId = state && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? state.activePet : null;
   const activePetDef = activePetId ? MINIROOM_PET_MAP[activePetId] || null : null;
@@ -234,20 +257,37 @@ export default function TownPage() {
   const voiceTimerRef = useRef(null);
   const voiceNoticeTimer = useRef(null);
   const voiceRetryRef = useRef(0);
+  const ttsNoticeTimer = useRef(null);
   const afterDistrictSwitchRef = useRef(null); // 구역 전환 직후 이어서 할 일(말로 이동)
   const keysRef = useWalkKeys(mode === "map");
   // 🚇 v2.0.0 지금 구역의 지도·포털·충돌·스폰 — 익선동 데이터(TOWN_*)는 그대로 두고 구역별로 골라 쓴다
-  const isHongdae = district === "hongdae";
+  const dd = districtData(district);
+  const isIksun = district === "iksun";
   const activeDistrict = TOWN_DISTRICT_MAP[district] || TOWN_DISTRICTS[0];
-  const activeMap = isHongdae ? HONGDAE_MAP : TOWN_MAP;
-  const activeSpawn = isHongdae ? HONGDAE_SPAWN : TOWN_SPAWN;
-  const activePortals = isHongdae ? HONGDAE_PORTALS : TOWN_PORTALS;
-  const activePortalMap = isHongdae ? HONGDAE_PORTAL_MAP : TOWN_PORTAL_MAP;
-  const activeBlocks = isHongdae ? HONGDAE_BLOCKS : TOWN_BLOCKS;
+  const activeMap = dd.map;
+  const activeSpawn = dd.spawn;
+  const activePortals = dd.portals;
+  const activePortalMap = dd.portalMap;
+  const activeBlocks = dd.blocks;
   const portalsRef = useRef(activePortals);
   portalsRef.current = activePortals;
   const blocksRef = useRef(activeBlocks);
   blocksRef.current = activeBlocks;
+
+  // 🔊 v2.2.0 듣기(TTS) 안내 — speakKorean 이 보내는 kcf-tts-notice 를 받아 짧은 토스트로 보여 준다
+  useEffect(() => {
+    const onTtsNotice = (ev) => {
+      const msg = String((ev && ev.detail) || "기기 한국어 음성(TTS)이 꺼져 있어요");
+      setTtsNotice(msg);
+      if (ttsNoticeTimer.current) clearTimeout(ttsNoticeTimer.current);
+      ttsNoticeTimer.current = setTimeout(() => setTtsNotice(""), 2800);
+    };
+    window.addEventListener("kcf-tts-notice", onTtsNotice);
+    return () => {
+      window.removeEventListener("kcf-tts-notice", onTtsNotice);
+      if (ttsNoticeTimer.current) clearTimeout(ttsNoticeTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     const loaded = loadMiniroomState();
@@ -263,6 +303,7 @@ export default function TownPage() {
       if (petHappyTimer.current) clearTimeout(petHappyTimer.current);
       if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
       if (voiceNoticeTimer.current) clearTimeout(voiceNoticeTimer.current);
+      if (ttsNoticeTimer.current) clearTimeout(ttsNoticeTimer.current);
       try {
         voiceRecRef.current?.stop?.();
       } catch {
@@ -274,7 +315,8 @@ export default function TownPage() {
   // 🔧 v1.3.2 상단 바 잘림 수리 — 실내(풀블리드)에 있는 동안 문서 스크롤을 잠그고 맨 위로 올린다.
   //   · 화면이 스크롤된 채 fixed 오버레이가 뜨면 안드로이드 웹뷰·브라우저 주소창 전환 순간에 상단 바가 위로 잘려 보였다
   useEffect(() => {
-    if (mode !== "inside" || !(insideId && TOWN_BUILDINGS[insideId] && TOWN_BUILDINGS[insideId].full)) return undefined;
+    const insideB = insideId ? districtData(district).buildings[insideId] : null;
+    if (mode !== "inside" || !(insideB && insideB.full)) return undefined;
     if (typeof document === "undefined") return undefined;
     const html = document.documentElement;
     const prevHtml = html.style.overflow;
@@ -290,7 +332,7 @@ export default function TownPage() {
       html.style.overflow = prevHtml;
       document.body.style.overflow = prevBody;
     };
-  }, [mode, insideId]);
+  }, [mode, insideId, district]);
 
   // 🚪 문으로 막 들어왔을 때: 도착 페이드가 끝나면 오버레이를 치운다 (현관 앞 스폰)
   useEffect(() => {
@@ -453,7 +495,7 @@ export default function TownPage() {
           if (voicePathRef.current) {
             // 🎤 말로 이동 중 벽에 걸리면 지금 자리에서 경로를 한 번만 다시 찾는다
             const vp = voiceTargetRef.current;
-            const vBlocks = portalsRef.current === HONGDAE_PORTALS ? HONGDAE_BLOCKS : TOWN_BLOCKS;
+            const vBlocks = blocksRef.current;
             voiceRetryRef.current += 1;
             const retry = vp && voiceRetryRef.current <= 2 ? findTownPath(posRef.current, vp.front, { blocks: vBlocks, margin: TOWN_CHAR_MARGIN, bounds: TOWN_BOUNDS }) : null;
             if (retry && retry.length) {
@@ -620,13 +662,13 @@ export default function TownPage() {
     if (!d) return;
     sfx("tap");
     if (d.status !== "open") {
-      setDistrictNotice(`${d.emoji} ${d.name}은(는) 곧 오픈해요! 지금은 1. 익선동 · 2. 홍대를 걸어 다닐 수 있어요 🚧`);
+      setDistrictNotice(`${d.emoji} ${d.name}은(는) 곧 오픈해요! 지금은 1. 익선동 · 2. 홍대 · 3. 남산 · 4. 경복궁을 걸어 다닐 수 있어요 🚧`);
       return;
     }
     if (d.id === district) return;
     setDistrictNotice("");
     clearVoiceWalk();
-    const nextSpawn = d.id === "hongdae" ? HONGDAE_SPAWN : TOWN_SPAWN;
+    const nextSpawn = districtData(d.id).spawn;
     runDoorFx(
       { emoji: "🚇", label: `지하철 이동 · ${d.name}` },
       () => {
@@ -661,7 +703,7 @@ export default function TownPage() {
 
   const exitInside = () => {
     clearVoiceWalk();
-    const p = TOWN_PORTAL_MAP[insideId] || HONGDAE_PORTAL_MAP[insideId];
+    const p = districtData(district).portalMap[insideId];
     const ex = (p && p.exit) || TOWN_SPAWN;
     runDoorFx(
       { emoji: p ? p.emoji : "🚪", label: "마을로 나가기" },
@@ -721,7 +763,7 @@ export default function TownPage() {
       switchDistrict(d);
       return;
     }
-    const portals = cmd.district === "hongdae" ? HONGDAE_PORTAL_MAP : TOWN_PORTAL_MAP;
+    const portals = districtData(cmd.district).portalMap;
     const portal = portals[cmd.placeId];
     if (!portal) {
       showVoiceNotice("unknown", VOICE_UNKNOWN_MESSAGE, "", 2600);
@@ -749,7 +791,7 @@ export default function TownPage() {
   // 말로 이동 시작 — 지금 자리에서 목표 건물 문 앞까지 BFS 경로를 만들어 기존 걷기 루프에 맡긴다
   const beginVoiceWalk = (portal, distId, fromPos) => {
     if (!portal || !portal.front) return;
-    const blocks = distId === "hongdae" ? HONGDAE_BLOCKS : TOWN_BLOCKS;
+    const blocks = districtData(distId).blocks;
     const path = findTownPath(fromPos || posRef.current, portal.front, {
       blocks,
       margin: TOWN_CHAR_MARGIN,
@@ -995,7 +1037,7 @@ export default function TownPage() {
   // 🔍 v1.3.2 자유 탐험 — 접기 상태에서 물건·시설을 톡 눌러 따라 말하기에 성공하면 하루 1번 +5🍚
   //   · 쌀알은 기존 kcf_miniroom_v1 생활 재화로만 적립(공식 랭킹과 분리) · 0 아래로 내려가지 않는다
   const handleExploreReward = (spot) => {
-    const b = mode === "inside" && insideId ? TOWN_BUILDINGS[insideId] || HONGDAE_BUILDINGS[insideId] : null;
+    const b = mode === "inside" && insideId ? districtData(district).buildings[insideId] : null;
     if (!b || !spot || !spot.id) return { ok: false, reason: "nobuilding" };
     const key = exploreSpotKey(b.id, spot.id);
     const r = rewardExploreSpot(stateRef.current, today, key, b.emoji, b.name, `${spot.name} ${spot.label}`);
@@ -1018,8 +1060,8 @@ export default function TownPage() {
   const charDef = MINIROOM_CHAR_MAP[safeState.char] || MINIROOM_CHAR_MAP["char-hanbok"];
   // 🔍 오늘 이미 보상받은 물건 키 목록(하루가 지나면 자동으로 비워진다)
   const exploreDoneKeys = exploreStatus(safeState, today).got;
-  const nearPortal = nearId ? activePortalMap[nearId] || TOWN_PORTAL_MAP[nearId] || HONGDAE_PORTAL_MAP[nearId] : null;
-  const inside = insideId ? TOWN_BUILDINGS[insideId] || HONGDAE_BUILDINGS[insideId] : null;
+  const nearPortal = nearId ? activePortalMap[nearId] || null : null;
+  const inside = insideId ? districtData(district).buildings[insideId] || null : null;
   // v1.1.99 — 풀블리드 9:16 배경이 있는 건물(서울 카페·쌀알 은행·편의점·병원)은 화면 가득 오버레이로 띄운다
   const fullInside = mode === "inside" && inside && inside.full ? inside : null;
   const bodyClass = walking
@@ -1179,7 +1221,7 @@ export default function TownPage() {
             />
 
             {/* 🏪 v1.3.0 강아지샵·소품가게 미니 건물 2장 — 익선동 지도에만 얹는다(홍대 지도는 건물이 그림 안에 있다) */}
-            {!isHongdae && TOWN_SHOPS.map((s) => (
+            {isIksun && TOWN_SHOPS.map((s) => (
               <img
                 key={s.id}
                 src={`${TOWN_ASSET_BASE}${s.img}`}
@@ -1200,7 +1242,7 @@ export default function TownPage() {
 
             {/* 🎭 v1.1.98 앞·뒤 가림(깊이 정렬) — 분수대·벚꽃 나무를 지도 위에 한 겹 더 얹어 두고,
                 캐릭터가 그 뒤(y가 작음)로 가면 소품이 캐릭터를 가린다(z-index = 발밑 y) */}
-            {!isHongdae && TOWN_OCCLUDERS.map((o) => (
+            {isIksun && TOWN_OCCLUDERS.map((o) => (
               <img
                 key={o.id}
                 src={`${TOWN_ASSET_BASE}${o.img}`}
@@ -1555,7 +1597,7 @@ export default function TownPage() {
                   </button>
                 </form>
                 <div data-testid="town-voice-chips" className="mt-1.5 flex flex-wrap gap-1">
-                  {[{ id: "iksun", name: "익선동", label: "🏘️ 익선동" }, { id: "hongdae", name: "홍대", label: "🎸 홍대" }].map((d) => (
+                  {TOWN_DISTRICTS.filter((d) => d.status === "open").map((d) => ({ id: d.id, name: d.name, label: `${d.emoji} ${d.name}` })).map((d) => (
                     <button
                       key={d.id}
                       type="button"
@@ -2109,6 +2151,18 @@ export default function TownPage() {
 
       {/* ── 🚪 문 전환 연출 (페이드 + 살짝 확대) ─────────────────────────── */}
       <DoorTransition fx={doorFx} />
+
+      {/* 🔊 v2.2.0 듣기(TTS) 안내 토스트 — 기기 한국어 음성이 없을 때만 잠깐 뜬다 */}
+      {ttsNotice ? (
+        <div
+          data-testid="town-tts-notice"
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-[86px] left-1/2 z-[9000] w-max max-w-[90vw] -translate-x-1/2 rounded-2xl border-2 border-amber-300 bg-amber-50/95 px-3 py-2 text-center text-[12px] font-black leading-snug text-amber-900 shadow-[0_10px_22px_-12px_rgba(15,23,42,0.6)] backdrop-blur"
+        >
+          🔇 {ttsNotice}
+        </div>
+      ) : null}
 
       {/* ── 레벨 업 축하 모션 ── */}
       {celebrate ? (

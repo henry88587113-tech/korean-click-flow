@@ -1349,15 +1349,30 @@ export const TOWN_BUILDINGS = {
 //   · 홍대 실내 6장(full-hongdae-*.jpg · 720×1280) · 지도 1장(town-map-hongdae.png · 768×1024) — images CLI 1회 정적 생성 · 추가 비용 ₩0
 // ═══════════════════════════════════════════════════════════════════════════
 
-// 🚇 지하철 노선도처럼 1줄 탭으로 구역을 고른다 — 남산·경복궁은 자리만 준비(곧 오픈)
+// 🚇 지하철 노선도처럼 1줄 탭으로 구역을 고른다 — v2.2.0 부터 4개 구역 모두 열렸다(곧 오픈 배지 없음)
 export const TOWN_DISTRICTS = [
   { id: 'iksun', no: 1, name: '익선동', emoji: '🏘️', status: 'open', mapImg: 'town-map.png', sub: '한옥 골목 · 8곳' },
   { id: 'hongdae', no: 2, name: '홍대', emoji: '🎸', status: 'open', mapImg: 'town-map-hongdae.png', sub: '버스킹·쇼핑·먹거리 · 6곳' },
-  { id: 'namsan', no: 3, name: '남산', emoji: '🗼', status: 'soon', mapImg: null, sub: '곧 오픈' },
-  { id: 'gyeongbok', no: 4, name: '경복궁', emoji: '🏯', status: 'soon', mapImg: null, sub: '곧 오픈' },
+  { id: 'namsan', no: 3, name: '남산', emoji: '🗼', status: 'open', mapImg: 'town-map-namsan.png', sub: 'N서울타워·산책길 · 6곳' },
+  { id: 'gyeongbok', no: 4, name: '경복궁', emoji: '🏯', status: 'open', mapImg: 'town-map-gyeongbok.png', sub: '궁궐·한복·찻집 · 6곳' },
 ];
 export const TOWN_DISTRICT_MAP = Object.fromEntries(TOWN_DISTRICTS.map((d) => [d.id, d]));
 export const TOWN_DISTRICT_KEY = 'kcf_town_district_v1';
+
+// 🗼🏯 v2.2.0 남산 · 경복궁 — 새 구역 데이터는 src/data/townSeoulV22.js 에 따로 두고 여기서 그대로 다시 내보낸다
+//   (기존 익선동 TOWN_* · 홍대 HONGDAE_* 데이터는 한 글자도 건드리지 않는다)
+export {
+  NAMSAN_MAP,
+  NAMSAN_SPAWN,
+  NAMSAN_PORTALS,
+  NAMSAN_PORTAL_MAP,
+  NAMSAN_BUILDINGS,
+  GYEONGBOK_MAP,
+  GYEONGBOK_SPAWN,
+  GYEONGBOK_PORTALS,
+  GYEONGBOK_PORTAL_MAP,
+  GYEONGBOK_BUILDINGS,
+} from './townSeoulV22.js';
 
 // 🗺️ 홍대 지도 — 익선동과 같은 768×1024(3:4) · 같은 A안 파스텔 픽셀 화풍
 export const HONGDAE_MAP = { img: 'town-map-hongdae.png', w: 768, h: 1024 };

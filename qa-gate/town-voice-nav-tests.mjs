@@ -13,14 +13,20 @@ import { fileURLToPath } from "node:url";
 import {
   TOWN_PORTALS,
   HONGDAE_PORTALS,
+  NAMSAN_PORTALS,
+  GYEONGBOK_PORTALS,
   TOWN_PORTAL_MAP,
   HONGDAE_PORTAL_MAP,
+  NAMSAN_PORTAL_MAP,
+  GYEONGBOK_PORTAL_MAP,
   TOWN_SPAWN,
   HONGDAE_SPAWN,
   TOWN_BOUNDS,
   TOWN_DISTRICT_MAP,
   TOWN_BUILDINGS,
   HONGDAE_BUILDINGS,
+  NAMSAN_BUILDINGS,
+  GYEONGBOK_BUILDINGS,
 } from "../src/data/townData.js";
 import * as T from "../src/lib/town.js";
 import * as MR from "../src/lib/miniroom.js";
@@ -38,9 +44,9 @@ const ok = (name, cond, detail = "") => {
 
 /* ① 음성 명령 파서 */
 {
-  ok("① 말로 이동 대상 14곳 — 익선동 8 + 홍대 6", V.VOICE_PLACES.length === 14 && V.VOICE_PLACES.map((p) => p.id).join(",") === "home,cafe,conv,bank,hospital,school,petshop,propstore,hdclothes,hdtteok,hdkpop,hdbusking,hdsalon,hdsubway");
-  ok("① 14곳 모두 실제 포털과 이름·이모지·구역 일치", V.VOICE_PLACES.every((p) => { const portal = (p.district === "hongdae" ? HONGDAE_PORTAL_MAP : TOWN_PORTAL_MAP)[p.id]; return portal && portal.name === p.name && portal.emoji === p.emoji; }));
-  ok("① 익선동 8곳 · 홍대 6곳 구역 분배", V.VOICE_PLACES.filter((p) => p.district === "iksun").length === 8 && V.VOICE_PLACES.filter((p) => p.district === "hongdae").length === 6);
+  ok("① v2.2.0 말로 이동 대상 26곳 — 익선동 8 + 홍대 6 + 남산 6 + 경복궁 6", V.VOICE_PLACES.length === 26 && V.VOICE_PLACES.map((p) => p.id).join(",") === "home,cafe,conv,bank,hospital,school,petshop,propstore,hdclothes,hdtteok,hdkpop,hdbusking,hdsalon,hdsubway,namsan_tower,namsan_cablecar,namsan_lock,namsan_dongas,namsan_pavilion,namsan_gift,gyeongbok_photo,gyeongbok_geunjeongjeon,gyeongbok_guard,gyeongbok_hanbok,gyeongbok_teahouse,gyeongbok_hangwa");
+  ok("① 26곳 모두 실제 포털과 이름·이모지·구역 일치", V.VOICE_PLACES.every((p) => { const portal = (p.district === "hongdae" ? HONGDAE_PORTAL_MAP : p.district === "namsan" ? NAMSAN_PORTAL_MAP : p.district === "gyeongbok" ? GYEONGBOK_PORTAL_MAP : TOWN_PORTAL_MAP)[p.id]; return portal && portal.name === p.name && portal.emoji === p.emoji; }));
+  ok("① 익선동 8곳 · 홍대 6곳 구역 분배", V.VOICE_PLACES.filter((p) => p.district === "iksun").length === 8 && V.VOICE_PLACES.filter((p) => p.district === "hongdae").length === 6 && V.VOICE_PLACES.filter((p) => p.district === "namsan").length === 6 && V.VOICE_PLACES.filter((p) => p.district === "gyeongbok").length === 6);
 
   const ALIASES = {
     home: ["내 방", "집", "미니룸"],
@@ -132,7 +138,7 @@ const ok = (name, cond, detail = "") => {
   }
   ok("① 안내 문구 — \"잘 못 들었어요! 예: '서울 카페 가자'\"", V.VOICE_UNKNOWN_MESSAGE === "잘 못 들었어요! 예: '서울 카페 가자'");
   ok("① 듣는 중 예시 — \"서울 카페 가자!\"", V.VOICE_LISTEN_EXAMPLE === "서울 카페 가자!");
-  ok("① 모든 14곳 포털이 말로 이동 목록에 포함", V.VOICE_PLACE_IDS.length === 14 && [...TOWN_PORTALS, ...HONGDAE_PORTALS].every((p) => V.VOICE_PLACES.some((v) => v.id === p.id)));
+  ok("① 모든 26곳 포털이 말로 이동 목록에 포함", V.VOICE_PLACE_IDS.length === 26 && [...TOWN_PORTALS, ...HONGDAE_PORTALS, ...NAMSAN_PORTALS, ...GYEONGBOK_PORTALS].every((p) => V.VOICE_PLACES.some((v) => v.id === p.id)));
 }
 
 /* ② BFS 경로 + 실제 걷기 규칙 시뮬레이션 */
@@ -226,7 +232,7 @@ const ok = (name, cond, detail = "") => {
   ok("③ 날짜가 바뀌면 어제 보상 기록은 빈 목록(voiceStatus)", V.voiceStatus(r3.state, DAY2).got.length === 0 && V.voiceStatus(r3.state, DAY).got.length === 2);
   const r4 = V.rewardVoiceNav(r3.state, DAY2, "cafe", "☕", "서울 카페", "🎤 말로 이동");
   ok("③ 다음 날 같은 장소 다시 +5🍚 (got 은 새 날짜로 리셋)", r4.ok && r4.state.rice === s0.rice + 15 && r4.state.voiceNav.day === DAY2 && r4.state.voiceNav.got.join(",") === "cafe");
-  ok("③ 장소마다 하루 1회 — 14곳 전부 각각 +5🍚", (() => { let st = MR.defaultState(); let cnt = 0; for (const p of V.VOICE_PLACES) { const r = V.rewardVoiceNav(st, DAY, p.id, p.emoji, p.name, "🎤 말로 이동"); if (r.ok) { cnt += 1; st = r.state; } } const again = V.rewardVoiceNav(st, DAY, "cafe", "☕", "서울 카페", "🎤 말로 이동"); return cnt === 14 && again.ok === false && st.rice === MR.MINIROOM_INITIAL_RICE + 70; })());
+  ok("③ 장소마다 하루 1회 — 26곳 전부 각각 +5🍚", (() => { let st = MR.defaultState(); let cnt = 0; for (const p of V.VOICE_PLACES) { const r = V.rewardVoiceNav(st, DAY, p.id, p.emoji, p.name, "🎤 말로 이동"); if (r.ok) { cnt += 1; st = r.state; } } const again = V.rewardVoiceNav(st, DAY, "cafe", "☕", "서울 카페", "🎤 말로 이동"); return cnt === 26 && again.ok === false && st.rice === MR.MINIROOM_INITIAL_RICE + 130; })());
   ok("③ 빈 장소 id 는 보상 거부", V.rewardVoiceNav(s0, DAY, "", "🎤", "?", "x").ok === false);
 
   // localStorage 격리 — 기존 kcf_miniroom_v1 키 하나에만 저장 · 딴 키 0
@@ -264,7 +270,7 @@ const ok = (name, cond, detail = "") => {
   ok("④ 도착 — \"○○ 도착! 🎉\" 안내 + 장소별 +5🍚 + 0.35초 문 전환 자동 입장(enterPortal)", TOWN.includes("${portal.name} 도착! 🎉") && TOWN.includes("rewardVoiceNav(stateRef.current, today, portal.id, portal.emoji, portal.name") && TOWN.includes("setTimeout(() => {") && TOWN.includes("enterPortal(portal);"));
   ok("④ 걷는 동안 — 기존 4방향 걷기 스프라이트·그림자·강아지 루프 그대로(showFrame·paintChar·sampleTrail 유지)", TOWN.includes("showFrame(dir, walkColAt(now - walkStartRef.current))") && TOWN.includes("paintChar(mv.x, mv.y, now)") && TOWN.includes("sampleTrail(petTrailRef.current, now, PET_FOLLOW_DELAY_MS)"));
   ok("④ 손으로 조이스틱을 밀거나 바닥을 터치하면 말로 이동 중지", TOWN.includes("if (voicePathRef.current) {\n          // 🎤 손으로 조이스틱을 밀면 말로 이동은 멈춘다") && TOWN.includes("if (voicePathRef.current) clearVoiceWalk();"));
-  ok("④ v2.0.0 무손상 — 익선동 8곳 · 홍대 6곳 · 지하철 4탭 · 내 방 3개(roomPlaced) · 아바타 1.41배", TOWN.includes("TOWN_DISTRICTS.map((d) => {") && TOWN.includes("HONGDAE_PORTALS : TOWN_PORTALS") && TOWN.includes("HONGDAE_BUILDINGS[insideId]") && TOWN.includes("activeMap.img") && TOWN.includes("data-testid={`town-district-${d.id}`}") && src("lib/miniroom.js").includes("clampPropToFloor") && T.townCharHeightPct(92) === 7.7);
+  ok("④ v2.0.0 무손상 — 익선동 8곳 · 홍대 6곳 · 지하철 4탭 · 내 방 3개(roomPlaced) · 아바타 1.41배", TOWN.includes("TOWN_DISTRICTS.map((d) => {") && TOWN.includes("const activePortals = dd.portals;") && TOWN.includes("districtData(district).buildings[insideId]") && TOWN.includes("activeMap.img") && TOWN.includes("data-testid={`town-district-${d.id}`}") && src("lib/miniroom.js").includes("clampPropToFloor") && T.townCharHeightPct(92) === 7.7);
   ok("④ 기존 배지·문 z-index·발광 힌트·입장 버튼 그대로", TOWN.includes("z-[3000]") && TOWN.includes("zIndex: TOWN_PORTAL_Z") && TOWN.includes("zIndex: TOWN_DOOR_LEAK_Z") && TOWN.includes('data-testid="town-enter-btn"') && TOWN.includes("kcf-town-pulse"));
   ok("④ 말로 이동 중엔 [입장] 버튼이 조이스틱·가자 버튼 위(bottom-[100px]) — 겹침 0", TOWN.includes("kcf-town-pulse absolute bottom-[100px] left-1/2 z-[5000]"));
   ok("④ TownPage — 금지어 0 (e스포츠·국가공인·취업 보장·누구나 무료·과금 0원·도토리)", !/e스포츠|국가공인|취업\s*보장|누구나\s*무료|과금\s*0원|도토리|🌰|acorn/i.test(TOWN));
@@ -275,12 +281,12 @@ const ok = (name, cond, detail = "") => {
 /* ⑤ SW malmunclick-v2.1.0 · 안전 원칙 */
 {
   const SW = read("public/sw.js");
-  ok("⑤ SW 캐시 malmunclick-v2.1.0", SW.includes("const CACHE = 'malmunclick-v2.1.0';"));
+  ok("⑤ SW 캐시 malmunclick-v2.2.0 (v2.1.0 기능은 v2.2.0 에 포함)", SW.includes("const CACHE = 'malmunclick-v2.2.0';"));
   ok("⑤ SW v2.1.0 변경 주석 — 말로 이동 · 🎤 가자! · townVoiceNav · voiceNav · BFS · malmunclick-v2.1.0", SW.includes("(v2.1.0)") && SW.includes("말로 이동") && SW.includes("가자!") && SW.includes("townVoiceNav") && SW.includes("voiceNav") && SW.includes("BFS") && SW.includes("malmunclick-v2.1.0"));
   ok("⑤ SW 이전 버전 주석 보존 — (v2.0.0)(v1.3.2)(v1.3.1)(v1.3.0)", ["(v2.0.0)", "(v1.3.2)", "(v1.3.1)", "(v1.3.0)"].every((v) => SW.includes(v)));
   ok("⑤ SW CORE 그대로 — mini-seoul/ · manifest · 아이콘", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'"));
-  ok("⑤ 구역 2곳(익선동·홍대) open · 남산·경복궁 soon — 말로 이동 대상 아님", TOWN_DISTRICT_MAP.iksun.status === "open" && TOWN_DISTRICT_MAP.hongdae.status === "open" && TOWN_DISTRICT_MAP.namsan.status === "soon" && V.parseTownVoiceCommand("남산 가자") === null);
-  ok("⑤ 음성 명령으로 갈 수 있는 14곳 모두 건물 데이터 존재", TOWN_PORTALS.every((p) => TOWN_BUILDINGS[p.id]) && HONGDAE_PORTALS.every((p) => HONGDAE_BUILDINGS[p.id]));
+  ok("⑤ v2.2.0 — 구역 4곳(익선동·홍대·남산·경복궁) 모두 open · '남산 가자' → 남산 구역", TOWN_DISTRICT_MAP.iksun.status === "open" && TOWN_DISTRICT_MAP.hongdae.status === "open" && TOWN_DISTRICT_MAP.namsan.status === "open" && TOWN_DISTRICT_MAP.gyeongbok.status === "open" && (V.parseTownVoiceCommand("남산 가자") || {}).district === "namsan");
+  ok("⑤ 음성 명령으로 갈 수 있는 26곳 모두 건물 데이터 존재", TOWN_PORTALS.every((p) => TOWN_BUILDINGS[p.id]) && HONGDAE_PORTALS.every((p) => HONGDAE_BUILDINGS[p.id]) && NAMSAN_PORTALS.every((p) => NAMSAN_BUILDINGS[p.id]) && GYEONGBOK_PORTALS.every((p) => GYEONGBOK_BUILDINGS[p.id]));
 }
 
 if (fails.length) {

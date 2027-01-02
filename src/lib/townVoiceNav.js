@@ -14,8 +14,12 @@
 import {
   TOWN_PORTALS,
   HONGDAE_PORTALS,
+  NAMSAN_PORTALS,
+  GYEONGBOK_PORTALS,
   TOWN_PORTAL_MAP,
   HONGDAE_PORTAL_MAP,
+  NAMSAN_PORTAL_MAP,
+  GYEONGBOK_PORTAL_MAP,
   TOWN_DISTRICT_MAP,
   TOWN_BOUNDS,
 } from '../data/townData.js';
@@ -27,10 +31,12 @@ export const VOICE_GOT_MAX = 60;
 export const VOICE_UNKNOWN_MESSAGE = "잘 못 들었어요! 예: '서울 카페 가자'";
 export const VOICE_LISTEN_EXAMPLE = '서울 카페 가자!';
 
-const portalOf = (id) => TOWN_PORTAL_MAP[id] || HONGDAE_PORTAL_MAP[id] || null;
+const portalOf = (id) => TOWN_PORTAL_MAP[id] || HONGDAE_PORTAL_MAP[id] || NAMSAN_PORTAL_MAP[id] || GYEONGBOK_PORTAL_MAP[id] || null;
 const districtName = (id) => (TOWN_DISTRICT_MAP[id] && TOWN_DISTRICT_MAP[id].name) || id;
+// 모든 구역의 포털을 한 곳에 모은 목록 — 말로 이동 대상
+const ALL_PORTALS = [...TOWN_PORTALS, ...HONGDAE_PORTALS, ...NAMSAN_PORTALS, ...GYEONGBOK_PORTALS];
 
-// ── 장소 14곳(익선동 8 + 홍대 6) — 이름·동의어 ───────────────────────────────
+// ── 장소 26곳(익선동 8 + 홍대 6 + 남산 6 + 경복궁 6) — 이름·동의어 ──────
 //   · aliases 는 짧은 것부터 길어도 된다 — 가장 긴 키워드가 이긴다.
 //   · 한 글자 키워드("집" · "옷" · "역")는 낱말 첫 글자로만 맞춘다("집에 가자" ✓ · "지역" ✗).
 const RAW_PLACES = [
@@ -50,6 +56,20 @@ const RAW_PLACES = [
   { id: 'hdbusking', district: 'hongdae', aliases: ['버스킹 광장', '버스킹', '공연'] },
   { id: 'hdsalon', district: 'hongdae', aliases: ['미용실', '머리'] },
   { id: 'hdsubway', district: 'hongdae', aliases: ['홍대입구역', '홍대역', '지하철역', '지하철', '역'] },
+  // 🗼 남산 6곳 (v2.2.0)
+  { id: 'namsan_tower', district: 'namsan', aliases: ['N서울타워', 'N서울 타워', '남산타워', '남산 타워', '서울타워', '서울 타워', '타워', '전망대'] },
+  { id: 'namsan_cablecar', district: 'namsan', aliases: ['케이블카', '남산 케이블카', '케이블 카'] },
+  { id: 'namsan_lock', district: 'namsan', aliases: ['사랑의 자물쇠', '사랑의자물쇠', '자물쇠', '러브락'] },
+  { id: 'namsan_dongas', district: 'namsan', aliases: ['남산 돈가스', '남산돈가스', '돈가스', '돈까스', '돈가스집'] },
+  { id: 'namsan_pavilion', district: 'namsan', aliases: ['팔각정 전망대', '팔각정전망대', '팔각정', '정자'] },
+  { id: 'namsan_gift', district: 'namsan', aliases: ['타워 기념품샵', '타워 기념품', '기념품샵', '기념품'] },
+  // 🏯 경복궁 6곳 (v2.2.0)
+  { id: 'gyeongbok_photo', district: 'gyeongbok', aliases: ['광화문 포토존', '광화문포토존', '광화문', '포토존'] },
+  { id: 'gyeongbok_geunjeongjeon', district: 'gyeongbok', aliases: ['근정전', '근정전 왕좌'] },
+  { id: 'gyeongbok_guard', district: 'gyeongbok', aliases: ['수문장 교대식', '수문장교대식', '수문장', '교대식'] },
+  { id: 'gyeongbok_hanbok', district: 'gyeongbok', aliases: ['궁중 한복방', '궁중한복방', '한복방', '한복 대여', '한복대여', '한복'] },
+  { id: 'gyeongbok_teahouse', district: 'gyeongbok', aliases: ['전통 찻집', '전통찻집', '찻집', '전통차', '다실'] },
+  { id: 'gyeongbok_hangwa', district: 'gyeongbok', aliases: ['궁중 한과방', '궁중한과방', '한과방', '한과', '약과'] },
 ];
 
 export const VOICE_PLACES = RAW_PLACES.map((p) => {
@@ -63,14 +83,17 @@ export const VOICE_PLACES = RAW_PLACES.map((p) => {
   };
 });
 
-// ── 구역 전환(지하철) — "홍대 가자" → 홍대, "익선동 가자" → 익선동 ─────────────
+// ── 구역 전환(지하철) — "홍대 가자" → 홍대, "남산 가자" → 남산, "경복궁 가자" → 경복궁 ─────
+const DISTRICT_EMOJI = { iksun: '🏘️', hongdae: '🎸', namsan: '🗼', gyeongbok: '🏯' };
 export const VOICE_DISTRICTS = [
   { id: 'iksun', aliases: ['익선동', '익선'] },
   { id: 'hongdae', aliases: ['홍대', '홍대거리', '홍대앞'] },
+  { id: 'namsan', aliases: ['남산', '남산동', '남산공원'] },
+  { id: 'gyeongbok', aliases: ['경복궁', '경복궁역', '궁궐', '고궁'] },
 ].map((d) => ({
   id: d.id,
   name: districtName(d.id),
-  emoji: d.id === 'hongdae' ? '🎸' : '🏘️',
+  emoji: DISTRICT_EMOJI[d.id] || '🚇',
   aliases: [...d.aliases],
 }));
 
@@ -300,5 +323,5 @@ export function rewardVoiceNav(state, today, placeId, emoji, placeName, label) {
   };
 }
 
-// 익선동·홍대 포털이 모두 말로 이동 대상인지 확인(테스트·문서용)
-export const VOICE_PLACE_IDS = [...TOWN_PORTALS, ...HONGDAE_PORTALS].map((p) => p.id);
+// 익선동·홍대·남산·경복궁 포털이 모두 말로 이동 대상인지 확인(테스트·문서용)
+export const VOICE_PLACE_IDS = ALL_PORTALS.map((p) => p.id);

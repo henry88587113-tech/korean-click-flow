@@ -85,6 +85,44 @@ export const HONGDAE_BLOCKS = [
   { id: 'hdsalon', kind: 'rect', x1: 6, y1: 49.5, x2: 35, y2: 64.5 },
   { id: 'hdsubway', kind: 'rect', x1: 28, y1: 69.5, x2: 66, y2: 86.5 },
   { id: 'hdbusking-stage', kind: 'ellipse', x: 85.5, y: 59.5, rx: 10, ry: 4.5 },
+  // 🚇 v2.2.0 홍대 랜드마크 — 왼쪽 아래 9번출구 스타일 아치(빨간 벽돌 기둥) 안으로는 못 걸어 들어간다
+  { id: 'hongdae-arch', kind: 'rect', x1: 8, y1: 80.5, x2: 39.5, y2: 99.9 },
+];
+
+// 🗼 v2.2.0 남산 동네 — 같은 지도(768×1024 · 3:4) 기준 충돌 블록
+//   · 건물 5곳(타워·팔각정·돈가스·기념품샵·케이블카) + 광장 화단·벤치·나무 둥치
+//   · 문 앞(front)은 모두 블록 밖 · 출구(exit)는 포털 반경 밖 · BFS 도달 검증(qa-gate/mini-seoul-v220-tests.mjs)
+export const NAMSAN_BLOCKS = [
+  { id: 'namsan-tower', kind: 'rect', x1: 33, y1: 30, x2: 52, y2: 39.5 },
+  { id: 'namsan-pavilion', kind: 'rect', x1: 58, y1: 26, x2: 75.5, y2: 44 },
+  { id: 'namsan-dongas', kind: 'rect', x1: 62, y1: 52, x2: 95, y2: 69.5 },
+  { id: 'namsan-gift', kind: 'rect', x1: 43, y1: 53.5, x2: 59.5, y2: 66.5 },
+  { id: 'namsan-cablecar', kind: 'rect', x1: 3, y1: 59, x2: 24.5, y2: 71.5 },
+  { id: 'ns-flowerbed', kind: 'ellipse', x: 50, y: 80, rx: 5.5, ry: 2.6 },
+  { id: 'ns-bench-plaza', kind: 'rect', x1: 53.5, y1: 83.5, x2: 62, y2: 87.5 },
+  { id: 'ns-tree-maple', kind: 'circle', x: 8, y: 48.5, r: 2.4 },
+  { id: 'ns-tree-mid', kind: 'circle', x: 38.5, y: 56.5, r: 2.2 },
+  { id: 'ns-tree-hill-l', kind: 'circle', x: 26, y: 37, r: 2.5 },
+  { id: 'ns-tree-hill-r', kind: 'circle', x: 54, y: 32.5, r: 2.3 },
+];
+
+// 🏯 v2.2.0 경복궁 동네 — 같은 지도(768×1024 · 3:4) 기준 충돌 블록
+//   · 궁궐 5곳(근정전·한복방·찻집·한과방·광화문) + 수문장 초소·연못·나무
+//   · 문 앞(front)은 모두 블록 밖 · 출구(exit)는 포털 반경 밖 · BFS 도달 검증
+export const GYEONGBOK_BLOCKS = [
+  { id: 'gb-geunjeongjeon', kind: 'rect', x1: 30, y1: 7, x2: 68, y2: 38 },
+  { id: 'gb-hanbok', kind: 'rect', x1: 3, y1: 31, x2: 24.5, y2: 47.5 },
+  { id: 'gb-teahouse', kind: 'rect', x1: 24, y1: 45, x2: 42, y2: 58.5 },
+  { id: 'gb-hangwa', kind: 'rect', x1: 2, y1: 51, x2: 27, y2: 67.5 },
+  { id: 'gb-photo-gate', kind: 'rect', x1: 45, y1: 56, x2: 80.5, y2: 91 },
+  { id: 'gb-guardpost', kind: 'rect', x1: 40.5, y1: 87, x2: 47, y2: 94.5 },
+  { id: 'gb-guard-figure', kind: 'circle', x: 48.5, y: 91.8, r: 1.5 },
+  { id: 'gb-pond', kind: 'ellipse', x: 79, y: 42, rx: 19, ry: 8.5 },
+  { id: 'gb-pine-r', kind: 'circle', x: 78, y: 24.5, r: 2.4 },
+  { id: 'gb-tree-right', kind: 'circle', x: 92, y: 27, r: 2.6 },
+  { id: 'gb-tree-hall-l', kind: 'circle', x: 27, y: 17, r: 2.6 },
+  { id: 'gb-tree-bottom-l', kind: 'circle', x: 5, y: 79, r: 3.2 },
+  { id: 'gb-pine-bottom-l', kind: 'circle', x: 14, y: 87, r: 2.2 },
 ];
 
 const fx2 = (n) => Math.round(n * 100) / 100;
@@ -296,19 +334,148 @@ export function combineVector(joy, key) {
   return { x: kx / len, y: ky / len };
 }
 
-// 한국어 읽어 주기 — 브라우저 내장 음성(speechSynthesis)만 사용 · 서버·유료 API 0
-export function speakKorean(text, rate = 1) {
+// 한국어 음성(ko-KR) 고르기 — 기기에 설치된 한국어 음성을 우선 선택한다
+//   · ko-KR/ko_KR 정확 일치 + 로컬 음성(localService) → Google 한국 음성 → 아무 ko-KR → ko
+//   · 음성 목록이 비어 있으면 null (호출한 쪽이 voiceschanged 를 잠깐 기다린다)
+export function pickKoreanVoice(voices) {
+  const list = Array.isArray(voices) ? voices.filter(Boolean) : [];
+  if (!list.length) return null;
+  const ko = list.filter((v) => /^ko([-_]|$)/i.test(String(v.lang || '')));
+  if (!ko.length) return null;
+  const exact = ko.filter((v) => /^ko[-_]KR/i.test(String(v.lang || '')));
+  return (
+    exact.find((v) => v.localService && /google|yuna|sunhi|heami/i.test(String(v.name || ''))) ||
+    exact.find((v) => /google/i.test(String(v.name || ''))) ||
+    exact.find((v) => v.localService) ||
+    exact[0] ||
+    ko.find((v) => v.localService) ||
+    ko[0]
+  );
+}
+
+// 🔊 v2.2.0 듣기(TTS) 수리 — 안드로이드 크롬·웹뷰에서 NPC·직원 말이 묵음이 되던 문제
+//   · mp3 유료/서버 TTS 없이 브라우저 내장 speechSynthesis 만 사용(₩0 · 서버 0)
+//   · ① cancel() 직후 같은 틱에 speak() 하면 안드로이드 크롬이 새 발화를 바로 취소해 묵음 → 70ms 뒤에 말한다
+//   · ② ko-KR/ko_KR 음성을 골라 u.voice 에 꽂는다 (getVoices 가 비면 voiceschanged 1회 + 400ms 대기)
+//   · ③ speechSynthesis.paused 면 resume() · 발화 참조를 window.__townLastUtterance 에 붙들어 GC 로 끊기지 않게
+//   · ④ 음성이 아예 없거나 오류면 조용히 삼키지 않고 "기기 한국어 음성(TTS)이 꺼져 있어요" 안내를 보낸다
+//     (window 이벤트 kcf-tts-notice → TownPage 토스트 · opts.onNotice 로도 받을 수 있다)
+export const TOWN_TTS_NOTICE = '기기 한국어 음성(TTS)이 꺼져 있어요';
+const TOWN_TTS_DELAY_MS = 70;
+let townTtsSeq = 0;
+
+function townTtsNotify(opts, msg) {
   try {
-    if (typeof window === 'undefined' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') return false;
+    if (opts && typeof opts.onNotice === 'function') {
+      opts.onNotice(msg);
+      return;
+    }
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function') {
+      window.dispatchEvent(new window.CustomEvent('kcf-tts-notice', { detail: msg }));
+    }
+  } catch {
+    /* noop */
+  }
+}
+
+export function speakKorean(text, rate = 1, opts = {}) {
+  try {
+    if (typeof window === 'undefined') return false;
     const value = String(text ?? '').trim();
     if (!value) return false;
-    window.speechSynthesis.cancel();
-    const u = new window.SpeechSynthesisUtterance(value);
-    u.lang = 'ko-KR';
-    u.rate = Math.max(0.5, Math.min(1.5, Number(rate) || 1));
-    window.speechSynthesis.speak(u);
+    const synth = window.speechSynthesis;
+    const Ctor = window.SpeechSynthesisUtterance || (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+    if (!synth || typeof synth.speak !== 'function' || !Ctor) {
+      townTtsNotify(opts, TOWN_TTS_NOTICE);
+      return false;
+    }
+    const seq = (townTtsSeq += 1);
+    const safeRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1));
+    // ③ 멈춰(paused) 있으면 먼저 깨운다
+    try {
+      if (synth.paused && typeof synth.resume === 'function') synth.resume();
+    } catch {
+      /* noop */
+    }
+    // 이전에 말하던 것을 끊는다 — 새 발화는 잠깐 뒤에 말한다(안드로이드 크롬 묵음 방지)
+    try {
+      if (typeof synth.cancel === 'function') synth.cancel();
+    } catch {
+      /* noop */
+    }
+
+    const buildAndSpeak = () => {
+      if (seq !== townTtsSeq) return;
+      try {
+        const u = new Ctor(value);
+        u.lang = 'ko-KR';
+        u.rate = safeRate;
+        const voices = typeof synth.getVoices === 'function' ? synth.getVoices() || [] : [];
+        const voice = pickKoreanVoice(voices);
+        if (voice) {
+          try {
+            u.voice = voice;
+          } catch {
+            /* noop */
+          }
+        }
+        let spoke = false;
+        u.onstart = () => {
+          spoke = true;
+        };
+        u.onerror = () => {
+          if (seq === townTtsSeq && !voice) townTtsNotify(opts, TOWN_TTS_NOTICE);
+        };
+        // ③ 크롬이 발화 객체를 GC 로 끊지 않게 전역에 참조를 붙들어 둔다
+        window.__townLastUtterance = u;
+        try {
+          if (synth.paused && typeof synth.resume === 'function') synth.resume();
+        } catch {
+          /* noop */
+        }
+        synth.speak(u);
+        // ④ 음성 목록이 비어 있고(기기에 한국어 음성 없음 의심) 시작 신호도 없으면 안내를 띄운다
+        if (!voice && !voices.length && typeof setTimeout === 'function') {
+          setTimeout(() => {
+            if (seq === townTtsSeq && !spoke) townTtsNotify(opts, TOWN_TTS_NOTICE);
+          }, 1500);
+        }
+      } catch {
+        townTtsNotify(opts, TOWN_TTS_NOTICE);
+      }
+    };
+
+    const delay = opts && opts.delay != null ? Math.max(0, Number(opts.delay) || 0) : TOWN_TTS_DELAY_MS;
+    const start = () => {
+      const voices = typeof synth.getVoices === 'function' ? synth.getVoices() || [] : [];
+      // ② 음성 목록이 아직 안 실렸으면 voiceschanged 한 번만 기다린다(최대 400ms)
+      if (!voices.length && typeof synth.addEventListener === 'function') {
+        let done = false;
+        const go = () => {
+          if (done) return;
+          done = true;
+          try {
+            synth.removeEventListener('voiceschanged', go);
+          } catch {
+            /* noop */
+          }
+          buildAndSpeak();
+        };
+        try {
+          synth.addEventListener('voiceschanged', go);
+        } catch {
+          /* noop */
+        }
+        setTimeout(go, 400);
+      } else {
+        buildAndSpeak();
+      }
+    };
+    if (delay === 0) start();
+    else setTimeout(start, delay);
     return true;
   } catch {
+    townTtsNotify(opts, TOWN_TTS_NOTICE);
     return false;
   }
 }
