@@ -1193,4 +1193,22 @@ console.log("== 30) 🏪 미니 서울 v1.3.2 회귀 테스트(실내 7곳 자�
   }
 }
 
+console.log("== 31) 🚇 미니 서울 v2.0.0 회귀 테스트(홍대 6곳 · 지하철 구역 이동 · 내 방 3개 · 소품 바닥 고정 · SW v2.0.0)");
+{
+  // 2027-01-02 신규 — v2.0.0: 지하철 이동 틀(익선동·홍대·남산/경복궁 곧 오픈) · 홍대 지도/실내 6곳 미션 36·핫스팟 36 · BFS 문 앞 도달 · 내 방 3개(침실/옥상)
+  //                  · 분홍 쿠션 붕 뜸 수리(clampPropToFloor) · 방마다 소품 배치(roomPlaced) · ₩0 · Firestore 변경 0
+  const run = spawnSync(process.execPath, ['qa-gate/mini-seoul-v200-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🚇 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v2.0.0 홍대·지하철·내 방 3개', `회귀 테스트 실패 — ${lines.join(' / ') || 'mini-seoul-v200-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

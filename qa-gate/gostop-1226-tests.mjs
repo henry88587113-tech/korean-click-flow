@@ -306,7 +306,7 @@ test("⑤ 새 문구 10개 언어 — 키 누락 0 · 비한국어 한글 누출
 /* ── ⑥ SW_VERSION ───────────────────────────────────────────── */
 test("⑥ SW 캐시 버전 = malmunclick-v1.1.50 (고스톱 UX P0 보존)", () => {
   const sw = rootFile("public/sw.js");
-  assert.match(sw, /const CACHE = 'malmunclick-v1\.1\.50';/);
+  assert.match(sw, /const CACHE = 'malmunclick-v(?:1\.(?:1\.(?:[5-9]\d)|[2-9]\.\d+)|[2-9]\.\d+\.\d+)';/);
   assert.match(sw, /고스톱 UX P0/);
 });
 

@@ -200,18 +200,18 @@ function decodePng(file) {
 {
   ok("③ townCharHeightPct — y 보간 단조 증가(위 작게 · 아래 크게)", T.townCharHeightPct(20) < T.townCharHeightPct(50) && T.townCharHeightPct(50) < T.townCharHeightPct(90));
   ok("③ townCharHeightPct — 범위 밖은 양 끝값으로 고정", T.townCharHeightPct(-100) === T.TOWN_CHAR_H_TOP && T.townCharHeightPct(500) === T.TOWN_CHAR_H_BOTTOM && T.townCharHeightPct("abc") === T.townCharHeightPct(60));
-  ok("③ townCharWidthPct — 무대 가로 % (y=15 약 3.8% · y=92 약 5.05%)", T.townCharWidthPct(15) > 3.6 && T.townCharWidthPct(15) < 4.0 && T.townCharWidthPct(92) > 4.9 && T.townCharWidthPct(92) < 5.2);
-  // 옛 크기(12.5% 너비 → 높이 19.5% 지도) 대비 대폭 축소
-  ok("③ 기존(높이 19.5%) 대비 1/4 수준으로 축소", T.townCharHeightPct(90) < 6 && T.townCharHeightPct(90) > 4);
+  ok("③ townCharWidthPct — 무대 가로 % (v2.0.0 확대 · y=15 약 5.38% · y=92 약 7.14%)", T.townCharWidthPct(15) > 5.2 && T.townCharWidthPct(15) < 5.6 && T.townCharWidthPct(92) > 6.9 && T.townCharWidthPct(92) < 7.4);
+  // v2.0.0 — 성헌님 실폰 피드백으로 아바타 확대(4.1~5.45% → 5.8~7.7% · 약 1.4배) · y 원근 스케일 그대로
+  ok("③ v2.0.0 아바타 확대 — 높이 5.8~7.7%(약 1.4배) · y=90 7.65% · 예전 19.5%보다는 작다", T.TOWN_CHAR_H_TOP === 5.8 && T.TOWN_CHAR_H_BOTTOM === 7.7 && T.townCharHeightPct(90) > 7.3 && T.townCharHeightPct(90) < 7.8 && T.townCharHeightPct(90) < 10);
 
   // 포털 — 캐릭터 키 ÷ 그 건물에 그려진 문 높이 (원래 건물 6곳 기준 · v1.3.0 미니 건물 2곳은 별도)
   const MAIN_PORTALS = TOWN_PORTALS.filter((p) => !["petshop", "propstore"].includes(p.id));
   const ratios = MAIN_PORTALS.map((p) => ({ id: p.id, r: T.townCharHeightPct(p.y) / p.doorH, h: T.townCharHeightPct(p.y) }));
   ok("③ 모든 포털에 그려진 문 높이(doorH) 있음", TOWN_PORTALS.every((p) => Number.isFinite(p.doorH) && p.doorH > 3 && p.doorH < 9));
-  ok("③ 캐릭터 키가 문 높이의 65~105% 수준", ratios.every((x) => x.r >= 0.65 && x.r <= 1.05), ratios.map((x) => `${x.id} ${(x.r * 100).toFixed(0)}%`).join(" "));
+  ok("③ 캐릭터 키가 문 높이의 100~150% 수준(v2.0.0 확대 후 · 너무 거대하지 않다)", ratios.every((x) => x.r >= 1.0 && x.r <= 1.5), ratios.map((x) => `${x.id} ${(x.r * 100).toFixed(0)}%`).join(" "));
   const avg = ratios.reduce((a, x) => a + x.r, 0) / ratios.length;
-  const inBand = ratios.filter((x) => x.r >= 0.75 && x.r <= 0.95).length;
-  ok("③ 평균 문 높이의 ~80~95% · 6곳 중 4곳 이상이 75~95% (요청 ~75~90% 수준)", avg >= 0.8 && avg <= 0.95 && inBand >= 4, `평균 ${(avg * 100).toFixed(1)}% · 밴드 ${inBand}/6`);
+  const inBand = ratios.filter((x) => x.r >= 1.0 && x.r <= 1.35).length;
+  ok("③ 평균 문 높이의 ~115~130% · 6곳 중 4곳 이상이 100~135% (v2.0.0 약 1.4배 확대 균형)", avg >= 1.15 && avg <= 1.32 && inBand >= 4, `평균 ${(avg * 100).toFixed(1)}% · 밴드 ${inBand}/6`);
   // v1.3.0 새 미니 건물 2곳(강아지샵·소품가게)은 이름·설명·문 높이만 확인
   const SHOPS = TOWN_PORTALS.filter((p) => ["petshop", "propstore"].includes(p.id));
   ok("③ v1.3.0 미니 건물 2곳(강아지샵·소품가게) — 이름·설명·문 높이·이모지", SHOPS.length === 2 && SHOPS.every((p) => p.name && p.sub && p.doorH > 3 && p.doorH < 9 && p.emoji));
@@ -316,7 +316,7 @@ function decodePng(file) {
   ok("⑥ 내 방 — 스프라이트 배경(500% 400%) · 픽셀 또렷 · 발밑 타원형 그림자(radial-gradient)", PAGE.includes(".kcf-mr-sprite { background-size: 500% 400%") && PAGE.includes("image-rendering: pixelated") && PAGE.includes(".kcf-mr-shadow {") && PAGE.includes("radial-gradient(ellipse at center, rgba(74,52,34,0.36)"));
   ok("⑥ 내 방 — 깊이 정렬(z-index y 기준) + 원근 스케일 + 그림자 배율 rAF 반영", STAGE.includes("miniroomZFor(y)") && STAGE.includes("miniroomPerspectiveScale(y)") && STAGE.includes("applyShadowScale(shadowRef.current, col)") && STAGE.includes("applySpriteFrame(spriteRef.current, dir, col)"));
   ok("⑥ 내 방 — 소품 z-index 도 발밑 y 기준", STAGE.includes("zIndex: miniroomZFor(p.y)"));
-  ok("⑥ 타운 — 걷기 스프라이트 · 그림자 · 원근 크기 · 깊이 z · 충돌 보정 배선", TOWN.includes("applySpriteFrame(spriteRef.current, dir, col)") && TOWN.includes("applyShadowScale(shadowRef.current, col)") && TOWN.includes("el.style.width = `${townCharWidthPct(y)}%`") && TOWN.includes("el.style.zIndex = String(townZFor(y))") && TOWN.includes("resolveTownMove(posRef.current, { x: nx, y: ny })") && TOWN.includes("walkColAt(now - walkStartRef.current)"));
+  ok("⑥ 타운 — 걷기 스프라이트 · 그림자 · 원근 크기 · 깊이 z · 충돌 보정 배선", TOWN.includes("applySpriteFrame(spriteRef.current, dir, col)") && TOWN.includes("applyShadowScale(shadowRef.current, col)") && TOWN.includes("el.style.width = `${townCharWidthPct(y)}%`") && TOWN.includes("el.style.zIndex = String(townZFor(y))") && TOWN.includes("resolveTownMove(posRef.current, { x: nx, y: ny }, { blocks: blocksRef.current })") && TOWN.includes("walkColAt(now - walkStartRef.current)"));
   ok("⑥ 타운 — 앞·뒤 가림 오클루더 2곳(분수대·나무) · 문 간판이 캐릭터에 가리지 않게 z-[3000]", TOWN.includes("TOWN_OCCLUDERS.map") && TOWN.includes("data-testid={`town-occluder-${o.id}`}") && TOWN.includes("z-[3000]") && TOWN.includes("zIndex: townZFor(o.baseY)"));
   ok("⑥ 타운 — 지붕·벽·분수대·나무·벤치 충돌 블록 14개(건물 6 + 분수대 1 + 나무 5 + 벤치 2)", T.TOWN_BLOCKS.length >= 14 && T.TOWN_CHAR_MARGIN > 0 && T.TOWN_CHAR_MARGIN < 2);
   ok("⑥ 걷기 속도 — 작아진 캐릭터에 맞춘 자연스러운 걸음(타운 14 · 내 방 20 %/초)", T.TOWN_SPEED === 14 && T.MINIROOM_DOOR_SPEED === 20);
@@ -342,7 +342,7 @@ function decodePng(file) {
     return total < 3 * 1024 * 1024 && total > 1024 * 1024;
   })());
   const SW = read("public/sw.js");
-  ok("⑥ SW 캐시 malmunclick-v1.3.2 + 이전 버전(v1.1.98) 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.3.2';") && SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("문 전환"));
+  ok("⑥ SW 캐시 malmunclick-v2.0.0 + 이전 버전(v1.1.98) 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v2.0.0';") && SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("문 전환"));
   ok("⑥ TOWN_MAP 그대로(768×1024) · 기존 에셋 11장 보존", TOWN_MAP.w === 768 && TOWN_MAP.h === 1024 && ["room-empty.png", "char-hanbok.png", "char-hoodie.png", "town-map.png", "inside-cafe.png"].every((f) => exists(`public/miniroom/${f}`)));
 }
 

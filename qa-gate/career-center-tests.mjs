@@ -141,8 +141,8 @@ const koCareer = P18_TRANSLATIONS.ko.career;
 
 /* ⑨ SW malmunclick-v1.1.83 */
 {
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
-  ok("⑨ SW malmunclick-v1.1.83", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 83)), m && m[0]);
+  const m = sw.match(/const CACHE = 'malmunclick-v(\d+)\.(\d+)\.(\d+)'/);
+  ok("⑨ SW malmunclick-v1.1.83", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && (Number(m[2]) > 1 || (Number(m[2]) === 1 && Number(m[3]) >= 83)))), m && m[0]);
   ok("⑨ SW 변경 주석 — v1.1.83 취업센터 상단 4탭 · 경기데이터드림 실측 데이터", sw.includes("v1.1.83") && sw.includes("취업센터 상단 4탭") && sw.includes("경기데이터드림 실측 데이터"));
 }
 

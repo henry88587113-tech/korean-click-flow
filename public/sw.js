@@ -1,6 +1,17 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v2.0.0) — 🚇 미니 서울 v2.0.0 1단계: 홍대 동네 + 지하철 이동 틀 + 내 방 3개 확장 (₩0 · 유료 API 0 · Firestore 규칙 변경 0):
+     · 🚇 지하철 구역 이동(한 줄 탭): 1. 익선동(기존 8곳 그대로) · 2. 홍대(신규 6곳) · 3. 남산(곧 오픈 배지) · 4. 경복궁(곧 오픈 배지) — 고른 구역은 이 기기에 기억
+     · 🎸 홍대 동네(지도 town-map-hongdae.png · 768×1024 · A안 파스텔 픽셀 화풍 그대로 · images CLI 1회 ₩0): 홍대 옷가게 · 떡볶이 식당 · K-팝 굿즈샵 · 버스킹 광장 · 미용실 · 홍대입구역 6곳
+       — 9:16 풀블리드 실내 6장(full-hongdae-*.jpg · 720×1280) · 문 터치 zIndex 2500 · 건물 본체 터치 입장 · 문 앞 반경 입장(BFS 도달 검증) · 문 박스 겹침 0
+       — 6곳 모두 기존 TownRoleplay + TownExploreOverlay 공통 컴포넌트 그대로: 질문 6개(×6곳=36) · 핫스팟 6개(×6곳=36) · 상단 바 흐름(relative) 고정 · 질문 탭 좌우 스크롤 · 접기 자유 탐험(+5🍚 하루 1번)
+     · 🏠 내 방 3개 확장: 1층 거실(기존 room-empty.png) · 2층 침실(miniroom-bedroom.png) · 옥상 테라스(miniroom-rooftop.png) — 같은 무대 비율·바닥 좌표·현관문 포털·강아지 동행 그대로
+       · 분홍 쿠션이 화분 위에 붕 뜨던 위치 오류 수리: 소품 앵커를 등각 마름모 바닥 안쪽으로 clamp(clampPropToFloor · 옛 저장값도 바닥으로 스냅)
+       · 소품 자유 드래그 배치 방마다 따로 저장(roomPlaced: bedroom · rooftop) · 새로고침해도 고른 방·배치 유지
+     · 🧍 마을 아바타 확대(성헌님 실폰 피드백): 익선동·홍대 Town 캐릭터 높이 4.1~5.45% → 5.8~7.7%(약 1.4배) · y 원근 스케일·발밑 타원 그림자 scaleX 연동 그대로 · 따라오는 강아지 PET_FRAME_SCALE 0.86→0.92 로 비례 확대
+     · 🍚 쌀알은 기존 localStorage(kcf_miniroom_v1)에만 저장 — Firestore 공식 랭킹/점수 무손상 · 기존 익선동 8곳·자유 탐험(v1.3.2)·이미지 퀴즈 수리 100% 보존 · SW 캐시 malmunclick-v2.0.0
+
    ⚠️ 2027-01-02 수정 (v1.3.2) — 🏪 미니 서울 실내 7곳 자유 탐험 + 질문 탭 8개 확장 (₩0 · 유료 API 0 · Firestore 규칙 변경 0):
      · 🔧 상단 바 잘림 수리: 실내 오버레이를 flex 세로 배치로 바꿔 [← 마을로 | 건물명 | 🍚] 1줄 바를 fixed → 흐름(relative)으로 두고,
        그림·말풍선·하단 패널은 그 아래 무대(stage) 안에서만 배치 — 안드로이드 브라우저 주소창이 접히는 순간에도 위로 잘리지 않는다
@@ -386,7 +397,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v1.3.2';
+const CACHE = 'malmunclick-v2.0.0';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

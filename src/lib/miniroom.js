@@ -15,6 +15,7 @@ import {
   MINIROOM_PET_SNACK_PRICE,
   PROPSTORE_ITEM_MAP,
   propstoreSellPrice,
+  MINIROOM_ROOM_DEFAULTS,
 } from '../data/miniroomData.js';
 import { TOWN_REWARD_RICE, TOWN_PENALTY_RICE } from '../data/townData.js';
 
@@ -99,6 +100,11 @@ export function defaultState() {
     ownedProps: [],
     // 🔍 v1.3.2 — 자유 탐험 보상 기록(오늘 날짜 + 오늘 보상받은 물건 키 목록)
     explore: { day: null, got: [] },
+    // 🏠 v2.0.0 — 내 방 3개 확장: 1층 거실은 기존 placed, 2층 침실·옥상 테라스는 방마다 따로 배치
+    roomPlaced: {
+      bedroom: (MINIROOM_ROOM_DEFAULTS.bedroom || []).map((p) => ({ ...p })),
+      rooftop: (MINIROOM_ROOM_DEFAULTS.rooftop || []).map((p) => ({ ...p })),
+    },
   };
 }
 
@@ -121,7 +127,30 @@ export function normalizeState(raw) {
     const seen = new Set();
     out.placed = raw.placed
       .filter((p) => p && MINIROOM_PROP_MAP[p.id] && !seen.has(p.id) && seen.add(p.id))
-      .map((p) => ({ id: p.id, x: clampNum(p.x, 5, 95, 50), y: clampNum(p.y, 30, 95, 70) }));
+      .map((p) => {
+        // 🏠 v2.0.0 수리 — 소품은 반드시 바닥 마름모 안쪽에만 놓인다(화분 위·벽에 붕 뜨는 옛 저장값도 바닥으로 스냅)
+        const c = clampPropToFloor(p.x, p.y);
+        return { id: p.id, x: c.x, y: c.y };
+      });
+  }
+  // 🏠 v2.0.0 — 2층 침실 · 옥상 테라스 배치(방마다 따로) · 없는 옛 세이브에는 첫 배치를 채운다
+  if (raw.roomPlaced && typeof raw.roomPlaced === 'object' && !Array.isArray(raw.roomPlaced)) {
+    const rp = {};
+    for (const room of ['bedroom', 'rooftop']) {
+      const arr = Array.isArray(raw.roomPlaced[room]) ? raw.roomPlaced[room] : null;
+      if (!arr) {
+        rp[room] = (MINIROOM_ROOM_DEFAULTS[room] || []).map((p) => ({ ...p }));
+        continue;
+      }
+      const seen = new Set();
+      rp[room] = arr
+        .filter((p) => p && MINIROOM_PROP_MAP[p.id] && !seen.has(p.id) && seen.add(p.id))
+        .map((p) => {
+          const c = clampPropToFloor(p.x, p.y);
+          return { id: p.id, x: c.x, y: c.y };
+        });
+    }
+    out.roomPlaced = rp;
   }
   if (typeof raw.message === 'string' && raw.message.trim()) out.message = sliceChars(raw.message.trim(), MINIROOM_MESSAGE_MAX);
   if (raw.char === 'char-hoodie' || raw.char === 'char-hanbok') out.char = raw.char;
@@ -275,34 +304,51 @@ export function buyProp(state, propId) {
   if (state.owned.includes(propId)) return { ok: false, reason: 'owned', state };
   if (state.rice < prop.price) return { ok: false, reason: 'poor', state };
   const next = { ...state, rice: state.rice - prop.price, owned: [...state.owned, propId] };
-  if (!next.placed.some((p) => p.id === propId)) next.placed = [...next.placed, { id: propId, x: prop.def.x, y: prop.def.y }];
+  if (!next.placed.some((p) => p.id === propId)) {
+    const c = clampPropToFloor(prop.def.x, prop.def.y);
+    next.placed = [...next.placed, { id: propId, x: c.x, y: c.y }];
+  }
   return { ok: true, state: next };
 }
 
-// 보유한 소품을 방에 놓기 / 빼기 토글
-export function togglePlacement(state, propId) {
+// 보유한 소품을 방에 놓기 / 빼기 토글 (room: living | bedroom | rooftop · 기본 living = 기존과 100% 동일)
+export function togglePlacement(state, propId, room = 'living') {
   if (!state.owned.includes(propId)) return { ok: false, reason: 'not-owned', state };
-  const exists = state.placed.some((p) => p.id === propId);
-  if (exists) {
-    return { ok: true, placed: false, state: { ...state, placed: state.placed.filter((p) => p.id !== propId) } };
-  }
+  const list = placedForRoom(state, room);
+  const exists = list.some((p) => p.id === propId);
   const prop = MINIROOM_PROP_MAP[propId];
-  return { ok: true, placed: true, state: { ...state, placed: [...state.placed, { id: propId, x: prop.def.x, y: prop.def.y }] } };
+  const nextList = exists ? list.filter((p) => p.id !== propId) : [...list, { ...clampPropToFloor(prop.def.x, prop.def.y), id: propId }];
+  return { ok: true, placed: !exists, state: withPlacedForRoom(state, room, nextList) };
 }
 
-// 드래그·터치 이동 — 무대 기준 % 위치(바닥 안쪽으로만)
-export function moveProp(state, propId, x, y) {
-  if (!state.placed.some((p) => p.id === propId)) return state;
-  const nx = clampNum(x, 14, 86, 50);
-  const ny = clampNum(y, 48, 90, 72);
-  return { ...state, placed: state.placed.map((p) => (p.id === propId ? { ...p, x: nx, y: ny } : p)) };
+// 드래그·터치 이동 — 무대 기준 % 위치(등각 마름모 바닥 안쪽으로만 · 화분·벽 위로 붕 뜨지 않는다)
+export function moveProp(state, propId, x, y, room = 'living') {
+  const list = placedForRoom(state, room);
+  if (!list.some((p) => p.id === propId)) return state;
+  const c = clampPropToFloor(x, y);
+  return withPlacedForRoom(state, room, list.map((p) => (p.id === propId ? { ...p, x: c.x, y: c.y } : p)));
 }
 
 // 맨 앞으로 가져오기 — placed 배열 맨 뒤 = 가장 앞(z-order)
-export function bringPropToFront(state, propId) {
-  const hit = state.placed.find((p) => p.id === propId);
+export function bringPropToFront(state, propId, room = 'living') {
+  const list = placedForRoom(state, room);
+  const hit = list.find((p) => p.id === propId);
   if (!hit) return state;
-  return { ...state, placed: [...state.placed.filter((p) => p.id !== propId), hit] };
+  return withPlacedForRoom(state, room, [...list.filter((p) => p.id !== propId), hit]);
+}
+
+// 🏠 v2.0.0 방별 배치 목록 — 1층 거실은 기존 state.placed 를 그대로 돌려준다(하위 호환 100%)
+export function placedForRoom(state, room = 'living') {
+  if (!room || room === 'living') return Array.isArray(state.placed) ? state.placed : [];
+  const rp = state.roomPlaced && typeof state.roomPlaced === 'object' ? state.roomPlaced : {};
+  if (!Array.isArray(rp[room])) return (MINIROOM_ROOM_DEFAULTS[room] || []).map((p) => ({ ...p }));
+  return rp[room];
+}
+
+function withPlacedForRoom(state, room, list) {
+  if (!room || room === 'living') return { ...state, placed: list };
+  const rp = state.roomPlaced && typeof state.roomPlaced === 'object' ? state.roomPlaced : {};
+  return { ...state, roomPlaced: { ...rp, [room]: list } };
 }
 
 // ── 🐶 v1.3.0 강아지샵 — 입양 · 간식 · 동행 선택 (모두 무료 포인트 🍚 쌀알 전용 · 현금 0) ──────
@@ -540,6 +586,24 @@ export function clampToFloor(x, y, pad = MINIROOM_WALK_PAD) {
     t: Math.round(t * 1000) / 1000,
     inside: c.s >= -0.08 && c.s <= 1.08 && c.t >= -0.08 && c.t <= 1.08,
   };
+}
+
+// 🛏️ v2.0.0 소품 바닥 고정 — 소품 앵커(아래 가운데)를 등각 마름모 바닥 안쪽으로만 clamp 한다
+//   · 기존 moveProp 은 직사각형(14~86 · 48~90)만 막아서 화분 위·벽 위(마름모 바깥)에도 소품이 붕 떠 있을 수 있었다
+//   · s/t 여유(0.02~1.02 · 0.06~1.02)는 기본 배치(화분·방석·시바 등)를 그대로 품으면서 마름모 밖은 막는 값
+export const MINIROOM_PROP_BOUNDS = { sMin: 0.02, sMax: 1.02, tMin: 0.06, tMax: 1.02 };
+export function clampPropToFloor(x, y) {
+  const px = Number.isFinite(Number(x)) ? Number(x) : 50;
+  const py = Number.isFinite(Number(y)) ? Number(y) : 72;
+  const c = miniroomFloorCoord(px, py);
+  const B = MINIROOM_PROP_BOUNDS;
+  const s = Math.max(B.sMin, Math.min(B.sMax, c.s));
+  const t = Math.max(B.tMin, Math.min(B.tMax, c.t));
+  if (Math.abs(s - c.s) < 1e-6 && Math.abs(t - c.t) < 1e-6) {
+    return { x: round1(Math.max(0, Math.min(100, px))), y: round1(Math.max(0, Math.min(100, py))) };
+  }
+  const out = miniroomFloorPoint(s, t);
+  return { x: round1(out.x), y: round1(out.y) };
 }
 
 // 자동 산책 목적지 — 바닥 안쪽 무작위 좌표(기본은 안전 구역 0.18~0.82)

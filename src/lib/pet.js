@@ -10,7 +10,7 @@ import { MINIROOM_PET_FOLLOW_DELAY_MS } from '../data/miniroomData.js';
 export const PET_FOLLOW_DELAY_MS = MINIROOM_PET_FOLLOW_DELAY_MS; // 350ms
 export const PET_TRAIL_KEEP_MS = 2000; // 발자국 기억 시간(ms)
 export const PET_TRAIL_MAX = 160; // 최대 발자국 수
-export const PET_FRAME_SCALE = 0.86; // 강아지 프레임 너비 = 주인 프레임 너비 × 0.86 (몸집은 사람 키의 절반 정도)
+export const PET_FRAME_SCALE = 0.92; // 🐶 v2.0.0 강아지 살짝 확대 — 주인 프레임 너비 × 0.92 (주인 아바타 확대(약 1.4배)에 맞춰 비율도 자연스럽게)
 export const PET_STEP_EPS = 0.04; // 이보다 적게 움직였으면 새 발자국을 찍지 않는다
 // 이보다 멀리 한 번에 건너뛰면 순간이동으로 보고 발자국을 새로 시작 (문 밖 스폰·복귀 등)
 export const PET_MAX_JUMP = 25;

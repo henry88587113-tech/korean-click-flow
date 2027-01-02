@@ -144,8 +144,8 @@ const original = src("pages/Recruit2027Page.jsx");
 
 /* ⑥ SW · ₩0 */
 {
-  const m = sw.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
-  ok("⑥ SW malmunclick-v1.1.80 이상", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 80)), m && m[0]);
+  const m = sw.match(/const CACHE = 'malmunclick-v(\d+)\.(\d+)\.(\d+)'/);
+  ok("⑥ SW malmunclick-v1.1.80 이상", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && (Number(m[2]) > 1 || (Number(m[2]) === 1 && Number(m[3]) >= 80)))), m && m[0]);
   ok("⑥ SW 변경 주석 — v1.1.81 선별 발급 공지 카드", sw.includes("v1.1.81") && sw.includes("선별 발급") && sw.includes("boost"));
   ok("⑥ SW 변경 주석 — 미얀마 2027 페이지", sw.includes("미얀마 2027 전용 모집·신청 페이지") && sw.includes("recruit-mm"));
   ok("⑥ SW 변경 주석 — v1.1.79 마감 연장·미얀마 별도 집계", sw.includes("v1.1.79") && sw.includes("2027-01-10") && sw.includes("미얀마 별도"));
@@ -278,10 +278,10 @@ const original = src("pages/Recruit2027Page.jsx");
   ok("⑧ 관리자 옛 「미얀마만」 단일 버튼 0", !adminSrc.includes("미얀마만"));
   ok("⑧ 관리자 행 배지 recruit-myanmar-badge", adminSrc.includes("recruit-myanmar-badge") && adminSrc.includes("isMyanmarApplication(row)"));
   {
-    const swm = /const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/.exec(sw);
+    const swm = /const CACHE = 'malmunclick-v(\d+)\.(\d+)\.(\d+)'/.exec(sw);
     ok(
       "⑧ SW malmunclick-v1.1.82 — 글로벌 팀 · 미얀마 팀 분리 표시",
-      !!swm && (Number(swm[1]) > 1 || (Number(swm[1]) === 1 && Number(swm[2]) >= 82)) && sw.includes("v1.1.82") && sw.includes("글로벌 팀") && sw.includes("미얀마 팀"),
+      !!swm && (Number(swm[1]) > 1 || (Number(swm[1]) === 1 && (Number(swm[2]) > 1 || (Number(swm[2]) === 1 && Number(swm[3]) >= 82)))) && sw.includes("v1.1.82") && sw.includes("글로벌 팀") && sw.includes("미얀마 팀"),
       swm && swm[0]
     );
   }

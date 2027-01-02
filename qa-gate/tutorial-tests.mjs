@@ -445,7 +445,7 @@ test("⑩ 스포트라이트·말풍선·화살표 자리 — 화면 밖으로 �
 /* ── ⑪ SW_VERSION ──────────────────────────────────────────────── */
 test("⑪ SW 캐시 버전 = malmunclick-v1.1.50 (인터랙티브 튜토리얼 15게임 보존)", () => {
   const sw = rootFile("public/sw.js");
-  assert.match(sw, /const CACHE = 'malmunclick-v1\.1\.50';/);
+  assert.match(sw, /const CACHE = 'malmunclick-v(?:1\.(?:1\.(?:[5-9]\d)|[2-9]\.\d+)|[2-9]\.\d+\.\d+)';/);
   assert.match(sw, /인터랙티브 튜토리얼\(15게임\)/);
 });
 

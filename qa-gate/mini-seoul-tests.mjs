@@ -264,7 +264,7 @@ const jpgSize = (file) => {
     for (let i = 1; i < 400; i += 1) t = P.pushTrail(t, i * 0.5, 0, "right", i * 10);
     return t.length <= P.PET_TRAIL_MAX && t[t.length - 1].t - t[1].t <= P.PET_TRAIL_KEEP_MS;
   })());
-  ok("③ petWidthPct — 주인 프레임 너비의 0.86배(원근 비례)", P.petWidthPct(5) === 4.3 && P.petWidthPct(15) === 12.9 && P.petWidthPct(0) === 0);
+  ok("③ petWidthPct — 주인 프레임 너비의 0.92배(v2.0.0 살짝 확대 · 원근 비례)", P.PET_FRAME_SCALE === 0.92 && P.petWidthPct(5) === 4.6 && P.petWidthPct(15) === 13.8 && P.petWidthPct(0) === 0);
   ok("③ petWidthPct — 잘못된 값은 0 (NaN 방어)", P.petWidthPct("abc") === 0 && P.petWidthPct(null) === 0);
 
   // 배선 — town
@@ -515,7 +515,7 @@ const jpgSize = (file) => {
 /* ⑦ SW v1.3.1 */
 {
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 malmunclick-v1.3.2", SW.includes("const CACHE = 'malmunclick-v1.3.2';"));
+  ok("⑦ SW 캐시 malmunclick-v2.0.0", SW.includes("const CACHE = 'malmunclick-v2.0.0';"));
   ok("⑦ SW v1.3.1 변경 주석 — 문 진입 수리 · zIndex 2500 · 걸어서 입장 · malmunclick-v1.3.1", SW.includes("(v1.3.1)") && SW.includes("zIndex 2500") && SW.includes("강아지샵") && SW.includes("소품가게") && SW.includes("malmunclick-v1.3.1"));
   ok("⑦ SW 캐시 malmunclick-v1.3.0", SW.includes("const CACHE = 'malmunclick-v1.3.0';") === false && SW.includes("SW 캐시 malmunclick-v1.3.0"));
   ok("⑦ SW CORE — mini-seoul/ · mini-seoul/manifest.json · 아이콘 포함", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'") && SW.includes("'./mini-seoul/icon-192.png'") && SW.includes("'./mini-seoul/icon-512.png'"));

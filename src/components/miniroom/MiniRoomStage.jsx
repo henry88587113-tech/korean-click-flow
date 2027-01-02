@@ -81,7 +81,11 @@ export default function MiniRoomStage({
   initialDir = "down",
   // 🐶 v1.3.0 — 동행 강아지(말티즈·치와와) — 주인 발자국을 0.35초 지연으로 쫄랑쫄랑 따라 걷는다
   pet = null,
+  // 🏠 v2.0.0 — 내 방 3개(1층 거실·2층 침실·옥상 테라스): 방 배경 그림과 장식 옵션(창밖 벚꽃잎)
+  room = null,
 }) {
+  const roomImg = (room && room.img) || "room-empty.png";
+  const roomPetals = !room || room.petals !== false;
   const stageRef = useRef(null);
   const dragRef = useRef(null);
   const charWrapRef = useRef(null);
@@ -519,15 +523,17 @@ export default function MiniRoomStage({
       }}
     >
       <img
-        src={`${MINIROOM_ASSET_BASE}room-empty.png`}
+        src={`${MINIROOM_ASSET_BASE}${roomImg}`}
         alt=""
         data-roombg="1"
         data-testid="miniroom-room-bg"
+        data-room-img={roomImg}
         draggable={false}
         className="pointer-events-auto absolute inset-0 h-full w-full select-none"
       />
 
-      {/* 창밖 벚꽃잎 살랑살랑 (순수 CSS 파티클 · 순수 장식) */}
+      {/* 창밖 벚꽃잎 살랑살랑 (순수 CSS 파티클 · 순수 장식 · 옥상 테라스는 끔) */}
+      {roomPetals ? (
       <div
         aria-hidden="true"
         className="pointer-events-none absolute overflow-hidden"
@@ -547,6 +553,7 @@ export default function MiniRoomStage({
           />
         ))}
       </div>
+      ) : null}
 
       {/* 🐶 v1.3.0 따라다니는 강아지 — 주인 발자국을 0.35초 지연으로 쫄랑쫄랑 (원근 스케일 · y 깊이 정렬 · 타원 접지 그림자) */}
       {pet ? (

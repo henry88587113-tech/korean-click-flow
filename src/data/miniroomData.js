@@ -6,17 +6,41 @@
 
 export const MINIROOM_ASSET_BASE = './miniroom/';
 
+// 🏠 v2.0.0 내 방 3개 확장 — 1층 거실(기존) · 2층 침실 · 옥상 테라스
+//   · 세 방 모두 같은 무대 비율(960×1031) · 같은 등각 마름모 바닥 좌표(MINIROOM_FLOOR) · 같은 현관문 포털 좌표를 쓴다
+//     → 걷기 스프라이트·접지 그림자·원근 스케일·깊이 정렬·z-index·강아지 동행이 3개 방에서 100% 똑같이 동작한다
+//   · 배경 2장(miniroom-bedroom.png · miniroom-rooftop.png)은 room-empty.png 를 참조해 images CLI 로 1회 생성한 정적 PNG(추가 비용 ₩0)
+//   · petals = 창밖 벚꽃잎 CSS 파티클 표시 여부(옥상은 하늘 배경이라 끈다)
+export const MINIROOM_ROOMS = [
+  { id: 'living', no: 1, name: '1층 거실', short: '거실', emoji: '🛋️', img: 'room-empty.png', petals: true },
+  { id: 'bedroom', no: 2, name: '2층 침실', short: '침실', emoji: '🛏️', img: 'miniroom-bedroom.png', petals: true },
+  { id: 'rooftop', no: 3, name: '옥상 테라스', short: '옥상', emoji: '🌇', img: 'miniroom-rooftop.png', petals: false },
+];
+export const MINIROOM_ROOM_MAP = Object.fromEntries(MINIROOM_ROOMS.map((r) => [r.id, r]));
+// 새 방 첫 배치 — 모두 바닥 마름모 안쪽 좌표 · 소품은 방마다 따로 배치한다(소유 여부는 하나로 공유)
+export const MINIROOM_ROOM_DEFAULTS = {
+  bedroom: [
+    { id: 'cushion', x: 34, y: 68 },
+    { id: 'plant', x: 70, y: 72 },
+  ],
+  rooftop: [
+    { id: 'ramen', x: 44, y: 72 },
+    { id: 'flag', x: 62, y: 69 },
+  ],
+};
+export const MINIROOM_ROOMTAB_KEY = 'kcf_miniroom_roomtab_v1';
+
 // 소품 8종 — 가격 0~50🍚 (무료 포인트)
 //   w  = 방 무대 너비 대비 소품 너비(%)
 //   def = 상점에서 처음 배치할 때의 기본 위치(무대 기준 % · 앵커는 소품 아래 가운데)
 export const MINIROOM_PROPS = [
-  { id: 'plant', emoji: '🪴', name: '벚꽃 미니 화분', nameEn: 'Cherry Blossom Pot', price: 0, img: 'prop-plant.png', w: 11, def: { x: 20, y: 64 } },
-  { id: 'cushion', emoji: '🛋️', name: '폭신 방석', nameEn: 'Cozy Cushion', price: 10, img: 'prop-cushion.png', w: 17, def: { x: 27, y: 85 } },
+  { id: 'plant', emoji: '🪴', name: '벚꽃 미니 화분', nameEn: 'Cherry Blossom Pot', price: 0, img: 'prop-plant.png', w: 11, def: { x: 20.8, y: 64.4 } },
+  { id: 'cushion', emoji: '🛋️', name: '폭신 방석', nameEn: 'Cozy Cushion', price: 10, img: 'prop-cushion.png', w: 17, def: { x: 30.8, y: 83.2 } },
   { id: 'coffee', emoji: '🧋', name: '아이스 아메리카노', nameEn: 'Iced Americano', price: 15, img: 'prop-coffee.png', w: 7.5, def: { x: 60, y: 73 } },
   { id: 'flag', emoji: '🇰🇷', name: '미니 태극기', nameEn: 'Mini Taegukgi', price: 15, img: 'prop-flag.png', w: 10, def: { x: 60, y: 66 } },
   { id: 'lamp', emoji: '💡', name: '따뜻한 스탠드 조명', nameEn: 'Warm Stand Lamp', price: 20, img: 'prop-lamp.png', w: 10, def: { x: 81, y: 68 } },
   { id: 'ramen', emoji: '🍜', name: '라면 냄비 세트', nameEn: 'Ramen Pot Set', price: 25, img: 'prop-ramen.png', w: 24, def: { x: 33, y: 77 } },
-  { id: 'shiba', emoji: '🐕', name: '자는 시바 강아지', nameEn: 'Sleeping Shiba', price: 30, img: 'prop-shiba.png', w: 29, def: { x: 67, y: 85 } },
+  { id: 'shiba', emoji: '🐕', name: '자는 시바 강아지', nameEn: 'Sleeping Shiba', price: 30, img: 'prop-shiba.png', w: 29, def: { x: 65.3, y: 84.2 } },
   { id: 'bookshelf', emoji: '📚', name: '한국어 교재 책장', nameEn: 'Korean Bookshelf', price: 50, img: 'prop-bookshelf.png', w: 17, def: { x: 75, y: 69 } },
 ];
 
@@ -90,8 +114,8 @@ export const MINIROOM_OWN_GUEST_SEEDS = [
 // 내 방 첫 화면 기본 배치(웰컴 키트: 화분 0🍚 + 방석 10🍚 + 라면 25🍚 는 처음부터 놓여 있어요)
 export const MINIROOM_WELCOME_OWNED = ['plant', 'cushion', 'ramen'];
 export const MINIROOM_WELCOME_PLACED = [
-  { id: 'plant', x: 20, y: 64 },
-  { id: 'cushion', x: 27, y: 85 },
+  { id: 'plant', x: 20.8, y: 64.4 },
+  { id: 'cushion', x: 30.8, y: 83.2 },
   { id: 'ramen', x: 33, y: 77 },
 ];
 

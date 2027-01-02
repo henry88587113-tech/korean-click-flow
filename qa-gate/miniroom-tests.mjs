@@ -187,7 +187,9 @@ const ok = (name, cond, detail = "") => {
   ok("⑥ 다시 놓기(기본 위치)", t2.ok && t2.placed === true && t2.state.placed.some((p) => p.id === "ramen" && p.x === 33 && p.y === 77));
   ok("⑥ 미보유 소품 놓기 거부", MR.togglePlacement(s0, "shiba").ok === false);
   const mv = MR.moveProp(s0, "ramen", 999, -50);
-  ok("⑥ moveProp 무대 밖으로 못 나감(clamp 14~86 · 48~90)", mv.placed.find((p) => p.id === "ramen").x === 86 && mv.placed.find((p) => p.id === "ramen").y === 48);
+  // v2.0.0 — 직사각형 clamp → 등각 마름모 바닥 안쪽 clamp (화분 위·벽 위로 붕 뜨지 않는다)
+  const mvClamp = MR.clampPropToFloor(999, -50);
+  ok("⑥ moveProp 무대 밖으로 못 나감(바닥 마름모 안쪽 clamp)", mv.placed.find((p) => p.id === "ramen").x === mvClamp.x && mv.placed.find((p) => p.id === "ramen").y === mvClamp.y && MR.miniroomFloorCoord(mvClamp.x, mvClamp.y).s <= 1.021 && MR.miniroomFloorCoord(mvClamp.x, mvClamp.y).t <= 1.021);
   const mv2 = MR.moveProp(s0, "ramen", "abc", undefined);
   ok("⑥ moveProp 잘못된 값 방어", Number.isFinite(mv2.placed.find((p) => p.id === "ramen").x));
   const front = MR.bringPropToFront(s0, "plant");
@@ -215,7 +217,7 @@ const ok = (name, cond, detail = "") => {
 
   // normalize · storage
   const broken = MR.normalizeState({ rice: -5, owned: ["ramen", "ramen", "bad"], placed: [{ id: "nope" }, { id: "ramen", x: 999, y: -3 }], message: "가".repeat(40), char: "bad", guestbooks: null });
-  ok("⑥ 깨진 저장값 방어 — 음수 쌀알 0 · 소품 정리 · 위치 clamp · 메시지 20자 · 캐릭터 기본", broken.rice === 0 && broken.owned.join(",") === "ramen" && broken.placed.length === 1 && broken.placed[0].x === 95 && broken.placed[0].y === 30 && Array.from(broken.message).length === 20 && broken.char === "char-hanbok");
+  ok("⑥ 깨진 저장값 방어 — 음수 쌀알 0 · 소품 정리 · 위치 clamp · 메시지 20자 · 캐릭터 기본", broken.rice === 0 && broken.owned.join(",") === "ramen" && broken.placed.length === 1 && Math.abs(broken.placed[0].x - MR.clampPropToFloor(999, -3).x) < 0.01 && Math.abs(broken.placed[0].y - MR.clampPropToFloor(999, -3).y) < 0.01 && Math.abs(broken.placed[0].x - 95) > 1 && Array.from(broken.message).length === 20 && broken.char === "char-hanbok");
   ok("⑥ normalizeState(null/문자) 기본 상태", MR.normalizeState(null).rice === 30 && MR.normalizeState("x").rice === 30);
   const mem = new Map();
   const fakeStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
@@ -304,8 +306,8 @@ const ok = (name, cond, detail = "") => {
   ok("⑨ 하단 3큰버튼(상점·방명록·친구방) + ⚡ 1문제 풀고 +10🍚 + 📖 적립 방법", ["miniroom-btn-shop", "miniroom-btn-guestbook", "miniroom-btn-friends", "miniroom-quiz-open", "miniroom-earn-open"].every((id) => PAGE.includes(`data-testid="${id}"`)));
   ok("⑨ 공유 — navigator.share + 링크 복사(shareLink) 재사용", PAGE.includes("shareLink(") && src("components/SiteShareButton.jsx").includes("navigator.share"));
   const SW = read("public/sw.js");
-  const m = SW.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
-  ok("⑨ SW malmunclick-v1.1.95+", !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 95)), m && m[0]);
+  const m = SW.match(/const CACHE = 'malmunclick-v(\d+)\.(\d+)\.(\d+)'/);
+  ok("⑨ SW malmunclick-v1.1.95+ (v2.0.0 포함)", !!m && (Number(m[1]) >= 2 || (Number(m[1]) === 1 && (Number(m[2]) > 1 || (Number(m[2]) === 1 && Number(m[3]) >= 95)))), m && m[0]);
   ok("⑨ SW 변경 주석 — 싸이월드 레트로 픽셀 미니룸 · 쌀알 🍚", SW.includes("싸이월드 레트로 픽셀 미니룸") && SW.includes("쌀알"));
   ok("⑨ 기존 라우트 그대로 — /games/hangul-roulette · /login · /my-learning · /recruit-2027 · /support · /reviews", ["/games/hangul-roulette", "/login", "/my-learning", "/recruit-2027", "/support", "/reviews"].every((p) => APP.includes(`path="${p}"`)));
 }
@@ -356,8 +358,8 @@ const ok = (name, cond, detail = "") => {
   ok("⑩ 새 모션 키프레임 전부 prefers-reduced-motion 에 포함", ["kcf-mr-walk", "kcf-mr-wiggle", "kcf-mr-puff", "kcf-mr-greet", "kcf-mr-steam", "kcf-mr-zzz", "kcf-mr-glow", "kcf-mr-sway", "kcf-mr-wave", "kcf-mr-shiba"].every((c) => PAGE.slice(PAGE.indexOf("@media (prefers-reduced-motion: reduce)")).includes(c)));
   ok("⑩ 기존 미니미 숨쉬기·점프·하트 유지", PAGE.includes("kcfMrBreathe") && PAGE.includes("kcfMrJump") && PAGE.includes("kcfMrHeart") && STAGE.includes('data-testid="miniroom-character"'));
   ok("⑩ 하단 힌트 문구 — 바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣", PAGE.includes("바닥을 톡 치면 미니미가 걸어가요! · 소품은 끌어다 놓기 👣"));
-  const m96 = SW.match(/const CACHE = 'malmunclick-v1\.(\d+)\.(\d+)'/);
-  ok("⑩ SW malmunclick-v1.1.96+", !!m96 && (Number(m96[1]) > 1 || (Number(m96[1]) === 1 && Number(m96[2]) >= 96)), m96 && m96[0]);
+  const m96 = SW.match(/const CACHE = 'malmunclick-v(\d+)\.(\d+)\.(\d+)'/);
+  ok("⑩ SW malmunclick-v1.1.96+ (v2.0.0 포함)", !!m96 && (Number(m96[1]) >= 2 || (Number(m96[1]) === 1 && (Number(m96[2]) > 1 || (Number(m96[2]) === 1 && Number(m96[3]) >= 96)))), m96 && m96[0]);
   ok("⑩ SW 변경 주석 — v1.1.96 미니미 산책·모션 업그레이드", SW.includes("(v1.1.96)") && SW.includes("미니미 산책"));
 }
 

@@ -16,6 +16,9 @@ import {
   MINIROOM_OWN_GUEST_SEEDS,
   MINIROOM_PET_MAP,
   MINIROOM_PROP_MAP,
+  MINIROOM_ROOMS,
+  MINIROOM_ROOM_MAP,
+  MINIROOM_ROOMTAB_KEY,
 } from "@/data/miniroomData";
 import {
   QUIZ_REWARD,
@@ -32,6 +35,7 @@ import {
   levelFor,
   loadMiniroomState,
   moveProp,
+  placedForRoom,
   quizStatus,
   saveMiniroomState,
   setMiniroomChar,
@@ -133,6 +137,15 @@ export default function MiniRoomPage() {
   const [charHappy, setCharHappy] = useState(0);
   const [freshId, setFreshId] = useState(null);
   const [soundOn, setSoundOn] = useState(true);
+  // 🏠 v2.0.0 내 방 3개 — 1층 거실 · 2층 침실 · 옥상 테라스 (고른 방은 이 기기에 기억한다)
+  const [roomTab, setRoomTab] = useState(() => {
+    try {
+      const saved = typeof window !== "undefined" ? window.localStorage.getItem(MINIROOM_ROOMTAB_KEY) : null;
+      return MINIROOM_ROOM_MAP[saved] ? saved : "living";
+    } catch {
+      return "living";
+    }
+  });
   const [doorFx, setDoorFx] = useState(fromTown ? { phase: "in", emoji: "🚪", label: "내 미니룸" } : null);
   const toastTimer = useRef(null);
   const happyTimer = useRef(null);
@@ -166,6 +179,15 @@ export default function MiniRoomPage() {
     return () => clearTimeout(toastTimer.current);
   }, [toast]);
 
+  // 🏠 v2.0.0 고른 방 기억 — 새로고침해도 그 방에서 이어진다
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined") window.localStorage.setItem(MINIROOM_ROOMTAB_KEY, roomTab);
+    } catch {
+      /* noop */
+    }
+  }, [roomTab]);
+
   useEffect(() => {
     if (!celebrate) return undefined;
     const t = setTimeout(() => setCelebrate(null), 1500);
@@ -195,13 +217,20 @@ export default function MiniRoomPage() {
   const level = levelFor(isOwn ? state.lifetime : (friend ? friend.rice : state.lifetime));
   const todayCount = isOwn ? MINIROOM_OWN_BASE.today : (friend ? friend.today : 0);
   const totalCount = isOwn ? MINIROOM_OWN_BASE.total : (friend ? friend.total : 0);
-  const placed = isOwn ? state.placed : (friend ? friend.placed : []);
+  const placed = isOwn ? placedForRoom(state, roomTab) : (friend ? friend.placed : []);
   const char = isOwn ? state.char : (friend ? friend.char : "char-hanbok");
   const message = isOwn ? state.message : (friend ? friend.message : "");
   const qStat = quizStatus(state, today);
   const attendedToday = state.lastAttendDay === today;
   const activePetDef = isOwn && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? MINIROOM_PET_MAP[state.activePet] || null : null;
   const selectedDef = selectedId ? MINIROOM_PROP_MAP[selectedId] : null;
+  const roomDef = MINIROOM_ROOM_MAP[roomTab] || MINIROOM_ROOMS[0];
+  const switchRoom = (id) => {
+    if (!MINIROOM_ROOM_MAP[id] || id === roomTab) return;
+    sfx("tap");
+    setSelectedId(null);
+    setRoomTab(id);
+  };
   const pageTitle = isOwn ? "🍚 내 픽셀 미니룸" : (friend ? `${friend.name} ${friend.flag}의 미니룸` : "미니룸");
 
   const guestEntries = useMemo(() => {
@@ -237,19 +266,19 @@ export default function MiniRoomPage() {
     setSelectedId(id);
   };
   const onMoveProp = (id, x, y) => {
-    setState((s) => moveProp(s, id, x, y));
+    setState((s) => moveProp(s, id, x, y, roomTab));
   };
   const onClearSelect = () => setSelectedId(null);
   const onBringFront = () => {
     if (!selectedId) return;
-    setState((s) => bringPropToFront(s, selectedId));
+    setState((s) => bringPropToFront(s, selectedId, roomTab));
     sfx("pop");
     showToast("맨 앞으로 가져왔어요!");
     setSelectedId(null);
   };
   const onRemoveSelected = () => {
     if (!selectedId) return;
-    const r = togglePlacement(state, selectedId);
+    const r = togglePlacement(state, selectedId, roomTab);
     if (r.ok) setState(r.state);
     sfx("tap");
     showToast("방에서 뺐어요 (상점에서 다시 놓을 수 있어요)");
@@ -276,7 +305,7 @@ export default function MiniRoomPage() {
   };
   const onTogglePlace = (propId) => {
     const prop = MINIROOM_PROP_MAP[propId];
-    const r = togglePlacement(state, propId);
+    const r = togglePlacement(state, propId, roomTab);
     if (!r.ok) return;
     setState(r.state);
     if (r.placed) setFreshId(propId);
@@ -527,6 +556,37 @@ export default function MiniRoomPage() {
               {level.isMax ? "MAX 🏆" : `${level.pct}%`}
             </span>
           </div>
+
+          {/* 🏠 v2.0.0 내 방 3개 탭 — 1층 거실(기존) · 2층 침실 · 옥상 테라스 */}
+          {isOwn ? (
+            <div
+              data-testid="miniroom-room-tabs"
+              role="tablist"
+              aria-label="내 방 고르기"
+              className="mt-1.5 flex items-center gap-1 rounded-2xl border-2 border-emerald-200 bg-emerald-50/80 px-1.5 py-1"
+            >
+              {MINIROOM_ROOMS.map((r) => {
+                const on = roomTab === r.id;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    data-testid={`miniroom-room-tab-${r.id}`}
+                    aria-pressed={on}
+                    onClick={() => switchRoom(r.id)}
+                    className={
+                      "inline-flex min-h-[34px] flex-1 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-xl border-2 px-1.5 text-[11.5px] font-black leading-none active:scale-95 " +
+                      (on ? "border-amber-400 bg-amber-100 text-amber-950" : "border-white bg-white text-emerald-800")
+                    }
+                  >
+                    <span aria-hidden="true">{r.emoji}</span> {r.name}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -553,6 +613,7 @@ export default function MiniRoomPage() {
           walkControls={isOwn}
           portal={townDoor}
           pet={activePetDef}
+          room={roomDef}
           spawnAt={fromTown ? { x: 82, y: 70 } : null}
           initialDir={fromTown ? "left" : "down"}
         />

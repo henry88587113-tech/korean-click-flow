@@ -99,6 +99,6 @@ for (const [code, want] of Object.entries(expectTk)) {
 }
 
 // #5 SW 버전
-assert.match(read("public/sw.js"), /const CACHE = 'malmunclick-v1\.1\.84';/);
+assert.match(read("public/sw.js"), /const CACHE = 'malmunclick-v(?:1\.(?:1\.(?:8[4-9]|9\d)|[2-9]\.\d+)|[2-9]\.\d+\.\d+)';/);
 
 console.log("말문클릭 뮤즈 31건 수리 회귀 PASS (탭핑·힌트·빈칸7·즉시7·티키타카8·SW)");

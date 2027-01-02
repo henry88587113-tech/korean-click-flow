@@ -20,6 +20,14 @@ import {
   TOWN_SAFETY_LINE,
   TOWN_SHOPS,
   TOWN_SPAWN,
+  TOWN_DISTRICTS,
+  TOWN_DISTRICT_MAP,
+  TOWN_DISTRICT_KEY,
+  HONGDAE_MAP,
+  HONGDAE_SPAWN,
+  HONGDAE_PORTALS,
+  HONGDAE_PORTAL_MAP,
+  HONGDAE_BUILDINGS,
 } from "@/data/townData";
 import { MINIROOM_CHAR_MAP, MINIROOM_PET_MAP } from "@/data/miniroomData";
 import {
@@ -44,6 +52,8 @@ import {
 import { PET_FOLLOW_DELAY_MS, petWidthPct, pushTrail, sampleTrail, seedTrail } from "@/lib/pet";
 import {
   TOWN_SPEED,
+  TOWN_BLOCKS,
+  HONGDAE_BLOCKS,
   clampTownPos,
   combineVector,
   nearestPortal,
@@ -137,6 +147,17 @@ export default function TownPage() {
   const [ready, setReady] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [mode, setMode] = useState("map"); // map | inside
+  // 🚇 v2.0.0 지하철 구역 이동 — 익선동(기존 8곳) · 홍대(신규 6곳) · 남산/경복궁은 곧 오픈
+  const [district, setDistrict] = useState(() => {
+    try {
+      const saved = typeof window !== "undefined" ? window.localStorage.getItem(TOWN_DISTRICT_KEY) : null;
+      const d = TOWN_DISTRICT_MAP[saved];
+      return d && d.status === "open" ? d.id : "iksun";
+    } catch {
+      return "iksun";
+    }
+  });
+  const [districtNotice, setDistrictNotice] = useState("");
   const [insideId, setInsideId] = useState(null);
   const [hintSeen, setHintSeen] = useState(false);
   const [posState, setPosState] = useState({ ...TOWN_SPAWN });
@@ -187,6 +208,18 @@ export default function TownPage() {
   const petMovingRef = useRef(false);
   const petHappyTimer = useRef(null);
   const keysRef = useWalkKeys(mode === "map");
+  // 🚇 v2.0.0 지금 구역의 지도·포털·충돌·스폰 — 익선동 데이터(TOWN_*)는 그대로 두고 구역별로 골라 쓴다
+  const isHongdae = district === "hongdae";
+  const activeDistrict = TOWN_DISTRICT_MAP[district] || TOWN_DISTRICTS[0];
+  const activeMap = isHongdae ? HONGDAE_MAP : TOWN_MAP;
+  const activeSpawn = isHongdae ? HONGDAE_SPAWN : TOWN_SPAWN;
+  const activePortals = isHongdae ? HONGDAE_PORTALS : TOWN_PORTALS;
+  const activePortalMap = isHongdae ? HONGDAE_PORTAL_MAP : TOWN_PORTAL_MAP;
+  const activeBlocks = isHongdae ? HONGDAE_BLOCKS : TOWN_BLOCKS;
+  const portalsRef = useRef(activePortals);
+  portalsRef.current = activePortals;
+  const blocksRef = useRef(activeBlocks);
+  blocksRef.current = activeBlocks;
 
   useEffect(() => {
     const loaded = loadMiniroomState();
@@ -302,7 +335,7 @@ export default function TownPage() {
       }
       if (wanted) {
         // 건물·분수대·나무를 통과하지 못하게 — 막히면 x만/y만 시도해 벽을 따라 미끄러진다
-        const mv = resolveTownMove(posRef.current, { x: nx, y: ny });
+        const mv = resolveTownMove(posRef.current, { x: nx, y: ny }, { blocks: blocksRef.current });
         const dx = mv.x - posRef.current.x;
         const dy = mv.y - posRef.current.y;
         const movedNow = Math.abs(dx) > 0.005 || Math.abs(dy) > 0.005;
@@ -341,7 +374,7 @@ export default function TownPage() {
         if (arriveTimer.current) clearTimeout(arriveTimer.current);
         arriveTimer.current = setTimeout(() => setArriveKey(0), 900);
       }
-      const np = nearestPortal(posRef.current.x, posRef.current.y);
+      const np = nearestPortal(posRef.current.x, posRef.current.y, portalsRef.current);
       const id = np ? np.id : null;
       if (id !== nearRef.current) {
         nearRef.current = id;
@@ -466,8 +499,47 @@ export default function TownPage() {
     );
   };
 
+  // 🚇 v2.0.0 지하철 구역 전환 — 열린 구역은 문 전환 연출과 함께 지도·스폰·강아지 발자국을 새 구역으로 바꾼다
+  const switchDistrict = (d) => {
+    if (!d) return;
+    sfx("tap");
+    if (d.status !== "open") {
+      setDistrictNotice(`${d.emoji} ${d.name}은(는) 곧 오픈해요! 지금은 1. 익선동 · 2. 홍대를 걸어 다닐 수 있어요 🚧`);
+      return;
+    }
+    if (d.id === district) return;
+    setDistrictNotice("");
+    const nextSpawn = d.id === "hongdae" ? HONGDAE_SPAWN : TOWN_SPAWN;
+    runDoorFx(
+      { emoji: "🚇", label: `지하철 이동 · ${d.name}` },
+      () => {
+        setDistrict(d.id);
+        setDistrictNotice("");
+        try {
+          window.localStorage.setItem(TOWN_DISTRICT_KEY, d.id);
+        } catch {
+          /* noop */
+        }
+        dirRef.current = "down";
+        posRef.current = { ...nextSpawn };
+        setPosState({ ...nextSpawn });
+        nearRef.current = null;
+        setNearId(null);
+        tapRef.current = null;
+        vecRef.current = { x: 0, y: 0 };
+        setInsideId(null);
+        setWalking(false);
+        setArriveKey(0);
+        showFrame("down", 0);
+        paintChar(nextSpawn.x, nextSpawn.y, typeof performance !== "undefined" ? performance.now() : Date.now());
+        petTrailRef.current = seedTrail(nextSpawn.x, nextSpawn.y, "down", typeof performance !== "undefined" ? performance.now() : Date.now());
+      },
+      { emoji: "🚇", label: `${d.name} 도착!` },
+    );
+  };
+
   const exitInside = () => {
-    const p = TOWN_PORTAL_MAP[insideId];
+    const p = TOWN_PORTAL_MAP[insideId] || HONGDAE_PORTAL_MAP[insideId];
     const ex = (p && p.exit) || TOWN_SPAWN;
     runDoorFx(
       { emoji: p ? p.emoji : "🚪", label: "마을로 나가기" },
@@ -614,7 +686,7 @@ export default function TownPage() {
   // 🔍 v1.3.2 자유 탐험 — 접기 상태에서 물건·시설을 톡 눌러 따라 말하기에 성공하면 하루 1번 +5🍚
   //   · 쌀알은 기존 kcf_miniroom_v1 생활 재화로만 적립(공식 랭킹과 분리) · 0 아래로 내려가지 않는다
   const handleExploreReward = (spot) => {
-    const b = mode === "inside" && insideId ? TOWN_BUILDINGS[insideId] : null;
+    const b = mode === "inside" && insideId ? TOWN_BUILDINGS[insideId] || HONGDAE_BUILDINGS[insideId] : null;
     if (!b || !spot || !spot.id) return { ok: false, reason: "nobuilding" };
     const key = exploreSpotKey(b.id, spot.id);
     const r = rewardExploreSpot(stateRef.current, today, key, b.emoji, b.name, `${spot.name} ${spot.label}`);
@@ -637,8 +709,8 @@ export default function TownPage() {
   const charDef = MINIROOM_CHAR_MAP[safeState.char] || MINIROOM_CHAR_MAP["char-hanbok"];
   // 🔍 오늘 이미 보상받은 물건 키 목록(하루가 지나면 자동으로 비워진다)
   const exploreDoneKeys = exploreStatus(safeState, today).got;
-  const nearPortal = nearId ? TOWN_PORTAL_MAP[nearId] : null;
-  const inside = insideId ? TOWN_BUILDINGS[insideId] : null;
+  const nearPortal = nearId ? activePortalMap[nearId] || TOWN_PORTAL_MAP[nearId] || HONGDAE_PORTAL_MAP[nearId] : null;
+  const inside = insideId ? TOWN_BUILDINGS[insideId] || HONGDAE_BUILDINGS[insideId] : null;
   // v1.1.99 — 풀블리드 9:16 배경이 있는 건물(서울 카페·쌀알 은행·편의점·병원)은 화면 가득 오버레이로 띄운다
   const fullInside = mode === "inside" && inside && inside.full ? inside : null;
   const bodyClass = walking
@@ -687,6 +759,68 @@ export default function TownPage() {
               {soundOn ? "🔊" : "🔇"}
             </button>
           </div>
+          {/* 🚇 v2.0.0 지하철 구역 이동 — 1. 익선동 · 2. 홍대 · 3. 남산(곧 오픈) · 4. 경복궁(곧 오픈) */}
+          {mode === "map" ? (
+            <div
+              data-testid="town-subway-switcher"
+              className="mt-1.5 rounded-2xl border-2 border-sky-200 bg-sky-50/80 px-1.5 py-1"
+            >
+              <div className="flex items-center justify-between px-1">
+                <span
+                  data-testid="town-subway-label"
+                  className="whitespace-nowrap text-[10.5px] font-black leading-none text-sky-800"
+                >
+                  🚇 지하철 이동
+                </span>
+                <span className="whitespace-nowrap text-[9.5px] font-bold leading-none text-sky-500">탭해서 구역을 옮겨요</span>
+              </div>
+              <div className="mt-1 flex items-stretch gap-1">
+                {TOWN_DISTRICTS.map((d) => {
+                  const on = district === d.id;
+                  const soon = d.status !== "open";
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      data-testid={`town-district-${d.id}`}
+                      data-status={d.status}
+                      aria-pressed={on}
+                      aria-label={`${d.no}. ${d.name}${soon ? " (곧 오픈)" : ""}`}
+                      onClick={() => switchDistrict(d)}
+                      className={
+                        "inline-flex min-h-[40px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl border-2 px-0.5 text-[11.5px] font-black leading-none active:scale-95 " +
+                        (on
+                          ? "border-amber-400 bg-amber-100 text-amber-950"
+                          : soon
+                            ? "border-slate-200 bg-white/80 text-slate-400"
+                            : "border-white bg-white text-sky-800")
+                      }
+                    >
+                      <span>
+                        {d.no}. {d.name}
+                      </span>
+                      {soon ? (
+                        <span
+                          data-testid={`town-district-badge-${d.id}`}
+                          className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[8.5px] font-black leading-none text-slate-500"
+                        >
+                          곧 오픈
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+          {districtNotice ? (
+            <p
+              data-testid="town-district-notice"
+              className="mt-1 break-keep rounded-xl border-2 border-slate-200 bg-white px-2.5 py-1.5 text-[11.5px] font-black text-slate-600"
+            >
+              {districtNotice}
+            </p>
+          ) : null}
           {mode === "map" && !hintSeen ? (
             <div
               data-testid="town-hint"
@@ -719,12 +853,13 @@ export default function TownPage() {
           <div
             ref={stageRef}
             data-testid="town-stage"
+            data-district={district}
             className="relative mx-auto w-full max-w-[460px] touch-none select-none overflow-hidden rounded-3xl border-2 border-amber-200 bg-[#faf5e9] shadow-sm"
-            style={{ aspectRatio: `${TOWN_MAP.w} / ${TOWN_MAP.h}` }}
+            style={{ aspectRatio: `${activeMap.w} / ${activeMap.h}` }}
             onPointerDown={onStageDown}
           >
             <img
-              src={`${TOWN_ASSET_BASE}${TOWN_MAP.img}`}
+              src={`${TOWN_ASSET_BASE}${activeMap.img}`}
               alt="미니 서울 마을 지도"
               data-townbg="1"
               data-testid="town-map-bg"
@@ -732,8 +867,8 @@ export default function TownPage() {
               className="absolute inset-0 h-full w-full select-none"
             />
 
-            {/* 🏪 v1.3.0 강아지샵·소품가게 미니 건물 2장 — 지도 빈 터(크림색)에 그대로 얹고, 발밑 y 로 깊이 정렬 */}
-            {TOWN_SHOPS.map((s) => (
+            {/* 🏪 v1.3.0 강아지샵·소품가게 미니 건물 2장 — 익선동 지도에만 얹는다(홍대 지도는 건물이 그림 안에 있다) */}
+            {!isHongdae && TOWN_SHOPS.map((s) => (
               <img
                 key={s.id}
                 src={`${TOWN_ASSET_BASE}${s.img}`}
@@ -754,7 +889,7 @@ export default function TownPage() {
 
             {/* 🎭 v1.1.98 앞·뒤 가림(깊이 정렬) — 분수대·벚꽃 나무를 지도 위에 한 겹 더 얹어 두고,
                 캐릭터가 그 뒤(y가 작음)로 가면 소품이 캐릭터를 가린다(z-index = 발밑 y) */}
-            {TOWN_OCCLUDERS.map((o) => (
+            {!isHongdae && TOWN_OCCLUDERS.map((o) => (
               <img
                 key={o.id}
                 src={`${TOWN_ASSET_BASE}${o.img}`}
@@ -773,8 +908,8 @@ export default function TownPage() {
               />
             ))}
 
-            {/* 건물 8곳 — 이름 간판 핀 + 닫힌 문 발광 힌트 + 문 터치 영역(건물 본체를 눌러도 바로 입장) */}
-            {TOWN_PORTALS.map((p) => (
+            {/* 건물 — 이름 간판 핀 + 닫힌 문 발광 힌트 + 문 터치 영역(건물 본체를 눌러도 바로 입장) */}
+            {activePortals.map((p) => (
               <React.Fragment key={p.id}>
                 <button
                   type="button"

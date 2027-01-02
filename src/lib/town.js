@@ -12,12 +12,15 @@ export const TOWN_ASPECT = 768 / 1024; // 지도 가로/세로 비율 (가로 % 
 export const TOWN_Z_BASE = 100; // 깊이 z-index 기준값 — z = TOWN_Z_BASE + y*10 (아래=가까울수록 위에 그려진다)
 
 // ── 원근 스케일 — 위(학교)는 작고 아래(내 집)는 크다 ────────────────────
-//   · 키 = 지도 높이 대비 % (4.1% ~ 5.45%) → 건물에 그려진 문 높이의 ~75~105% 수준
+//   · 키 = 지도 높이 대비 % (v2.0.0 확대 5.8% ~ 7.7%) → 건물에 그려진 문 높이의 ~100~145% 수준(아기자기한 아바타)
 //   · 너비(% of 무대 가로) = 키% × (지도 세로/가로) ÷ 스프라이트 비율(46/32)
 export const TOWN_CHAR_TOP_Y = 15;
 export const TOWN_CHAR_BOTTOM_Y = 92;
-export const TOWN_CHAR_H_TOP = 4.1;
-export const TOWN_CHAR_H_BOTTOM = 5.45;
+// 🧍 v2.0.0 아바타 확대 (성헌님 실폰 피드백 "아바타가 이쁘긴 이쁜데 조금 사이즈를 키우면 괜찮을 것 같은데")
+//   · 기존 4.1%~5.45% → 5.8%~7.7% (약 1.4배) · y 원근 스케일·발밑 타원 그림자 scaleX·y 깊이 정렬은 그대로 연동
+//   · 따라오는 강아지도 주인 너비에 비례해 함께 커진다(pet.js PET_FRAME_SCALE 0.86→0.92)
+export const TOWN_CHAR_H_TOP = 5.8;
+export const TOWN_CHAR_H_BOTTOM = 7.7;
 export const TOWN_SPRITE_ASPECT = 46 / 32;
 
 export function townCharHeightPct(y) {
@@ -69,6 +72,19 @@ export const TOWN_BLOCKS = [
   { id: 'tree-home-trunk', kind: 'circle', x: 78.5, y: 89.4, r: 1.5 },
   { id: 'bench-plaza', kind: 'rect', x1: 55.5, y1: 37.5, x2: 65, y2: 42.5 },
   { id: 'bench-bank', kind: 'rect', x1: 80.5, y1: 70, x2: 93, y2: 76.5 },
+];
+
+// 🚇 v2.0.0 홍대 동네 — 같은 지도(768×1024 · 3:4) 기준 충돌 블록
+//   · 건물 5곳(옷가게·K-팝 굿샵·떡볶이 식당·미용실·홍대입구역) + 버스킹 무대(둥근 단상)
+//   · 건물 앞 문(portal.front)은 모두 블록 밖 · 출구(portal.exit)도 블록 밖 · BFS 도달 검증
+//   · 미용실 아래 ~ 지하철 위 사이(y 65~69)와 지하철 오른쪽(x 68~95)에 걸어 다니는 길을 남긴다
+export const HONGDAE_BLOCKS = [
+  { id: 'hdclothes', kind: 'rect', x1: 37.5, y1: 10, x2: 66.5, y2: 31.5 },
+  { id: 'hdkpop', kind: 'rect', x1: 7, y1: 24.5, x2: 35, y2: 45.5 },
+  { id: 'hdtteok', kind: 'rect', x1: 66, y1: 26, x2: 96.5, y2: 46 },
+  { id: 'hdsalon', kind: 'rect', x1: 6, y1: 49.5, x2: 35, y2: 64.5 },
+  { id: 'hdsubway', kind: 'rect', x1: 28, y1: 69.5, x2: 66, y2: 86.5 },
+  { id: 'hdbusking-stage', kind: 'ellipse', x: 85.5, y: 59.5, rx: 10, ry: 4.5 },
 ];
 
 const fx2 = (n) => Math.round(n * 100) / 100;
