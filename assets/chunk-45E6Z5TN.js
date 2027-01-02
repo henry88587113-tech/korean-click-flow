@@ -1,1 +1,4 @@
-import{b as o}from"./chunk-TYUAZ6ZZ.js";import{b as a}from"./chunk-GWAKPJSQ.js";import{a as n}from"./chunk-SX27OR7Z.js";import{d as e,e as r}from"./chunk-7N33IFQP.js";r();var t=e(n(),1);var s=e(a(),1),f=t.forwardRef(({className:d,...i},l)=>(0,s.jsx)("textarea",{className:o("flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",d),ref:l,...i}));f.displayName="Textarea";export{f as a};
+/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
+try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
+await new Promise(function(){});
+export const a=void 0;
