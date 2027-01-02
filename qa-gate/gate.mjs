@@ -1302,4 +1302,22 @@ console.log("== 36) 📤 미니 서울 v2.3.2 회귀 테스트(/town 공유 버�
   }
 }
 
+console.log("== 37) 📱 미니 서울 v2.3.3 회귀 테스트(아이폰 듣기 TTS 묵음 수리 · iOS 동기 speak · Android 70ms 유지 · SW v2.3.3)");
+{
+  // 2027-01-03 신규 — v2.3.3: iPhone iOS 18.7 Safari 제보("미니 서울에서 듣기를 눌러도 소리가 안 나요") → v2.2.0 의 70ms 지연·voiceschanged 대기가
+  //                  iOS WebKit 사용자 제스처를 끊어 묵음이 된 회귀 수리 — iOS 는 지연 0·대기 0 으로 같은 틱 speak · Android·PC 는 v2.2.0 그대로
+  const run = spawnSync(process.execPath, ['qa-gate/mini-seoul-v233-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^📱 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v2.3.3 아이폰 듣기 TTS', `회귀 테스트 실패 — ${lines.join(' / ') || 'mini-seoul-v233-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

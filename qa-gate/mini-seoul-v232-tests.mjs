@@ -135,7 +135,8 @@ const ok = (name, cond, detail = "") => {
   ok("⑤ v2.3.1 바닥 터치 이동 그대로 — planTownTapWalk · tapPathRef · town-tap-ripple", TOWN.includes("planTownTapWalk") && TOWN.includes("tapPathRef.current") && TOWN.includes('data-testid="town-tap-ripple"'));
   ok("⑤ v2.3.0 오답 맞춤 학습·보상 그대로 — TownRoleplay · rewardTownRoleplay", TOWN.includes("<TownRoleplay") && TOWN.includes("rewardTownRoleplay") && exists("src/lib/townMastery.js") && exists("src/lib/townVariation.js"));
   ok("⑤ 📲 앱 설치 버튼 그대로 · 🔊 효과음 토글 그대로 · 🚇 지하철 4구역 그대로", TOWN.includes("<MiniSeoulInstallButton />") && TOWN.includes('data-testid="town-sound-toggle"') && TOWN.includes("TOWN_DISTRICTS.map((d) => {"));
-  ok("⑤ SW 캐시 malmunclick-v2.3.2 (이전 v2.3.1 캐시 문자열 없음)", /const CACHE = 'malmunclick-v2\.3\.2';/.test(SW) && !SW.includes("const CACHE = 'malmunclick-v2.3.1';"));
+  // v2.3.3 에서 캐시 이름만 malmunclick-v2.3.3 으로 올라간다(v2.3.2 기능은 그대로) — v2.3.2 이상을 허용한다
+  ok("⑤ SW 캐시 malmunclick-v2.3.2+ (이전 v2.3.1 캐시 문자열 없음)", /const CACHE = 'malmunclick-v2\.3\.[2-9]';/.test(SW) && !SW.includes("const CACHE = 'malmunclick-v2.3.1';"));
   ok("⑤ SW v2.3.2 변경 주석 — 공유 버튼 · townShare · town_share · malmunclick-v2.3.2", SW.includes("(v2.3.2)") && SW.includes("공유 버튼") && SW.includes("townShare") && SW.includes("town_share") && SW.includes("malmunclick-v2.3.2") && SW.includes("navigator.share"));
   ok("⑤ SW 이전 버전 주석 보존 — (v2.3.1)(v2.3.0)(v2.2.2)(v2.2.0)(v2.1.0)(v1.3.1)(v1.3.0)", ["(v2.3.1)", "(v2.3.0)", "(v2.2.2)", "(v2.2.0)", "(v2.1.0)", "(v1.3.1)", "(v1.3.0)"].every((v) => SW.includes(v)));
   ok("⑤ SW CORE 그대로 — mini-seoul/ · manifest · 아이콘", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'") && SW.includes("'./mini-seoul/icon-192.png'"));

@@ -1,6 +1,18 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-03 수정 (v2.3.3) — 📱 미니 서울 아이폰(iOS Safari·WKWebView·WhatsApp 인앱) 듣기(TTS) 묵음 수리 (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
+     · 성헌님 제보(2027-01-02 23:58 KST · iPhone iOS 18.7 Safari): "The 듣기 is tapped in the 미니 서울 게임 it doesn’t play the sound."
+     · 원인: v2.2.0 듣기(TTS) 수리가 안드로이드 크롬 묵음(cancel 직후 같은 틱 speak)을 막으려고 speak() 를 setTimeout 70ms 뒤로 미뤘고,
+       음성 목록이 비어 있으면 voiceschanged 를 최대 400ms 더 기다렸다 — iOS WebKit 은 사용자 탭(제스처) 안 같은 틱에 speak() 를 불러야 소리를 내서
+       제스처가 끊긴 이 호출을 에러 없이 조용히 버린다(안드로이드·PC 는 정상 · iOS 만 100% 묵음이 된 회귀)
+     · 수리(src/lib/town.js): isIosSpeechBrowser(window) 추가(iPhone·iPad·iPod UA + iPadOS 데스크톱 UA·터치 감지)
+       — iOS 는 지연 0 · voiceschanged 대기 0 으로 클릭한 그 자리(제스처 안)에서 바로 speak() · 말하고 있을 때만 cancel(WebKit 191745 회피)
+       — 첫 발화가 조용히 버려지면 450ms 뒤 한 번만 다시 말함 · canceled/interrupted 오류는 안내 토스트를 띄우지 않음
+       — Android Chrome·PC 는 v2.2.0 수리 그대로(cancel 직후 70ms 지연 · voiceschanged 1회 대기 · ko-KR 음성 선택 · __townLastUtterance · 음성 꺼짐 안내 토스트)
+     · v2.3.3 회귀 테스트 qa-gate/mini-seoul-v233-tests.mjs 신규(iOS 동기 speak·voices 비어도 대기 0·Android 70ms 유지·배선 4곳) · SW 캐시 malmunclick-v2.3.3
+     · v2.3.2 공유 버튼 · v2.3.1 바닥 터치 이동·분수대 가림 수리 · v2.3.0 오답 맞춤 학습·보상 · v2.2.x 남산·경복궁·듣기·마이크·live_activity 전부 100% 보존 · SW 캐시 malmunclick-v2.3.3
+
    ⚠️ 2027-01-02 수정 (v2.3.2) — 📤 미니 서울 공유 버튼(초간단 1개 · 한·영 자동 · OS 공유 시트/링크 복사) (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
      · 성헌님 제보("미니서울 앱은 공유버튼이 없어") — /town 상단 바 제목 줄 오른쪽에 작고 귀여운 [📤 공유] 버튼 1개(영어 UI 는 [📤 Share])
        — 미니룸 상단 바와 같은 배치: 첫 줄 ⬅ 내 방 · 🍚 · 📲 앱 설치 · 🔊 / 둘째 줄 🏙️ 미니 서울 · 📤 공유 → 390px 에서도 버튼 겹침 0 · 글자 잘림 0
@@ -475,7 +487,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v2.3.2';
+const CACHE = 'malmunclick-v2.3.3';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

@@ -410,15 +410,35 @@ export function pickKoreanVoice(voices) {
   );
 }
 
+// 📱 v2.3.3 iOS Safari·WKWebView(WhatsApp 인앱 포함) 듣기(TTS) 묵음 수리
+//   · iOS WebKit(Safari·Chrome·Firefox·인앱 전부 같은 엔진)은 '사용자 탭(제스처) 안, 같은 틱'에 speak() 를 불러야 소리를 낸다
+//     — setTimeout(70ms) 이나 voiceschanged 대기(최대 400ms) 뒤에 부르면 제스처가 끊겨 에러도 없이 조용히 묵음
+//     (2027-01-02 23:58 KST iPhone iOS 18.7 Safari 제보: "미니 서울에서 듣기를 눌러도 소리가 안 나요")
+//   · v2.2.0 의 70ms 지연이 안드로이드 크롬 묵음을 살린 대신 iOS 를 묵음으로 만든 회귀 — iOS 는 지연 0 · voiceschanged 대기 0 으로 그 자리에서 말한다
+//   · Android Chrome·PC 는 v2.2.0 수리 그대로(cancel 직후 같은 틱 speak 은 바로 취소되므로 70ms 뒤 발화 · voiceschanged 대기)
+export function isIosSpeechBrowser(win) {
+  try {
+    const nav = win && win.navigator ? win.navigator : null;
+    if (!nav) return false;
+    const ua = String(nav.userAgent || '');
+    if (/iP(hone|ad|od)/i.test(ua)) return true; // iPhone·iPad·iPod — iOS 의 모든 브라우저·인앱은 같은 WebKit
+    if (/Macintosh/i.test(ua) && Number(nav.maxTouchPoints) > 1) return true; // iPadOS 13+ (데스크톱 UA + 터치)
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 // 🔊 v2.2.0 듣기(TTS) 수리 — 안드로이드 크롬·웹뷰에서 NPC·직원 말이 묵음이 되던 문제
 //   · mp3 유료/서버 TTS 없이 브라우저 내장 speechSynthesis 만 사용(₩0 · 서버 0)
-//   · ① cancel() 직후 같은 틱에 speak() 하면 안드로이드 크롬이 새 발화를 바로 취소해 묵음 → 70ms 뒤에 말한다
-//   · ② ko-KR/ko_KR 음성을 골라 u.voice 에 꽂는다 (getVoices 가 비면 voiceschanged 1회 + 400ms 대기)
+//   · ① cancel() 직후 같은 틱에 speak() 하면 안드로이드 크롬이 새 발화를 바로 취소해 묵음 → 70ms 뒤에 말한다 (iOS 는 제외 · v2.3.3)
+//   · ② ko-KR/ko_KR 음성을 골라 u.voice 에 꽂는다 (getVoices 가 비면 voiceschanged 1회 + 400ms 대기 — iOS 는 대기하지 않는다)
 //   · ③ speechSynthesis.paused 면 resume() · 발화 참조를 window.__townLastUtterance 에 붙들어 GC 로 끊기지 않게
 //   · ④ 음성이 아예 없거나 오류면 조용히 삼키지 않고 "기기 한국어 음성(TTS)이 꺼져 있어요" 안내를 보낸다
 //     (window 이벤트 kcf-tts-notice → TownPage 토스트 · opts.onNotice 로도 받을 수 있다)
 export const TOWN_TTS_NOTICE = '기기 한국어 음성(TTS)이 꺼져 있어요';
 const TOWN_TTS_DELAY_MS = 70;
+const TOWN_TTS_IOS_RETRY_MS = 450;
 let townTtsSeq = 0;
 
 function townTtsNotify(opts, msg) {
@@ -448,6 +468,7 @@ export function speakKorean(text, rate = 1, opts = {}) {
     }
     const seq = (townTtsSeq += 1);
     const safeRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1));
+    const ios = isIosSpeechBrowser(window);
     // ③ 멈춰(paused) 있으면 먼저 깨운다
     try {
       if (synth.paused && typeof synth.resume === 'function') synth.resume();
@@ -455,8 +476,13 @@ export function speakKorean(text, rate = 1, opts = {}) {
       /* noop */
     }
     // 이전에 말하던 것을 끊는다 — 새 발화는 잠깐 뒤에 말한다(안드로이드 크롬 묵음 방지)
+    //   · iOS: 말하고 있었을 때만 cancel — 쉬고 있을 때 cancel+speak 을 겹치면 새 발화가 버려지는 WebKit 버그(191745)를 피한다
     try {
-      if (typeof synth.cancel === 'function') synth.cancel();
+      if (ios) {
+        if ((synth.speaking || synth.pending) && typeof synth.cancel === 'function') synth.cancel();
+      } else if (typeof synth.cancel === 'function') {
+        synth.cancel();
+      }
     } catch {
       /* noop */
     }
@@ -477,10 +503,14 @@ export function speakKorean(text, rate = 1, opts = {}) {
           }
         }
         let spoke = false;
+        let failed = false;
         u.onstart = () => {
           spoke = true;
         };
-        u.onerror = () => {
+        u.onerror = (ev) => {
+          const code = ev && ev.error ? String(ev.error) : '';
+          if (code === 'canceled' || code === 'interrupted') return; // 다음 발화로 바꿀 때 나는 정상 신호
+          failed = true;
           if (seq === townTtsSeq && !voice) townTtsNotify(opts, TOWN_TTS_NOTICE);
         };
         // ③ 크롬이 발화 객체를 GC 로 끊지 않게 전역에 참조를 붙들어 둔다
@@ -491,10 +521,21 @@ export function speakKorean(text, rate = 1, opts = {}) {
           /* noop */
         }
         synth.speak(u);
+        // 📱 iOS: 제스처 안에서 부른 첫 발화가 조용히 버려졌으면(제스처 세션은 이미 열림) 450ms 뒤 한 번만 다시 말해 본다
+        if (ios && typeof setTimeout === 'function') {
+          setTimeout(() => {
+            if (seq !== townTtsSeq || spoke || failed) return;
+            try {
+              synth.speak(u);
+            } catch {
+              /* noop */
+            }
+          }, TOWN_TTS_IOS_RETRY_MS);
+        }
         // ④ 음성 목록이 비어 있고(기기에 한국어 음성 없음 의심) 시작 신호도 없으면 안내를 띄운다
         if (!voice && !voices.length && typeof setTimeout === 'function') {
           setTimeout(() => {
-            if (seq === townTtsSeq && !spoke) townTtsNotify(opts, TOWN_TTS_NOTICE);
+            if (seq === townTtsSeq && !spoke && !failed) townTtsNotify(opts, TOWN_TTS_NOTICE);
           }, 1500);
         }
       } catch {
@@ -502,11 +543,13 @@ export function speakKorean(text, rate = 1, opts = {}) {
       }
     };
 
-    const delay = opts && opts.delay != null ? Math.max(0, Number(opts.delay) || 0) : TOWN_TTS_DELAY_MS;
+    // 📱 iOS 는 지연 0(제스처 안 같은 틱에 speak) · 그 외는 cancel 직후 묵음 방지 70ms
+    const delay = ios ? 0 : (opts && opts.delay != null ? Math.max(0, Number(opts.delay) || 0) : TOWN_TTS_DELAY_MS);
     const start = () => {
       const voices = typeof synth.getVoices === 'function' ? synth.getVoices() || [] : [];
-      // ② 음성 목록이 아직 안 실렸으면 voiceschanged 한 번만 기다린다(최대 400ms)
-      if (!voices.length && typeof synth.addEventListener === 'function') {
+      // ② (비-iOS) 음성 목록이 아직 안 실렸으면 voiceschanged 한 번만 기다린다(최대 400ms)
+      //    iOS 는 기다리면 제스처가 끊겨 묵음 → 목록이 비어 있어도 u.lang='ko-KR' 로 그 자리에서 말한다
+      if (!ios && !voices.length && typeof synth.addEventListener === 'function') {
         let done = false;
         const go = () => {
           if (done) return;
