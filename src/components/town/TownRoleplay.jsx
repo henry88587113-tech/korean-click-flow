@@ -451,7 +451,7 @@ export default function TownRoleplay({
                     ref={chipsRef}
                     data-testid="town-scenario-scroll"
                     onScroll={syncChipNav}
-                    className="kcf-rp-chips kcf-rp-chips-scroll flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth px-0.5 pb-1"
+                    className="kcf-rp-chips kcf-rp-chips-scroll flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth px-1 pb-1"
                     style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
                   >
                     {scenarios.map((s, i) => (
@@ -479,7 +479,7 @@ export default function TownRoleplay({
                       data-testid="town-scenario-prev"
                       aria-label="이전 질문 보기"
                       onClick={() => nudgeChips(-1)}
-                      className="absolute left-0 top-0 grid h-[40px] w-7 place-items-center rounded-l-[16px] bg-gradient-to-r from-slate-900/35 to-transparent text-[15px] font-black text-white active:scale-95"
+                      className="absolute left-0 top-0 grid h-[40px] w-[18px] place-items-center rounded-l-[16px] bg-gradient-to-r from-slate-900/30 to-transparent text-[13px] font-black text-white/95 active:scale-95"
                     >
                       ‹
                     </button>
@@ -490,7 +490,7 @@ export default function TownRoleplay({
                       data-testid="town-scenario-next"
                       aria-label="다음 질문 보기"
                       onClick={() => nudgeChips(1)}
-                      className="absolute right-0 top-0 grid h-[40px] w-7 place-items-center rounded-r-[16px] bg-gradient-to-l from-slate-900/35 to-transparent text-[15px] font-black text-white active:scale-95"
+                      className="absolute right-0 top-0 grid h-[40px] w-[18px] place-items-center rounded-r-[16px] bg-gradient-to-l from-slate-900/30 to-transparent text-[13px] font-black text-white/95 active:scale-95"
                     >
                       ›
                     </button>
