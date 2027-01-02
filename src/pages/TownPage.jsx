@@ -5,6 +5,9 @@ import TownRoleplay from "@/components/town/TownRoleplay";
 import TownShopPanel from "@/components/town/TownShopPanel";
 import TownExploreOverlay from "@/components/town/TownExploreOverlay";
 import MiniSeoulInstallButton from "@/components/pwa/MiniSeoulInstallButton";
+import { useI18n } from "@/i18n/I18nContext";
+// 📤 v2.3.2 미니 서울 공유 버튼 — 라이브 /mini-seoul/?from=town_share · 한·영 자동 · OS 공유 시트/링크 복사
+import { shareTown, townShareAria, townShareLabel, townShareToast } from "@/lib/townShare";
 import DoorTransition, { DOOR_FX_MS } from "@/components/miniroom/DoorTransition";
 import {
   TOWN_ASSET_BASE,
@@ -184,6 +187,8 @@ const readHintSeen = () => {
 export default function TownPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  // 📤 v2.3.2 — 앱 UI 언어(한국어/영어)에 맞춰 공유 버튼 이름·문구·토스트를 고른다
+  const { lang } = useI18n();
   // 🚪 v1.1.98 — 내 미니룸 현관문으로 막 들어왔으면 도착 페이드 + 현관 앞 스폰(TOWN_SPAWN)
   const fromMini = useRef(Boolean(location.state && location.state.fromDoor === "miniroom"));
   const today = useMemo(() => dayKey(), []);
@@ -239,6 +244,8 @@ export default function TownPage() {
   // 👆 v2.3.1 바닥 터치 이동 — 도착지 좌표(리플 표시용) · 못 가는 곳을 톡 쳤을 때의 안내 말풍선
   const [tapTarget, setTapTarget] = useState(null); // { x, y } 걷는 중인 목적지(지도 %)
   const [tapNotice, setTapNotice] = useState(""); // "거기에는 못 가요!" 등 잠깐 뜨는 안내
+  // 📤 v2.3.2 공유 결과 토스트 — "링크가 복사됐어요!" · "공유했어요!" 잠깐 표시
+  const [shareToast, setShareToast] = useState("");
   // 🐶 v1.3.0 지금 따라다니는 강아지(동행 중) — state 가 바뀔 때마다 다시 계산
   const activePetId = state && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? state.activePet : null;
   const activePetDef = activePetId ? MINIROOM_PET_MAP[activePetId] || null : null;
@@ -279,6 +286,7 @@ export default function TownPage() {
   const voiceNoticeTimer = useRef(null);
   const voiceRetryRef = useRef(0);
   const ttsNoticeTimer = useRef(null);
+  const shareToastTimer = useRef(null);
   const afterDistrictSwitchRef = useRef(null); // 구역 전환 직후 이어서 할 일(말로 이동)
   const keysRef = useWalkKeys(mode === "map");
   // 🚇 v2.0.0 지금 구역의 지도·포털·충돌·스폰 — 익선동 데이터(TOWN_*)는 그대로 두고 구역별로 골라 쓴다
@@ -326,6 +334,7 @@ export default function TownPage() {
       if (voiceNoticeTimer.current) clearTimeout(voiceNoticeTimer.current);
       if (ttsNoticeTimer.current) clearTimeout(ttsNoticeTimer.current);
       if (tapNoticeTimer.current) clearTimeout(tapNoticeTimer.current);
+      if (shareToastTimer.current) clearTimeout(shareToastTimer.current);
       try {
         voiceRecRef.current?.stop?.();
       } catch {
@@ -375,6 +384,21 @@ export default function TownPage() {
   }, [celebrate]);
 
   const sfx = (kind, force = false) => playSfx(kind, force);
+
+  // 📤 v2.3.2 미니 서울 공유 — 지원 기기는 OS 공유 시트(navigator.share), PC 등은 링크 복사 + 토스트
+  //   · live_activity 허용 이벤트(visit·game_start·game_complete·login_click·install_click·leave)에 '공유'가 없어
+  //     다른 이벤트를 억지로 남기지 않는다(잘못된 지표 금지 — 미지원 이벤트는 안전하게 생략).
+  //     대신 공유 주소의 ?from=town_share 가 받은 친구의 방문(fromTag)에 그대로 남아 유입 경로가 추적된다.
+  const onShare = async () => {
+    sfx("tap");
+    const res = await shareTown(lang);
+    if (res === "cancelled") return;
+    const msg = townShareToast(res, lang);
+    if (!msg) return;
+    setShareToast(msg);
+    if (shareToastTimer.current) clearTimeout(shareToastTimer.current);
+    shareToastTimer.current = setTimeout(() => setShareToast(""), 3000);
+  };
 
   // 스프라이트 프레임 + 발밑 그림자 배율을 DOM에 바로 반영
   const showFrame = useCallback((dir, col) => {
@@ -1186,25 +1210,40 @@ export default function TownPage() {
             >
               ⬅ 내 방
             </Link>
-            <h1 data-testid="town-title" className="min-w-0 flex-1 truncate text-center text-[15px] font-black text-slate-900">
+            <div className="flex min-w-0 items-center justify-end gap-1.5">
+              <span
+                data-testid="town-rice"
+                className="flex shrink-0 items-center gap-1 rounded-full border-2 border-amber-300 bg-amber-50 px-2 py-1 text-[13px] font-black leading-none text-amber-900"
+              >
+                🍚 <span data-testid="town-rice-count">{rice}</span>
+              </span>
+              <MiniSeoulInstallButton />
+              <button
+                type="button"
+                data-testid="town-sound-toggle"
+                aria-pressed={soundOn}
+                aria-label={soundOn ? "효과음 끄기" : "효과음 켜기"}
+                onClick={toggleSound}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-slate-200 bg-white text-[16px] active:scale-95"
+              >
+                {soundOn ? "🔊" : "🔇"}
+              </button>
+            </div>
+          </div>
+          {/* 📤 v2.3.2 제목 줄 — 미니룸 상단 바처럼 제목 왼쪽 · 작고 귀여운 [📤 공유] 버튼 오른쪽(겹침 0) */}
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <h1 data-testid="town-title" className="min-w-0 flex-1 truncate text-[15px] font-black text-slate-900">
               🏙️ 미니 서울
             </h1>
-            <span
-              data-testid="town-rice"
-              className="flex shrink-0 items-center gap-1 rounded-full border-2 border-amber-300 bg-amber-50 px-2 py-1 text-[13px] font-black leading-none text-amber-900"
-            >
-              🍚 <span data-testid="town-rice-count">{rice}</span>
-            </span>
-            <MiniSeoulInstallButton />
             <button
               type="button"
-              data-testid="town-sound-toggle"
-              aria-pressed={soundOn}
-              aria-label={soundOn ? "효과음 끄기" : "효과음 켜기"}
-              onClick={toggleSound}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-slate-200 bg-white text-[16px] active:scale-95"
+              data-testid="town-share"
+              aria-label={townShareAria(lang)}
+              onClick={onShare}
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border-2 border-violet-300 bg-violet-50 px-3 text-[12.5px] font-black leading-none text-violet-800 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.5)] active:scale-95"
             >
-              {soundOn ? "🔊" : "🔇"}
+              <span aria-hidden="true">📤</span>
+              <span className="whitespace-nowrap">{townShareLabel(lang)}</span>
             </button>
           </div>
           {/* 🚇 v2.0.0 지하철 구역 이동 — 1. 익선동 · 2. 홍대 · 3. 남산(곧 오픈) · 4. 경복궁(곧 오픈) */}
@@ -2295,6 +2334,18 @@ export default function TownPage() {
           className="pointer-events-none fixed bottom-[86px] left-1/2 z-[9000] w-max max-w-[90vw] -translate-x-1/2 rounded-2xl border-2 border-amber-300 bg-amber-50/95 px-3 py-2 text-center text-[12px] font-black leading-snug text-amber-900 shadow-[0_10px_22px_-12px_rgba(15,23,42,0.6)] backdrop-blur"
         >
           🔇 {ttsNotice}
+        </div>
+      ) : null}
+
+      {/* 📤 v2.3.2 공유 결과 토스트 — 링크가 복사됐어요! / 공유했어요! 를 잠깐 알려 준다 */}
+      {shareToast ? (
+        <div
+          data-testid="town-share-toast"
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-[112px] left-1/2 z-[9000] w-max max-w-[90vw] -translate-x-1/2 rounded-2xl border-2 border-violet-300 bg-violet-50/95 px-3.5 py-2 text-center text-[12px] font-black leading-snug text-violet-900 shadow-[0_10px_22px_-12px_rgba(15,23,42,0.6)] backdrop-blur"
+        >
+          {shareToast}
         </div>
       ) : null}
 

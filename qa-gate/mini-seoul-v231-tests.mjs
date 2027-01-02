@@ -365,7 +365,8 @@ const DISTRICTS = [
 /* ⑤ SW malmunclick-v2.3.1 · 안전 원칙 */
 {
   const SW = read("public/sw.js");
-  ok("⑤ SW 캐시 malmunclick-v2.3.1", /const CACHE = 'malmunclick-v2\.3\.1';/.test(SW) && !SW.includes("const CACHE = 'malmunclick-v2.3.0';"));
+  // v2.3.2 에서 캐시 이름만 malmunclick-v2.3.2 로 올라간다(v2.3.1 기능은 그대로) — v2.3.x 를 허용한다
+  ok("⑤ SW 캐시 malmunclick-v2.3.x (v2.3.1 기능 포함 · 현재 v2.3.2)", /const CACHE = 'malmunclick-v2\.3\.\d+';/.test(SW) && !SW.includes("const CACHE = 'malmunclick-v2.3.0';"));
   ok("⑤ SW v2.3.1 변경 주석 — Tap-to-Walk · TOWN_OCCLUDER_BLOCKS · townTap · malmunclick-v2.3.1", SW.includes("(v2.3.1)") && SW.includes("Tap-to-Walk") && SW.includes("TOWN_OCCLUDER_BLOCKS") && SW.includes("townTap") && SW.includes("malmunclick-v2.3.1") && SW.includes("planTownTapWalk"));
   ok("⑤ SW 이전 버전 주석 보존 — (v2.3.0)(v2.2.2)(v2.2.0)(v2.1.0)(v1.3.1)(v1.3.0)", ["(v2.3.0)", "(v2.2.2)", "(v2.2.0)", "(v2.1.0)", "(v1.3.1)", "(v1.3.0)"].every((v) => SW.includes(v)));
   ok("⑤ SW CORE 그대로 — mini-seoul/ · manifest · 아이콘", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'"));

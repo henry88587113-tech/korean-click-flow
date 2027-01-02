@@ -1283,4 +1283,23 @@ console.log("== 35) 🚶 미니 서울 v2.3.1 회귀 테스트(바닥 터치 이
   }
 }
 
+console.log("== 36) 📤 미니 서울 v2.3.2 회귀 테스트(/town 공유 버튼 1개 · 한·영 자동 문구 · OS 공유 시트/링크 복사 · SW v2.3.2)");
+{
+  // 2027-01-02 신규 — v2.3.2: 성헌님 제보("미니서울 앱은 공유버튼이 없어") → 상단 바 제목 줄 [📤 공유 / 📤 Share]
+  //                  · 공유 주소 https://malmoonclick.com/mini-seoul/?from=town_share(라이브 200 · /mini-seoul/ → #/town 리다이렉트가 ?from 유지 · fromTag 유입 추적)
+  //                  · navigator.share 지원 기기 OS 공유 시트 · PC 등은 clipboard.writeText→execCommand 폴백 + 복사 토스트 · 서버 0 · 유료 API 0
+  const run = spawnSync(process.execPath, ['qa-gate/mini-seoul-v232-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^📤 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v2.3.2 공유 버튼', `회귀 테스트 실패 — ${lines.join(' / ') || 'mini-seoul-v232-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });
