@@ -242,7 +242,8 @@ export function buildClass60Plan({ level = "BEGINNER", day = 1 } = {}) {
       altLabelKey: "",
       levelChipKey: isInt ? "p28.class60.levelChipInt" : "p28.class60.levelChipBeg",
       gameId: game.id,
-      // 링고 매치 · 워드 레인 · 몬스터 단어 막기 = ⌨️ 어휘·타이핑
+      // 링고 매치(카드 2장 탭 · 마이크 없음) · 워드 레인(타이핑하거나 🎤 말해서 받기) · 몬스터 단어 막기 = ⌨️ 어휘·타이핑
+      // 2027-01-02 v2.2.1 — 3단계 설명을 실제 게임 동작과 일치하도록 수정 (p28-class60-translations.js)
       skillIds: ["vocab"],
     },
     {

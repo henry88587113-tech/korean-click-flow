@@ -1,6 +1,17 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v2.2.1) — 🔧 말문클릭 마이크 P0 긴급 수리 (워드 레인·링고 매치 · ₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
+     · 🌧️ 워드 레인(word-rain.html): ?lang=en|ko|... 앱 언어 연동 — UI 버튼·안내·토스트·버튼 라벨 한국어/영어 현지화(data-default-lang 하드코딩 의존 제거 · ko/en 선택기는 유지)
+       — interim·오답 transcript 도 화면에 크게 `들은 말: “…” — 다시!` / `Heard: “…” — try again!` 즉시 표시
+       — 에러 코드별 원인 안내 분리(not-allowed/service-not-allowed · language-not-supported · network · audio-capture · 미지원 브라우저) 한·영 · network·audio-capture 는 영구 차단 대신 「다시 시도 / Retry」 허용
+       — 🎤 마이크 켜진 채 MP3 발음 재생하던 에코 충돌 차단: 발음 재생 전 인식 일시 중지 → 재생 끝나면 재개
+       — 250ms 무한 재시작 제거: 결과 없는 재시작 백오프(400→2400ms) · 4회 초과 시 자동재시작 중지 · 권한오류 후 자동재시작 금지(영고 micAccess.js 패턴)
+       — inAppInfo 정규식에 WhatsApp·Telegram 추가 · 정답 판정 완화(공백·문장부호·흔한 조사 은/는/이/가/을/를 제거 · maxAlternatives 3개 전부 검사)
+     · 🧩 링고 매치(lingo-match.html): 상단·시작 안내에 `카드 2장을 눌러 짝을 맞혀요 (마이크 없음)` / `Tap 2 matching cards (No microphone needed)` 배지 · ?lang= 연동 + 핵심 버튼 21개 포함 영어 UI 번역 테이블
+     · LingoGamePage: iframe src 에 ?lang=${lang} 전달 · class60 Step3 설명 수정(Day1 링고 매치=카드 2장 탭(마이크 없음) · Day2 워드 레인=타이핑하거나 🎤 말해서 받기)
+     · 기존 v2.2.0 남산·경복궁·홍대·말로 이동·TTS 수리 100% 보존 · SW 캐시 malmunclick-v2.2.1
+
    ⚠️ 2027-01-02 수정 (v2.2.0) — 🗼🏯 미니 서울 v2.2.0 남산·경복궁 오픈 + 홍대 랜드마크 보강 + 🔊 듣기(TTS) 수리 (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
      · 🚇 지하철 이동 4개 탭 전부 활성화(곧 오픈 배지 제거): 1. 익선동 · 2. 홍대 · 3. 남산 · 4. 경복궁 — 고른 구역은 이 기기에 기억
      · 🗼 3. 남산 동네 신규 오픈(지도 town-map-namsan.png · 768×1024 · 한가운데 N서울타워) — N서울타워 · 케이블카 · 사랑의 자물쇠 · 남산 돈가스 · 팔각정 전망대 · 타워 기념품샵 6곳
@@ -417,7 +428,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v2.2.0';
+const CACHE = 'malmunclick-v2.2.1';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 

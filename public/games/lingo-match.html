@@ -123,7 +123,15 @@ body{
 .timerPill.blink{animation:blinkWarn .55s ease-in-out infinite}
 @keyframes blinkWarn{0%,100%{border-color:var(--danger)} 50%{border-color:var(--hud-border)}}
 
-.langRow{display:flex; justify-content:center; padding:8px 10px 0}
+.langRow{display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 10px 0}
+/* 2027-01-02 v2.2.1 — 마이크 없는 게임 안내 배지 (카드를 두 장 눌러 짝을 맞추는 게임) */
+.noMicBadge{display:inline-flex; align-items:center; justify-content:center; gap:6px; max-width:520px; text-align:center;
+  padding:6px 14px; border-radius:999px; font-weight:900; font-size:13.5px; letter-spacing:.01em; line-height:1.25;
+  background:rgba(63,208,224,.16); color:#d9fbff; border:1.5px solid rgba(95,245,255,.45);
+  box-shadow:0 3px 10px rgba(0,0,0,.18); word-break:keep-all}
+:root[data-theme="day"] .noMicBadge{background:rgba(47,143,224,.12); color:#1b5a94; border-color:rgba(47,143,224,.4)}
+.guideNoMic{display:block; margin:0 0 12px; padding:8px 12px; border-radius:12px; text-align:center; font-weight:900; font-size:13.5px; line-height:1.35;
+  background:rgba(63,208,224,.14); color:var(--card-text); border:1.5px solid rgba(95,245,255,.4); word-break:keep-all}
 .langSeg{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; width:100%; max-width:520px;
   background:var(--pill-bg); border:2px solid var(--pill-border); border-radius:16px; padding:5px;
   box-shadow:0 6px 16px rgba(0,0,0,.18)}
@@ -318,6 +326,7 @@ body{
       <button type="button" data-lang="en" aria-label="영어"><span class="flag" aria-hidden="true">🇺🇸</span><span>영어</span></button>
       <button type="button" data-lang="both" aria-label="한영 함께">한·영</button>
     </div>
+    <div class="noMicBadge" id="noMicBadge" data-testid="no-mic-badge">🎴 카드 2장을 눌러 짝을 맞혀요 (마이크 없음)</div>
   </div>
 
   <nav class="options" aria-label="게임 설정">
@@ -366,7 +375,7 @@ body{
       </div>
     </div>
     <div class="guideLang">
-      <span class="gLabel">🌐 언어 선택 (언제든 바꿀 수 있어요)</span>
+      <span class="gLabel" id="guideGLbl">🌐 언어 선택 (언제든 바꿀 수 있어요)</span>
       <div class="langSeg" id="langSegGuide" role="group" aria-label="언어 선택">
         <button type="button" data-lang="ko" aria-label="한국어"><span class="flag" aria-hidden="true">🇰🇷</span><span>한국어</span></button>
         <button type="button" data-lang="en" aria-label="영어"><span class="flag" aria-hidden="true">🇺🇸</span><span>영어</span></button>
@@ -375,14 +384,15 @@ body{
     </div>
     <ol class="steps">
       <li><span class="stepNum">1</span><span class="stepIcon" aria-hidden="true">🔍</span>
-        <div><b>같은 짝을 찾아요</b><p>그림과 단어가 한 짝! L2에선 그림 카드와 단어 카드가 짝이에요. 🇰🇷 한국어를 고르면 그림↔한국어 단어로 놀아요.</p></div></li>
+        <div><b id="gm1t">같은 짝을 찾아요</b><p id="gm1d">그림과 단어가 한 짝! L2에선 그림 카드와 단어 카드가 짝이에요. 🇰🇷 한국어를 고르면 그림↔한국어 단어로 놀아요.</p></div></li>
       <li><span class="stepNum">2</span><span class="stepIcon" aria-hidden="true">✨</span>
-        <div><b>카드 두 장을 눌러 이어요</b><p>선은 두 번까지 꺾어도 돼요. 다른 카드는 넘지 않아요.</p></div></li>
+        <div><b id="gm2t">카드 두 장을 눌러 이어요</b><p id="gm2d">선은 두 번까지 꺾어도 돼요. 다른 카드는 넘지 않아요.</p></div></li>
       <li><span class="stepNum">3</span><span class="stepIcon" aria-hidden="true">🏆</span>
-        <div><b>다 지우면 클리어!</b><p>빠를수록 콤보·별이 쌓여요. 막히면 힌트를 눌러요.</p></div></li>
+        <div><b id="gm3t">다 지우면 클리어!</b><p id="gm3d">빠를수록 콤보·별이 쌓여요. 막히면 힌트를 눌러요.</p></div></li>
     </ol>
+    <div class="guideNoMic" id="guideNoMic">🎴 카드 2장을 눌러 짝을 맞혀요 (마이크 없음)</div>
     <button type="button" id="startBtn" class="startBtn">시작하기 ▶</button>
-    <p class="guideTip">힌트 3번 · 섞기 3번 · 카드를 누르면 바로 발음이 들려요</p>
+    <p class="guideTip" id="guideTip">힌트 3번 · 섞기 3번 · 카드를 누르면 바로 발음이 들려요</p>
   </div>
 </div>
 
@@ -405,7 +415,7 @@ body{
     <p class="resSub" id="resSub"></p>
     <div class="resStats" id="resStats"></div>
     <div class="review hidden" id="reviewWrap">
-      <h3>📝 복습 카드</h3>
+      <h3 id="reviewTitle">📝 복습 카드</h3>
       <div class="reviewRow" id="reviewRow"></div>
     </div>
     <div class="resBtns">
@@ -472,7 +482,7 @@ var boardWrap = $('boardWrap');
 
 /* ================= STATE ================= */
 var S = {
-  theme:'space', gridKey:'6x4', level:1, lang:'both', muted:false, ttsOn:true,
+  theme:'space', gridKey:'6x4', level:1, lang:'both', muted:false, ttsOn:true, uiLang:'ko',
   R:4, C:6, board:[], view:[], concepts:[],
   score:0, combo:0, maxCombo:0, comboTimer:null,
   hintsLeft:3, shufflesLeft:3, wrongCount:0,
@@ -495,6 +505,22 @@ var store = {
 function shuffleArr(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function fmt(sec){ sec = Math.max(0, Math.floor(sec)); var m = Math.floor(sec/60), s = sec%60; return (m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
 function comboMult(c){ if(c<=1) return 1.0; if(c===2) return 1.25; if(c===3) return 1.5; if(c===4) return 1.75; return 2.0; }
+/* ================= UI 언어 (2027-01-02 v2.2.1 · ?lang= 앱 언어 연동) =================
+   ?lang=ko → 한국어 UI · 그 밖의 앱 언어(en 등) → 영어 UI.
+   data-default-lang 속성은 ?lang 쿼리가 없을 때의 기본값으로만 쓴다. */
+function detectAppLang(){
+  var l = '';
+  try{
+    var q = String(location.search || '').replace(/^\?/, '').split('&');
+    for(var i=0;i<q.length;i++){
+      var kv = q[i].split('=');
+      if(kv[0] === 'lang'){ l = decodeURIComponent(kv[1] || '').trim().toLowerCase(); break; }
+    }
+  }catch(e){}
+  if(!l){ l = String(document.documentElement.getAttribute('data-default-lang') || 'ko').trim().toLowerCase(); }
+  return l;
+}
+function ui(ko, en){ return S.uiLang === 'ko' ? ko : en; }
 
 /* ================= PATH FINDING (0·1·2회 꺾임 + 외곽 패딩 테두리) ================= */
 function isInside(R,C,r,c){ return r>=0 && r<=R+1 && c>=0 && c<=C+1; }
@@ -855,7 +881,7 @@ function unlockSpeech(){
 function speechBlockedToast(){
   if(S.speechWarned) return;
   S.speechWarned = true;
-  toast('이 뷰어는 내장 음성이 막혀 있어요. Chrome으로 열면 발음이 잘 들려요!');
+  toast(ui('이 뷰어는 내장 음성이 막혀 있어요. Chrome으로 열면 발음이 잘 들려요!', 'Built-in speech is blocked in this viewer. Open in Chrome to hear the pronunciation!'));
 }
 function fallbackTts(text, lang, my){
   if(!SPEECH_OK){ my.via = 'none'; speechBlockedToast(); return; }
@@ -959,11 +985,11 @@ function tileInner(item, mode){
 }
 function tileAria(item, mode){
   var L = S.lang;
-  if(mode==='pic') return item.ko+' 그림';
+  if(mode==='pic') return item.ko + ui(' 그림',' picture');
   if(mode==='word'){
-    if(L==='ko') return item.ko+' 단어';
-    if(L==='en') return item.w+' 단어';
-    return item.w+' '+item.ko+' 단어';
+    if(L==='ko') return item.ko + ui(' 단어',' word');
+    if(L==='en') return item.w + ui(' 단어',' word');
+    return item.w+' '+item.ko + ui(' 단어',' word');
   }
   if(L==='ko') return item.ko;
   if(L==='en') return item.w;
@@ -1053,13 +1079,77 @@ function updateOptionUI(){
   for(i=0;i<btns.length;i++) btns[i].classList.toggle('active', btns[i].dataset.grid===S.gridKey);
   btns = levelSeg.querySelectorAll('button');
   for(i=0;i<btns.length;i++) btns[i].classList.toggle('active', +btns[i].dataset.level===S.level);
-  themeBtn.textContent = S.theme==='space' ? '☀️ 밝게' : '✨ 우주';
+  themeBtn.textContent = S.theme==='space' ? ui('☀️ 밝게','☀️ Light') : ui('✨ 우주','✨ Space');
   syncLangUI();
-  ttsBtn.textContent = S.ttsOn ? '🔊 발음' : '🔇 발음';
+  ttsBtn.textContent = S.ttsOn ? ui('🔊 발음','🔊 Sound') : ui('🔇 발음','🔇 Sound');
   ttsBtn.classList.toggle('off', !S.ttsOn);
-  muteBtn.textContent = S.muted ? '🔕 효과음' : '🔔 효과음';
+  muteBtn.textContent = S.muted ? ui('🔕 효과음','🔕 SFX') : ui('🔔 효과음','🔔 SFX');
   muteBtn.classList.toggle('off', S.muted);
   updateBgmUI();
+}
+/* 정전 UI 텍스트(버튼·안내·aria)를 ?lang= 앱 언어에 맞춰 한·영으로 바꿘다 (2027-01-02 v2.2.1) */
+function applyUiText(){
+  root.lang = S.uiLang;
+  var noMicTxt = ui('🎴 카드 2장을 눌러 짝을 맞혀요 (마이크 없음)', '🎴 Tap 2 matching cards (No microphone needed)');
+  function set(id, txt){ var el = document.getElementById(id); if(el) el.textContent = txt; }
+  set('noMicBadge', noMicTxt);
+  set('guideNoMic', noMicTxt);
+  set('guideGLbl', ui('🌐 언어 선택 (언제든 바꿀 수 있어요)','🌐 Word language (you can change it anytime)'));
+  set('gm1t', ui('같은 짝을 찾아요','Find the matching pair'));
+  set('gm1d', ui('그림과 단어가 한 짝! L2에선 그림 카드와 단어 카드가 짝이에요. 🇰🇷 한국어를 고르면 그림↔한국어 단어로 놀아요.','A picture and a word are a pair! In L2, picture cards match word cards. 🇰🇷 Pick Korean to play picture ↔ Korean word.'));
+  set('gm2t', ui('카드 두 장을 눌러 이어요','Tap 2 matching cards'));
+  set('gm2d', ui('선은 두 번까지 꺾어도 돼요. 다른 카드는 넘지 않아요.','A line can turn up to twice. It cannot pass through other cards.'));
+  set('gm3t', ui('다 지우면 클리어!','Clear the board to win!'));
+  set('gm3d', ui('빠를수록 콤보·별이 쌓여요. 막히면 힌트를 눌러요.','Faster play builds combo & stars. Stuck? Tap Hint.'));
+  set('guideTip', ui('힌트 3번 · 섞기 3번 · 카드를 누르면 바로 발음이 들려요','3 hints · 3 shuffles · Tap a card to hear its pronunciation'));
+  set('reviewTitle', ui('📝 복습 카드','📝 Review cards'));
+  var gh = document.querySelector('#guideOverlay h1'); if(gh) gh.textContent = ui('링고 매치','Lingo Match');
+  var gp = document.querySelector('#guideOverlay .guideHead p'); if(gp) gp.textContent = ui('그림과 한국어·영어 단어를 이어 지우는 단어 퍼즐','Connect pictures with Korean & English words to clear the board');
+  guideOverlay.setAttribute('aria-label', ui('게임 방법','How to play'));
+  startBtn.textContent = ui('시작하기 ▶','Start ▶');
+  // 21개 핵심 버튼 — 언어 선택(ko/en/both) · 판 크기(4×4/6×4/6×6) · 학습 모드(L1/L2/L3) · 도구 · 도크 · 오버레이
+  function setLangBtn(scope, code, txt, aria){
+    var btns = document.querySelectorAll(scope + ' [data-lang="' + code + '"]');
+    for(var i=0;i<btns.length;i++){
+      var b = btns[i];
+      if(code === 'both'){ b.textContent = txt; }
+      else {
+        var spans = b.querySelectorAll('span');
+        if(spans.length >= 2) spans[1].textContent = txt; else b.textContent = txt;
+      }
+      if(aria) b.setAttribute('aria-label', aria);
+    }
+  }
+  setLangBtn('#langSeg', 'ko', ui('한국어','Korean'), ui('한국어','Korean'));
+  setLangBtn('#langSeg', 'en', ui('영어','English'), ui('영어','English'));
+  setLangBtn('#langSeg', 'both', ui('한·영','KO·EN'), ui('한영 함께','Korean & English'));
+  setLangBtn('#langSegGuide', 'ko', ui('한국어','Korean'), ui('한국어','Korean'));
+  setLangBtn('#langSegGuide', 'en', ui('영어','English'), ui('영어','English'));
+  setLangBtn('#langSegGuide', 'both', ui('한·영','KO·EN'), ui('한영 함께','Korean & English'));
+  var gridTxt = { '4x4': ui('4×4 입문','4×4 Starter'), '6x4': ui('6×4 기본','6×4 Basic'), '6x6': ui('6×6 도전','6×6 Challenge') };
+  var gbtns = document.querySelectorAll('#gridSeg button[data-grid]');
+  for(var gi=0; gi<gbtns.length; gi++){ var gk = gbtns[gi].dataset.grid; if(gridTxt[gk]) gbtns[gi].textContent = gridTxt[gk]; }
+  var levelTxt = { '1': ui('L1 기본','L1 Basic'), '2': ui('L2 심화','L2 Advanced'), '3': ui('L3 소리·복습','L3 Sound·Review') };
+  var lbtns = document.querySelectorAll('#levelSeg button[data-level]');
+  for(var li=0; li<lbtns.length; li++){ var lk = lbtns[li].dataset.level; if(levelTxt[lk]) lbtns[li].textContent = levelTxt[lk]; }
+  var hl = document.querySelector('#hintBtn span:not([aria-hidden])'); if(hl) hl.textContent = ui('힌트','Hint');
+  var sl = document.querySelector('#shuffleBtn span:not([aria-hidden])'); if(sl) sl.textContent = ui('섞기','Shuffle');
+  var vl = document.querySelector('#voiceBtn span:not([aria-hidden])'); if(vl) vl.textContent = ui('발음','Audio');
+  var scoreChip = document.querySelector('.scoreChip'); if(scoreChip) scoreChip.setAttribute('aria-label', ui('점수','Score'));
+  var langSeg = document.getElementById('langSeg'); if(langSeg) langSeg.setAttribute('aria-label', ui('언어 선택','Choose word language'));
+  var langSegGuide = document.getElementById('langSegGuide'); if(langSegGuide) langSegGuide.setAttribute('aria-label', ui('언어 선택','Choose word language'));
+  var gridSegEl = document.getElementById('gridSeg'); if(gridSegEl) gridSegEl.setAttribute('aria-label', ui('판 크기','Board size'));
+  var levelSegEl = document.getElementById('levelSeg'); if(levelSegEl) levelSegEl.setAttribute('aria-label', ui('학습 모드','Study mode'));
+  var nav = document.querySelector('nav.options'); if(nav) nav.setAttribute('aria-label', ui('게임 설정','Game settings'));
+  var gridElAria = document.getElementById('grid'); if(gridElAria) gridElAria.setAttribute('aria-label', ui('타일 판','Tile board'));
+  confirmOverlay.setAttribute('aria-label', ui('확인','Confirm'));
+  document.getElementById('confirmTitle').textContent = ui('진행 중인 게임을 바꿀까요?','Change while playing?');
+  document.getElementById('confirmDesc').textContent = ui('지금까지 진행한 판이 처음부터 다시 시작됩니다.','Your current game will restart from the beginning.');
+  confirmStayBtn.textContent = ui('계속 하기','Keep going');
+  confirmChangeBtn.textContent = ui('바꾸기','Change');
+  resultOverlay.setAttribute('aria-label', ui('결과','Result'));
+  againBtn.textContent = ui('🔄 다시 하기','🔄 Play again');
+  homeBtn.textContent = ui('🏠 처음 화면','🏠 Home');
 }
 function updateBgmUI(){ if(!bgmBtn) return; bgmBtn.textContent = bgm.on ? '🎵 BGM' : '🔇 BGM'; bgmBtn.classList.toggle('off', !bgm.on); bgmBtn.setAttribute('aria-pressed', bgm.on ? 'true' : 'false'); }
 function bgmSetOn(on){
@@ -1181,10 +1271,10 @@ function onTileTap(el){
   if(ida===idb){
     var path = findPath(S.board, S.R, S.C, a, b);
     if(path){ S.busy = true; matchPair(a, b, path); return; }
-    wrongTap(a, b, '길이 막혀 있어요! 다른 길을 찾아보세요');
+    wrongTap(a, b, ui('길이 막혀 있어요! 다른 길을 찾아보세요','The path is blocked! Try another route.'));
     return;
   }
-  wrongTap(a, b, '다른 짝이에요!');
+  wrongTap(a, b, ui('다른 짝이에요!','Not a matching pair!'));
 }
 function wrongTap(a,b,msg){
   var ia = S.board[a.r][a.c], ib = S.board[b.r][b.c];
@@ -1245,7 +1335,7 @@ function afterMatch(){
     S.view = makeView(S.board, S.R, S.C, S.level);
     renderBoard();
     layoutGrid();
-    toast('이을 짝이 없어서 자동으로 섞었어요!');
+    toast(ui('이을 짝이 없어서 자동으로 섞었어요!','No moves left, so the cards were shuffled automatically!'));
     sfx('shuffle');
   }
 }
@@ -1321,14 +1411,14 @@ function popupAt(pts, gain, combo){
 /* ================= BUTTONS ================= */
 function useHint(){
   if(!S.running || S.busy) return;
-  if(S.hintsLeft<=0){ toast('힌트를 다 썼어요'); return; }
+  if(S.hintsLeft<=0){ toast(ui('힌트를 다 썼어요','Out of hints')); return; }
   var hint = findHintBoard(S.board, S.R, S.C);
   if(!hint){
     autoShuffleBoard(S.board, S.R, S.C);
     S.view = makeView(S.board, S.R, S.C, S.level);
     renderBoard(); layoutGrid();
     hint = findHintBoard(S.board, S.R, S.C);
-    if(!hint){ toast('지금은 이을 짝이 없어요'); return; }
+    if(!hint){ toast(ui('지금은 이을 짝이 없어요','No matching pair available right now')); return; }
   }
   S.hintsLeft--;
   S.score = Math.max(0, S.score-50);
@@ -1344,18 +1434,18 @@ function useHint(){
   S.lastWord = S.concepts[S.board[hint.a.r][hint.a.c]];
   speakItem(S.lastWord);
   updateHUD();
-  toast('반짝이는 두 카드를 이어 보세요!');
+  toast(ui('반짝이는 두 카드를 이어 보세요!','Connect the two sparkling cards!'));
 }
 function useShuffle(){
   if(!S.running || S.busy) return;
-  if(S.shufflesLeft<=0){ toast('섞기를 다 썼어요'); return; }
+  if(S.shufflesLeft<=0){ toast(ui('섞기를 다 썼어요','Out of shuffles')); return; }
   S.shufflesLeft--;
   deselect();
   autoShuffleBoard(S.board, S.R, S.C);
   S.view = makeView(S.board, S.R, S.C, S.level);
   renderBoard(); layoutGrid();
   sfx('shuffle');
-  toast('카드를 섞었어요!');
+  toast(ui('카드를 섞었어요!','Cards shuffled!'));
   updateHUD();
 }
 function useVoice(){
@@ -1408,23 +1498,23 @@ function showResult(res){
     starHtml += '<span style="opacity:'+(i<res.stars?1:0.22)+'">'+(i<res.stars?'⭐':'☆')+'</span>';
   }
   resStarsEl.innerHTML = starHtml;
-  resTitleEl.textContent = res.clear ? '🎉 클리어!' : '⏰ 시간 초과!';
+  resTitleEl.textContent = res.clear ? ui('🎉 클리어!','🎉 Cleared!') : ui('⏰ 시간 초과!','⏰ Time is up!');
   resSubEl.textContent = res.clear
-    ? ('남은 시간 ' + fmt(res.remSec) + ' · 보너스 +' + res.bonus.toLocaleString('en-US'))
-    : ('아쉬워요! ' + S.remaining + '쌍이 남았어요. 다시 도전해 봐요!');
+    ? (ui('남은 시간 ','Time left ') + fmt(res.remSec) + ui(' · 보너스 +',' · Bonus +') + res.bonus.toLocaleString('en-US'))
+    : (ui('아쉬워요! ','So close! ') + S.remaining + ui('쌍이 남았어요. 다시 도전해 봐요!',' pairs left. Try again!'));
   var total = S.R*S.C/2;
   resStatsEl.innerHTML =
-    '<div class="stat"><span>점수</span><b>'+S.score.toLocaleString('en-US')+'</b></div>' +
-    '<div class="stat"><span>최고 콤보</span><b>×'+S.maxCombo+'</b></div>' +
-    '<div class="stat"><span>맞힌 쌍</span><b>'+(total-S.remaining)+' / '+total+'</b></div>' +
-    '<div class="stat"><span>오선택</span><b>'+S.wrongCount+'</b></div>';
+    '<div class="stat"><span>'+ui('점수','Score')+'</span><b>'+S.score.toLocaleString('en-US')+'</b></div>' +
+    '<div class="stat"><span>'+ui('최고 콤보','Best combo')+'</span><b>×'+S.maxCombo+'</b></div>' +
+    '<div class="stat"><span>'+ui('맞힌 쌍','Matched pairs')+'</span><b>'+(total-S.remaining)+' / '+total+'</b></div>' +
+    '<div class="stat"><span>'+ui('오선택','Mistakes')+'</span><b>'+S.wrongCount+'</b></div>';
   reviewWrap.classList.toggle('hidden', S.level!==3);
   if(S.level===3){
     reviewRow.innerHTML = '';
     if(res.review.length===0){
       var p = document.createElement('p');
       p.className = 'revEmpty';
-      p.textContent = '틀린 단어가 없어요! 완벽해요 🎉';
+      p.textContent = ui('틀린 단어가 없어요! 완벽해요 🎉','No missed words! Perfect 🎉');
       reviewRow.appendChild(p);
     } else {
       res.review.forEach(function(item){
@@ -1434,7 +1524,7 @@ function showResult(res){
         var subTxt = (S.lang==='both') ? item.ko : ((S.lang==='ko') ? item.w : item.ko);
         card.innerHTML = '<span class="re" aria-hidden="true">'+item.e+'</span><span class="rw">'+mainTxt+'</span><span class="rk">'+subTxt+'</span>';
         var b = document.createElement('button');
-        b.type = 'button'; b.textContent = (S.lang==='ko') ? '🔊 한국어 듣기' : '🔊 듣기';
+        b.type = 'button'; b.textContent = (S.lang==='ko') ? ui('🔊 한국어 듣기','🔊 Listen in Korean') : ui('🔊 듣기','🔊 Listen');
         b.addEventListener('click', function(){ unlockSpeech(); speakItem(item, true); });
         card.appendChild(b);
         reviewRow.appendChild(card);
@@ -1615,7 +1705,11 @@ function bind(){
 /* ================= INIT ================= */
 function loadPrefs(){
   var t = store.get('lingoMatch_theme'); if(t==='day'||t==='space') S.theme = t;
-  var dl = document.documentElement.getAttribute('data-default-lang'); if(dl==='ko'||dl==='en'||dl==='both') S.lang = dl;
+  /* 2027-01-02 v2.2.1 — ?lang= 앱 언어 연동: UI 언어(ko/en)와 기본 단어 언어를 앱 언어에서 받는다.
+     (data-default-lang 은 쿼리가 없을 때의 기본값으로만 사용) */
+  var appLang = detectAppLang();
+  S.uiLang = (appLang === 'ko') ? 'ko' : 'en';
+  S.lang = (appLang === 'ko') ? 'ko' : 'en';
   var l = store.get('lingoMatch_lang'); if(l==='ko'||l==='en'||l==='both') S.lang = l;
   var tt = store.get('lingoMatch_tts'); if(tt==='0') S.ttsOn = false;
   var mu = store.get('lingoMatch_muted'); if(mu==='1') S.muted = true;
@@ -1624,6 +1718,7 @@ function loadPrefs(){
 }
 function init(){
   loadPrefs();
+  applyUiText();
   S.gridKey = '6x4'; S.level = 1;
   bind();
   newRound();
@@ -1637,7 +1732,7 @@ window.__lingo = {
     return {
       gridKey:S.gridKey, R:S.R, C:S.C, level:S.level, score:S.score, combo:S.combo,
       running:S.running, busy:S.busy, remaining:S.remaining, hintsLeft:S.hintsLeft, shufflesLeft:S.shufflesLeft,
-      theme:S.theme, lang:S.lang, wrongCount:S.wrongCount, maxCombo:S.maxCombo, timeLimit:S.timeLimit, lastWord:S.lastWord?S.lastWord.w:null,
+      theme:S.theme, lang:S.lang, uiLang:S.uiLang, wrongCount:S.wrongCount, maxCombo:S.maxCombo, timeLimit:S.timeLimit, lastWord:S.lastWord?S.lastWord.w:null,
       lastSpoken:S.lastSpoken ? {text:S.lastSpoken.text, lang:S.lastSpoken.lang, ok:!!S.lastSpoken.ok, err:S.lastSpoken.err||null, voice:S.lastSpoken.voice||null, at:S.lastSpoken.at} : null,
       voiceBtnDisabled:voiceBtn.disabled, speechWarned:S.speechWarned, speechSupported:SPEECH_OK,
       confirmOpen: !confirmOverlay.classList.contains('hidden'), elapsedMs: Math.round(elapsedMs()),

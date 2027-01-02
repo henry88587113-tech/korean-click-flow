@@ -270,4 +270,52 @@ ok("⑨ 서비스워커 캐시 버전 = malmunclick-v1.1.62+ · 변경 이력에
   assert.ok(sw.includes("링고 매치"), "SW 변경 이력에 링고 매치 없음");
 });
 
+console.log("== ⑩ 2027-01-02 v2.2.1 마이크 P0 수리 (워드 레인·링고 매치)");
+ok("⑩ 워드 레인 — ?lang= 앱 언어 연동 · 한·영 UI · 들은 말 피드백(interim·오답)", () => {
+  assert.ok(WR.includes("function detectAppLang"), "detectAppLang 없음");
+  assert.ok(WR.includes("S.uiLang = (appLang === 'ko') ? 'ko' : 'en';"), "uiLang 매핑 없음");
+  assert.ok(WR.includes("function applyUiText"), "applyUiText 없음");
+  assert.ok(WR.includes("들은 말: “") && WR.includes("Heard: “") && WR.includes("try again!"), "들은 말 피드백 문구 없음");
+  assert.ok(WR.includes("showHeardFeedback") && WR.includes("heardBanner"), "heardBanner 없음");
+  assert.ok(WR.includes("isFinal ? 'wrong' : 'interim'"), "interim/오답 구분 없음");
+});
+ok("⑩ 워드 레인 — 에러 코드별 한·영 안내 · network·audio-capture 는 다시 시도 허용", () => {
+  for (const code of ["not-allowed", "service-not-allowed", "language-not-supported", "network", "audio-capture", "unsupported"]) {
+    assert.ok(WR.includes(code), `에러 코드 없음: ${code}`);
+  }
+  assert.ok(WR.includes("code:'network', block:false") && WR.includes("code:'audio-capture', block:false"), "network·audio-capture 영구 차단됨");
+  assert.ok(WR.includes("다시 시도") && WR.includes("'Retry'"), "다시 시도/Retry 없음");
+  assert.ok(WR.includes("startVoiceRetry"), "재시도 함수 없음");
+  assert.ok(WR.includes("Open in Chrome"), "영문 Chrome 열기 없음");
+});
+ok("⑩ 워드 레인 — 에코 방지(발음 재생 전 마이크 일시 중지 → 재생 끝나면 재개)", () => {
+  assert.ok(WR.includes("function pauseMicForSpeech") && WR.includes("function resumeMicAfterSpeech"), "일시중지/재개 함수 없음");
+  assert.ok(WR.includes("pauseMicForSpeech();"), "speakWord 에서 pauseMicForSpeech 호출 없음");
+  assert.ok(WR.includes("ended', function(){ bgmSpeech(false); resumeMicAfterSpeech(); })"), "mp3 ended 재개 없음");
+  assert.ok(WR.includes("u.onend = function(){ my.ok = true; bgmSpeech(false); resumeMicAfterSpeech(); }"), "TTS onend 재개 없음");
+});
+ok("⑩ 워드 레인 — 250ms 무한 재시작 제거(백오프·권한오류 후 자동재시작 금지) · WhatsApp·Telegram · 정답 판정 완화", () => {
+  assert.ok(WR.includes("QUIET_BACKOFF_BASE_MS") && WR.includes("MAX_QUIET_AUTO_RESTARTS") && WR.includes("quietRestarts"), "백오프 가드 없음");
+  assert.ok(!WR.includes("}, 250);"), "250ms 재시작 잔존");
+  assert.ok(WR.includes("WhatsApp|Telegram"), "WhatsApp·Telegram 감지 없음");
+  assert.ok(WR.includes("function stripParticles") && WR.includes("은는이가을를"), "조사 제거 판정 없음");
+  assert.ok(WR.includes("r.maxAlternatives = 3"), "maxAlternatives 3 없음");
+});
+ok("⑩ 링고 매치 — 마이크 없음 배지 + ?lang= 앱 언어 연동 + 핵심 버튼 21개 영문 UI", () => {
+  assert.ok(LM.includes("카드 2장을 눌러 짝을 맞혀요 (마이크 없음)"), "한글 마이크 없음 배지 없음");
+  assert.ok(LM.includes("No microphone needed"), "영문 마이크 없음 배지 없음");
+  assert.ok(LM.includes("function detectAppLang") && LM.includes("function applyUiText"), "?lang= 연동 없음");
+  for (const s of ["Korean", "English", "KO·EN", "4×4 Starter", "6×4 Basic", "6×6 Challenge", "L1 Basic", "L2 Advanced", "L3 Sound·Review", "☀️ Light", "Hint", "Shuffle", "Start ▶", "Play again", "Home"]) {
+    assert.ok(LM.includes(s), `영문 버튼 라벨 없음: ${s}`);
+  }
+});
+ok("⑩ LingoGamePage ?lang= 전달 · class60 Step3 설명 수정(마이크 없음/타이핑 또는 말하기)", () => {
+  assert.ok(PAGE.includes('searchParams.set("lang", appLang)'), "iframe ?lang 전달 없음");
+  const p28 = src("i18n/p28-class60-translations.js");
+  assert.ok(p28.includes("카드 두 장을 눌러 짝을 맞혀요 (마이크 없음)"), "Day1 ko 설명 없음");
+  assert.ok(p28.includes("Tap 2 matching cards (no mic needed)"), "Day1 en 설명 없음");
+  assert.ok(p28.includes("타이핑하거나 🎤 말해서 받아요"), "Day2 ko 설명 없음");
+  assert.ok(p28.includes("Type or say the falling words"), "Day2 en 설명 없음");
+});
+
 console.log(`\n🧩 링고 매치 · 워드 레인 회귀 테스트: ${passed.length}건 통과${process.exitCode ? " (실패 있음)" : " · 실패 0"}`);

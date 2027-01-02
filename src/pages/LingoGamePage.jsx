@@ -116,12 +116,17 @@ export default function LingoGamePage({ game = "lingo-match" }) {
   const rewardTimer = useRef(0);
 
   const src = useMemo(() => {
+    // 2027-01-02 v2.2.1 — 게임 iframe 이 앱 언어를 알게 한다: ?lang={lang}
+    //  (게임 HTML 이 UI 버튼·안내·토스트를 한국어/영어로 현지화하고, 기본 단어 언어도 앱 언어에 맞춘다)
+    const appLang = String(lang || "ko");
     try {
-      return new URL(cfg.file, document.baseURI).href;
+      const u = new URL(cfg.file, document.baseURI);
+      u.searchParams.set("lang", appLang);
+      return u.href;
     } catch (e) {
-      return cfg.file;
+      return `${cfg.file}?lang=${encodeURIComponent(appLang)}`;
     }
-  }, [cfg.file]);
+  }, [cfg.file, lang]);
 
   // 모바일 키보드: 부모 visualViewport 높이를 그대로 넘긴다 (게임 내부 compact 레이아웃 → 낙하 공간 확보)
   useEffect(() => {
