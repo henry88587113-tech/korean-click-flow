@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { judgeReply, micSupported, speakKorean, TOWN_MIN_CONFIDENCE, TOWN_PASS_SCORE } from "@/lib/town";
 import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
+import TownExploreOverlay from "@/components/town/TownExploreOverlay";
 
 // 🗣️ 마을 건물 롤플레잉(서울 카페 · 편의점 · 병원) — 무료 마이크 한국어 말하기 + 텍스트·선택지 폴백
 //   · v1.1.99 풀블리드 오버레이: 화면 가득 찬 방 그림 위에 반투명 플로팅 UI
@@ -18,7 +19,21 @@ import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
 //   · 마이크 미지원·권한 거부·무음이면 직접 쓰기 입력과 보기(선택지)로 그대로 연습할 수 있다.
 //   · 🔊 듣기 · 🐢 0.7배속 느리게 듣기 = 브라우저 내장 음성(speechSynthesis)만 사용 · 추가 비용 ₩0
 
-export default function TownRoleplay({ building, rice, onSuccess, onFail, collapsed = false, onToggleCollapsed, topOffset = 60 }) {
+//   · v1.3.2 자유 탐험 + 질문 탭 좌우 스크롤: 접으면 그림 위 반짝이는 물건 핫스팟(TownExploreOverlay)으로 가격·문장을 배우고,
+//     펼치면 시나리오 선택 칩을 한 줄 좌우 스와이프(overflow-x-auto · snap · 좌우 화살표 힌트)로 6~8개 중에 고른다.
+export default function TownRoleplay({
+  building,
+  rice,
+  onSuccess,
+  onFail,
+  collapsed = false,
+  onToggleCollapsed,
+  topOffset = 60,
+  safeTop = true,
+  charSprite = "sprite-hanbok.png",
+  doneKeys = [],
+  onExploreReward,
+}) {
   const scenarios = Array.isArray(building.scenarios) ? building.scenarios : [];
   const [idx, setIdx] = useState(0);
   const sc = scenarios[idx] || scenarios[0] || { title: "", npc: "", model: "", rules: [], choices: [] };
@@ -31,7 +46,46 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
   const timerRef = useRef(null);
   const resultRef = useRef(null);
   const submitRef = useRef(null);
+  const chipsRef = useRef(null);
+  const [chipNav, setChipNav] = useState({ left: false, right: false });
   const supported = useMemo(() => micSupported(), []);
+
+  // v1.3.2 — 질문 탭 좌우 스크롤: 지금 화면에 더 볼 칩(왼쪽/오른쪽)이 있는지 계산해 화살표·페이드 힌트를 켠다
+  const syncChipNav = useCallback(() => {
+    const el = chipsRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setChipNav((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
+
+  useEffect(() => {
+    syncChipNav();
+    const el = chipsRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(syncChipNav);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [syncChipNav, scenarios.length, collapsed]);
+
+  // 고른 상황이 화면 밖이면 그 칩이 보이게 살짝 밀어 준다 (다음 상황·뒤로 고르기 모두)
+  useLayoutEffect(() => {
+    const el = chipsRef.current;
+    if (!el) return;
+    const btn = el.querySelector(`[data-testid="town-scenario-${idx}"]`);
+    if (!btn) return;
+    const b = btn.getBoundingClientRect();
+    const c = el.getBoundingClientRect();
+    if (b.left < c.left + 4) el.scrollTo({ left: el.scrollLeft + (b.left - c.left) - 8, behavior: "smooth" });
+    else if (b.right > c.right - 4) el.scrollTo({ left: el.scrollLeft + (b.right - c.right) + 8, behavior: "smooth" });
+    syncChipNav();
+  }, [idx, syncChipNav]);
+
+  const nudgeChips = (dir) => {
+    const el = chipsRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(96, el.clientWidth * 0.7), behavior: "smooth" });
+  };
 
   resultRef.current = result;
 
@@ -225,13 +279,13 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
       {/*    v1.2.0 — 고정 상단 바(← 마을로 | 건물명 | 🍚) 아래에 안전하게 자리잡도록 safe-area 반영 */}
       <div
         data-top-offset={topOffset}
+        data-safe-top={safeTop ? "1" : "0"}
         className="kcf-rp-top pointer-events-auto absolute inset-x-3"
-        style={{ top: `calc(${topOffset}px + env(safe-area-inset-top, 0px))` }}
+        style={{ top: safeTop ? `calc(${topOffset}px + env(safe-area-inset-top, 0px))` : `${topOffset}px` }}
       >
         {collapsed ? (
           <div className="flex justify-end">{collapseBtn}</div>
-        ) : (
-          <>
+        ) : (          <>
             <div className="flex items-center gap-2">
               <div className="kcf-rp-npc min-w-0 flex-1 rounded-[20px] border-2 border-sky-100/70 bg-[rgba(38,62,72,0.88)] px-3.5 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.85)] backdrop-blur-[2px]">
                 <p className="text-[12px] font-black leading-none text-amber-300">{building.npcName}</p>
@@ -253,6 +307,18 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
           </>
         )}
       </div>
+
+      {/* 🔍 v1.3.2 접기 = 자유 탐험 — 그림 위 반짝이는 물건·시설 핫스팟을 톡 눌러 가격·문장을 배운다 */}
+      {collapsed && Array.isArray(building.hotspots) && building.hotspots.length ? (
+        <TownExploreOverlay
+          building={building}
+          spots={building.hotspots}
+          charSprite={charSprite}
+          doneKeys={doneKeys}
+          onReward={onExploreReward}
+          hint={building.exploreHint || "반짝이는 곳을 톡 눌러 보세요!"}
+        />
+      ) : null}
 
       {/* ── 하단 바닥 영역 ── */}
       {!collapsed ? (
@@ -379,25 +445,56 @@ export default function TownRoleplay({ building, rice, onSuccess, onFail, collap
               </div>
             ) : (
               <>
-                {/* 상황 선택 칩 3개 */}
-                <div className="kcf-rp-chips grid grid-cols-3 gap-1.5">
-                  {scenarios.map((s, i) => (
+                {/* 상황 선택 칩 — v1.3.2 한 줄 좌우 가로 스크롤(스와이프 · snap · 좌우 화살표/페이드 힌트) */}
+                <div className="relative">
+                  <div
+                    ref={chipsRef}
+                    data-testid="town-scenario-scroll"
+                    onScroll={syncChipNav}
+                    className="kcf-rp-chips kcf-rp-chips-scroll flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth px-0.5 pb-1"
+                    style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
+                  >
+                    {scenarios.map((s, i) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        data-testid={`town-scenario-${i}`}
+                        aria-pressed={i === idx}
+                        onClick={() => pickScenario(i)}
+                        className={
+                          "min-h-[40px] w-[108px] shrink-0 snap-start rounded-[16px] border-2 px-1.5 py-0.5 text-[12px] font-black leading-tight shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95 " +
+                          (i === idx
+                            ? "border-amber-300 bg-amber-100/95 text-amber-950"
+                            : "border-white/80 bg-white/80 text-slate-600")
+                        }
+                      >
+                        {i + 1}. {s.title}
+                      </button>
+                    ))}
+                  </div>
+                  {/* 더 고를 것이 있다는 힌트 — 오른쪽 끝 페이드 + 화살표(누르면 한 칸 넘김) */}
+                  {chipNav.left ? (
                     <button
-                      key={s.id}
                       type="button"
-                      data-testid={`town-scenario-${i}`}
-                      aria-pressed={i === idx}
-                      onClick={() => pickScenario(i)}
-                      className={
-                        "min-h-[40px] rounded-[16px] border-2 px-1 py-0.5 text-[12px] font-black leading-tight shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95 " +
-                        (i === idx
-                          ? "border-amber-300 bg-amber-100/95 text-amber-950"
-                          : "border-white/80 bg-white/80 text-slate-600")
-                      }
+                      data-testid="town-scenario-prev"
+                      aria-label="이전 질문 보기"
+                      onClick={() => nudgeChips(-1)}
+                      className="absolute left-0 top-0 grid h-[40px] w-7 place-items-center rounded-l-[16px] bg-gradient-to-r from-slate-900/35 to-transparent text-[15px] font-black text-white active:scale-95"
                     >
-                      {i + 1}. {s.title}
+                      ‹
                     </button>
-                  ))}
+                  ) : null}
+                  {chipNav.right ? (
+                    <button
+                      type="button"
+                      data-testid="town-scenario-next"
+                      aria-label="다음 질문 보기"
+                      onClick={() => nudgeChips(1)}
+                      className="absolute right-0 top-0 grid h-[40px] w-7 place-items-center rounded-r-[16px] bg-gradient-to-l from-slate-900/35 to-transparent text-[15px] font-black text-white active:scale-95"
+                    >
+                      ›
+                    </button>
+                  ) : null}
                 </div>
 
                 {/* 이렇게 말해요 + 듣기(1x) / 0.7배속 느리게 */}

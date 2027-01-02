@@ -280,7 +280,7 @@ const jpgSize = (file) => {
   ok("③ MiniRoomStage — pet prop · 발자국 기록 · 강아지 rAF · 원근 스케일 · 깊이 정렬", STAGE.includes("pet = null") && STAGE.includes("pushTrail(petTrailRef.current, x, y, dirRef.current, t)") && STAGE.includes("sampleTrail(petTrailRef.current, now, PET_FOLLOW_DELAY_MS)") && STAGE.includes("miniroomPerspectiveScale(s.y)") && STAGE.includes("miniroomZFor(s.y)"));
   ok("③ MiniRoomStage — 강아지 DOM(testid miniroom-pet · miniroom-pet-btn · miniroom-pet-sprite · miniroom-pet-shadow · miniroom-pet-pop)", ["miniroom-pet", "miniroom-pet-btn", "miniroom-pet-sprite", "miniroom-pet-shadow", "miniroom-pet-pop"].every((id) => STAGE.includes(`data-testid="${id}"`)));
   ok("③ MiniRoomStage — 강아지 탭 「멍! 💛」 + 무료 효과음 bark", STAGE.includes("멍! 💛") && STAGE.includes('playSfx("bark")') && STAGE.includes("handlePetTap"));
-  ok("③ 짧은 폰(높이 720px 이하) — 가게 탭 아래로 말풍선을 내려 결과 카드·탭·말풍선이 겹치지 않는다", TOWN.includes('.kcf-rp-top[data-top-offset="104"] { top: calc(100px + env(safe-area-inset-top, 0px)) !important; }') && src("components/town/TownRoleplay.jsx").includes("data-top-offset={topOffset}"));
+  ok("③ 짧은 폰(높이 720px 이하) — 가게 탭 아래로 말풍선을 내려 결과 카드·탭·말풍선이 겹치지 않는다", TOWN.includes('.kcf-rp-top[data-safe-top="1"][data-top-offset="104"] { top: calc(100px + env(safe-area-inset-top, 0px)) !important; }') && src("components/town/TownRoleplay.jsx").includes("data-top-offset={topOffset}"));
   ok("③ MiniRoomPage — 동행 강아지(activePetDef)를 무대에 전달", PAGE.includes("const activePetDef = isOwn && state.activePet") && PAGE.includes("pet={activePetDef}"));
   ok("③ miniroomSfx — Web Audio 합성 「멍!」 bark 효과음 추가(외부 음원 0)", src("lib/miniroomSfx.js").includes('case "bark":') && src("lib/miniroomSfx.js").includes("tone(c, { freq: 520, freqEnd: 280"));
 }
@@ -348,8 +348,8 @@ const jpgSize = (file) => {
     ok(`⑤ ${f} 9:16(720×1280) JPEG · 150~350KB`, Boolean(sz) && sz.w === 720 && sz.h === 1280 && sz.bytes >= 150 * 1024 && sz.bytes <= 350 * 1024, sz ? `${sz.w}×${sz.h} ${Math.round(sz.bytes / 1024)}KB` : "없음");
     ok(`⑤ TOWN_BUILDINGS.${id}.full = ${f} · shop = ${id}`, TOWN_BUILDINGS[id] && TOWN_BUILDINGS[id].full === f && TOWN_BUILDINGS[id].shop === id);
     const b = TOWN_BUILDINGS[id];
-    ok(`⑤ ${id} — NPC 이름·첫 인사·한국어 미션 3종`, Boolean(b.npcName && b.greet && Array.isArray(b.scenarios) && b.scenarios.length === 3));
-    ok(`⑤ ${id} — 상황 id 중복 0 · 제목·힌트·NPC 대사·모델·응답 있음`, new Set(b.scenarios.map((s) => s.id)).size === 3 && b.scenarios.every((s) => s.title && s.hint && s.npc && s.model && s.reply));
+    ok(`⑤ ${id} — NPC 이름·첫 인사·한국어 미션 6~8종(v1.3.2 확장)`, Boolean(b.npcName && b.greet && Array.isArray(b.scenarios) && b.scenarios.length >= 6 && b.scenarios.length <= 8));
+    ok(`⑤ ${id} — 상황 id 중복 0 · 제목·힌트·NPC 대사·모델·응답 있음`, new Set(b.scenarios.map((s) => s.id)).size === b.scenarios.length && b.scenarios.every((s) => s.title && s.hint && s.npc && s.model && s.reply));
     for (const sc of b.scenarios) {
       ok(`⑤ ${id}/${sc.id} — 보기 3개 · 정답 보기 정확히 1개`, Array.isArray(sc.choices) && sc.choices.length === 3 && sc.choices.filter((c) => c.ok).length === 1);
       ok(`⑤ ${id}/${sc.id} — 모범 문장은 v1.2.1 채점 통과 (일치율 75%+ · 신뢰도 0.55+)`, T.judgeReply(sc, sc.model).ok === true && T.judgeReply(sc, sc.model, { confidence: 0.8 }).ok === true, sc.model);
@@ -402,7 +402,7 @@ const jpgSize = (file) => {
   const TOWN = src("pages/TownPage.jsx");
   const SHOP = src("components/town/TownShopPanel.jsx");
   ok("⑥ TownPage — 풀블리드 가게 건물이면 [🎤 말하기 미션 | 가게] 탭 오버레이", TOWN.includes('data-testid="town-shop-tabs"') && TOWN.includes('data-testid="town-shop-tab-mission"') && TOWN.includes('data-testid="town-shop-tab-store"') && TOWN.includes("🎤 말하기 미션") && TOWN.includes('fullInside.shop === "petshop" ? "🐶 입양·간식" : "🛍️ 사고팔기"'));
-  ok("⑥ TownPage — 미션 탭은 TownRoleplay(topOffset 104 · v1.2.0/v1.2.1 그대로) · 가게 탭은 TownShopPanel", TOWN.includes("topOffset={104}") && TOWN.includes("<TownShopPanel") && TOWN.includes("<TownRoleplay") && TOWN.includes("shopTab === \"mission\""));
+  ok("⑥ TownPage — 미션 탭은 TownRoleplay(탭 아래 topOffset 44 · safeTop=false) · 가게 탭은 TownShopPanel", TOWN.includes("topOffset={44}") && TOWN.includes("safeTop={false}") && TOWN.includes("<TownShopPanel") && TOWN.includes("<TownRoleplay") && TOWN.includes("shopTab === \"mission\""));
   ok("⑥ TownPage — 상점 핸들러 — 입양·동행·간식구매·간식주기·사기·되팔기 모두 stateRef 반영 + townLog 기록", ["adoptPet(", "setActivePet(", "buyPetSnack(", "feedPetSnack(", "buyPropstoreItem(", "sellPropstoreItem(", "addTownLog("].every((fn) => TOWN.includes(fn)) && TOWN.includes('sfx("bark")'));
   ok("⑥ TownPage — 지도에 미니 건물 2장(TOWN_SHOPS.map → town-shop-petshop/propstore) · y 깊이 정렬", TOWN.includes("TOWN_SHOPS.map") && TOWN.includes("data-testid={`town-shop-${s.id}`}") && TOWN.includes("zIndex: townZFor(s.baseY)"));
   ok("⑥ TownPage — 조이스틱은 오른쪽 아래(왼쪽 아래 강아지샵 건물·간판을 가리지 않는다)", TOWN.includes('<WalkJoystick onChange={onJoystick} className="absolute bottom-2 right-2 z-[6000]" />') && !TOWN.includes("bottom-2 left-2"));
@@ -515,7 +515,7 @@ const jpgSize = (file) => {
 /* ⑦ SW v1.3.1 */
 {
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 malmunclick-v1.3.1", SW.includes("const CACHE = 'malmunclick-v1.3.1';"));
+  ok("⑦ SW 캐시 malmunclick-v1.3.2", SW.includes("const CACHE = 'malmunclick-v1.3.2';"));
   ok("⑦ SW v1.3.1 변경 주석 — 문 진입 수리 · zIndex 2500 · 걸어서 입장 · malmunclick-v1.3.1", SW.includes("(v1.3.1)") && SW.includes("zIndex 2500") && SW.includes("강아지샵") && SW.includes("소품가게") && SW.includes("malmunclick-v1.3.1"));
   ok("⑦ SW 캐시 malmunclick-v1.3.0", SW.includes("const CACHE = 'malmunclick-v1.3.0';") === false && SW.includes("SW 캐시 malmunclick-v1.3.0"));
   ok("⑦ SW CORE — mini-seoul/ · mini-seoul/manifest.json · 아이콘 포함", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'") && SW.includes("'./mini-seoul/icon-192.png'") && SW.includes("'./mini-seoul/icon-512.png'"));

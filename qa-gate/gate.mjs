@@ -1175,4 +1175,22 @@ console.log("== 29) 🏙️ 미니 서울 (Mini Seoul) v1.3.1 회귀 테스트(�
   }
 }
 
+console.log("== 30) 🏪 미니 서울 v1.3.2 회귀 테스트(실내 7곳 자유 탐험 · 질문 탭 8개 확장 · 상단 바 잘림 수리 · +5🍚)");
+{
+  // 2027-01-02 신규 — 편의점·카페·병원·강아지샵·소품가게 3→8 · 은행·학교 0→7 시나리오 · 핫스팟(물건·시설) 터치 학습
+  //                  · cover 상자 좌표 계산 · 하루 1번 +5🍚 · 상단 바 흐름 배치/스크롤 잠금 · SW v1.3.2 · ₩0
+  const run = spawnSync(process.execPath, ['qa-gate/town-explore-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🏪 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v1.3.2 자유 탐험', `회귀 테스트 실패 — ${lines.join(' / ') || 'town-explore-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

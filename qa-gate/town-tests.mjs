@@ -94,8 +94,8 @@ const pngSize = (file) => {
 {
   for (const id of ["cafe", "conv", "hospital"]) {
     const b = TOWN_BUILDINGS[id];
-    ok(`③ ${id} 상황 3종 · NPC 이름·이모지·첫 인사`, Array.isArray(b.scenarios) && b.scenarios.length === 3 && b.npcName && b.npcEmoji && b.greet);
-    ok(`③ ${id} 상황 id 중복 0`, new Set(b.scenarios.map((s) => s.id)).size === 3);
+    ok(`③ ${id} 상황 6~8종(v1.3.2 확장) · NPC 이름·이모지·첫 인사`, Array.isArray(b.scenarios) && b.scenarios.length >= 6 && b.scenarios.length <= 8 && b.npcName && b.npcEmoji && b.greet);
+    ok(`③ ${id} 상황 id 중복 0`, new Set(b.scenarios.map((s) => s.id)).size === b.scenarios.length);
     for (const sc of b.scenarios) {
       ok(`③ ${id}/${sc.id} 제목·힌트·NPC 대사·모델 문장·응답`, Boolean(sc.title && sc.hint && sc.npc && sc.model && sc.reply));
       ok(`③ ${id}/${sc.id} 채점 규칙 있음`, Array.isArray(sc.rules) && sc.rules.length >= 1 && sc.rules.every((r) => Array.isArray(r) && r.length >= 1 && r.every((g) => Array.isArray(g) && g.length >= 1)));
@@ -256,7 +256,7 @@ const pngSize = (file) => {
   ok("⑦ fabVisibility — /town·/miniroom 모두 우하단 플로팅 버튼 숨김", F.shouldHideFabs("/town") === true && F.shouldHideFabs("/miniroom") === true && F.shouldHideFabs("/") === false);
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 정확히 malmunclick-v1.3.1", SW.includes("const CACHE = 'malmunclick-v1.3.1';"));
+  ok("⑦ SW 캐시 정확히 malmunclick-v1.3.2", SW.includes("const CACHE = 'malmunclick-v1.3.2';"));
   ok("⑦ SW 변경 주석 — v1.1.99 풀블리드 오버레이 · 1줄 반투명 상단 바 · 버튼 접기", SW.includes("(v1.1.99)") && SW.includes("풀블리드") && SW.includes("버튼 접기") && SW.includes("full-cafe.jpg"));
   ok("⑦ SW 변경 주석 — v1.1.97 코리언클릭 타운 2단계 · 현관문 포털 · 조이스틱 · 6곳 포털", SW.includes("(v1.1.97)") && SW.includes("코리언클릭 타운") && SW.includes("현관문 포털") && SW.includes("가상 조이스틱") && SW.includes("+15🍚"));
   ok("⑦ SW 변경 주석 — v1.1.98 스프라이트 걷기 · 접지 그림자 · 원근 · 깊이 정렬 · 문 전환", SW.includes("(v1.1.98)") && SW.includes("걷기 스프라이트") && SW.includes("접지 그림자") && SW.includes("문 전환"));
@@ -289,12 +289,12 @@ const pngSize = (file) => {
     ok(`⑨ ${f} 가볍게(150~350KB · 모바일 로딩)`, Boolean(s) && s.bytes >= 150 * 1024 && s.bytes <= 350 * 1024, s ? `${Math.round(s.bytes / 1024)}KB` : "없음");
     ok(`⑨ ${id} — TOWN_BUILDINGS.full = ${f} · 기존 interior(4:3)도 그대로`, TOWN_BUILDINGS[id].full === f && TOWN_BUILDINGS[id].interior === `inside-${id}.png`);
   }
-  ok("⑨ 학교·내 미니룸은 풀블리드 배경 없음(기존 화면 그대로)", !TOWN_BUILDINGS.school.full && !TOWN_BUILDINGS.home.full);
+  ok("⑨ 내 미니룸은 풀블리드 배경 없음(기존 화면 그대로) · 학교는 v1.3.2 교실 교실(full-school.jpg)", !TOWN_BUILDINGS.home.full && TOWN_BUILDINGS.school.full === "full-school.jpg");
   ok("⑨ 은행 NPC 인사 — 은행원 이름·첫 인사", Boolean(TOWN_BUILDINGS.bank.npcName && TOWN_BUILDINGS.bank.greet));
   const TOWN = src("pages/TownPage.jsx");
-  ok("⑨ TownPage — 풀블리드 배경: fixed inset-0 · h-[100dvh] · w-full · bg-cover · bg-center", TOWN.includes('data-fullbleed="1"') && TOWN.includes("fixed inset-0 z-[45] h-[100dvh] w-full") && TOWN.includes('backgroundSize: "cover"') && TOWN.includes('backgroundPosition: "center"') && TOWN.includes("backgroundImage: `url(${TOWN_ASSET_BASE}${fullInside.full})`"));
+  ok("⑨ TownPage — 풀블리드 배경: fixed inset-0 · flex 세로 · h-[100dvh] · w-full · bg-cover · bg-center", TOWN.includes('data-fullbleed="1"') && TOWN.includes("fixed inset-0 z-[45] flex h-[100dvh] w-full flex-col overflow-hidden") && TOWN.includes('backgroundSize: "cover"') && TOWN.includes('backgroundPosition: "center"') && TOWN.includes("backgroundImage: `url(${TOWN_ASSET_BASE}${fullInside.full})`"));
   ok("⑨ TownPage — 실내 들어가면 기존 헤더 숨김(1줄 반투명 상단 바만) — ← 마을로 | 건물명 | 🍚 쌀알", TOWN.includes("{!fullInside ? (") && TOWN.includes("← 마을로") && TOWN.includes("{fullInside.name}") && TOWN.includes('data-testid="town-inside-rice">{rice}'));
-  ok("⑨ TownPage — 은행 풀블리드 오버레이: 말풍선·듣기·버튼 접기 + 기존 은행 testid 그대로", TOWN.includes('data-testid="town-bank-greet"') && TOWN.includes('data-testid="town-bank-listen"') && TOWN.includes('data-testid="town-overlay-collapse"') && TOWN.includes("버튼 접기") && TOWN.includes("버튼 펼치기") && TOWN.includes("speakKorean(fullInside.greet, 1)"));
+  ok("⑨ TownPage — 은행 풀블리드 오버레이: 은행원 인사·듣기(v1.3.2 내 통장 탭) + 버튼 접기/펼치기", TOWN.includes('data-testid="town-bank-greet"') && TOWN.includes('data-testid="town-bank-listen"') && TOWN.includes('data-testid="town-overlay-collapse"') && TOWN.includes("버튼 접기") && TOWN.includes("버튼 펼치기") && TOWN.includes("speakKorean(fullInside.greet, 1)"));
   ok("⑨ TownPage — 미세 하단 스크림 + 문 전환·걷기·문앞 입장·조이스틱 등 기존 기능 유지", TOWN.includes("bg-gradient-to-t from-slate-900/30") && TOWN.includes("const runDoorFx = (outFx, switchScene, inFx) => {") && TOWN.includes("<WalkJoystick onChange={onJoystick}"));
   const RP = src("components/town/TownRoleplay.jsx");
   ok("⑨ TownRoleplay — 다크 틸 반투명 말풍선 rgba(38,62,72,0.88) · 이름 골드 · 본문 화이트", RP.includes("bg-[rgba(38,62,72,0.88)]") && RP.includes("text-amber-300") && RP.includes("text-white"));
@@ -318,7 +318,7 @@ const pngSize = (file) => {
 
   // ② 결과 상태 슬림 1층 카드 — 칩·예문 카드는 결과와 함께 렌더되지 않는다
   const resIdx = RP.indexOf("{result ? (");
-  const normalIdx = RP.indexOf("kcf-rp-chips grid grid-cols-3");
+  const normalIdx = RP.indexOf('data-testid="town-scenario-scroll"');
   ok("⑩ TownRoleplay — 결과 분기({result ? ( )가 칩·예문 카드보다 먼저", resIdx > 0 && normalIdx > resIdx);
   ok("⑩ TownRoleplay — 결과 상태: 다음 상황·다시 연습·지금 N쌀알·내가 말한 것", RP.includes("➡️ 다음 상황") && RP.includes("🔁 다시 연습") && RP.includes("🍚 지금 {result.rice}쌀알") && RP.includes("내가 말한 것: “{result.said}”"));
   ok("⑩ TownRoleplay — 결과 상태 하단 스크림 축소(h-[32%])", RP.includes('(result ? "h-[32%]" : "h-[50%]")'));
@@ -328,14 +328,14 @@ const pngSize = (file) => {
   ok("⑩ TownRoleplay — 결과 상태에서도 오답이면 다시 말하기·힌트·0.7배속 듣기 유지", resultBranch.includes("🎤 다시 말하기") && resultBranch.includes("힌트: “{sc.model}” 처럼 말해 보세요") && resultBranch.includes("🐢 0.7배속으로 듣기"));
 
   // ③ 상단 1줄 바 fixed 고정 · 짧은 화면 컴팩트
-  ok("⑩ TownPage — 상단 1줄 바 position:fixed (z-[70]) + safe-area 패딩", TOWN.includes("kcf-full-top fixed inset-x-0 top-0 z-[70] flex items-center gap-2 px-3") && TOWN.includes('paddingTop: "calc(12px + env(safe-area-inset-top, 0px))"'));
+  ok("⑩ TownPage — 상단 1줄 바 z-[70] + safe-area 패딩 (v1.3.2: fixed → 흐름(relative) 로 위로 잘리지 않게)", TOWN.includes("kcf-full-top relative z-[70] flex shrink-0 items-center gap-2 px-3 pb-2") && TOWN.includes('paddingTop: "calc(12px + env(safe-area-inset-top, 0px))"') && TOWN.includes("flex h-[100dvh] w-full flex-col overflow-hidden"));
   ok("⑩ TownPage — 짧은 화면 컴팩트 미디어 쿼리(@media (max-height: 720px))", TOWN.includes("@media (max-height: 720px)") && TOWN.includes(".kcf-rp-chips > button") && TOWN.includes(".kcf-rp-model ") && TOWN.includes(".kcf-rp-mic"));
-  ok("⑩ TownRoleplay — NPC 말풍선 top safe-area 반영(topOffset 기본 60)", RP.includes("topOffset = 60") && RP.includes("top: `calc(${topOffset}px + env(safe-area-inset-top, 0px))`"));
+  ok("⑩ TownRoleplay — NPC 말풍선 top offset(기본 60) · v1.3.2 safeTop 옵션", RP.includes("topOffset = 60") && RP.includes("safeTop = true") && RP.includes("top: safeTop ? `calc(${topOffset}px + env(safe-area-inset-top, 0px))` : `${topOffset}px`"));
 
   // ④ 은행 중복 비현금 안내 제거 — 풀블리드 은행 카드에는 TOWN_SAFETY_LINE 1줄만
   const fullPart = TOWN.slice(TOWN.indexOf('data-fullbleed="1"'));
   ok("⑩ 은행 풀블리드 — RICE_SAFETY_LINE 제거(중복 안내 0)", fullPart.length > 0 && !fullPart.includes("{RICE_SAFETY_LINE}"));
-  ok("⑩ 은행 풀블리드 — TOWN_SAFETY_LINE 정확히 1줄", (fullPart.match(/\{TOWN_SAFETY_LINE\}/g) || []).length === 1);
+  ok("⑩ 은행·학교 풀블리드 — TOWN_SAFETY_LINE 2줄(내 통장 · 학습 게임 탭 각 1줄, 중복 안내 0)", (fullPart.match(/\{TOWN_SAFETY_LINE\}/g) || []).length === 2);
   ok("⑩ TownPage — 풀블리드 은행 출석 도장 안내 문구 유지", fullPart.includes("출석 도장은 내 방 [📖 적립 방법]에서 찍어요"));
 
   // ⑤ #/recruit → #/recruit-2027 자동 리다이렉트
@@ -343,7 +343,7 @@ const pngSize = (file) => {
   ok("⑩ App — 리다이렉트가 쿼리·해시를 그대로 유지", APP.includes("const RecruitLegacyRedirect = () => {") && APP.includes("search: loc.search") && APP.includes("hash: loc.hash"));
 
   // ⑥ SW v1.2.0 + viewport
-  ok("⑩ SW 캐시 정확히 malmunclick-v1.3.1 · v1.2.0 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.3.1';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
+  ok("⑩ SW 캐시 정확히 malmunclick-v1.3.2 · v1.2.0 변경 주석 보존", SW.includes("const CACHE = 'malmunclick-v1.3.2';") && SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
   ok("⑩ index.html viewport — interactive-widget=resizes-content", HTML.includes("interactive-widget=resizes-content"));
 }
 
@@ -375,7 +375,7 @@ const pngSize = (file) => {
   ok("⑪ TownRoleplay — v1.2.0 슬림 1층 결과 카드 구조 유지(배지·data 속성만 추가)", RP.includes('data-testid="town-result"') && RP.includes("kcf-rp-result rounded-[20px] border-2 px-3 py-2.5") && RP.includes("max-h-[72dvh]") && RP.includes('(result ? "h-[32%]" : "h-[50%]")'));
 
   // ③ SW v1.2.1
-  ok("⑪ SW — 캐시 malmunclick-v1.3.1 + v1.2.1 변경 주석(깐깐·일치율·unclear·score) 보존", SW.includes("const CACHE = 'malmunclick-v1.3.1';") && SW.includes("(v1.2.1)") && SW.includes("깐깐") && SW.includes("일치율") && SW.includes("unclear") && SW.includes("score") && SW.includes("malmunclick-v1.2.1"));
+  ok("⑪ SW — 캐시 malmunclick-v1.3.2 + v1.2.1 변경 주석(깐깐·일치율·unclear·score) 보존", SW.includes("const CACHE = 'malmunclick-v1.3.2';") && SW.includes("(v1.2.1)") && SW.includes("깐깐") && SW.includes("일치율") && SW.includes("unclear") && SW.includes("score") && SW.includes("malmunclick-v1.2.1"));
   ok("⑪ SW — 이전 버전(v1.2.0) 주석 보존", SW.includes("(v1.2.0)") && SW.includes("결과 카드 겹침"));
 }
 

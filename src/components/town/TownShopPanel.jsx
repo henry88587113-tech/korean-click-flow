@@ -9,6 +9,7 @@ import {
 } from "@/data/miniroomData";
 import { TOWN_SAFETY_LINE } from "@/data/townData";
 import { speakKorean } from "@/lib/town";
+import TownExploreOverlay from "@/components/town/TownExploreOverlay";
 
 // 🐶🛍️ v1.3.0 강아지샵 · 소품가게 상점 패널 — 9:16 풀블리드 실내 위에 뜨는 반투명 플로팅 카드
 //   · 강아지샵: 말티즈·치와와 입양(🍚 쌀알) · 간식 구매/주기 · 동행 선택/해제
@@ -39,6 +40,7 @@ export default function TownShopPanel({
   rice,
   note = "",
   topOffset = 108,
+  safeTop = true,
   collapsed = false,
   onToggleCollapsed,
   onAdopt,
@@ -47,6 +49,9 @@ export default function TownShopPanel({
   onFeedSnack,
   onBuyItem,
   onSellItem,
+  charSprite = "sprite-hanbok.png",
+  doneKeys = [],
+  onExploreReward,
 }) {
   const isPetshop = building.shop === "petshop";
   const pets = Array.isArray(state.pets) ? state.pets.filter((id) => MINIROOM_PET_MAP[id]) : [];
@@ -58,7 +63,12 @@ export default function TownShopPanel({
   return (
     <div data-testid="town-shop" data-shop={building.shop} className="pointer-events-none absolute inset-0 z-20">
       {/* 상단 벽 — 점주 말풍선 + 원형 듣기 + 버튼 접기 (기존 실내 UI와 같은 톤) */}
-      <div className="kcf-shop-top pointer-events-auto absolute inset-x-3" style={{ top: `calc(${topOffset}px + env(safe-area-inset-top, 0px))` }}>
+      <div
+        data-top-offset={topOffset}
+        data-safe-top={safeTop ? "1" : "0"}
+        className="kcf-shop-top pointer-events-auto absolute inset-x-3"
+        style={{ top: safeTop ? `calc(${topOffset}px + env(safe-area-inset-top, 0px))` : `${topOffset}px` }}
+      >
         {collapsed ? (
           <div className="flex justify-end">
             {onToggleCollapsed ? (
@@ -108,6 +118,18 @@ export default function TownShopPanel({
           </>
         )}
       </div>
+
+      {/* 🔍 v1.3.2 접기 = 자유 탐험 — 가게 그림 위 반짝이는 물건·강아지 핫스팟(공통 컴포넌트) */}
+      {collapsed && Array.isArray(building.hotspots) && building.hotspots.length ? (
+        <TownExploreOverlay
+          building={building}
+          spots={building.hotspots}
+          charSprite={charSprite}
+          doneKeys={doneKeys}
+          onReward={onExploreReward}
+          hint={building.exploreHint || "반짝이는 곳을 톡 눌러 보세요!"}
+        />
+      ) : null}
 
       {!collapsed ? (
         <>

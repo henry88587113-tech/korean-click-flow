@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { WalkJoystick, useWalkKeys, readKeyVector } from "@/components/town/WalkJoystick";
 import TownRoleplay from "@/components/town/TownRoleplay";
 import TownShopPanel from "@/components/town/TownShopPanel";
+import TownExploreOverlay from "@/components/town/TownExploreOverlay";
 import MiniSeoulInstallButton from "@/components/pwa/MiniSeoulInstallButton";
 import DoorTransition, { DOOR_FX_MS } from "@/components/miniroom/DoorTransition";
 import {
@@ -28,10 +29,13 @@ import {
   buyPetSnack,
   buyPropstoreItem,
   dayKey,
+  exploreSpotKey,
+  exploreStatus,
   feedPetSnack,
   levelFor,
   loadMiniroomState,
   penalizeTownRoleplay,
+  rewardExploreSpot,
   rewardTownRoleplay,
   saveMiniroomState,
   sellPropstoreItem,
@@ -53,7 +57,10 @@ import { applyShadowScale, applySpriteFrame, dirFromVector, walkColAt } from "@/
 import { celebrateMiniroomLevelUp, celebrateMiniroomQuiz } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
-// 🏙️ 미니 서울 (Mini Seoul) (v1.3.1 · 2027-01-02) — ZEP 스타일 파스텔 픽셀 마을 #/town
+// 🏙️ 미니 서울 (Mini Seoul) (v1.3.2 · 2027-01-02) — ZEP 스타일 파스텔 픽셀 마을 #/town
+//   · v1.3.2 🔍 실내 7곳 자유 탐험 + 질문 탭 확장 — 접으면 그림 위 반짝이는 물건·시설 핫스팟(공통 TownExploreOverlay)으로 가격·문장을 배우고
+//     (+5🍚 하루 1번 · 연습 무제한), 펼치면 질문 칩을 좌우로 스와이프해 6~8개 중에 고른다 · 상단 바를 흐름(relative)으로 옮겨 접기/펼치기 어느 상태에서도 안 잘린다
+//   · v1.3.2 🏦 은행 [말하기 미션 | 내 통장] · 🏫 학교 [말하기 미션 | 학습 게임] 탭 + 교실 그림(full-school.jpg · 코드 드로잉 ₩0)
 //   · v1.3.1 🔧 8곳 문 진입 수리 — 문 터치 박스를 건물 본체로 확대 + zIndex 2500(건물·소품 위, 간판 3000 아래) · 문 발광 힌트 분리(p.leak · 2490) · 강아지샵·소품가게 걸어서 입장 트리거/출구 재조정
 //   · v1.3.0 🐶 따라다니는 강아지(말티즈·치와와 · 주인 발자국 0.35초 지연) · 강아지샵(petshop) · 소품가게(propstore) 포털 2곳 추가(8곳)
 //     · 강아지샵: 한국어 미션 3종 + 🍚 쌀알로 입양·간식·동행 / 소품가게: 한국어 미션 3종 + 사고팔기(유저 간 거래 0) · 📲 앱 설치 버튼
@@ -90,14 +97,17 @@ const TOWN_CSS = `
 }
 /* v1.2.0 — 짧은 폰 화면(360×640 · 390×700)에서도 하단 UI가 중앙 캐릭터·바리스타를 덮지 않게 여백·패딩 컴팩트 조정 */
 @media (max-height: 720px) {
-  .kcf-rp-top { top: calc(56px + env(safe-area-inset-top, 0px)) !important; }
+  /* v1.3.2 — 실내 오버레이는 상단 바가 흐름(relative)에 있고 말풍선은 safeTop={false} 로 무대 안에서 배치한다.
+     아래 두 줄은 풀블리드가 아닌 예전 실내 화면(safeTop=1)에만 적용한다. */
+  .kcf-rp-top[data-safe-top="1"] { top: calc(56px + env(safe-area-inset-top, 0px)) !important; }
   /* v1.3.0 — 강아지샵·소품가게는 상단에 [미션|가게] 탭(56~92px)이 있어 말풍선을 그 아래로 내린다 */
-  .kcf-rp-top[data-top-offset="104"] { top: calc(100px + env(safe-area-inset-top, 0px)) !important; }
+  .kcf-rp-top[data-safe-top="1"][data-top-offset="104"] { top: calc(100px + env(safe-area-inset-top, 0px)) !important; }
   .kcf-rp-npc { padding: 8px 12px; }
   .kcf-rp-npc [data-testid="town-npc-line"] { margin-top: 4px; font-size: 14px; }
   .kcf-rp-top [data-testid="town-npc-listen"] { height: 50px; width: 50px; font-size: 12.5px; }
   .kcf-rp-chips { gap: 5px; }
   .kcf-rp-chips > button { min-height: 34px; font-size: 11px; padding-top: 2px; padding-bottom: 2px; }
+  .kcf-rp-chips-scroll > button { width: 96px; }
   .kcf-rp-model { margin-top: 6px; padding: 7px 12px; }
   .kcf-rp-model [data-testid="town-model"] { margin-top: 4px; font-size: 15px; }
   .kcf-rp-model-btns { margin-top: 6px; }
@@ -146,6 +156,9 @@ export default function TownPage() {
   const [petHappyKey, setPetHappyKey] = useState(0);
   const [shopTab, setShopTab] = useState("mission"); // mission | store
   const [shopNote, setShopNote] = useState("");
+  // 🏦🏫 v1.3.2 — 은행(말하기 미션 | 내 통장) · 학교(말하기 미션 | 학습 게임) 탭
+  const [bankTab, setBankTab] = useState("mission"); // mission | info
+  const [schoolTab, setSchoolTab] = useState("mission"); // mission | games
   // 🐶 v1.3.0 지금 따라다니는 강아지(동행 중) — state 가 바뀔 때마다 다시 계산
   const activePetId = state && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? state.activePet : null;
   const activePetDef = activePetId ? MINIROOM_PET_MAP[activePetId] || null : null;
@@ -189,6 +202,27 @@ export default function TownPage() {
       if (petHappyTimer.current) clearTimeout(petHappyTimer.current);
     };
   }, []);
+
+  // 🔧 v1.3.2 상단 바 잘림 수리 — 실내(풀블리드)에 있는 동안 문서 스크롤을 잠그고 맨 위로 올린다.
+  //   · 화면이 스크롤된 채 fixed 오버레이가 뜨면 안드로이드 웹뷰·브라우저 주소창 전환 순간에 상단 바가 위로 잘려 보였다
+  useEffect(() => {
+    if (mode !== "inside" || !(insideId && TOWN_BUILDINGS[insideId] && TOWN_BUILDINGS[insideId].full)) return undefined;
+    if (typeof document === "undefined") return undefined;
+    const html = document.documentElement;
+    const prevHtml = html.style.overflow;
+    const prevBody = document.body.style.overflow;
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    try {
+      window.scrollTo(0, 0);
+    } catch {
+      /* noop */
+    }
+    return () => {
+      html.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+    };
+  }, [mode, insideId]);
 
   // 🚪 문으로 막 들어왔을 때: 도착 페이드가 끝나면 오버레이를 치운다 (현관 앞 스폰)
   useEffect(() => {
@@ -424,6 +458,8 @@ export default function TownPage() {
         setOverlayCollapsed(false);
         setShopTab("mission");
         setShopNote("");
+        setBankTab("mission");
+        setSchoolTab("mission");
         setMode("inside");
       },
       { emoji: portal.emoji, label: portal.name },
@@ -446,6 +482,8 @@ export default function TownPage() {
         setOverlayCollapsed(false);
         setShopTab("mission");
         setShopNote("");
+        setBankTab("mission");
+        setSchoolTab("mission");
         setMode("map");
         setInsideId(null);
         petTrailRef.current = seedTrail(ex.x, ex.y, "down", typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -573,12 +611,32 @@ export default function TownPage() {
     return { amount: r.amount, rice: r.state.rice };
   };
 
+  // 🔍 v1.3.2 자유 탐험 — 접기 상태에서 물건·시설을 톡 눌러 따라 말하기에 성공하면 하루 1번 +5🍚
+  //   · 쌀알은 기존 kcf_miniroom_v1 생활 재화로만 적립(공식 랭킹과 분리) · 0 아래로 내려가지 않는다
+  const handleExploreReward = (spot) => {
+    const b = mode === "inside" && insideId ? TOWN_BUILDINGS[insideId] : null;
+    if (!b || !spot || !spot.id) return { ok: false, reason: "nobuilding" };
+    const key = exploreSpotKey(b.id, spot.id);
+    const r = rewardExploreSpot(stateRef.current, today, key, b.emoji, b.name, `${spot.name} ${spot.label}`);
+    if (!r.ok) {
+      sfx("tap");
+      return { ok: false, reason: r.reason, rice: stateRef.current.rice };
+    }
+    stateRef.current = r.state;
+    setState(r.state);
+    celebrateMiniroomQuiz();
+    sfx("coin");
+    return { ok: true, amount: r.amount, rice: r.state.rice };
+  };
+
   const safeState = state || { rice: 0, lifetime: 0, streak: 0, lastAttendDay: null, townLog: [], char: "char-hanbok" };
   const rice = safeState.rice;
   const level = levelFor(safeState.lifetime);
   const attendedToday = safeState.lastAttendDay === today;
   const logs = Array.isArray(safeState.townLog) ? safeState.townLog.filter((e) => e && e.amount > 0) : [];
   const charDef = MINIROOM_CHAR_MAP[safeState.char] || MINIROOM_CHAR_MAP["char-hanbok"];
+  // 🔍 오늘 이미 보상받은 물건 키 목록(하루가 지나면 자동으로 비워진다)
+  const exploreDoneKeys = exploreStatus(safeState, today).got;
   const nearPortal = nearId ? TOWN_PORTAL_MAP[nearId] : null;
   const inside = insideId ? TOWN_BUILDINGS[insideId] : null;
   // v1.1.99 — 풀블리드 9:16 배경이 있는 건물(서울 카페·쌀알 은행·편의점·병원)은 화면 가득 오버레이로 띄운다
@@ -1083,13 +1141,16 @@ export default function TownPage() {
       ) : null}
 
       {/* ══ v1.1.99 풀블리드 실내 오버레이 — 화면 가득(여백 0%) 방 그림 + 반투명 플로팅 UI ══ */}
+      {/*    v1.3.2 🔧 상단 바 잘림 수리 — 오버레이를 flex 세로 배치로 바꿔 1줄 상단 바를 고정(fixed)이 아닌 흐름(relative)에 두고,
+                   그림·말풍선·하단 패널은 그 아래 단계(stage) 안에서만 움직인다. 안드로이드 웹뷰·브라우저 주소창이 접히는 순간에도
+                   바가 화면 위로 잘려 나가지 않는다(문서 스크롤도 잠그고 들어올 때 맨 위로 올린다) */}
       {fullInside ? (
         <div
           data-testid="town-inside"
           data-inside={fullInside.id}
           data-fullbleed="1"
           className={
-            "fixed inset-0 z-[45] h-[100dvh] w-full overflow-hidden bg-cover bg-center " +
+            "fixed inset-0 z-[45] flex h-[100dvh] w-full flex-col overflow-hidden bg-cover bg-center " +
             (doorFx ? (doorFx.phase === "out" ? "kcf-door-zoom" : "kcf-door-arrive") : "")
           }
           style={{
@@ -1099,9 +1160,10 @@ export default function TownPage() {
           }}
         >
           {/* ── 1줄 반투명 상단 바: ← 마을로 | 건물명 | 🍚 쌀알 ── */}
-          {/*    v1.2.0 — position: fixed 로 화면 맨 위에 고정(스크롤·키보드·어떤 상태에서도 안 잘림) */}
+          {/*    v1.3.2 — fixed → 흐름(relative) 안전 영역: 어떤 화면·접기 상태에서도 위로 잘리지 않는다 */}
           <div
-            className="kcf-full-top fixed inset-x-0 top-0 z-[70] flex items-center gap-2 px-3"
+            data-testid="town-inside-topbar"
+            className="kcf-full-top relative z-[70] flex shrink-0 items-center gap-2 px-3 pb-2"
             style={{ paddingTop: "calc(12px + env(safe-area-inset-top, 0px))" }}
           >
             <button
@@ -1123,215 +1185,328 @@ export default function TownPage() {
             </span>
           </div>
 
-          {fullInside.id === "bank" ? (
-            <div className="absolute inset-0 z-20">
-              {/* 상단 벽 영역: 은행원 말풍선 + 원형 듣기 + 버튼 접기 */}
-              <div className="absolute inset-x-3 top-[62px]">
+          {/* ── 무대(stage): 상단 바 아래 남은 영역. 그림 위 플로팅 UI·핫스팟은 모두 이 안에서 절대 배치 ── */}
+          <div data-testid="town-inside-stage" className="relative min-h-0 flex-1">
+            {fullInside.id === "bank" || fullInside.id === "school" ? (
+              <div data-testid={`town-inside-${fullInside.id}`} className="absolute inset-0 z-20">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[52%] bg-gradient-to-t from-slate-900/30 via-slate-900/5 to-transparent"
+                />
                 {overlayCollapsed ? (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      data-testid="town-overlay-collapse"
-                      aria-expanded={!overlayCollapsed}
-                      onClick={() => setOverlayCollapsed((v) => !v)}
-                      className="inline-flex min-h-[32px] items-center rounded-full border border-white/70 bg-white/80 px-3 text-[11.5px] font-black text-slate-500 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95"
-                    >
-                      버튼 펼치기
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1 rounded-[20px] border-2 border-sky-100/70 bg-[rgba(38,62,72,0.88)] px-3.5 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.85)] backdrop-blur-[2px]">
-                        <p className="text-[12px] font-black leading-none text-amber-300">{fullInside.npcName}</p>
-                        <p data-testid="town-bank-greet" className="mt-1.5 break-keep text-[15px] font-black leading-snug text-white">
-                          {fullInside.greet}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        data-testid="town-bank-listen"
-                        aria-label="은행원 말 듣기"
-                        onClick={() => speakKorean(fullInside.greet, 1)}
-                        className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-full border-2 border-sky-200 bg-white/95 text-[13.5px] font-black text-sky-700 shadow-[0_10px_22px_-12px_rgba(15,23,42,0.7)] active:scale-95"
-                      >
-                        듣기
-                      </button>
-                    </div>
-                    <div className="mt-1.5 flex justify-end pr-0.5">
+                  /* 🔍 접기 = 자유 탐험 — 은행·학교도 그림 위 반짝이는 핫스팟 학습 */
+                  <div className="absolute inset-0 z-20">
+                    <TownExploreOverlay
+                      building={fullInside}
+                      spots={fullInside.hotspots}
+                      charSprite={charDef.sprite}
+                      doneKeys={exploreDoneKeys}
+                      onReward={handleExploreReward}
+                      hint={fullInside.exploreHint}
+                    />
+                    <div className="pointer-events-none absolute inset-x-3 top-1 z-30 flex justify-end">
                       <button
                         type="button"
                         data-testid="town-overlay-collapse"
-                        aria-expanded={!overlayCollapsed}
-                        onClick={() => setOverlayCollapsed((v) => !v)}
-                        className="inline-flex min-h-[32px] items-center rounded-full border border-white/70 bg-white/80 px-3 text-[11.5px] font-black text-slate-500 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95"
+                        aria-expanded={false}
+                        onClick={() => setOverlayCollapsed(false)}
+                        className="pointer-events-auto inline-flex min-h-[32px] items-center rounded-full border border-white/70 bg-white/80 px-3 text-[11.5px] font-black text-slate-500 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95"
                       >
-                        버튼 접기
+                        버튼 펼치기
                       </button>
                     </div>
+                  </div>
+                ) : (
+                  <>
+                    {/* [🎤 말하기 미션 | 내 통장 / 학습 게임] 탭 */}
+                    <div
+                      data-testid={fullInside.id === "bank" ? "town-bank-tabs" : "town-school-tabs"}
+                      className="absolute inset-x-0 top-0 z-[65] flex justify-center gap-1.5 px-3"
+                    >
+                      <button
+                        type="button"
+                        data-testid={fullInside.id === "bank" ? "town-bank-tab-mission" : "town-school-tab-mission"}
+                        aria-pressed={(fullInside.id === "bank" ? bankTab : schoolTab) === "mission"}
+                        onClick={() => {
+                          sfx("tap");
+                          if (fullInside.id === "bank") setBankTab("mission");
+                          else setSchoolTab("mission");
+                        }}
+                        className={
+                          "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
+                          ((fullInside.id === "bank" ? bankTab : schoolTab) === "mission"
+                            ? "border-amber-300 bg-amber-100/95 text-amber-950"
+                            : "border-white/80 bg-white/80 text-slate-600")
+                        }
+                      >
+                        🎤 말하기 미션
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={fullInside.id === "bank" ? "town-bank-tab-info" : "town-school-tab-games"}
+                        aria-pressed={(fullInside.id === "bank" ? bankTab : schoolTab) !== "mission"}
+                        onClick={() => {
+                          sfx("tap");
+                          if (fullInside.id === "bank") setBankTab("info");
+                          else setSchoolTab("games");
+                        }}
+                        className={
+                          "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
+                          ((fullInside.id === "bank" ? bankTab : schoolTab) !== "mission"
+                            ? "border-emerald-300 bg-emerald-100/95 text-emerald-900"
+                            : "border-white/80 bg-white/80 text-slate-600")
+                        }
+                      >
+                        {fullInside.id === "bank" ? "🏦 내 통장" : "🏫 학습 게임"}
+                      </button>
+                    </div>
+
+                    {(fullInside.id === "bank" ? bankTab : schoolTab) === "mission" ? (
+                      <TownRoleplay
+                        building={fullInside}
+                        rice={rice}
+                        onSuccess={handleSuccess}
+                        onFail={handleFail}
+                        collapsed={overlayCollapsed}
+                        onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
+                        topOffset={44}
+                        safeTop={false}
+                        charSprite={charDef.sprite}
+                        doneKeys={exploreDoneKeys}
+                        onExploreReward={handleExploreReward}
+                      />
+                    ) : fullInside.id === "bank" ? (
+                      /* ── 🏦 내 통장 — 오늘 출석 · 지식 레벨 · 보유 쌀알 · 최근 적립/차감 기록 ── */
+                      <div className="absolute inset-x-0 bottom-0 top-[44px] z-20 overflow-y-auto overscroll-contain px-3 pb-1.5" style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom, 0px))" }}>
+                        <div
+                          data-testid="town-bank"
+                          data-bank-panel="1"
+                          className="rounded-[20px] border-2 border-white/90 bg-white/85 px-3 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md"
+                        >
+                          {/* 은행원 인사 + 원형 듣기(무료 브라우저 음성) — 말하기 미션 탭과 같은 톤 */}
+                          <div className="mb-1.5 flex items-center gap-2 rounded-[18px] border-2 border-sky-100/70 bg-[rgba(38,62,72,0.88)] px-3 py-2">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-black leading-none text-amber-300">{fullInside.npcName}</p>
+                              <p data-testid="town-bank-greet" className="mt-1 break-keep text-[13.5px] font-black leading-snug text-white">
+                                {fullInside.greet}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              data-testid="town-bank-listen"
+                              aria-label="은행원 말 듣기"
+                              onClick={() => speakKorean(fullInside.greet, 1)}
+                              className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border-2 border-sky-200 bg-white/95 text-[12px] font-black text-sky-700 active:scale-95"
+                            >
+                              듣기
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <div className="rounded-2xl border-2 border-emerald-200 bg-white/90 px-2.5 py-1.5">
+                              <p className="text-[10.5px] font-black leading-none text-slate-500">📅 오늘 출석</p>
+                              <p data-testid="town-bank-attend" className="mt-1 text-[13.5px] font-black leading-tight text-slate-900">
+                                {attendedToday ? "✅ 출석 완료!" : "⏳ 아직 안 했어요"}
+                              </p>
+                            </div>
+                            <div className="rounded-2xl border-2 border-emerald-200 bg-white/90 px-2.5 py-1.5">
+                              <p className="text-[10.5px] font-black leading-none text-slate-500">🌱 지식 레벨</p>
+                              <p data-testid="town-bank-level" className="mt-1 text-[13.5px] font-black leading-tight text-slate-900">
+                                {level.emoji} {level.label}
+                              </p>
+                              <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level.pct} aria-label="한국어 지식 레벨 게이지">
+                                <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400" style={{ width: `${level.pct}%` }} />
+                              </div>
+                            </div>
+                            <div className="rounded-2xl border-2 border-amber-200 bg-amber-50/95 px-2.5 py-1.5">
+                              <p className="text-[10.5px] font-black leading-none text-amber-700">🍚 보유 쌀알</p>
+                              <p data-testid="town-bank-rice" className="mt-0.5 text-[20px] font-black leading-none text-amber-900">
+                                {rice}
+                              </p>
+                            </div>
+                            <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/95 px-2.5 py-1.5">
+                              <p className="text-[10.5px] font-black leading-none text-rose-700">🔥 연속 출석</p>
+                              <p data-testid="town-bank-streak" className="mt-0.5 text-[20px] font-black leading-none text-rose-900">
+                                {Math.max(0, Math.floor(Number(safeState.streak) || 0))}일
+                              </p>
+                            </div>
+                          </div>
+                          <div className="mt-1.5 rounded-2xl border-2 border-emerald-200 bg-white/95 p-2.5">
+                            <p className="text-[12px] font-black leading-none text-emerald-800">🧾 최근 적립/차감 기록</p>
+                            {logs.length ? (
+                              <ul data-testid="town-bank-log" className="mt-1.5 max-h-[104px] space-y-1 overflow-y-auto">
+                                {logs.slice(0, 8).map((e, i) => (
+                                  <li
+                                    key={`${e.t}-${i}`}
+                                    data-kind={e.kind}
+                                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2 py-1.5"
+                                  >
+                                    <span className="min-w-0 truncate text-[12px] font-black text-slate-700">
+                                      {e.emoji} {e.place} · {e.label}
+                                    </span>
+                                    <span
+                                      className={
+                                        "shrink-0 text-[13px] font-black " + (e.kind === "spend" ? "text-rose-500" : "text-emerald-600")
+                                      }
+                                    >
+                                      {e.kind === "spend" ? `-${e.amount}🍚` : `+${e.amount}🍚`}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p data-testid="town-bank-log-empty" className="mt-1.5 break-keep text-[12px] font-bold leading-snug text-slate-500">
+                                아직 기록이 없어요. ☕ 서울 카페 · 🏪 편의점 · 🏥 병원에서 한국어로 말해 보세요!
+                              </p>
+                            )}
+                          </div>
+                          <p className="mt-1.5 break-keep text-center text-[10.5px] font-bold text-slate-500">
+                            출석 도장은 내 방 [📖 적립 방법]에서 찍어요
+                          </p>
+                        </div>
+                        <p className="mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]">
+                          {TOWN_SAFETY_LINE} · 이 기기에만 저장돼요
+                        </p>
+                      </div>
+                    ) : (
+                      /* ── 🏫 학습 게임 바로 가기 ── */
+                      <div className="absolute inset-x-0 bottom-0 top-[44px] z-20 overflow-y-auto overscroll-contain px-3 pb-1.5" style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom, 0px))" }}>
+                        <div data-testid="town-school" className="rounded-[20px] border-2 border-white/90 bg-white/88 p-3 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md">
+                          <p className="break-keep text-[12.5px] font-black leading-snug text-sky-800">🏫 {fullInside.desc}</p>
+                          <div className="mt-2 grid gap-2">
+                            {fullInside.links.map((l) =>
+                              l.to ? (
+                                <Link
+                                  key={l.id}
+                                  to={l.to}
+                                  data-testid={`town-school-link-${l.id}`}
+                                  className="flex min-h-[54px] items-center gap-2.5 rounded-2xl border-2 border-sky-200 bg-sky-50 px-3 active:scale-[0.98]"
+                                >
+                                  <span className="text-[24px] leading-none" aria-hidden="true">{l.emoji}</span>
+                                  <span className="min-w-0">
+                                    <span className="block break-keep text-[14px] font-black leading-tight text-slate-900">{l.title}</span>
+                                    <span className="block break-keep text-[11.5px] font-bold leading-tight text-slate-500">{l.sub}</span>
+                                  </span>
+                                </Link>
+                              ) : (
+                                <a
+                                  key={l.id}
+                                  href={l.href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  data-testid={`town-school-link-${l.id}`}
+                                  className="flex min-h-[54px] items-center gap-2.5 rounded-2xl border-2 border-sky-200 bg-sky-50 px-3 active:scale-[0.98]"
+                                >
+                                  <span className="text-[24px] leading-none" aria-hidden="true">{l.emoji}</span>
+                                  <span className="min-w-0">
+                                    <span className="block break-keep text-[14px] font-black leading-tight text-slate-900">{l.title}</span>
+                                    <span className="block break-keep text-[11.5px] font-bold leading-tight text-slate-500">{l.sub}</span>
+                                  </span>
+                                </a>
+                              ),
+                            )}
+                          </div>
+                        </div>
+                        <p className="mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]">
+                          {TOWN_SAFETY_LINE} · 이 기기에만 저장돼요
+                        </p>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
-
-              {!overlayCollapsed ? (
-                <>
+            ) : fullInside.shop ? (
+              /* ── 🐶 강아지샵 · 🛍️ 소품가게 — [🎤 말하기 미션 | 가게] 탭 오버레이 ── */
+              <div data-testid="town-shop-overlay" data-shop={fullInside.shop} className="absolute inset-0 z-20">
+                {!overlayCollapsed ? (
                   <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[52%] bg-gradient-to-t from-slate-900/30 via-slate-900/5 to-transparent"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 z-20 max-h-[66dvh] overflow-y-auto overscroll-contain px-3 pb-1.5">
-                    {/* 🏦 쌀알 은행 — 오늘 출석 · 지식 레벨 · 보유 쌀알 · 최근 적립/차감 기록 */}
-                    <div
-                      data-testid="town-bank"
-                      className="rounded-[20px] border-2 border-white/90 bg-white/85 px-3 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md"
+                    data-testid="town-shop-tabs"
+                    className="absolute inset-x-0 top-0 z-[65] flex justify-center gap-1.5 px-3"
+                  >
+                    <button
+                      type="button"
+                      data-testid="town-shop-tab-mission"
+                      aria-pressed={shopTab === "mission"}
+                      onClick={() => {
+                        sfx("tap");
+                        setShopTab("mission");
+                        setShopNote("");
+                      }}
+                      className={
+                        "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
+                        (shopTab === "mission" ? "border-amber-300 bg-amber-100/95 text-amber-950" : "border-white/80 bg-white/80 text-slate-600")
+                      }
                     >
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <div className="rounded-2xl border-2 border-emerald-200 bg-white/90 px-2.5 py-1.5">
-                          <p className="text-[10.5px] font-black leading-none text-slate-500">📅 오늘 출석</p>
-                          <p data-testid="town-bank-attend" className="mt-1 text-[13.5px] font-black leading-tight text-slate-900">
-                            {attendedToday ? "✅ 출석 완료!" : "⏳ 아직 안 했어요"}
-                          </p>
-                        </div>
-                        <div className="rounded-2xl border-2 border-emerald-200 bg-white/90 px-2.5 py-1.5">
-                          <p className="text-[10.5px] font-black leading-none text-slate-500">🌱 지식 레벨</p>
-                          <p data-testid="town-bank-level" className="mt-1 text-[13.5px] font-black leading-tight text-slate-900">
-                            {level.emoji} {level.label}
-                          </p>
-                          <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level.pct} aria-label="한국어 지식 레벨 게이지">
-                            <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-lime-400" style={{ width: `${level.pct}%` }} />
-                          </div>
-                        </div>
-                        <div className="rounded-2xl border-2 border-amber-200 bg-amber-50/95 px-2.5 py-1.5">
-                          <p className="text-[10.5px] font-black leading-none text-amber-700">🍚 보유 쌀알</p>
-                          <p data-testid="town-bank-rice" className="mt-0.5 text-[20px] font-black leading-none text-amber-900">
-                            {rice}
-                          </p>
-                        </div>
-                        <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/95 px-2.5 py-1.5">
-                          <p className="text-[10.5px] font-black leading-none text-rose-700">🔥 연속 출석</p>
-                          <p data-testid="town-bank-streak" className="mt-0.5 text-[20px] font-black leading-none text-rose-900">
-                            {Math.max(0, Math.floor(Number(safeState.streak) || 0))}일
-                          </p>
-                        </div>
-                      </div>
-                      <div className="mt-1.5 rounded-2xl border-2 border-emerald-200 bg-white/95 p-2.5">
-                        <p className="text-[12px] font-black leading-none text-emerald-800">🧾 최근 적립/차감 기록</p>
-                        {logs.length ? (
-                          <ul data-testid="town-bank-log" className="mt-1.5 max-h-[104px] space-y-1 overflow-y-auto">
-                            {logs.slice(0, 8).map((e, i) => (
-                              <li
-                                key={`${e.t}-${i}`}
-                                data-kind={e.kind}
-                                className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2 py-1.5"
-                              >
-                                <span className="min-w-0 truncate text-[12px] font-black text-slate-700">
-                                  {e.emoji} {e.place} · {e.label}
-                                </span>
-                                <span
-                                  className={
-                                    "shrink-0 text-[13px] font-black " + (e.kind === "spend" ? "text-rose-500" : "text-emerald-600")
-                                  }
-                                >
-                                  {e.kind === "spend" ? `-${e.amount}🍚` : `+${e.amount}🍚`}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p data-testid="town-bank-log-empty" className="mt-1.5 break-keep text-[12px] font-bold leading-snug text-slate-500">
-                            아직 기록이 없어요. ☕ 서울 카페 · 🏪 편의점 · 🏥 병원에서 한국어로 말해 보세요!
-                          </p>
-                        )}
-                      </div>
-                      <p className="mt-1.5 break-keep text-center text-[10.5px] font-bold text-slate-500">
-                        출석 도장은 내 방 [📖 적립 방법]에서 찍어요
-                      </p>
-                    </div>
-                    <p className="mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]">
-                      {TOWN_SAFETY_LINE} · 이 기기에만 저장돼요
-                    </p>
+                      🎤 말하기 미션
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="town-shop-tab-store"
+                      aria-pressed={shopTab === "store"}
+                      onClick={() => {
+                        sfx("tap");
+                        setShopTab("store");
+                      }}
+                      className={
+                        "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
+                        (shopTab === "store" ? "border-rose-300 bg-rose-100/95 text-rose-900" : "border-white/80 bg-white/80 text-slate-600")
+                      }
+                    >
+                      {fullInside.shop === "petshop" ? "🐶 입양·간식" : "🛍️ 사고팔기"}
+                    </button>
                   </div>
-                </>
-              ) : null}
-            </div>
-          ) : fullInside.shop ? (
-            /* ── 🐶 강아지샵 · 🛍️ 소품가게 — [🎤 말하기 미션 | 가게] 탭 오버레이 ── */
-            <div data-testid="town-shop-overlay" data-shop={fullInside.shop} className="absolute inset-0 z-20">
-              <div
-                data-testid="town-shop-tabs"
-                className="fixed inset-x-0 z-[65] flex justify-center gap-1.5 px-3"
-                style={{ top: "calc(56px + env(safe-area-inset-top, 0px))" }}
-              >
-                <button
-                  type="button"
-                  data-testid="town-shop-tab-mission"
-                  aria-pressed={shopTab === "mission"}
-                  onClick={() => {
-                    sfx("tap");
-                    setShopTab("mission");
-                    setShopNote("");
-                  }}
-                  className={
-                    "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
-                    (shopTab === "mission" ? "border-amber-300 bg-amber-100/95 text-amber-950" : "border-white/80 bg-white/80 text-slate-600")
-                  }
-                >
-                  🎤 말하기 미션
-                </button>
-                <button
-                  type="button"
-                  data-testid="town-shop-tab-store"
-                  aria-pressed={shopTab === "store"}
-                  onClick={() => {
-                    sfx("tap");
-                    setShopTab("store");
-                  }}
-                  className={
-                    "min-h-[36px] rounded-full border-2 px-3 text-[12px] font-black shadow-[0_8px_18px_-10px_rgba(15,23,42,0.55)] backdrop-blur-md active:scale-95 " +
-                    (shopTab === "store" ? "border-rose-300 bg-rose-100/95 text-rose-900" : "border-white/80 bg-white/80 text-slate-600")
-                  }
-                >
-                  {fullInside.shop === "petshop" ? "🐶 입양·간식" : "🛍️ 사고팔기"}
-                </button>
+                ) : null}
+                {shopTab === "mission" ? (
+                  <TownRoleplay
+                    building={fullInside}
+                    rice={rice}
+                    onSuccess={handleSuccess}
+                    onFail={handleFail}
+                    collapsed={overlayCollapsed}
+                    onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
+                    topOffset={44}
+                    safeTop={false}
+                    charSprite={charDef.sprite}
+                    doneKeys={exploreDoneKeys}
+                    onExploreReward={handleExploreReward}
+                  />
+                ) : (
+                  <TownShopPanel
+                    building={fullInside}
+                    state={safeState}
+                    rice={rice}
+                    note={shopNote}
+                    topOffset={44}
+                    safeTop={false}
+                    collapsed={overlayCollapsed}
+                    onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
+                    onAdopt={onAdopt}
+                    onSetActive={onSetActive}
+                    onBuySnack={onBuySnack}
+                    onFeedSnack={onFeedSnack}
+                    onBuyItem={onBuyItem}
+                    onSellItem={onSellItem}
+                    charSprite={charDef.sprite}
+                    doneKeys={exploreDoneKeys}
+                    onExploreReward={handleExploreReward}
+                  />
+                )}
               </div>
-              {shopTab === "mission" ? (
-                <TownRoleplay
-                  building={fullInside}
-                  rice={rice}
-                  onSuccess={handleSuccess}
-                  onFail={handleFail}
-                  collapsed={overlayCollapsed}
-                  onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
-                  topOffset={104}
-                />
-              ) : (
-                <TownShopPanel
-                  building={fullInside}
-                  state={safeState}
-                  rice={rice}
-                  note={shopNote}
-                  topOffset={104}
-                  collapsed={overlayCollapsed}
-                  onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
-                  onAdopt={onAdopt}
-                  onSetActive={onSetActive}
-                  onBuySnack={onBuySnack}
-                  onFeedSnack={onFeedSnack}
-                  onBuyItem={onBuyItem}
-                  onSellItem={onSellItem}
-                />
-              )}
-            </div>
-          ) : (
-            <TownRoleplay
-              building={fullInside}
-              rice={rice}
-              onSuccess={handleSuccess}
-              onFail={handleFail}
-              collapsed={overlayCollapsed}
-              onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
-            />
-          )}
+            ) : (
+              <TownRoleplay
+                building={fullInside}
+                rice={rice}
+                onSuccess={handleSuccess}
+                onFail={handleFail}
+                collapsed={overlayCollapsed}
+                onToggleCollapsed={() => setOverlayCollapsed((v) => !v)}
+                topOffset={12}
+                safeTop={false}
+                charSprite={charDef.sprite}
+                doneKeys={exploreDoneKeys}
+                onExploreReward={handleExploreReward}
+              />
+            )}
+          </div>
         </div>
       ) : null}
 

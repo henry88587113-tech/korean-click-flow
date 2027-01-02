@@ -29,6 +29,12 @@ export const GUESTBOOK_TEXT_MAX = 40;
 // 🏘️ v1.1.97 코리언클릭 타운 — 롤플레잉 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다) · 최근 기록 12줄
 export const TOWN_LOG_MAX = 12;
 
+// 🔍 v1.3.2 자유 탐험 — 접기 상태에서 물건·시설 핫스팟을 톡 눌러 가격·역할을 배우고 따라 말하면 +5🍚
+//   · 쌀알은 기존처럼 localStorage(kcf_miniroom_v1) 미니 서울 생활 재화로만 쓰인다(공식 랭킹과 분리)
+//   · 같은 물건은 하루 1번만 보상(연습·듣기는 무제한 · 중복 무한 꼼수 0) · 0 아래로 내려가지 않는 원칙 그대로
+export const EXPLORE_REWARD_RICE = 5;
+export const EXPLORE_KEYS_MAX = 200;
+
 export const RICE_SAFETY_LINE = '쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트이며 현금·상품권으로 전환되지 않습니다.';
 export const RICE_SAFETY_LINE_EN = 'Rice points are free in-app points for room items only and have no cash value.';
 
@@ -91,6 +97,8 @@ export function defaultState() {
     petSnackCount: 0,
     inventory: {},
     ownedProps: [],
+    // 🔍 v1.3.2 — 자유 탐험 보상 기록(오늘 날짜 + 오늘 보상받은 물건 키 목록)
+    explore: { day: null, got: [] },
   };
 }
 
@@ -135,6 +143,14 @@ export function normalizeState(raw) {
       if (PROPSTORE_ITEM_MAP[id] && c > 0) inv[id] = c;
     }
     out.inventory = inv;
+  }
+  // 🔍 v1.3.2 — 자유 탐험 기록(깨진 값도 안전하게 정리 · 하루가 지나면 빈 목록으로 리셋)
+  if (raw.explore && typeof raw.explore === 'object' && !Array.isArray(raw.explore)) {
+    const day = typeof raw.explore.day === 'string' ? raw.explore.day : null;
+    const got = Array.isArray(raw.explore.got)
+      ? raw.explore.got.filter((k) => typeof k === 'string' && k && k.length <= 60).slice(0, EXPLORE_KEYS_MAX)
+      : [];
+    out.explore = { day, got: [...new Set(got)] };
   }
   const ownedPropIds = new Set();
   if (Array.isArray(raw.ownedProps)) raw.ownedProps.forEach((id) => { if (PROPSTORE_ITEM_MAP[id]) ownedPropIds.add(id); });
@@ -406,6 +422,43 @@ export function markVisited(state, roomId) {
 
 export function propCount(state) {
   return MINIROOM_PROPS.filter((p) => state.owned.includes(p.id)).length;
+}
+
+// ── 🔍 v1.3.2 자유 탐험(물건·시설 터치 학습) 보상 ─────────────────────────────
+//   · 키 = `${건물 id}:${물건 id}` — 같은 물건은 하루 1번만 +5🍚
+//   · 날짜가 바뀌면(dayKey) 오늘 목록을 비우고 다시 받을 수 있다
+//   · 오늘 이미 받은 물건은 reward 없이 연습만(무제한) — 중복 무한 적립 0
+export function exploreSpotKey(placeId, spotId) {
+  return `${String(placeId || '')}:${String(spotId || '')}`;
+}
+
+// 오늘 날짜 기준 보상 기록 — { day, got, keys }
+export function exploreStatus(state, today) {
+  const ex = state && state.explore && typeof state.explore === 'object' ? state.explore : null;
+  const day = today || dayKey();
+  const got = ex && ex.day === day && Array.isArray(ex.got) ? ex.got : [];
+  return { day, got, keys: [...got] };
+}
+
+// 오늘 이미 받았는지
+export function exploreRewarded(state, today, key) {
+  return exploreStatus(state, today).got.includes(key);
+}
+
+// 핫스팟 따라 말하기 성공 — 하루 1번만 +5🍚 (잔액·누적 지식 점수 함께) + 기록 한 줄
+export function rewardExploreSpot(state, today, key, emoji, place, label) {
+  const day = today || dayKey();
+  const cur = exploreStatus(state, day);
+  if (!key) return { ok: false, reason: 'nokey', amount: 0, state };
+  if (cur.got.includes(key)) return { ok: false, reason: 'done', amount: 0, state };
+  const next = grantRice(state, EXPLORE_REWARD_RICE);
+  const got = [...cur.got, key].slice(-EXPLORE_KEYS_MAX);
+  const withLog = addTownLog(next, { kind: 'gain', amount: EXPLORE_REWARD_RICE, emoji: emoji || '🍚', place: place || '', label: label || '' });
+  return {
+    ok: true,
+    amount: EXPLORE_REWARD_RICE,
+    state: { ...withLog, explore: { day, got } },
+  };
 }
 
 // ── 🚶 미니미 산책 좌표 (이소메트릭 마름모 바닥) ─────────────────────────────
