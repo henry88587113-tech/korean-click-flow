@@ -1,26 +1,33 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { judgeReply, micSupported, speakKorean, TOWN_MIN_CONFIDENCE, TOWN_PASS_SCORE } from "@/lib/town";
-import { TOWN_PENALTY_RICE, TOWN_REWARD_RICE } from "@/data/townData";
 import TownExploreOverlay from "@/components/town/TownExploreOverlay";
+import {
+  applyAttempt,
+  badgeFor,
+  getItem,
+  getMasterySummary,
+  loadMastery,
+  masteryDayKey,
+  rewardPreview,
+  saveMastery,
+  sortScenariosForUser,
+  summaryLine,
+} from "@/lib/townMastery";
+import { buildVariation, hasVariation, variationSeedFor } from "@/lib/townVariation";
 
-// 🗣️ 마을 건물 롤플레잉(서울 카페 · 편의점 · 병원) — 무료 마이크 한국어 말하기 + 텍스트·선택지 폴백
+// 🗣️ 마을 건물 롤플레잉(서울 카페 · 편의점 · 병원 … 26곳) — 무료 마이크 한국어 말하기 + 텍스트·선택지 폴백
 //   · v1.1.99 풀블리드 오버레이: 화면 가득 찬 방 그림 위에 반투명 플로팅 UI
-//     - 상단 벽: 다크 틸 NPC 말풍선(rgba(38,62,72,0.88) · 이름 골드 · 본문 화이트) + 원형 듣기 + 버튼 접기/펼치기
-//     - 하단 바닥: 1·2·3단계 칩 · "이렇게 말해요" 유리 카드(듣기 + 0.7배속 느리게) · 굵은 골드 🎤 말해 보기 (+15 쌀알)
-//     - 버튼을 접으면 온전히 방 그림만 크게 감상할 수 있다(다시 누르면 펼쳐짐)
-//   · v1.2.0 결과 상태 수리: +15🍚 / -5🍚 결과가 떠 있으면 1·2·3단계 칩과 "이렇게 말해요" 카드를 자동으로 숨기고
-//     하단에 슬림한 1층 결과 카드(점수·정답/오답·내가 말한 것·지금 쌀알·다음 상황/다시 연습)만 띄운다
-//     → 화면 상단~중앙 65%+ 가 바리스타·캐릭터·배경으로 시원하게 보인다 (짧은 화면은 TOWN_CSS 미디어 쿼리로 컴팩트)
-//   · v1.2.1 깐깐 채점: rules 핵심 표현 + 모범 문장 글자 일치율 75% 이상 + (마이크 신뢰도가 들어오면) 0.55 이상 → +15🍚
-//     결과 카드에 작은 배지로 일치율 % 표시(정답 "일치율 94%" · 아쉬움 "일치율 52% · 기준 75%" · 흐릿함 "조금 더 또박또박 말해 보세요!")
-//     · 오답·낮은 일치율(wrong) = -5🍚 · 인식 신뢰도만 낮아 흐릿하게 들린 경우(unclear) = -0🍚 재도전 안내 · 정답 보기 제출은 그대로 100% 통과
-//   · 🎤 말해 보기 → Web Speech API(ko-KR · 무료 · 서버 0) → judgeReply 채점
-//   · 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다 · onSuccess/onFail 이 기존 미니룸 상태에 반영)
-//   · 마이크 미지원·권한 거부·무음이면 직접 쓰기 입력과 보기(선택지)로 그대로 연습할 수 있다.
-//   · 🔊 듣기 · 🐢 0.7배속 느리게 듣기 = 브라우저 내장 음성(speechSynthesis)만 사용 · 추가 비용 ₩0
-
-//   · v1.3.2 자유 탐험 + 질문 탭 좌우 스크롤: 접으면 그림 위 반짝이는 물건 핫스팟(TownExploreOverlay)으로 가격·문장을 배우고,
-//     펼치면 시나리오 선택 칩을 한 줄 좌우 스와이프(overflow-x-auto · snap · 좌우 화살표 힌트)로 6~8개 중에 고른다.
+//   · v1.2.0 결과 상태: +15/-5 결과가 떠 있으면 1·2·3단계 칩과 "이렇게 말해요" 카드를 자동으로 숨기고 슬림 1층 결과 카드만
+//   · v1.2.1 깐깐 채점: rules 핵심 표현 + 모범 문장 글자 일치율 75% 이상 + (마이크 신뢰도가 들어오면) 0.55 이상
+//   · v1.3.2 자유 탐험 + 질문 탭 좌우 스크롤
+//   · 🧠 v2.3.0 오답 맞춤 학습(간격 반복) · 보상 차감 없음 · Lv.2 랜덤 변형:
+//     - 질문 탭마다 작은 스티커 하나: ⭐ 복습 필요 · ✨ 새 문제 · 🎓 마스터 · 🎲 Lv.2 랜덤 도전 · 🔄 다시 볼 시간
+//     - 맞춤 정렬: ⭐ 복습 → ✨ 새 문제 → 🔄 다시 볼 시간 → 🎓 마스터 (틀린 문제가 맨 앞에 다시 나온다)
+//     - 이번 성공 보상 미리보기 알약: +10🍚 → (한 번 틀리면) +6🍚 → (두 번 틀리면) +3🍚 → 오늘 이미 성공했으면 연습 0🍚
+//       · 틀려도 기존 쌀알을 절대 빼지 않는다 (무서운 빨간 -10 없음)
+//       · 첫 시도 정답 2번 연속 → 🎓 마스터! · Lv.2 랜덤 변형 도전 열림 (성공 보상 ×1.5)
+//     - 학습 기록은 이 기기 localStorage(kcf_town_mastery_v1)에만 — 서버 0 · 개인정보 0 · 공식 랭킹과 분리
+//   · 🔊 듣기 · 🐢 0.7배속 = 브라우저 내장 음성(speechSynthesis)만 사용 · 추가 비용 ₩0
 export default function TownRoleplay({
   building,
   rice,
@@ -34,10 +41,21 @@ export default function TownRoleplay({
   doneKeys = [],
   onExploreReward,
 }) {
-  const scenarios = Array.isArray(building.scenarios) ? building.scenarios : [];
+  const baseScenarios = useMemo(() => (Array.isArray(building.scenarios) ? building.scenarios : []), [building.scenarios]);
+  // 🧠 v2.3.0 — 내 학습 기록(이 기기에만). 처음 열 때 틀린 문제·새 문제가 앞에 오도록 정렬해 둔다
+  const [mastery, setMastery] = useState(() => loadMastery());
+  const masteryRef = useRef(mastery);
+  masteryRef.current = mastery;
+  const [orderIds, setOrderIds] = useState(() => sortScenariosForUser(baseScenarios, loadMastery(), Date.now()).map((s) => s.id));
+  const ordered = useMemo(() => {
+    if (!orderIds.length || orderIds.length !== baseScenarios.length) return baseScenarios;
+    const map = new Map(baseScenarios.map((s) => [s.id, s]));
+    const arr = orderIds.map((id) => map.get(id)).filter(Boolean);
+    return arr.length === baseScenarios.length ? arr : baseScenarios;
+  }, [baseScenarios, orderIds]);
+  const scenarios = ordered;
   const [idx, setIdx] = useState(0);
-  const sc = scenarios[idx] || scenarios[0] || { title: "", npc: "", model: "", rules: [], choices: [] };
-  const [result, setResult] = useState(null); // { ok, said, amount, rice }
+  const [result, setResult] = useState(null); // { ok, said, amount, rice, graduated?, practice?, lv2? }
   const [listening, setListening] = useState(false);
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
@@ -49,6 +67,35 @@ export default function TownRoleplay({
   const chipsRef = useRef(null);
   const [chipNav, setChipNav] = useState({ left: false, right: false });
   const supported = useMemo(() => micSupported(), []);
+
+  // 다른 건물로 바뀌면(같은 컴포넌트가 재사용될 때) 그 건물 기준으로 다시 정렬하고 처음부터
+  const buildingIdRef = useRef(building.id);
+  useEffect(() => {
+    if (buildingIdRef.current === building.id) return;
+    buildingIdRef.current = building.id;
+    const fresh = loadMastery();
+    masteryRef.current = fresh;
+    setMastery(fresh);
+    setOrderIds(sortScenariosForUser(baseScenarios, fresh, Date.now()).map((s) => s.id));
+    setIdx(0);
+    resultRef.current = null;
+    setResult(null);
+    setText("");
+    setNote("");
+  }, [building.id, baseScenarios]);
+
+  const baseSc = scenarios[idx] || scenarios[0] || { title: "", npc: "", model: "", rules: [], choices: [] };
+  const today = masteryDayKey(new Date());
+  const baseRec = getItem(mastery, baseSc.id);
+  // 🎲 Lv.2 랜덤 변형 — Lv.1 을 마스터하면 같은 상황이 물건·개수·온도·가격만 살짝 바뀌어 다시 나온다
+  const lv2On = Boolean(baseRec && baseRec.mastered && baseRec.level >= 2 && hasVariation(baseSc));
+  const sc = useMemo(
+    () => (lv2On ? buildVariation(baseSc, variationSeedFor(building.id, baseSc.id, today)) : baseSc),
+    [baseSc, lv2On, building.id, today],
+  );
+  const quote = rewardPreview(baseRec, { dayKey: today, isLv2: lv2On });
+  const summary = getMasterySummary(mastery, { scenarios: baseScenarios, now: Date.now() });
+  const summaryText = summaryLine(summary);
 
   // v1.3.2 — 질문 탭 좌우 스크롤: 지금 화면에 더 볼 칩(왼쪽/오른쪽)이 있는지 계산해 화살표·페이드 힌트를 켠다
   const syncChipNav = useCallback(() => {
@@ -116,8 +163,9 @@ export default function TownRoleplay({
 
   useEffect(() => () => clearMic(), []);
 
-  // 채점(v1.2.1 깐깐 개편) → 통과(+15🍚) · 오답(-5🍚) · 흐릿함(unclear · -0🍚 재도전)
-  //   · confidence = Web Speech API res.confidence(0~1) — 없으면(미지원 기기·직접 쓰기) 신뢰도 검사 생략
+  // 채점(v1.2.1 깐깐 개편) → 통과 · 오답 · 흐릿함(unclear · 차감 없음 재도전)
+  //   · v2.3.0 — 통과하면 시도 순번에 따른 보상(10/6/3🍚 · Lv.2 ×1.5 · 오늘 이미 성공했으면 연습 0🍚),
+  //     틀려도 쌀알을 빼지 않는다(amount 0) — 대신 다음에 맨 앞에 다시 나오도록 학습 기록에 남긴다
   const submit = (raw, confidence) => {
     if (resultRef.current) return;
     const value = String(raw ?? "").trim();
@@ -129,9 +177,26 @@ export default function TownRoleplay({
     setNote("");
     const said = value.slice(0, 80);
     const base = { said, score: j.score ?? 0, confidencePct: j.confidencePct };
+    const now = Date.now();
+    const day = masteryDayKey(new Date(now));
     if (j.ok) {
-      const r = onSuccess?.(building, `${sc.title} 성공`) || { amount: TOWN_REWARD_RICE, rice };
-      const next = { ...base, ok: true, reason: "ok", amount: r.amount, rice: r.rice };
+      const out = applyAttempt(masteryRef.current, { id: baseSc.id, shopId: building.id, ok: true, isLv2: lv2On, dayKey: day, now });
+      masteryRef.current = out.records;
+      setMastery(out.records);
+      saveMastery(out.records);
+      const r = onSuccess?.(building, `${sc.title} 성공`, out.reward.amount, { scenarioId: baseSc.id, graduated: out.graduated, lv2: lv2On }) || { amount: out.reward.amount, rice };
+      const next = {
+        ...base,
+        ok: true,
+        reason: "ok",
+        amount: r.amount,
+        rice: r.rice,
+        graduated: out.graduated,
+        practice: out.reward.practice,
+        lv2: lv2On,
+        tier: out.reward.tier,
+        reply: sc.reply,
+      };
       resultRef.current = next;
       setResult(next);
     } else if (j.reason === "unclear") {
@@ -140,8 +205,18 @@ export default function TownRoleplay({
       resultRef.current = next;
       setResult(next);
     } else {
+      const out = applyAttempt(masteryRef.current, { id: baseSc.id, shopId: building.id, ok: false, isLv2: lv2On, dayKey: day, now });
+      masteryRef.current = out.records;
+      setMastery(out.records);
+      saveMastery(out.records);
       const r = onFail?.(building, `${sc.title} 다시 도전`) || { amount: 0, rice };
-      const next = { ...base, ok: false, reason: "wrong", amount: r.amount, rice: r.rice };
+      const next = {
+        ...base,
+        ok: false,
+        reason: "wrong", amount: r.amount,
+        rice: r.rice,
+        nextAmount: rewardPreview(out.item, { dayKey: day, isLv2: lv2On }).amount,
+      };
       resultRef.current = next;
       setResult(next);
     }
@@ -249,7 +324,7 @@ export default function TownRoleplay({
     setNote("");
   };
 
-  const npcLine = result && result.ok && sc.reply ? sc.reply : sc.npc;
+  const npcLine = result && result.ok ? result.reply || sc.reply || sc.npc : sc.npc;
   const fallbackOpen = showFallback || Boolean(note);
   const resultReason = result ? result.reason || (result.ok ? "ok" : "wrong") : null;
   const resultUnclear = resultReason === "unclear";
@@ -345,6 +420,9 @@ export default function TownRoleplay({
                 data-reason={resultReason}
                 data-score={result.score ?? 0}
                 data-confidence-pct={result.confidencePct === undefined ? "" : result.confidencePct}
+                data-graduated={result.graduated ? "1" : "0"}
+                data-practice={result.practice ? "1" : "0"}
+                data-lv2={result.lv2 ? "1" : "0"}
                 aria-live="polite"
                 className={
                   "kcf-rp-result rounded-[20px] border-2 px-3 py-2.5 shadow-[0_12px_28px_-14px_rgba(15,23,42,0.6)] backdrop-blur-md " +
@@ -352,27 +430,29 @@ export default function TownRoleplay({
                     ? "border-emerald-300 bg-emerald-50/95"
                     : resultUnclear
                       ? "border-amber-300 bg-amber-50/95"
-                      : "border-rose-200 bg-rose-50/95")
+                      : "border-amber-200 bg-amber-50/95")
                 }
               >
                 <div className="flex items-center gap-2.5">
                   <p
                     className={
                       "shrink-0 text-[30px] font-black leading-none tabular-nums " +
-                      (result.ok ? "text-emerald-600" : resultUnclear ? "text-amber-600" : "text-rose-500")
+                      (result.ok ? (result.amount > 0 ? "text-emerald-600" : "text-sky-600") : "text-amber-600")
                     }
                   >
-                    {result.ok ? `+${result.amount}🍚` : result.amount === 0 ? "0🍚" : `-${result.amount}🍚`}
+                    {result.ok ? (result.amount > 0 ? `+${result.amount}🍚` : "0🍚") : "0🍚"}
                   </p>
                   <div className="min-w-0 flex-1">
                     <p className="break-keep text-[13px] font-black leading-tight text-slate-800">
                       {result.ok
-                        ? "정확해요! 아주 좋아요 🎉"
+                        ? result.graduated
+                          ? "🎓 마스터! 정말 잘했어요!"
+                          : result.practice
+                            ? "연습 완료! 다음 새 문제 도전! 🎈"
+                            : "정확해요! 아주 좋아요 🎉"
                         : resultUnclear
                           ? "아직 잘 안 들렸어요! 차감 없이 다시 말해 봐요 💪"
-                          : result.amount === 0
-                            ? "아쉬워요! 쌀알이 없어서 차감은 없었어요 💪"
-                            : "아쉬워요! 괜찮아요, 다시 해 봐요 💪"}
+                          : `아쉬워요! 괜찮아요, 쌀알은 그대로예요 💪 다음 성공은 +${result.nextAmount ?? quote.amount}🍚!`}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <span
@@ -383,7 +463,7 @@ export default function TownRoleplay({
                             ? "border-emerald-300 bg-emerald-100 text-emerald-800"
                             : resultUnclear
                               ? "border-amber-300 bg-amber-100 text-amber-800"
-                              : "border-rose-300 bg-rose-100 text-rose-700")
+                              : "border-amber-300 bg-amber-100 text-amber-800")
                         }
                       >
                         {scoreBadge}
@@ -393,11 +473,27 @@ export default function TownRoleplay({
                           인식 신뢰도 {result.confidencePct}% · 기준 {Math.round(TOWN_MIN_CONFIDENCE * 100)}%
                         </span>
                       ) : null}
+                      {result.ok && result.practice && !result.graduated ? (
+                        <span data-testid="town-practice-badge" className="inline-flex items-center rounded-full border border-sky-200 bg-sky-100 px-2 py-0.5 text-[10.5px] font-black leading-none text-sky-800">
+                          🎈 연습 모드
+                        </span>
+                      ) : null}
                     </div>
                     <p className="mt-1 line-clamp-2 break-keep text-[11.5px] font-bold leading-snug text-slate-500">내가 말한 것: “{result.said}”</p>
                     <p className="mt-0.5 text-[11.5px] font-black text-slate-500">🍚 지금 {result.rice}쌀알</p>
                   </div>
                 </div>
+                {result.ok && result.graduated ? (
+                  <div
+                    data-testid="town-mastered-celebration"
+                    className="kcf-master-pop mt-2 rounded-[16px] border-2 border-violet-200 bg-gradient-to-r from-violet-50 via-fuchsia-50 to-amber-50 px-3 py-2 text-center"
+                  >
+                    <p className="text-[21px] font-black leading-none text-violet-700">🎓 마스터!</p>
+                    <p className="mt-1 break-keep text-[12px] font-black leading-snug text-violet-600">
+                      “{baseSc.title}” 완벽해요! {hasVariation(baseSc) ? "🎲 Lv.2 랜덤 도전이 열렸어요!" : "다음에도 술술 나와요!"}
+                    </p>
+                  </div>
+                ) : null}
                 {result.ok ? (
                   <div className="mt-2 flex gap-1.5">
                     <button
@@ -445,6 +541,13 @@ export default function TownRoleplay({
               </div>
             ) : (
               <>
+                {/* 🧠 v2.3.0 — 작은 한 줄 요약: ✨ 새 4 · ⭐ 복습 2 · 🎓 마스터 1 (큰 표 없음) */}
+                <div data-testid="town-mastery-summary" className="mb-1 flex justify-center">
+                  <span className="inline-flex items-center rounded-full border-2 border-white/80 bg-white/85 px-3 py-1 text-[11px] font-black leading-none text-slate-600 shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur">
+                    {summaryText}
+                  </span>
+                </div>
+
                 {/* 상황 선택 칩 — v1.3.2 한 줄 좌우 가로 스크롤(스와이프 · snap · 좌우 화살표/페이드 힌트) */}
                 <div className="relative">
                   <div
@@ -454,23 +557,36 @@ export default function TownRoleplay({
                     className="kcf-rp-chips kcf-rp-chips-scroll flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth px-1 pb-1"
                     style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
                   >
-                    {scenarios.map((s, i) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        data-testid={`town-scenario-${i}`}
-                        aria-pressed={i === idx}
-                        onClick={() => pickScenario(i)}
-                        className={
-                          "min-h-[40px] w-[108px] shrink-0 snap-start rounded-[16px] border-2 px-1.5 py-0.5 text-[12px] font-black leading-tight shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95 " +
-                          (i === idx
-                            ? "border-amber-300 bg-amber-100/95 text-amber-950"
-                            : "border-white/80 bg-white/80 text-slate-600")
-                        }
-                      >
-                        {i + 1}. {s.title}
-                      </button>
-                    ))}
+                    {scenarios.map((s, i) => {
+                      const badge = badgeFor(getItem(mastery, s.id), { hasVariation: hasVariation(s), now: Date.now() });
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          data-testid={`town-scenario-${i}`}
+                          data-scenario-id={s.id}
+                          aria-pressed={i === idx}
+                          onClick={() => pickScenario(i)}
+                          className={
+                            "min-h-[40px] w-[108px] shrink-0 snap-start rounded-[16px] border-2 px-1.5 py-0.5 text-[12px] font-black leading-tight shadow-[0_6px_14px_-10px_rgba(15,23,42,0.6)] backdrop-blur active:scale-95 " +
+                            (i === idx
+                              ? "border-amber-300 bg-amber-100/95 text-amber-950"
+                              : "border-white/80 bg-white/80 text-slate-600")
+                          }
+                        >
+                          <span
+                            data-testid={`town-scenario-badge-${i}`}
+                            data-badge={badge.key}
+                            title={badge.label}
+                            aria-label={badge.label}
+                            className="mr-0.5 inline-block"
+                          >
+                            {badge.emoji}
+                          </span>
+                          {i + 1}. {s.title}
+                        </button>
+                      );
+                    })}
                   </div>
                   {/* 더 고를 것이 있다는 힌트 — 오른쪽 끝 페이드 + 화살표(누르면 한 칸 넘김) */}
                   {chipNav.left ? (
@@ -499,8 +615,15 @@ export default function TownRoleplay({
 
                 {/* 이렇게 말해요 + 듣기(1x) / 0.7배속 느리게 */}
                 <div className="kcf-rp-model mt-2 rounded-[20px] border-2 border-white/90 bg-white/85 px-3.5 py-2.5 shadow-[0_12px_28px_-16px_rgba(15,23,42,0.6)] backdrop-blur-md">
-                  <p className="text-[11.5px] font-black leading-none text-amber-700">
-                    이렇게 말해요 <span className="font-bold text-amber-700/70">· {sc.hint}</span>
+                  <p className="flex flex-wrap items-center gap-1 text-[11.5px] font-black leading-none text-amber-700">
+                    <span>
+                      이렇게 말해요 <span className="font-bold text-amber-700/70">· {sc.hint}</span>
+                    </span>
+                    {lv2On ? (
+                      <span data-testid="town-lv2-badge" className="inline-flex items-center rounded-full border border-violet-200 bg-violet-100 px-2 py-0.5 text-[10.5px] font-black leading-none text-violet-700">
+                        🎲 Lv.2 랜덤 도전
+                      </span>
+                    ) : null}
                   </p>
                   <p data-testid="town-model" className="mt-1.5 break-keep text-[17px] font-black leading-snug text-slate-900">
                     “{sc.model}”
@@ -525,6 +648,28 @@ export default function TownRoleplay({
                   </div>
                 </div>
 
+                {/* 💰 이번 성공 보상 미리보기 알약 — 시도 순번에 따라 +10 → +6 → +3 → 연습 0 (틀려도 빼지 않는다) */}
+                <div className="mt-2 flex justify-center">
+                  <span
+                    data-testid="town-reward-pill"
+                    data-amount={quote.amount}
+                    data-try={quote.tryNo}
+                    data-tier={quote.tier}
+                    data-practice={quote.practice ? "1" : "0"}
+                    data-lv2={lv2On ? "1" : "0"}
+                    className={
+                      "inline-flex items-center gap-1 rounded-full border-2 px-3 py-1 text-[12px] font-black leading-none shadow-[0_8px_18px_-12px_rgba(15,23,42,0.6)] backdrop-blur " +
+                      (quote.practice
+                        ? "border-sky-200 bg-sky-50/95 text-sky-700"
+                        : quote.tryNo === 1
+                          ? "border-amber-200 bg-amber-50/95 text-amber-800"
+                          : "border-orange-200 bg-orange-50/95 text-orange-800")
+                    }
+                  >
+                    {quote.practice ? "🎈 연습 성공 +0🍚 · 오늘 이미 성공!" : `${quote.label}${lv2On ? " 🎲" : ""}${quote.tryNo > 1 ? ` · ${quote.tryNo}번째 도전` : ""}`}
+                  </span>
+                </div>
+
                 <button
                   type="button"
                   data-testid="town-mic-btn"
@@ -537,14 +682,14 @@ export default function TownRoleplay({
                       : "bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-amber-950 ring-amber-200")
                   }
                 >
-                  {listening ? "🔴 듣고 있어요… (다시 누르면 그만)" : `🎤 말해 보기 (+${TOWN_REWARD_RICE} 쌀알)`}
+                  {listening ? "🔴 듣고 있어요… (다시 누르면 그만)" : "🎤 말해 보기"}
                 </button>
 
                 <p
                   data-testid="town-rule-line"
                   className="kcf-rp-rule mt-1 break-keep text-center text-[10px] font-black text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.8)]"
                 >
-                  일치율 {TOWN_PASS_SCORE}% 이상 +{TOWN_REWARD_RICE}🍚 · 미만 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)
+                  일치율 {TOWN_PASS_SCORE}% 이상이면 성공! · 틀려도 쌀알은 줄지 않아요
                 </p>
 
                 {/* 마이크가 안 되면 직접 쓰기·보기 — 평소엔 접혀 있고, 필요할 때 펼친다 */}

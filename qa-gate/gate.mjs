@@ -1247,4 +1247,22 @@ console.log("== 33) 🗼🏯 미니 서울 v2.2.0 회귀 테스트(남산·경�
   }
 }
 
+console.log("== 34) 🧠 미니 서울 v2.3.0 회귀 테스트(오답 맞춤 학습 · 보상 차감 없음 · 🎲 Lv.2 랜덤 변형 · localStorage kcf_town_mastery_v1 · SW v2.3.0)");
+{
+  // 2027-01-02 신규 — v2.3.0: 시도별 보상 10→6→3→연습 0🍚(차감 없음 · Lv.2 ×1.5) · 틀린 문제 ⭐ 우선 재출제 · 첫 시도 정답 2번 연속 🎓 마스터 · +2일/+7일 복습
+  //                  · Lv.2 랜덤 변형 33개 상황(물건·개수·온도·가격) · 질문 탭 스티커·한 줄 요약·보상 미리보기 알약 · 서버 0 · ₩0
+  const run = spawnSync(process.execPath, ['qa-gate/mini-seoul-v230-mastery-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🧠 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v2.3.0 오답 맞춤 학습·보상·Lv.2 랜덤 변형', `회귀 테스트 실패 — ${lines.join(' / ') || 'mini-seoul-v230-mastery-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

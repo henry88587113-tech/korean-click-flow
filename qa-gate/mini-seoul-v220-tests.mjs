@@ -516,7 +516,7 @@ const portalBfs = (spawn, portals, blocks) => {
 /* ⑨ SW v2.2.0 · 안전 원칙 */
 {
   const SW = read("public/sw.js");
-  ok("⑨ SW 캐시 malmunclick-v2.2.x (v2.2.0 포함 · 현재 v2.2.1)", /const CACHE = 'malmunclick-v2\.2\.\d+';/.test(SW));
+  ok("⑨ SW 캐시 malmunclick-v2.2.x (v2.2.0 포함 · 현재 v2.3.0)", /const CACHE = 'malmunclick-v(2\.2|2\.3)\.\d+';/.test(SW));
   ok("⑨ SW v2.2.0 변경 주석 — 남산 · 경복궁 · 홍대 랜드마크 · 듣기(TTS) · speakKorean · __townLastUtterance · malmunclick-v2.1.0", SW.includes("(v2.2.0)") && SW.includes("남산") && SW.includes("경복궁") && SW.includes("랜드마크") && SW.includes("듣기(TTS)") && SW.includes("speakKorean") && SW.includes("__townLastUtterance") && SW.includes("malmunclick-v2.1.0") && SW.includes("malmunclick-v2.2.0"));
   ok("⑨ SW 이전 버전 주석 보존 — (v2.1.0)(v2.0.0)(v1.3.2)(v1.3.1)(v1.3.0)", ["(v2.1.0)", "(v2.0.0)", "(v1.3.2)", "(v1.3.1)", "(v1.3.0)"].every((v) => SW.includes(v)));
   ok("⑨ public/miniroom PNG 총 용량 3MB 미만", (() => {

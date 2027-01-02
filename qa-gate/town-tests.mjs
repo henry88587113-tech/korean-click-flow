@@ -239,7 +239,7 @@ const pngSize = (file) => {
   ok("⑦ TownPage — 내 미니룸 포털 → navigate('/miniroom') + v1.1.98 문 전환 상태(fromDoor)", TOWN.includes('if (portal.id === "home")') && TOWN.includes('navigate("/miniroom", { state: { fromDoor: "town" } })'));
   ok("⑦ TownPage — 첫 입장 한 줄 힌트 + 닫기(localStorage 기억)", TOWN.includes("{TOWN_HINT_TEXT}") && TOWN.includes("TOWN_HINT_KEY") && TOWN.includes("window.localStorage.setItem(TOWN_HINT_KEY"));
   ok("⑦ TownPage — 조이스틱 + 바닥 톡 이동 + 문 앞 반경 판정 + 걷기 연출(v1.1.98 스프라이트·충돌·원근)", TOWN.includes("<WalkJoystick onChange={onJoystick}") && TOWN.includes("onPointerDown={onStageDown}") && TOWN.includes("data-townbg") && TOWN.includes("nearestPortal(posRef.current.x, posRef.current.y, portalsRef.current)") && TOWN.includes("resolveTownMove(posRef.current") && TOWN.includes("stepToward(posRef.current") && TOWN.includes("kcf-mr-walk") && TOWN.includes("applySpriteFrame") && TOWN.includes("townCharWidthPct") && TOWN.includes("townZFor") && TOWN.includes('data-testid="town-puff"'));
-  ok("⑦ TownPage — 기존 미니룸 상태 로드·저장 연동 + 롤플레잉 보상·차감", TOWN.includes("loadMiniroomState()") && TOWN.includes("saveMiniroomState(state)") && TOWN.includes("rewardTownRoleplay(stateRef.current") && TOWN.includes("penalizeTownRoleplay(stateRef.current") && TOWN.includes("celebrateMiniroomQuiz()") && TOWN.includes("celebrateMiniroomLevelUp()"));
+  ok("⑦ TownPage — 기존 미니룸 상태 로드·저장 연동 + 롤플레잉 보상(차감 없음 · v2.3.0 시도별 보상)", TOWN.includes("loadMiniroomState()") && TOWN.includes("saveMiniroomState(state)") && TOWN.includes("rewardTownRoleplay(stateRef.current") && !TOWN.includes("penalizeTownRoleplay") && TOWN.includes("const handleFail = (building, label) => {") && TOWN.includes("celebrateMiniroomQuiz()") && TOWN.includes("celebrateMiniroomLevelUp()"));
   ok("⑦ TownPage — 🏦 은행 패널(출석·레벨 게이지·쌀알·연속 출석·최근 기록)", TOWN.includes('data-testid="town-bank"') && TOWN.includes('data-testid="town-bank-attend"') && TOWN.includes('data-testid="town-bank-level"') && TOWN.includes('data-testid="town-bank-rice"') && TOWN.includes('data-testid="town-bank-streak"') && TOWN.includes('data-testid="town-bank-log"') && TOWN.includes("town-bank-log-empty") && TOWN.includes("role=\"progressbar\""));
   ok("⑦ TownPage — 🏫 학교 직통 링크(Link + 새 창 a)", TOWN.includes("data-testid={`town-school-link-${l.id}`}") && TOWN.includes('target="_blank"') && TOWN.includes("inside.links.map"));
   ok("⑦ TownPage — 실내 진입·나오기(출구 좌표로 복귀) · reduced-motion 존중", TOWN.includes("setMode(\"inside\")") && TOWN.includes("const exitInside = () => {") && TOWN.includes("p && p.exit") && TOWN.includes("@media (prefers-reduced-motion: reduce)") && TOWN.includes("kcf-town-pulse"));
@@ -249,7 +249,7 @@ const pngSize = (file) => {
   ok("⑦ TownRoleplay — 보기 3개(town-choice-i) · 상황 칩 3개(town-scenario-i)", RP.includes("data-testid={`town-choice-${i}`}") && RP.includes("data-testid={`town-scenario-${i}`}") && RP.includes("scenarios.map"));
   ok("⑦ TownRoleplay — Web Speech API(ko-KR) 마이크 + speechSynthesis 듣기/0.7배속", RP.includes("window.SpeechRecognition || window.webkitSpeechRecognition") && RP.includes('rec.lang = "ko-KR"') && RP.includes("speakKorean(sc.model, 0.7)") && RP.includes("speakKorean(npcLine, 1)") && RP.includes("micSupported()"));
   ok("⑦ TownRoleplay — 마이크 미지원·권한 거부·무음이면 텍스트·보기 폴백 안내", RP.includes("마이크 권한이 꺼져 있어요") && RP.includes("잘 안 들렸어요") && RP.includes("이 기기에서는 마이크를 쓸 수 없어요"));
-  ok("⑦ TownRoleplay — 채점 결과 data-ok/data-amount · +15/-5🍚 문구", RP.includes('data-testid="town-result"') && RP.includes("data-ok={result.ok ? \"1\" : \"0\"}") && RP.includes("data-amount={result.amount}") && RP.includes("+{TOWN_REWARD_RICE}🍚") && RP.includes("-{TOWN_PENALTY_RICE}🍚") && RP.includes("`+${result.amount}🍚`") && RP.includes("`-${result.amount}🍚`"));
+  ok("⑦ TownRoleplay — 채점 결과 data-ok/data-amount · v2.3.0 보상 문구(성공 +N🍚 · 오답 0🍚 · 무서운 -N🍚 없음)", RP.includes('data-testid="town-result"') && RP.includes("data-ok={result.ok ? \"1\" : \"0\"}") && RP.includes("data-amount={result.amount}") && RP.includes("result.amount > 0 ? `+${result.amount}🍚` : \"0🍚\"") && !RP.includes("`-${result.amount}🍚`") && !RP.includes("TOWN_PENALTY_RICE"));
   ok("⑦ TownRoleplay — judgeReply 채점 사용(+confidence 전달) · 빈 입력은 차감 없이 안내", RP.includes("judgeReply(sc, value, confidence === undefined || confidence === null ? undefined : { confidence })") && RP.includes("j.reason === \"empty\"") && RP.includes("한 글자라도 말하거나 써 주세요!"));
 
   const F = await import("../src/lib/fabVisibility.js");
@@ -299,7 +299,7 @@ const pngSize = (file) => {
   const RP = src("components/town/TownRoleplay.jsx");
   ok("⑨ TownRoleplay — 다크 틸 반투명 말풍선 rgba(38,62,72,0.88) · 이름 골드 · 본문 화이트", RP.includes("bg-[rgba(38,62,72,0.88)]") && RP.includes("text-amber-300") && RP.includes("text-white"));
   ok("⑨ TownRoleplay — 원형 듣기 버튼(rounded-full · 58px) + 버튼 접기/펼치기 토글", RP.includes("grid h-[58px] w-[58px] shrink-0 place-items-center rounded-full") && RP.includes('data-testid="town-overlay-collapse"') && RP.includes("collapsed ? \"버튼 펼치기\" : \"버튼 접기\""));
-  ok("⑨ TownRoleplay — 하단 유리 카드(반투명 backdrop-blur) + 굵은 골드 🎤 말해 보기 (+15 쌀알)", RP.includes("bg-white/85") && RP.includes("backdrop-blur-md") && RP.includes("🎤 말해 보기 (+${TOWN_REWARD_RICE} 쌀알)") && RP.includes("from-amber-400 via-amber-300 to-amber-400"));
+  ok("⑨ TownRoleplay — 하단 유리 카드(반투명 backdrop-blur) + 굵은 골드 🎤 말해 보기 + v2.3.0 보상 미리보기 알약(town-reward-pill)", RP.includes("bg-white/85") && RP.includes("backdrop-blur-md") && RP.includes("🎤 말해 보기") && RP.includes("from-amber-400 via-amber-300 to-amber-400") && RP.includes('data-testid="town-reward-pill"') && RP.includes("rewardPreview(baseRec, { dayKey: today, isLv2: lv2On })"));
   ok("⑨ TownRoleplay — 직접 쓰기·보기 폴백 접힘/펼침(마이크 실패 시 자동 펼침) 보존", RP.includes('data-testid="town-fallback-toggle"') && RP.includes("if (note) setShowFallback(true);") && RP.includes('data-testid="town-text-input"') && RP.includes("data-testid={`town-choice-${i}`}"));
   ok("⑨ TownRoleplay — 접으면 말풍선·하단 UI 모두 숨김(그림만 크게)", RP.includes("{!collapsed ? (") && RP.includes("collapsed ? (\n          <div className=\"flex justify-end\">{collapseBtn}</div>"));
 }
@@ -369,9 +369,9 @@ const pngSize = (file) => {
     const k = RP.indexOf("} else {", i);
     return i > 0 && k > i && !RP.slice(i, k).includes("onFail");
   })());
-  ok("⑪ TownRoleplay — 오답은 기존처럼 onFail(-5🍚) · 정답은 onSuccess(+15🍚)", RP.includes("onSuccess?.(building, `${sc.title} 성공`)") && RP.includes("onFail?.(building, `${sc.title} 다시 도전`)") && RP.includes("reason: \"wrong\", amount: r.amount"));
+  ok("⑪ TownRoleplay — 정답은 onSuccess(시도별 보상 10/6/3🍚) · 오답은 onFail(차감 0🍚)", RP.includes("onSuccess?.(building, `${sc.title} 성공`, out.reward.amount") && RP.includes("onFail?.(building, `${sc.title} 다시 도전`)") && RP.includes("reason: \"wrong\", amount: r.amount"));
   ok("⑪ TownRoleplay — 마이크 res.confidence를 숫자(>0)일 때만 꺼내 submit에 전달", RP.includes("typeof alt.confidence === \"number\"") && RP.includes("alt.confidence > 0 ? alt.confidence : undefined") && RP.includes("submitRef.current?.(said, conf)"));
-  ok("⑪ TownRoleplay — 규칙 줄 솔직 안내: 일치율 75% 이상 +15🍚 · 미만 -5🍚 (0 아래 방지 문구 유지)", RP.includes("일치율 {TOWN_PASS_SCORE}% 이상 +{TOWN_REWARD_RICE}🍚 · 미만 -{TOWN_PENALTY_RICE}🍚 (쌀알은 0 아래로 내려가지 않아요)"));
+  ok("⑪ TownRoleplay — 규칙 줄 솔직 안내(v2.3.0): 일치율 75% 이상이면 성공! · 틀려도 쌀알은 줄지 않아요", RP.includes("일치율 {TOWN_PASS_SCORE}% 이상이면 성공! · 틀려도 쌀알은 줄지 않아요"));
   ok("⑪ TownRoleplay — v1.2.0 슬림 1층 결과 카드 구조 유지(배지·data 속성만 추가)", RP.includes('data-testid="town-result"') && RP.includes("kcf-rp-result rounded-[20px] border-2 px-3 py-2.5") && RP.includes("max-h-[72dvh]") && RP.includes('(result ? "h-[32%]" : "h-[50%]")'));
 
   // ③ SW v1.2.1

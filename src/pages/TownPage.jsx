@@ -53,7 +53,6 @@ import {
   feedPetSnack,
   levelFor,
   loadMiniroomState,
-  penalizeTownRoleplay,
   rewardExploreSpot,
   rewardTownRoleplay,
   saveMiniroomState,
@@ -129,13 +128,16 @@ const TOWN_CSS = `
 .kcf-mr-puff { position: absolute; bottom: 0; width: 9px; height: 9px; border-radius: 9999px; background: radial-gradient(circle, rgba(255,255,255,0.95), rgba(232,214,186,0.65) 60%, rgba(232,214,186,0) 72%); animation: kcfMrPuff 0.75s ease-out forwards; opacity: 0; }
 @keyframes kcfMrPop { 0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } 35% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(0.96); } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .kcf-mr-pop { animation: kcfMrPop 0.5s ease-out 1 both; }
+/* 🧠 v2.3.0 — 🎓 마스터! 축하 카드: 카드 안에서 제자리로 살짝 튀는 팝(translate 없음 = 잘리지 않는다) */
+@keyframes kcfMasterPop { 0% { transform: scale(0.82); opacity: 0; } 55% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.kcf-master-pop { animation: kcfMasterPop 0.45s ease-out 1 both; }
 @keyframes kcfTownPulse { 0%, 100% { transform: translate(-50%, 0) scale(1); } 50% { transform: translate(-50%, -3px) scale(1.05); } }
 .kcf-town-pulse { animation: kcfTownPulse 0.95s ease-in-out infinite; }
 /* v1.3.0 🐶 강아지 인사 「멍! 💛」 팝업 */
 @keyframes kcfPetPop { 0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; } 18% { transform: translate(-50%, -8px) scale(1.12); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -30px) scale(1); opacity: 0; } }
 .kcf-pet-pop { position: absolute; left: 50%; top: -10px; transform: translate(-50%, 0); padding: 1px 8px; border-radius: 9999px; border: 2px solid #f9a8d4; background: #fff; color: #be185d; font-size: 11px; font-weight: 900; line-height: 1.4; white-space: nowrap; pointer-events: none; animation: kcfPetPop 1.05s ease-out forwards; z-index: 5; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-town-pulse, .kcf-town-door-leak, .kcf-pet-pop { animation: none !important; }
+  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-master-pop, .kcf-town-pulse, .kcf-town-door-leak, .kcf-pet-pop { animation: none !important; }
   .kcf-mr-puff { display: none !important; }
 }
 /* v1.2.0 — 짧은 폰 화면(360×640 · 390×700)에서도 하단 UI가 중앙 캐릭터·바리스타를 덮지 않게 여백·패딩 컴팩트 조정 */
@@ -1010,9 +1012,11 @@ export default function TownPage() {
   };
 
   // 🍚 롤플레잉 결과를 기존 미니룸 상태(kcf_miniroom_v1)에 그대로 반영
-  const handleSuccess = (building, label) => {
+  //   · 🧠 v2.3.0 — 보상은 TownRoleplay 의 시도별 보상(10/6/3🍚 · Lv.2 ×1.5 · 연습 0🍚)을 그대로 받아 넣는다(셋째 인자 reward)
+  const handleSuccess = (building, label, reward) => {
     const before = levelFor(stateRef.current.lifetime);
-    const r = rewardTownRoleplay(stateRef.current, building.emoji, building.name, label);
+    const amount = Number.isFinite(Number(reward)) ? Math.max(0, Math.floor(Number(reward))) : undefined;
+    const r = rewardTownRoleplay(stateRef.current, building.emoji, building.name, label, amount);
     stateRef.current = r.state;
     setState(r.state);
     const after = levelFor(r.state.lifetime);
@@ -1026,12 +1030,10 @@ export default function TownPage() {
     }
     return { amount: r.amount, rice: r.state.rice };
   };
+  // 🧠 v2.3.0 — 아쉬워도 기존 쌀알을 빼지 않는다 (틀린 문제는 다음에 맨 앞에 다시 나온다 · 보상만 10→6→3→연습 0 으로 줄어든다)
   const handleFail = (building, label) => {
-    const r = penalizeTownRoleplay(stateRef.current, building.emoji, building.name, label);
-    stateRef.current = r.state;
-    setState(r.state);
     sfx("wrong");
-    return { amount: r.amount, rice: r.state.rice };
+    return { amount: 0, rice: stateRef.current.rice };
   };
 
   // 🔍 v1.3.2 자유 탐험 — 접기 상태에서 물건·시설을 톡 눌러 따라 말하기에 성공하면 하루 1번 +5🍚
@@ -1768,7 +1770,7 @@ export default function TownPage() {
 
             {/* ☕ 서울 카페 · 🏪 편의점 · 🏥 병원 — 한국어 롤플레잉 (+15/-5🍚) */}
             {Array.isArray(inside.scenarios) ? (
-              <TownRoleplay building={inside} rice={rice} onSuccess={handleSuccess} onFail={handleFail} collapsed={overlayCollapsed} onToggleCollapsed={() => setOverlayCollapsed((v) => !v)} />
+              <TownRoleplay key={inside.id} building={inside} rice={rice} onSuccess={handleSuccess} onFail={handleFail} collapsed={overlayCollapsed} onToggleCollapsed={() => setOverlayCollapsed((v) => !v)} />
             ) : null}
           </div>
         ) : null}
@@ -1902,6 +1904,7 @@ export default function TownPage() {
 
                     {(fullInside.id === "bank" ? bankTab : schoolTab) === "mission" ? (
                       <TownRoleplay
+                        key={fullInside.id}
                         building={fullInside}
                         rice={rice}
                         onSuccess={handleSuccess}
@@ -2096,6 +2099,7 @@ export default function TownPage() {
                 ) : null}
                 {shopTab === "mission" ? (
                   <TownRoleplay
+                    key={fullInside.id}
                     building={fullInside}
                     rice={rice}
                     onSuccess={handleSuccess}
@@ -2132,6 +2136,7 @@ export default function TownPage() {
               </div>
             ) : (
               <TownRoleplay
+                key={fullInside.id}
                 building={fullInside}
                 rice={rice}
                 onSuccess={handleSuccess}

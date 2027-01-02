@@ -281,7 +281,7 @@ const ok = (name, cond, detail = "") => {
 /* ⑤ SW malmunclick-v2.1.0 · 안전 원칙 */
 {
   const SW = read("public/sw.js");
-  ok("⑤ SW 캐시 malmunclick-v2.2.x (v2.2.0 기능은 v2.2.1 에 포함)", /const CACHE = 'malmunclick-v2\.2\.\d+';/.test(SW));
+  ok("⑤ SW 캐시 malmunclick-v2.2.x (v2.2.0 기능은 이후 버전 포함 · 현재 v2.3.0)", /const CACHE = 'malmunclick-v(2\.2|2\.3)\.\d+';/.test(SW));
   ok("⑤ SW v2.1.0 변경 주석 — 말로 이동 · 🎤 가자! · townVoiceNav · voiceNav · BFS · malmunclick-v2.1.0", SW.includes("(v2.1.0)") && SW.includes("말로 이동") && SW.includes("가자!") && SW.includes("townVoiceNav") && SW.includes("voiceNav") && SW.includes("BFS") && SW.includes("malmunclick-v2.1.0"));
   ok("⑤ SW 이전 버전 주석 보존 — (v2.0.0)(v1.3.2)(v1.3.1)(v1.3.0)", ["(v2.0.0)", "(v1.3.2)", "(v1.3.1)", "(v1.3.0)"].every((v) => SW.includes(v)));
   ok("⑤ SW CORE 그대로 — mini-seoul/ · manifest · 아이콘", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'"));
