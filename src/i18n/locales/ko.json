@@ -1577,7 +1577,7 @@
       "iwWaiting": "대기",
       "iwMeaningShort": "뜻",
       "iwPronunShort": "발음",
-      "iwInstruction": "이미지에 보이는 단어를 순서와 상관없이 하나씩 입력하세요.",
+      "iwInstruction": "힌트에 있는 초성이 목표 단어예요. 사진을 보고 하나씩 입력하세요. (순서는 상관없어요!)",
       "iwPlaceholder": "단어 하나 입력",
       "iwConfirm": "확인",
       "iwZoomView": "크게 보기",

@@ -77,31 +77,40 @@ export function normalizeImageWordTypingQuestion(raw) {
 }
 
 /**
+ * 매칭 전용 키: NFKC 정규화 + 공백 제거 + 소문자.
+ * - "휴대 전화" ↔ "휴대전화", "tv" ↔ "TV" 같은 표기 차이만 흡수한다(초급 학습자 배려).
+ * - 글자 오타·다른 단어는 흡수하지 않는다(기존 오답 규칙 유지).
+ */
+function toMatchKey(value) {
+  return normalizeTextAnswer(value).replace(/\s+/gu, "").toLowerCase();
+}
+
+/**
  * 입력 단어가 어떤 대상 단어에 해당하는지 해석.
  * - 직접 일치 / 문제 aliases / Dictionary(alias→canonical, canonical→대상) 모두 허용.
  * - alreadyFound(정규화된 문자열 배열)에 포함된 대상은 이미 찾은 것으로 간주.
  * 반환: { target: string|null, reason: "correct"|"duplicate"|"wrong"|"empty" }
  */
 export function resolveImageWordTarget(typed, targetWords, questionAliases = {}, alreadyFound = []) {
-  const norm = normalizeTextAnswer(typed);
+  const norm = toMatchKey(typed);
   if (!norm) return { target: null, reason: "empty" };
-  const foundSet = new Set((alreadyFound || []).map((w) => normalizeTextAnswer(w)));
+  const foundSet = new Set((alreadyFound || []).map((w) => toMatchKey(w)));
 
   // 1) 직접 일치 / 문제 aliases
   for (const w of targetWords) {
     const aliasList = [w, ...(Array.isArray(questionAliases[w]) ? questionAliases[w] : [])];
-    if (aliasList.some((a) => normalizeTextAnswer(a) === norm)) {
-      return { target: w, reason: foundSet.has(normalizeTextAnswer(w)) ? "duplicate" : "correct" };
+    if (aliasList.some((a) => toMatchKey(a) === norm)) {
+      return { target: w, reason: foundSet.has(toMatchKey(w)) ? "duplicate" : "correct" };
     }
   }
 
   // 2) Dictionary: 입력이 별칭 → canonical이 대상 단어
   const entry = findDictionaryEntry(typed);
   if (entry) {
-    const canonNorm = normalizeTextAnswer(entry.canonical_word);
+    const canonNorm = toMatchKey(entry.canonical_word);
     for (const w of targetWords) {
-      if (normalizeTextAnswer(w) === canonNorm) {
-        return { target: w, reason: foundSet.has(normalizeTextAnswer(w)) ? "duplicate" : "correct" };
+      if (toMatchKey(w) === canonNorm) {
+        return { target: w, reason: foundSet.has(toMatchKey(w)) ? "duplicate" : "correct" };
       }
     }
   }
@@ -109,8 +118,8 @@ export function resolveImageWordTarget(typed, targetWords, questionAliases = {},
   // 3) Dictionary: 대상 단어의 별칭에 입력이 포함
   for (const w of targetWords) {
     const e = findDictionaryEntry(w);
-    if (e && (e.aliases || []).some((a) => normalizeTextAnswer(a) === norm)) {
-      return { target: w, reason: foundSet.has(normalizeTextAnswer(w)) ? "duplicate" : "correct" };
+    if (e && (e.aliases || []).some((a) => toMatchKey(a) === norm)) {
+      return { target: w, reason: foundSet.has(toMatchKey(w)) ? "duplicate" : "correct" };
     }
   }
 

@@ -1541,7 +1541,7 @@
       "iwWaiting": "Chờ",
       "iwMeaningShort": "Nghĩa",
       "iwPronunShort": "Phát âm",
-      "iwInstruction": "Nhập từng từ trong ảnh, theo bất kỳ thứ tự nào.",
+      "iwInstruction": "Chữ cái đầu trong gợi ý là các từ cần tìm. Nhìn ảnh và nhập từng từ một. (Thứ tự nào cũng được!)",
       "iwPlaceholder": "Nhập một từ",
       "iwConfirm": "Xác nhận",
       "iwZoomView": "Phóng to",

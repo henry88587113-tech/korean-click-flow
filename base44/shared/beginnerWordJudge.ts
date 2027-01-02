@@ -25,6 +25,14 @@ export interface BeginnerJudgeResult {
 }
 
 /**
+ * 매칭 전용 키: NFKC 정규화 + 공백 제거 + 소문자.
+ * 클라이언트 resolveImageWordTarget(toMatchKey)과 동일한 규칙이다.
+ */
+function toMatchKey(value: unknown): string {
+  return normalizeTextAnswer(value).replace(/\s+/gu, "").toLowerCase();
+}
+
+/**
  * STEP 1 풀/aliases/Dictionary 매칭 (클라이언트 resolveImageWordTarget과 동일 논리).
  * 반환: { target, reason } — target이 null이면 STEP 1 미매칭.
  */
@@ -34,31 +42,31 @@ function resolveBeginnerPoolMatch(
   aliases: Record<string, string[]>,
   foundSet: Set<string>
 ): { target: string | null; reason: "correct" | "duplicate" | "wrong"; source: "pool" | "dictionary" } {
-  const norm = normalizeTextAnswer(typed);
+  const norm = toMatchKey(typed);
   if (!norm) return { target: null, reason: "wrong", source: "pool" };
 
   // 1) 직접 일치 / 문제 aliases
   for (const w of poolWords) {
     const aliasList = [w, ...(Array.isArray(aliases[w]) ? aliases[w] : [])];
-    if (aliasList.some((a) => normalizeTextAnswer(a) === norm)) {
-      return { target: w, reason: foundSet.has(normalizeTextAnswer(w)) ? "duplicate" : "correct", source: "pool" };
+    if (aliasList.some((a) => toMatchKey(a) === norm)) {
+      return { target: w, reason: foundSet.has(toMatchKey(w)) ? "duplicate" : "correct", source: "pool" };
     }
   }
   // 2) Dictionary: 입력 별칭 → canonical → 대상 단어
   const entry = findDictionaryEntry(typed);
   if (entry) {
-    const canon = normalizeTextAnswer(entry.canonical_word);
+    const canon = toMatchKey(entry.canonical_word);
     for (const w of poolWords) {
-      if (normalizeTextAnswer(w) === canon) {
-        return { target: w, reason: foundSet.has(normalizeTextAnswer(w)) ? "duplicate" : "correct", source: "dictionary" };
+      if (toMatchKey(w) === canon) {
+        return { target: w, reason: foundSet.has(toMatchKey(w)) ? "duplicate" : "correct", source: "dictionary" };
       }
     }
   }
   // 3) Dictionary: 대상 단어의 별칭에 입력이 포함
   for (const w of poolWords) {
     const e = findDictionaryEntry(w);
-    if (e && (e.aliases || []).some((a) => normalizeTextAnswer(a) === norm)) {
-      return { target: w, reason: foundSet.has(normalizeTextAnswer(w)) ? "duplicate" : "correct", source: "dictionary" };
+    if (e && (e.aliases || []).some((a) => toMatchKey(a) === norm)) {
+      return { target: w, reason: foundSet.has(toMatchKey(w)) ? "duplicate" : "correct", source: "dictionary" };
     }
   }
   return { target: null, reason: "wrong", source: "pool" };
@@ -81,10 +89,10 @@ export async function judgeBeginnerWord(opts: {
   alreadyFound: string[];
 }): Promise<BeginnerJudgeResult> {
   const { poolWords, aliases, typed } = opts;
-  const norm = normalizeTextAnswer(typed);
+  const norm = toMatchKey(typed);
   if (!norm) return { result: "wrong", target: null, reason: "empty", source: "empty" };
 
-  const foundSet = new Set((opts.alreadyFound || []).map((w) => normalizeTextAnswer(w)));
+  const foundSet = new Set((opts.alreadyFound || []).map((w) => toMatchKey(w)));
 
   // STEP 0: 이미 찾은 단어와 정확 일치 → duplicate
   if (foundSet.has(norm)) {

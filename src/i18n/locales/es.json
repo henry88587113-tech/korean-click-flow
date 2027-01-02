@@ -1541,7 +1541,7 @@
       "iwWaiting": "Esperando",
       "iwMeaningShort": "Significado",
       "iwPronunShort": "Pronunciación",
-      "iwInstruction": "Escribe las palabras de la imagen una a una, en cualquier orden.",
+      "iwInstruction": "Las iniciales de la pista son las palabras objetivo. Mira la foto y escríbelas una a una. (¡El orden da igual!)",
       "iwPlaceholder": "Escribe una palabra",
       "iwConfirm": "Confirmar",
       "iwZoomView": "Ampliar",

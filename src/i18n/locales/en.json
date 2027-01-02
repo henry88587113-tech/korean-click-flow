@@ -1577,7 +1577,7 @@
       "iwWaiting": "Waiting",
       "iwMeaningShort": "Meaning",
       "iwPronunShort": "Pronunciation",
-      "iwInstruction": "Type the words in the image one by one, in any order.",
+      "iwInstruction": "The first-letter hints are the target words. Look at the photo and type them one by one. (Any order is fine!)",
       "iwPlaceholder": "Type a word",
       "iwConfirm": "Confirm",
       "iwZoomView": "Zoom",

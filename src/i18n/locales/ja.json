@@ -1541,7 +1541,7 @@
       "iwWaiting": "待機中",
       "iwMeaningShort": "意味",
       "iwPronunShort": "発音",
-      "iwInstruction": "画像に見える単語を順番に関係なく1つずつ入力してください。",
+      "iwInstruction": "ヒントの初声が目標の単語です。写真を見て1つずつ入力しましょう。（順番は自由です！）",
       "iwPlaceholder": "単語を1つ入力",
       "iwConfirm": "確認",
       "iwZoomView": "拡大表示",
