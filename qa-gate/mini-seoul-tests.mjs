@@ -515,7 +515,7 @@ const jpgSize = (file) => {
 /* ⑦ SW v1.3.1 */
 {
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 malmunclick-v2.0.0", SW.includes("const CACHE = 'malmunclick-v2.0.0';"));
+  ok("⑦ SW 캐시 malmunclick-v2.0.0+ (v2.1.0 포함)", /const CACHE = 'malmunclick-v2\.\d+\.\d+';/.test(SW), (SW.match(/const CACHE = '[^']+';/) || [])[0]);
   ok("⑦ SW v1.3.1 변경 주석 — 문 진입 수리 · zIndex 2500 · 걸어서 입장 · malmunclick-v1.3.1", SW.includes("(v1.3.1)") && SW.includes("zIndex 2500") && SW.includes("강아지샵") && SW.includes("소품가게") && SW.includes("malmunclick-v1.3.1"));
   ok("⑦ SW 캐시 malmunclick-v1.3.0", SW.includes("const CACHE = 'malmunclick-v1.3.0';") === false && SW.includes("SW 캐시 malmunclick-v1.3.0"));
   ok("⑦ SW CORE — mini-seoul/ · mini-seoul/manifest.json · 아이콘 포함", SW.includes("'./mini-seoul/'") && SW.includes("'./mini-seoul/manifest.json'") && SW.includes("'./mini-seoul/icon-192.png'") && SW.includes("'./mini-seoul/icon-512.png'"));

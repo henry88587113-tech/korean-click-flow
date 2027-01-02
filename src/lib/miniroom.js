@@ -35,6 +35,8 @@ export const TOWN_LOG_MAX = 12;
 //   · 같은 물건은 하루 1번만 보상(연습·듣기는 무제한 · 중복 무한 꼼수 0) · 0 아래로 내려가지 않는 원칙 그대로
 export const EXPLORE_REWARD_RICE = 5;
 export const EXPLORE_KEYS_MAX = 200;
+// 🎤 v2.1.0 말로 이동하기 — 말로 처음 도착한 장소마다 +5🍚 (장소별 하루 1회 · voiceNav 에만 저장 · 공식 랭킹 무변경)
+export const VOICE_NAV_KEYS_MAX = 60;
 
 export const RICE_SAFETY_LINE = '쌀알 🍚은 방 꾸미기·뱃지 전용 무료 포인트이며 현금·상품권으로 전환되지 않습니다.';
 export const RICE_SAFETY_LINE_EN = 'Rice points are free in-app points for room items only and have no cash value.';
@@ -100,6 +102,8 @@ export function defaultState() {
     ownedProps: [],
     // 🔍 v1.3.2 — 자유 탐험 보상 기록(오늘 날짜 + 오늘 보상받은 물건 키 목록)
     explore: { day: null, got: [] },
+    // 🎤 v2.1.0 — 말로 이동 보너스 기록(오늘 날짜 + 오늘 말로 도착한 장소 id 목록 · 장소별 하루 1회)
+    voiceNav: { day: null, got: [] },
     // 🏠 v2.0.0 — 내 방 3개 확장: 1층 거실은 기존 placed, 2층 침실·옥상 테라스는 방마다 따로 배치
     roomPlaced: {
       bedroom: (MINIROOM_ROOM_DEFAULTS.bedroom || []).map((p) => ({ ...p })),
@@ -180,6 +184,14 @@ export function normalizeState(raw) {
       ? raw.explore.got.filter((k) => typeof k === 'string' && k && k.length <= 60).slice(0, EXPLORE_KEYS_MAX)
       : [];
     out.explore = { day, got: [...new Set(got)] };
+  }
+  // 🎤 v2.1.0 — 말로 이동 보너스 기록(깨진 값도 안전하게 정리 · 하루가 지나면 빈 목록으로 리셋)
+  if (raw.voiceNav && typeof raw.voiceNav === 'object' && !Array.isArray(raw.voiceNav)) {
+    const day = typeof raw.voiceNav.day === 'string' ? raw.voiceNav.day : null;
+    const got = Array.isArray(raw.voiceNav.got)
+      ? raw.voiceNav.got.filter((k) => typeof k === 'string' && k && k.length <= 40).slice(0, VOICE_NAV_KEYS_MAX)
+      : [];
+    out.voiceNav = { day, got: [...new Set(got)] };
   }
   const ownedPropIds = new Set();
   if (Array.isArray(raw.ownedProps)) raw.ownedProps.forEach((id) => { if (PROPSTORE_ITEM_MAP[id]) ownedPropIds.add(id); });

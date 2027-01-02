@@ -1211,4 +1211,22 @@ console.log("== 31) 🚇 미니 서울 v2.0.0 회귀 테스트(홍대 6곳 · �
   }
 }
 
+console.log("== 32) 🎤 미니 서울 v2.1.0 말로 이동하기 회귀 테스트(음성 명령 파서 14곳 · BFS 보행 · +5🍚 하루 1회 · 폴백 패널 · SW v2.1.0)");
+{
+  // 2027-01-02 신규 — v2.1.0: 🎤 가자! 버튼(조이스틱 옆) · 무료 Web Speech API(ko-KR · ₩0) · 폴백 직접 입력/칩 패널
+  //                  · voiceNav:{day,got[]} 장소별 하루 1회 +5🍚 · 익선동 8 + 홍대 6 + 구역 전환 · 다른 동네 자동 전환 보행 · 서버 0
+  const run = spawnSync(process.execPath, ['qa-gate/town-voice-nav-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🎤 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v2.1.0 말로 이동하기', `회귀 테스트 실패 — ${lines.join(' / ') || 'town-voice-nav-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

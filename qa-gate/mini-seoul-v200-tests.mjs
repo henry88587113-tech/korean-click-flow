@@ -278,7 +278,7 @@ const jpgSize = (file) => {
 /* ⑥ SW v2.0.0 · 안전 원칙 */
 {
   const SW = read("public/sw.js");
-  ok("⑥ SW 캐시 malmunclick-v2.0.0", SW.includes("const CACHE = 'malmunclick-v2.0.0';"));
+  ok("⑥ SW 캐시 malmunclick-v2.0.0+ (v2.1.0 포함)", /const CACHE = 'malmunclick-v2\.\d+\.\d+';/.test(SW), (SW.match(/const CACHE = '[^']+';/) || [])[0]);
   ok("⑥ SW v2.0.0 변경 주석 — 홍대·지하철 이동·내 방 3개·분홍 쿠션·clampPropToFloor·malmunclick-v2.0.0", SW.includes("(v2.0.0)") && SW.includes("홍대") && SW.includes("지하철 구역 이동") && SW.includes("내 방 3개") && SW.includes("clampPropToFloor") && SW.includes("malmunclick-v2.0.0"));
   ok("⑥ SW 이전 버전 주석(v1.3.2 · v1.3.1 · v1.3.0 · v1.2.1 · v1.1.98) 보존", ["(v1.3.2)", "(v1.3.1)", "(v1.3.0)", "(v1.2.1)", "(v1.1.98)"].every((v) => SW.includes(v)));
   ok("⑥ public/miniroom PNG 총 용량 3MB 미만", (() => {

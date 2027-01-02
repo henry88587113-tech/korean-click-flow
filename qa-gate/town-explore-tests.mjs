@@ -226,7 +226,7 @@ const jpgSize = (file) => {
   ok("⑦ 학교 학습 게임 링크 4개 보존", Array.isArray(TOWN_BUILDINGS.school.links) && TOWN_BUILDINGS.school.links.length === 4 && TOWN_BUILDINGS.school.links[0].to === "/games/hangul-roulette");
 
   const SW = read("public/sw.js");
-  ok("⑦ SW 캐시 malmunclick-v2.0.0", SW.includes("const CACHE = 'malmunclick-v2.0.0';"));
+  ok("⑦ SW 캐시 malmunclick-v2.x (v2.0.0+ · 현재 v2.1.0)", /const CACHE = 'malmunclick-v2\.\d+\.\d+';/.test(SW));
   ok("⑦ SW v1.3.2 변경 주석 — 자유 탐험·질문 탭 스크롤·상단 바 잘림·+5🍚", SW.includes("(v1.3.2)") && SW.includes("자유 탐험") && SW.includes("질문 탭 좌우 가로 스크롤") && SW.includes("상단 바 잘림") && SW.includes("malmunclick-v1.3.2"));
   ok("⑦ SW 이전 버전 주석 보존(v1.3.1 · v1.3.0 · v1.2.1)", SW.includes("(v1.3.1)") && SW.includes("(v1.3.0)") && SW.includes("(v1.2.1)"));
 

@@ -28,6 +28,7 @@ import {
   HONGDAE_PORTALS,
   HONGDAE_PORTAL_MAP,
   HONGDAE_BUILDINGS,
+  TOWN_BOUNDS,
 } from "@/data/townData";
 import { MINIROOM_CHAR_MAP, MINIROOM_PET_MAP } from "@/data/miniroomData";
 import {
@@ -53,16 +54,27 @@ import { PET_FOLLOW_DELAY_MS, petWidthPct, pushTrail, sampleTrail, seedTrail } f
 import {
   TOWN_SPEED,
   TOWN_BLOCKS,
+  TOWN_CHAR_MARGIN,
   HONGDAE_BLOCKS,
   clampTownPos,
   combineVector,
   nearestPortal,
   resolveTownMove,
+  micSupported,
   speakKorean,
   stepToward,
   townCharWidthPct,
   townZFor,
 } from "@/lib/town";
+// 🎤 v2.1.0 말로 이동하기 — 음성 명령 파서 · BFS 경로 · 장소별 하루 1회 +5🍚 (₩0 · 서버 0)
+import {
+  VOICE_LISTEN_EXAMPLE,
+  VOICE_PLACES,
+  VOICE_UNKNOWN_MESSAGE,
+  findTownPath,
+  parseTownVoiceCommand,
+  rewardVoiceNav,
+} from "@/lib/townVoiceNav";
 import { applyShadowScale, applySpriteFrame, dirFromVector, walkColAt } from "@/lib/walkSprite";
 import { celebrateMiniroomLevelUp, celebrateMiniroomQuiz } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
@@ -180,6 +192,13 @@ export default function TownPage() {
   // 🏦🏫 v1.3.2 — 은행(말하기 미션 | 내 통장) · 학교(말하기 미션 | 학습 게임) 탭
   const [bankTab, setBankTab] = useState("mission"); // mission | info
   const [schoolTab, setSchoolTab] = useState("mission"); // mission | games
+  // 🎤 v2.1.0 말로 이동하기 — voicePhase: idle | listening | panel
+  const [voicePhase, setVoicePhase] = useState("idle");
+  const [voicePanelNote, setVoicePanelNote] = useState("");
+  const [voiceInput, setVoiceInput] = useState("");
+  const [voiceTarget, setVoiceTarget] = useState(null); // 걸어가고 있는 포털(안내용)
+  const [voiceNotice, setVoiceNotice] = useState(null); // { kind, text, sub, id } 잠깐 뜨는 말풍선
+  const [voiceArriveKey, setVoiceArriveKey] = useState(0); // 도착 신호
   // 🐶 v1.3.0 지금 따라다니는 강아지(동행 중) — state 가 바뀔 때마다 다시 계산
   const activePetId = state && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? state.activePet : null;
   const activePetDef = activePetId ? MINIROOM_PET_MAP[activePetId] || null : null;
@@ -207,6 +226,15 @@ export default function TownPage() {
   const petWalkStartRef = useRef(0);
   const petMovingRef = useRef(false);
   const petHappyTimer = useRef(null);
+  // 🎤 v2.1.0 말로 이동하기 — 경유지·대상 포털·음성 인식기 참조
+  const voicePathRef = useRef(null); // 남은 경유지 [{ x, y }] (지도 %)
+  const voiceTargetRef = useRef(null); // 걸어가는 중인 포털
+  const voiceArriveRef = useRef(null); // 도착한 포털(도착 효과에서 입장)
+  const voiceRecRef = useRef(null); // 듣고 있는 SpeechRecognition
+  const voiceTimerRef = useRef(null);
+  const voiceNoticeTimer = useRef(null);
+  const voiceRetryRef = useRef(0);
+  const afterDistrictSwitchRef = useRef(null); // 구역 전환 직후 이어서 할 일(말로 이동)
   const keysRef = useWalkKeys(mode === "map");
   // 🚇 v2.0.0 지금 구역의 지도·포털·충돌·스폰 — 익선동 데이터(TOWN_*)는 그대로 두고 구역별로 골라 쓴다
   const isHongdae = district === "hongdae";
@@ -233,6 +261,13 @@ export default function TownPage() {
       if (arriveTimer.current) clearTimeout(arriveTimer.current);
       if (fxTimer.current) clearTimeout(fxTimer.current);
       if (petHappyTimer.current) clearTimeout(petHappyTimer.current);
+      if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+      if (voiceNoticeTimer.current) clearTimeout(voiceNoticeTimer.current);
+      try {
+        voiceRecRef.current?.stop?.();
+      } catch {
+        /* noop */
+      }
     };
   }, []);
 
@@ -303,9 +338,46 @@ export default function TownPage() {
     petTrailRef.current = pushTrail(petTrailRef.current, x, y, dirRef.current, t);
   }, []);
 
+  // 🎤 v2.1.0 말로 이동하기 — 잠깐 떴다 사라지는 안내 말풍선(못 알아들었을 때 · 출발 · 도착)
+  const showVoiceNotice = useCallback((kind, text, sub = "", ms = 2600) => {
+    setVoiceNotice({ kind, text, sub, id: Date.now() });
+    if (voiceNoticeTimer.current) clearTimeout(voiceNoticeTimer.current);
+    voiceNoticeTimer.current = setTimeout(() => setVoiceNotice(null), ms);
+  }, []);
+
+  // 말로 이동 중지(걷기 경로만 비운다 — 듣기 취소는 stopVoiceListen)
+  const clearVoiceWalk = useCallback(() => {
+    voicePathRef.current = null;
+    voiceTargetRef.current = null;
+    voiceRetryRef.current = 0;
+    setVoiceTarget(null);
+  }, []);
+
+  // 듣기 중지 — 음성 인식기·타임아웃 정리
+  const stopVoiceListen = useCallback(() => {
+    if (voiceTimerRef.current) {
+      clearTimeout(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    const rec = voiceRecRef.current;
+    voiceRecRef.current = null;
+    if (rec) {
+      try {
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.stop?.();
+      } catch {
+        /* noop */
+      }
+    }
+    setVoicePhase((p) => (p === "listening" ? "idle" : p));
+  }, []);
+
   // 🕹️ 마을 걷기 루프 — 조이스틱·방향키·바닥 터치 목표를 향해 걷고, 문 앞 반경 안이면 [입장] 이 켜진다
   //   · v1.1.98: 건물·분수대·나무 충돌 보정(resolveTownMove — 벽에 막히면 벽을 따라 미끄러짐)
   //     · 실제로 움직인 방향으로 스프라이트 4방향 행을 고르고 걷기 4프레임을 돌린다 · 멈추면 idle 프레임
+  //   · v2.1.0: 말로 이동(voicePathRef)도 같은 걷기 루프에서 경유지를 차례로 밟는다 — 순간이동 0
   useEffect(() => {
     if (mode !== "map") return undefined;
     let raf = 0;
@@ -323,9 +395,32 @@ export default function TownPage() {
       let wanted = false;
       if (v.x || v.y) {
         tapRef.current = null;
+        if (voicePathRef.current) {
+          // 🎤 손으로 조이스틱을 밀면 말로 이동은 멈춘다
+          voicePathRef.current = null;
+          voiceTargetRef.current = null;
+          setVoiceTarget(null);
+        }
         nx += v.x * TOWN_SPEED * dt;
         ny += v.y * TOWN_SPEED * dt;
         wanted = true;
+      } else if (voicePathRef.current && voicePathRef.current.length) {
+        // 🎤 v2.1.0 말로 이동 — BFS 경유지를 향해 기존 걷기 속도·스프라이트 그대로 쪼르르 걸어간다
+        const wp = voicePathRef.current[0];
+        const r = stepToward(posRef.current, wp, TOWN_SPEED * dt);
+        nx = r.x;
+        ny = r.y;
+        wanted = true;
+        if (r.arrived) {
+          voicePathRef.current.shift();
+          if (!voicePathRef.current.length) {
+            voicePathRef.current = null;
+            voiceArriveRef.current = voiceTargetRef.current;
+            voiceTargetRef.current = null;
+            voiceRetryRef.current = 0;
+            setVoiceArriveKey((k) => k + 1);
+          }
+        }
       } else if (tapRef.current) {
         const r = stepToward(posRef.current, tapRef.current, TOWN_SPEED * dt);
         nx = r.x;
@@ -355,15 +450,34 @@ export default function TownPage() {
             setPuffKey(Math.round(now));
           }
         } else if (mv.blocked) {
-          // 벽에 딱 붙어 더 못 가면 바닥 터치 목표는 포기한다(계속 제자리걸음 방지)
-          tapRef.current = null;
-          if (moving) {
-            moving = false;
-            showFrame(dirRef.current, 0);
-            setWalking(false);
-            setArriveKey(Date.now());
-            if (arriveTimer.current) clearTimeout(arriveTimer.current);
-            arriveTimer.current = setTimeout(() => setArriveKey(0), 900);
+          if (voicePathRef.current) {
+            // 🎤 말로 이동 중 벽에 걸리면 지금 자리에서 경로를 한 번만 다시 찾는다
+            const vp = voiceTargetRef.current;
+            const vBlocks = portalsRef.current === HONGDAE_PORTALS ? HONGDAE_BLOCKS : TOWN_BLOCKS;
+            voiceRetryRef.current += 1;
+            const retry = vp && voiceRetryRef.current <= 2 ? findTownPath(posRef.current, vp.front, { blocks: vBlocks, margin: TOWN_CHAR_MARGIN, bounds: TOWN_BOUNDS }) : null;
+            if (retry && retry.length) {
+              voicePathRef.current = retry;
+            } else {
+              clearVoiceWalk();
+              showVoiceNotice("unknown", "길이 막혔어요! 🎤 가자! 를 다시 눌러 주세요", "", 2600);
+              if (moving) {
+                moving = false;
+                showFrame(dirRef.current, 0);
+                setWalking(false);
+              }
+            }
+          } else {
+            // 벽에 딱 붙어 더 못 가면 바닥 터치 목표는 포기한다(계속 제자리걸음 방지)
+            tapRef.current = null;
+            if (moving) {
+              moving = false;
+              showFrame(dirRef.current, 0);
+              setWalking(false);
+              setArriveKey(Date.now());
+              if (arriveTimer.current) clearTimeout(arriveTimer.current);
+              arriveTimer.current = setTimeout(() => setArriveKey(0), 900);
+            }
           }
         }
       } else if (moving) {
@@ -384,7 +498,7 @@ export default function TownPage() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [mode, paintChar, keysRef, showFrame]);
+  }, [mode, paintChar, keysRef, showFrame, clearVoiceWalk, showVoiceNotice]);
 
   // 첫 프레임(스폰 위치)을 바로 그린다 — 위치·원근 크기·그림자·깊이 z 를 DOM 에 먼저 박아 둔다
   useEffect(() => {
@@ -472,6 +586,8 @@ export default function TownPage() {
 
   const enterPortal = (portal) => {
     if (!portal) return;
+    stopVoiceListen();
+    clearVoiceWalk();
     sfx("tap");
     dismissHint();
     if (portal.id === "home") {
@@ -509,6 +625,7 @@ export default function TownPage() {
     }
     if (d.id === district) return;
     setDistrictNotice("");
+    clearVoiceWalk();
     const nextSpawn = d.id === "hongdae" ? HONGDAE_SPAWN : TOWN_SPAWN;
     runDoorFx(
       { emoji: "🚇", label: `지하철 이동 · ${d.name}` },
@@ -533,12 +650,17 @@ export default function TownPage() {
         showFrame("down", 0);
         paintChar(nextSpawn.x, nextSpawn.y, typeof performance !== "undefined" ? performance.now() : Date.now());
         petTrailRef.current = seedTrail(nextSpawn.x, nextSpawn.y, "down", typeof performance !== "undefined" ? performance.now() : Date.now());
+        // 🎤 v2.1.0 — 말로 이동으로 구역을 바꿨으면 새 동네 스폰에서 그 건물 문 앞까지 이어서 걷는다
+        const afterSwitch = afterDistrictSwitchRef.current;
+        afterDistrictSwitchRef.current = null;
+        if (afterSwitch) afterSwitch(nextSpawn, d.id);
       },
       { emoji: "🚇", label: `${d.name} 도착!` },
     );
   };
 
   const exitInside = () => {
+    clearVoiceWalk();
     const p = TOWN_PORTAL_MAP[insideId] || HONGDAE_PORTAL_MAP[insideId];
     const ex = (p && p.exit) || TOWN_SPAWN;
     runDoorFx(
@@ -565,6 +687,192 @@ export default function TownPage() {
     );
   };
 
+  // 🎤 v2.1.0 말로 이동하기 — 폴백 패널(직접 입력·칩 선택) 열기
+  const openVoicePanel = (note = "") => {
+    stopVoiceListen();
+    setVoicePanelNote(note);
+    setVoiceInput("");
+    setVoicePhase("panel");
+  };
+
+  // 말한(또는 입력한) 문장 → 장소/구역 찾기 → 걸어가기(다른 동네면 지하철 전환 뒤 이어서 걷기)
+  const runVoiceCommand = (raw) => {
+    const cmd = parseTownVoiceCommand(raw);
+    stopVoiceListen();
+    setVoicePhase("idle");
+    if (!cmd) {
+      sfx("wrong");
+      showVoiceNotice("unknown", VOICE_UNKNOWN_MESSAGE, raw ? `"${String(raw).trim()}"` : "", 3000);
+      return;
+    }
+    if (cmd.kind === "district") {
+      const d = TOWN_DISTRICT_MAP[cmd.district];
+      if (!d || d.status !== "open") {
+        showVoiceNotice("unknown", VOICE_UNKNOWN_MESSAGE, "", 2600);
+        return;
+      }
+      if (d.id === district) {
+        sfx("tap");
+        showVoiceNotice("ok", `${d.emoji} 지금 ${d.name}에 있어요!`, "다른 곳은 예: '서울 카페 가자'");
+        return;
+      }
+      afterDistrictSwitchRef.current = null;
+      showVoiceNotice("ok", `🚇 ${d.name} 가자!`, "지하철로 이동해요");
+      switchDistrict(d);
+      return;
+    }
+    const portals = cmd.district === "hongdae" ? HONGDAE_PORTAL_MAP : TOWN_PORTAL_MAP;
+    const portal = portals[cmd.placeId];
+    if (!portal) {
+      showVoiceNotice("unknown", VOICE_UNKNOWN_MESSAGE, "", 2600);
+      return;
+    }
+    if (district !== cmd.district) {
+      // 다른 동네 건물 — 예: 익선동에서 "떡볶이 가자" → 홍대로 전환한 뒤 그 문 앞까지 자동으로 걸어간다
+      const d = TOWN_DISTRICT_MAP[cmd.district];
+      if (!d || d.status !== "open") {
+        showVoiceNotice("unknown", VOICE_UNKNOWN_MESSAGE, "", 2600);
+        return;
+      }
+      sfx("tap");
+      afterDistrictSwitchRef.current = (spawn, distId) => {
+        beginVoiceWalk(portal, distId, spawn);
+      };
+      showVoiceNotice("ok", `🚇 ${d.name}(으)로 가요!`, `${portal.emoji} ${portal.name} 앞까지 걸어갈게요`);
+      switchDistrict(d);
+      return;
+    }
+    sfx("tap");
+    beginVoiceWalk(portal, cmd.district, posRef.current);
+  };
+
+  // 말로 이동 시작 — 지금 자리에서 목표 건물 문 앞까지 BFS 경로를 만들어 기존 걷기 루프에 맡긴다
+  const beginVoiceWalk = (portal, distId, fromPos) => {
+    if (!portal || !portal.front) return;
+    const blocks = distId === "hongdae" ? HONGDAE_BLOCKS : TOWN_BLOCKS;
+    const path = findTownPath(fromPos || posRef.current, portal.front, {
+      blocks,
+      margin: TOWN_CHAR_MARGIN,
+      bounds: TOWN_BOUNDS,
+    });
+    if (!path || !path.length) {
+      showVoiceNotice("unknown", "길을 찾지 못했어요! 다시 한 번 말해 주세요", "", 2600);
+      return;
+    }
+    voicePathRef.current = path;
+    voiceTargetRef.current = portal;
+    voiceRetryRef.current = 0;
+    tapRef.current = null;
+    setVoiceTarget(portal);
+    showVoiceNotice("ok", `${portal.emoji} ${portal.name}로 걸어가는 중… 🚶`, "도착하면 자동으로 들어가요!", 20000);
+  };
+
+  // 🎤 가자! 버튼 — 탭하면 즉시 무료 한국어 음성 인식(Web Speech API · ko-KR · ₩0) 시작
+  //   · 마이크 미지원·권한 거부·무음이면 직접 입력/칩 선택 폴백 패널을 연다
+  const startVoiceListen = () => {
+    if (voicePhase === "listening") {
+      sfx("tap");
+      stopVoiceListen();
+      return;
+    }
+    sfx("tap");
+    const Ctor = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+    if (!Ctor || !micSupported()) {
+      openVoicePanel("이 기기에서는 마이크를 쓸 수 없어요. 아래에서 골라 보세요!");
+      return;
+    }
+    let rec = null;
+    try {
+      rec = new Ctor();
+    } catch {
+      openVoicePanel("이 기기에서는 마이크를 쓸 수 없어요. 아래에서 골라 보세요!");
+      return;
+    }
+    rec.lang = "ko-KR";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (voiceTimerRef.current) {
+        clearTimeout(voiceTimerRef.current);
+        voiceTimerRef.current = null;
+      }
+      if (voiceRecRef.current === rec) voiceRecRef.current = null;
+      setVoicePhase((p) => (p === "listening" ? "idle" : p));
+      try {
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.stop?.();
+      } catch {
+        /* noop */
+      }
+    };
+    rec.onresult = (ev) => {
+      const res = ev && ev.results && ev.results[0];
+      const alt = res && res[0];
+      const said = String((alt && (alt.transcript || alt.text)) || "").trim();
+      finish();
+      if (said) runVoiceCommand(said);
+      else openVoicePanel("잘 안 들렸어요. 아래에서 골라 보세요!");
+    };
+    rec.onerror = (ev) => {
+      const code = (ev && ev.error) || "unknown";
+      finish();
+      openVoicePanel(
+        code === "not-allowed" || code === "service-not-allowed"
+          ? "마이크 권한이 꺼져 있어요. 아래에서 골라 보세요!"
+          : code === "no-speech"
+            ? "잘 안 들렸어요. 한 번 더 눌러 말하거나 아래에서 골라 보세요!"
+            : "마이크를 쓰기 어려워요. 아래에서 골라 보세요!",
+      );
+    };
+    rec.onend = () => {
+      if (done) return;
+      finish();
+      openVoicePanel("잘 안 들렸어요. 아래에서 골라 보세요!");
+    };
+    voiceRecRef.current = rec;
+    setVoicePhase("listening");
+    try {
+      rec.start();
+    } catch {
+      openVoicePanel("마이크를 시작하지 못했어요. 아래에서 골라 보세요!");
+      return;
+    }
+    voiceTimerRef.current = setTimeout(() => {
+      if (done) return;
+      finish();
+      openVoicePanel("잘 안 들렸어요. 아래에서 골라 보세요!");
+    }, 8000);
+  };
+
+  // 🎤 v2.1.0 도착 — "○○ 도착! 🎉" 안내 + 장소별 하루 1회 +5🍚 + 0.35초 문 전환으로 자동 입장
+  useEffect(() => {
+    if (!voiceArriveKey) return undefined;
+    const portal = voiceArriveRef.current;
+    if (!portal) return undefined;
+    voiceArriveRef.current = null;
+    setVoiceTarget(null);
+    const r = rewardVoiceNav(stateRef.current, today, portal.id, portal.emoji, portal.name, "🎤 말로 이동");
+    let sub = "";
+    if (r.ok) {
+      stateRef.current = r.state;
+      setState(r.state);
+      celebrateMiniroomQuiz();
+      sfx("coin");
+      sub = `+${r.amount}🍚 쌀알!`;
+    }
+    showVoiceNotice("arrived", `${portal.name} 도착! 🎉`, sub, 1700);
+    const t = setTimeout(() => {
+      enterPortal(portal);
+    }, 900);
+    return () => clearTimeout(t);
+  }, [voiceArriveKey]);
+
   const onStageDown = (e) => {
     if (e.target !== e.currentTarget && e.target?.dataset?.townbg !== "1") return;
     const stage = stageRef.current;
@@ -572,6 +880,7 @@ export default function TownPage() {
     const rect = stage.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
+    if (voicePathRef.current) clearVoiceWalk();
     tapRef.current = clampTownPos(x, y);
   };
 
@@ -854,6 +1163,8 @@ export default function TownPage() {
             ref={stageRef}
             data-testid="town-stage"
             data-district={district}
+            data-voice-target={voiceTarget ? voiceTarget.id : ""}
+            data-walking={walking ? "1" : "0"}
             className="relative mx-auto w-full max-w-[460px] touch-none select-none overflow-hidden rounded-3xl border-2 border-amber-200 bg-[#faf5e9] shadow-sm"
             style={{ aspectRatio: `${activeMap.w} / ${activeMap.h}` }}
             onPointerDown={onStageDown}
@@ -1113,7 +1424,7 @@ export default function TownPage() {
                   e.stopPropagation();
                   enterPortal(nearPortal);
                 }}
-                className="kcf-town-pulse absolute bottom-[3%] left-1/2 z-[5000] inline-flex min-h-[54px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-400 px-4 text-[16px] font-black text-amber-950 shadow-[0_12px_24px_-12px_rgba(251,146,60,0.95)] ring-4 ring-amber-200 active:scale-95"
+                className="kcf-town-pulse absolute bottom-[100px] left-1/2 z-[5000] inline-flex min-h-[54px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-400 px-4 text-[16px] font-black text-amber-950 shadow-[0_12px_24px_-12px_rgba(251,146,60,0.95)] ring-4 ring-amber-200 active:scale-95"
               >
                 {nearPortal.emoji} 입장 · {nearPortal.name}
               </button>
@@ -1121,6 +1432,157 @@ export default function TownPage() {
 
             {/* 🕹️ 가상 조이스틱 — v1.3.0 왼쪽 아래 강아지샵 건물·간판을 가리지 않도록 오른쪽 아래로 (PC 는 방향키·WASD) */}
             <WalkJoystick onChange={onJoystick} className="absolute bottom-2 right-2 z-[6000]" />
+
+            {/* 🎤 v2.1.0 말로 이동하기 — 조이스틱 바로 옆에 크고 동글동글한 [🎤 가자!] 버튼 (초1·70대도 3초에 이해) */}
+            <button
+              type="button"
+              data-testid="town-voice-btn"
+              data-listening={voicePhase === "listening" ? "1" : "0"}
+              aria-label="🎤 가자! — 말로 이동하기, 어디로 가고 싶은지 말해 보세요"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                startVoiceListen();
+              }}
+              className="absolute bottom-2 right-[104px] z-[6000] flex h-[84px] w-[84px] flex-col items-center justify-center gap-0.5 rounded-full border-4 border-white bg-gradient-to-b from-rose-400 via-pink-500 to-fuchsia-500 text-white shadow-[0_10px_22px_-8px_rgba(190,24,93,0.9)] active:scale-95"
+              style={{ WebkitTapHighlightColor: "transparent" }}
+            >
+              <span aria-hidden="true" className="text-[27px] leading-none">🎤</span>
+              <span className="text-[15px] font-black leading-none">가자!</span>
+            </button>
+
+            {/* 🎤 듣는 중 말풍선 — 듣고 있어요… "서울 카페 가자!" + 취소 */}
+            {voicePhase === "listening" ? (
+              <div
+                data-testid="town-voice-listening"
+                role="status"
+                aria-live="polite"
+                className="absolute left-1/2 top-2 z-[6800] flex w-max max-w-[94%] -translate-x-1/2 items-center gap-2 rounded-2xl border-2 border-pink-200 bg-white/95 px-2.5 py-1.5 shadow-[0_10px_22px_-12px_rgba(15,23,42,0.6)] backdrop-blur"
+              >
+                <span aria-hidden="true" className="text-[18px] leading-none">🎤</span>
+                <p className="break-keep text-[12px] font-black leading-snug text-pink-700">듣고 있어요… "{VOICE_LISTEN_EXAMPLE}"</p>
+                <button
+                  type="button"
+                  data-testid="town-voice-cancel"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    sfx("tap");
+                    stopVoiceListen();
+                  }}
+                  className="shrink-0 rounded-full border-2 border-slate-200 bg-white px-2.5 py-1 text-[11.5px] font-black leading-none text-slate-600 active:scale-95"
+                >
+                  취소
+                </button>
+              </div>
+            ) : null}
+
+            {/* 🎤 안내 말풍선 — 못 알아들었을 때 · 출발 · 도착 */}
+            {voiceNotice && voicePhase !== "listening" ? (
+              <div
+                key={voiceNotice.id}
+                data-testid="town-voice-notice"
+                data-kind={voiceNotice.kind}
+                role="status"
+                aria-live="polite"
+                className={
+                  "pointer-events-none absolute left-1/2 top-2 z-[7000] w-max max-w-[92%] -translate-x-1/2 rounded-2xl border-2 px-3 py-1.5 text-center shadow-[0_10px_22px_-12px_rgba(15,23,42,0.6)] backdrop-blur " +
+                  (voiceNotice.kind === "arrived"
+                    ? "border-amber-300 bg-amber-50/95 text-amber-950"
+                    : voiceNotice.kind === "unknown"
+                      ? "border-rose-200 bg-white/95 text-rose-700"
+                      : "border-pink-200 bg-white/95 text-slate-800")
+                }
+              >
+                <p className="break-keep text-[13px] font-black leading-snug">{voiceNotice.text}</p>
+                {voiceNotice.sub ? (
+                  <p className="break-keep text-[11px] font-bold leading-snug opacity-80">{voiceNotice.sub}</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* 🎤 폴백 패널 — 마이크 미지원·권한 거부·무음이면 직접 입력·칩 선택으로 누구나 똑같이 */}
+            {voicePhase === "panel" ? (
+              <div
+                data-testid="town-voice-panel"
+                onPointerDown={(e) => e.stopPropagation()}
+                className="absolute inset-x-2 bottom-2 z-[6500] max-h-[74%] overflow-y-auto overscroll-contain rounded-3xl border-2 border-pink-200 bg-white/95 p-2.5 shadow-[0_18px_32px_-16px_rgba(15,23,42,0.65)] backdrop-blur"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13.5px] font-black leading-none text-slate-900">🎤 어디로 갈까요?</p>
+                  <button
+                    type="button"
+                    data-testid="town-voice-panel-close"
+                    aria-label="닫기"
+                    onClick={() => {
+                      sfx("tap");
+                      setVoicePhase("idle");
+                    }}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-slate-200 bg-white text-[12px] font-black text-slate-500 active:scale-95"
+                  >
+                    ✕
+                  </button>
+                </div>
+                {voicePanelNote ? (
+                  <p data-testid="town-voice-panel-note" className="mt-1.5 break-keep rounded-xl bg-amber-50 px-2 py-1 text-[11.5px] font-black leading-snug text-amber-800">
+                    {voicePanelNote}
+                  </p>
+                ) : null}
+                <form
+                  data-testid="town-voice-form"
+                  className="mt-1.5 flex items-center gap-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const v = voiceInput.trim();
+                    if (!v) return;
+                    runVoiceCommand(v);
+                  }}
+                >
+                  <input
+                    data-testid="town-voice-input"
+                    value={voiceInput}
+                    onChange={(e) => setVoiceInput(e.target.value)}
+                    placeholder="예: 서울 카페 가자"
+                    aria-label="말 대신 직접 입력"
+                    className="min-h-[42px] min-w-0 flex-1 rounded-xl border-2 border-slate-200 px-2.5 text-[13px] font-bold text-slate-800 outline-none focus:border-pink-300"
+                  />
+                  <button
+                    type="submit"
+                    data-testid="town-voice-submit"
+                    className="min-h-[42px] shrink-0 rounded-xl bg-pink-500 px-3 text-[13px] font-black text-white active:scale-95"
+                  >
+                    가자!
+                  </button>
+                </form>
+                <div data-testid="town-voice-chips" className="mt-1.5 flex flex-wrap gap-1">
+                  {[{ id: "iksun", name: "익선동", label: "🏘️ 익선동" }, { id: "hongdae", name: "홍대", label: "🎸 홍대" }].map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      data-testid={`town-voice-chip-district-${d.id}`}
+                      onClick={() => runVoiceCommand(`${d.name} 가자`)}
+                      className="rounded-full border-2 border-sky-200 bg-sky-50 px-2 py-1 text-[11.5px] font-black leading-none text-sky-900 active:scale-95"
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                  {VOICE_PLACES.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      data-testid={`town-voice-chip-${p.id}`}
+                      onClick={() => runVoiceCommand(`${p.name} 가자`)}
+                      className="rounded-full border-2 border-pink-100 bg-pink-50 px-2 py-1 text-[11.5px] font-black leading-none text-pink-900 active:scale-95"
+                    >
+                      {p.emoji} {p.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 break-keep text-center text-[10.5px] font-bold leading-snug text-slate-500">
+                  마이크가 안 되면 여기서 골라도 돼요 · 무료 · 이 기기에만 저장
+                </p>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
