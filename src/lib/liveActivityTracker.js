@@ -35,6 +35,17 @@
  * 유입 꼬리표 (?from= / ?ref=)
  *  · QR·링크 주소의 꼬리표를 fromTag.js 로 읽어 90일 기억하고, 활동 문서에도 from 필드로 남긴다.
  *
+ * 2027-01-02 추가 — 익명 방문자 ID vid · 재방문(D1+) returning · is_internal (배틀링고·읽기클릭과 같은 규칙)
+ *  · vid(localStorage bl_vid): 이 브라우저에 한 번만 무작위로 만드는 'v' + 16진수 20자리. 하루가 지나도 유지 →
+ *    재방문률(D1·누적 2일+)을 셀 수 있다. 이름·이메일·IP 와는 연결되지 않는다. 모든 live_activity 문서에 붙는다.
+ *  · returning(boolean, visit 문서에만): 이 브라우저가 오늘(KST) 이전 날에 이미 방문했으면 true.
+ *    방문 날짜는 localStorage bl_vdays 에 최근 30일만 기억하고, visit 전송이 성공(HTTP 200)했을 때 오늘 날짜를 기록한다.
+ *  · is_internal(boolean, 모든 문서): 운영진·검수·로봇 → 관제탑 실사용 집계에서 뺀다.
+ *    ?internal=1 (localStorage bl_internal='1' 로 기억) · navigator.webdriver(Playwright 등) · Headless UA · bl_internal='1'.
+ *    이제 자동화·검수 세션도 버리지 않고 is_internal:true 로 남긴다(예전에는 아예 보내지 않았다).
+ *  · 하드 제외(요청·문서 0건, 예전 그대로): ?qa=1·?e2e=1·?robot=1·?me=1·?exclude=1 · bmn_exclude_visit=1 · localhost
+ *  · IP·이름·이메일 저장 0 — 브라우저가 스스로 알려 주는 무작위 값만 쓴다.
+ *
  * 사용법 (main.jsx)
  *   import { installLiveActivity } from './lib/liveActivityTracker';
  *   installLiveActivity({ site: 'younggo', playRoutes: [/^\/game\//], completeRoutes: [/\/result/] });
@@ -55,11 +66,16 @@ const SID_KEY = 'bmn_act_sid_v1';
 const DONE_KEY = 'bmn_act_done_v1';
 const COUNT_KEY = 'bmn_act_count_v1';
 const SRC_KEY = 'bmn_src_v1'; // 유입 경로 꼬리표(?from=/?utm_source=) — 탭(세션) 첫 진입 1회 기억
+const VID_KEY = 'bl_vid'; // 익명 방문자 ID (브라우저에 1번 생성 · 하루 지나도 유지) — 배틀링고·읽기클릭과 같은 키·같은 형식
+const VDAYS_KEY = 'bl_vdays'; // 이 브라우저가 visit 를 보낸 KST 날짜 목록(최근 30일) — 재방문(D1+) 판정용
+const INTERNAL_KEY = 'bl_internal'; // '1' 이면 이 브라우저는 운영진·검수·로봇 (관제탑 실사용 집계에서 제외)
+const MAX_VISIT_DAYS = 30;
 const MAX_EVENTS_PER_SESSION = 20;
 const EXCLUDE_KEY = 'bmn_exclude_visit';
 const EXCLUDE_UA_RE = /HeadlessChrome|Playwright|Puppeteer|bot|crawler|spider/i;
 const EXCLUDE_URL_RE = /(?:^|[?&#])(?:qa|e2e|robot|exclude|me)=1(?:&|$)/i;
 const OPT_OUT_URL_RE = /(?:^|[?&#])(?:exclude|me)=1(?:&|$)/i;
+const INTERNAL_URL_RE = /(?:^|[?&#])internal=1(?:&|$)/i;
 const BASE_PATH_RE = /^\/(?:battlelingo-app|speak-young-go|korean-click-flow|younggo-academy|playon-3d)(?=\/|$)/i;
 const EVENTS = ['visit', 'game_start', 'game_complete', 'login_click', 'install_click', 'leave'];
 const LOGIN_RE = /(로그인|log\s?in|sign\s?in)/i;
@@ -78,16 +94,24 @@ function isLocal() {
   return h === 'localhost' || h === '127.0.0.1' || h === '' || h.endsWith('.local');
 }
 
+function urlFlagStr() {
+  try {
+    return typeof location !== 'undefined' ? `${location.search || ''}&${location.hash || ''}` : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 /**
- * QA 로봇·헤드리스 브라우저·자동화 실행이면 true — 활동 추적에서 제외한다.
+ * 하드 제외 — 요청·문서 0건: ?qa=1·e2e=1·robot=1·exclude=1·me=1 · bmn_exclude_visit=1 · localhost
  * (siteVisitCounter.js / appInstallCounter.js 의 isAutomatedOrExcluded 와 같은 규칙)
  */
-export function isAutomatedOrExcluded() {
+export function isOptOutOrExcluded() {
   // 주소 플래그(특히 ?me=1/?exclude=1 옵트아웃 저장)는 다른 조건보다 먼저 확인한다 —
   // 자동화 브라우저 등으로 열어도 옵트아웃 저장은 그대로 남게 한다.
   if (typeof location !== 'undefined') {
     try {
-      const url = `${location.search || ''}&${location.hash || ''}`;
+      const url = urlFlagStr();
       if (EXCLUDE_URL_RE.test(url)) {
         if (OPT_OUT_URL_RE.test(url)) {
           try {
@@ -106,6 +130,33 @@ export function isAutomatedOrExcluded() {
     const h = location.hostname || '';
     if (h === 'localhost' || h === '127.0.0.1') return true;
   }
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(EXCLUDE_KEY) === '1') return true;
+  } catch (e) {
+    /* 저장소가 막힌 브라우저는 무시 */
+  }
+  return false;
+}
+
+/**
+ * 운영진·검수·로봇 — 버리지 않고 is_internal:true 로 남긴다(관제탑 실사용 집계에서 뺀다).
+ *  ?internal=1 (이 브라우저를 기억 · localStorage bl_internal='1') · navigator.webdriver(Playwright 등) · Headless UA · bl_internal='1'
+ */
+export function isInternalVisitor() {
+  if (typeof location !== 'undefined') {
+    try {
+      if (INTERNAL_URL_RE.test(urlFlagStr())) {
+        try {
+          localStorage.setItem(INTERNAL_KEY, '1');
+        } catch (e) {
+          /* 무시 */
+        }
+        return true;
+      }
+    } catch (e) {
+      /* 무시 */
+    }
+  }
   if (typeof navigator !== 'undefined') {
     try {
       if (navigator.webdriver === true) return true;
@@ -115,11 +166,20 @@ export function isAutomatedOrExcluded() {
     }
   }
   try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem(EXCLUDE_KEY) === '1') return true;
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(INTERNAL_KEY) === '1') return true;
   } catch (e) {
-    /* 저장소가 막힌 브라우저는 무시 */
+    /* 무시 */
   }
   return false;
+}
+
+/**
+ * 예전 이름(호환) — 자동화·헤드리스·QA·옵트아웃이면 true.
+ * (2027-01-02 부터 활동 추적은 하드 제외만 isOptOutOrExcluded() 로 정하고,
+ *  운영진·검수·로봇은 isInternalVisitor() 로 is_internal:true 를 붙여 남긴다.)
+ */
+export function isAutomatedOrExcluded() {
+  return isOptOutOrExcluded() || isInternalVisitor();
 }
 
 /** 한국 날짜 YYYY-MM-DD (KST) */
@@ -198,16 +258,67 @@ export function captureSrc() {
   return v;
 }
 
-function newSid() {
-  let rand = '';
+function randHex(n) {
   try {
-    const buf = new Uint8Array(10);
+    const buf = new Uint8Array(n);
     (window.crypto || window.msCrypto).getRandomValues(buf);
-    rand = Array.prototype.map.call(buf, (b) => ('0' + b.toString(16)).slice(-2)).join('');
+    return Array.prototype.map.call(buf, (b) => ('0' + b.toString(16)).slice(-2)).join('');
   } catch (e) {
-    rand = Math.random().toString(16).slice(2, 12) + Math.random().toString(16).slice(2, 12);
+    let s = '';
+    for (let i = 0; i < n * 2; i += 1) s += Math.floor(Math.random() * 16).toString(16);
+    return s;
   }
-  return 's' + rand;
+}
+
+/** 이 브라우저의 익명 방문자 ID(localStorage bl_vid) — 한 번 만들면 하루가 지나도 유지된다. 배틀링고·읽기클릭과 같은 형식('v'+16진수 20자리) */
+export function getVid() {
+  try {
+    const saved = localStorage.getItem(VID_KEY);
+    if (saved && /^[a-z0-9]{6,32}$/.test(saved)) return saved;
+  } catch (e) {
+    /* 무시 */
+  }
+  const vid = 'v' + randHex(10);
+  try {
+    localStorage.setItem(VID_KEY, vid);
+  } catch (e) {
+    /* 무시 */
+  }
+  return vid;
+}
+
+/** 이 브라우저가 visit 를 보낸 KST 날짜 목록(최근 30일) */
+export function visitDays() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(VDAYS_KEY) || '[]');
+    return Array.isArray(arr) ? arr.filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+/** 오늘(KST) 이전 날에 이미 방문했으면 true — 재방문(D1+) */
+export function isReturningToday(day) {
+  const d = day || kstDay();
+  const days = visitDays();
+  for (let i = 0; i < days.length; i += 1) if (days[i] !== d) return true;
+  return false;
+}
+
+/** 오늘 방문한 날짜를 기억한다(최근 30일) */
+function markVisitedDay(day) {
+  const d = day || kstDay();
+  const days = visitDays().filter((x) => x !== d);
+  days.push(d);
+  try {
+    localStorage.setItem(VDAYS_KEY, JSON.stringify(days.slice(-MAX_VISIT_DAYS)));
+  } catch (e) {
+    /* 무시 */
+  }
+}
+
+function newSid() {
+  return 's' + randHex(10);
 }
 
 /** 이 탭(세션)의 익명 세션 ID — sessionStorage 에만 둔다. 탭을 닫으면 사라진다. */
@@ -345,6 +456,7 @@ async function send(event, route) {
   const base = `projects/${FB.projectId}/databases/(default)/documents`;
   const docName = `${base}/${COLLECTION}/${docId}`;
   const from = captureFrom(site);
+  const returning = event === 'visit' ? isReturningToday(day) : false;
   const fields = {
     site: { stringValue: site },
     event: { stringValue: event },
@@ -354,7 +466,10 @@ async function send(event, route) {
     day: { stringValue: day },
     siteDay: { stringValue: `${site}|${day}` },
     bucket: { stringValue: `${site}|${day}|${event}` },
+    vid: { stringValue: getVid() },
+    is_internal: { booleanValue: isInternalVisitor() },
   };
+  if (event === 'visit') fields.returning = { booleanValue: returning };
   if (from) fields.from = { stringValue: from };
   const tz = visitorTz();
   const lang = visitorLang();
@@ -378,7 +493,10 @@ async function send(event, route) {
       body: JSON.stringify(body),
       keepalive: true,
     });
-    if (res.ok) return { ok: true, id: docId };
+    if (res.ok) {
+      if (event === 'visit') markVisitedDay(day); // 오늘 방문 날짜를 기억 → 내일부터 returning:true
+      return { ok: true, id: docId };
+    }
     if (res.status === 401 || res.status === 403) {
       tokenCache = null;
       tokenExpiry = 0;
@@ -404,7 +522,7 @@ export function trackLiveActivity(event, route) {
   if (EVENTS.indexOf(event) === -1) return Promise.resolve({ ok: false, error: 'bad-event' });
   if (typeof window === 'undefined' || !cfg || !cfg.site) return Promise.resolve({ ok: false, skipped: 'no-config' });
   if (isLocal()) return Promise.resolve({ ok: false, skipped: 'local' });
-  if (isAutomatedOrExcluded()) return Promise.resolve({ ok: false, skipped: 'automated' });
+  if (isOptOutOrExcluded()) return Promise.resolve({ ok: false, skipped: 'excluded' });
   const r = normalizeRoute(route == null ? currentRoute() : route);
   const perRoute = event === 'game_start' || event === 'game_complete';
   const key = perRoute ? `${event}|${r}` : event;
@@ -477,19 +595,21 @@ export function installLiveActivity(opts = {}) {
     completeRoutes: opts.completeRoutes || [],
     delayMs: opts.delayMs == null ? 1400 : opts.delayMs,
   };
-  const excluded = isAutomatedOrExcluded(); // QA 로봇·헤드리스·자동화(+ ?me=1/?exclude=1 옵트아웃)
-  window.__bmnLiveActivity = { site: cfg.site, excluded };
+  const excluded = isOptOutOrExcluded(); // ?qa=1·e2e=1·robot=1·me=1·exclude=1 옵트아웃·localhost 만 하드 제외
+  const internal = excluded ? false : isInternalVisitor(); // 운영진·검수·로봇은 is_internal:true 로 남긴다
+  window.__bmnLiveActivity = { site: cfg.site, excluded, internal };
   window.bmnLiveActivity = {
     site: cfg.site,
     excluded,
+    internal,
     from: captureFrom(cfg.site),
     tz: visitorTz(),
     lang: visitorLang(),
     src: captureSrc(),
     route: currentRoute,
-    track: (event, route) => (excluded ? Promise.resolve({ ok: false, skipped: 'automated' }) : trackLiveActivity(event, route)),
+    track: (event, route) => (excluded ? Promise.resolve({ ok: false, skipped: 'excluded' }) : trackLiveActivity(event, route)),
   };
-  if (excluded) return; // 자동화·옵트아웃 기기는 여기서 끝 — 리스너·타이머·요청 0
+  if (excluded) return; // 옵트아웃 기기·QA 주소(?qa=1 등)는 여기서 끝 — 리스너·타이머·요청 0
 
   lastRoute = currentRoute();
 
