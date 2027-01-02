@@ -1265,4 +1265,22 @@ console.log("== 34) 🧠 미니 서울 v2.3.0 회귀 테스트(오답 맞춤 학
   }
 }
 
+console.log("== 35) 🚶 미니 서울 v2.3.1 회귀 테스트(바닥 터치 이동 Tap-to-Walk · 분수대·나무 아바타 가림 수리 · 가림 예약 칸 · SW v2.3.1)");
+{
+  // 2027-01-02 신규 — v2.3.1: 바닥 톡 → BFS 경로 보행(townTap.js planTownTapWalk) · 막힌 곳은 반경 7 안 가장 가까운 설 수 있는 칸으로 스냅 · 도착지 파스텔 리플
+  //                  · 조이스틱·🎤 가자!·문 입장 즉시 취소 · 분수대·나무 실루엣을 몸 크기만큼 부풀린 가림 예약 칸(TOWN_OCCLUDER_BLOCKS) → 물동이 옆에서 몸이 가려지던 자리 막음 · ₩0
+  const run = spawnSync(process.execPath, ['qa-gate/mini-seoul-v231-tests.mjs'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  const out = `${run.stdout || ''}${run.stderr || ''}`.trim();
+  if (run.status === 0) {
+    const last = out.split('\n').filter((l) => /회귀 테스트:/.test(l)).pop() || '통과';
+    console.log(`   ${last.replace(/^🚶 /, '')}`);
+  } else {
+    const lines = out.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 8);
+    r.fail('미니 서울 v2.3.1 바닥 터치 이동·분수대 가림 수리', `회귀 테스트 실패 — ${lines.join(' / ') || 'mini-seoul-v231-tests.mjs 확인'}`);
+  }
+}
+
 reportAndExit(r, { title: '말문클릭(korean-click-flow) 배포 전 차단기' });

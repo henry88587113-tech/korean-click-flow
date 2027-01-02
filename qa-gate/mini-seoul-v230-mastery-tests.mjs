@@ -389,7 +389,8 @@ const step = (records, id, opts = {}) => M.applyAttempt(records, { id, shopId: o
 /* ⑧ 보존 · SW v2.3.0 */
 {
   const SW = read("public/sw.js");
-  ok("⑧ SW 캐시 malmunclick-v2.3.0", SW.includes("const CACHE = 'malmunclick-v2.3.0';"));
+  // v2.3.1 에서 캐시 이름만 malmunclick-v2.3.1 로 올라간다(v2.3.0 기능은 그대로) — v2.3.x 를 허용한다
+  ok("⑧ SW 캐시 malmunclick-v2.3.x (v2.3.0 기능 포함 · 현재 v2.3.1)", /const CACHE = 'malmunclick-v2\.3\.\d+';/.test(SW));
   ok("⑧ SW v2.3.0 변경 주석 — kcf_town_mastery_v1 · +10🍚 · +6🍚 · +3🍚 · 연습 0🍚 · 🎓 · 🎲 Lv.2 랜덤 변형 · malmunclick-v2.3.0", SW.includes("(v2.3.0)") && SW.includes("kcf_town_mastery_v1") && SW.includes("+10🍚") && SW.includes("+6🍚") && SW.includes("+3🍚") && SW.includes("연습 0🍚") && SW.includes("Lv.2 랜덤") && SW.includes("malmunclick-v2.3.0"));
   ok("⑧ SW 이전 버전 주석 보존 — (v2.2.2)(v2.2.1)(v2.2.0)(v2.1.0)(v2.0.0)", ["(v2.2.2)", "(v2.2.1)", "(v2.2.0)", "(v2.1.0)", "(v2.0.0)"].every((v) => SW.includes(v)));
   ok("⑧ v2.2.0 듣기(TTS) 수리 그대로 — town.js TOWN_TTS_DELAY_MS 70 · __townLastUtterance · resume", src("lib/town.js").includes("const TOWN_TTS_DELAY_MS = 70;") && src("lib/town.js").includes("window.__townLastUtterance = u;") && src("lib/town.js").includes("synth.resume()"));

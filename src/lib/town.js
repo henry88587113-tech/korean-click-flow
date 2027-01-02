@@ -4,12 +4,17 @@
 // · 100% 무료 · 서버 호출 0 · 유료 API 0 — 모든 상태는 기존 localStorage(kcf_miniroom_v1)에만 저장된다.
 // · 브라우저 전역은 함수 안에서만 쓰고, 순수 함수는 Node 테스트에서 그대로 import 한다.
 
-import { TOWN_PORTALS, TOWN_BOUNDS } from '../data/townData.js';
+import { TOWN_PORTALS, TOWN_BOUNDS, TOWN_OCCLUDERS } from '../data/townData.js';
 
 export const TOWN_SPEED = 14; // 지도 % / 초 — v1.1.98 작아진 캐릭터(몸 길이 ~4.6%)에 맞춘 자연스러운 걸음(약 3몸 길이/초)
 export const MINIROOM_DOOR_SPEED = 20; // 내 방 % / 초 — 조이스틱·방향키 걷기 속도(아장아박 자연스럽게)
 export const TOWN_ASPECT = 768 / 1024; // 지도 가로/세로 비율 (가로 % 를 세로 % 와 같은 자로 재려고 곱한다)
 export const TOWN_Z_BASE = 100; // 깊이 z-index 기준값 — z = TOWN_Z_BASE + y*10 (아래=가까울수록 위에 그려진다)
+
+const fx2 = (n) => Math.round(n * 100) / 100;
+const fx3 = (n) => Math.round(n * 1000) / 1000;
+function round2(n) { return fx2(n); }
+function round3(n) { return fx3(n); }
 
 // ── 원근 스케일 — 위(학교)는 작고 아래(내 집)는 크다 ────────────────────
 //   · 키 = 지도 높이 대비 % (v2.0.0 확대 5.8% ~ 7.7%) → 건물에 그려진 문 높이의 ~100~145% 수준(아기자기한 아바타)
@@ -48,6 +53,60 @@ export function townZFor(y) {
 //   · circle : 중심 x,y 와 반지름 r (세로 % 자 · 가로는 TOWN_ASPECT 로 보정해 잰다)
 //   · margin : 캐릭터 반폭 보정(세로 % 자) — 벽에 몸이 살짝 겹치지 않게 부풀린다
 export const TOWN_CHAR_MARGIN = 0.6;
+
+// 🛠️ v2.3.1 — 오클루더(분수대·나무) '가림 예약 칸'
+//   · 아바타 스프라이트 프레임(128×184px) 중 실제 몸(불투명 픽셀)은 가로 16~111px(≈72% · 좌우 36%씩) · 세로 4~183px(≈98%)
+//   · 발끝이 y 일 때 몸 상자 = x ± (0.36 × townCharWidthPct(y)) · y-0.98h ~ y
+//   · 발끝 y < 오클루더 baseY 이면 오클루더(z = townZFor(baseY))가 아바타(z = townZFor(y))보다 위에 그려진다
+//     → 그때 몸 상자가 solid 실루엣과 1픽션이라도 겹치면 몸이 가려진다(실폰 스크린샷: 분수대 옆에서 머리카락 꼭대기만 보임)
+//     → 그래서 실루엣을 몸 크기만큼 부풀린 상자를 충돌 블록으로 넣어, 아바타가 가려지는 자리에는 아예 설 수 없게 한다
+//   · 상자 범위 계산은 범위 안에서 가장 큰 몸(아래쪽일수록 크다) 기준 — 실제 가려지는 자리를 모두 덮는 보수적 상자다
+export const TOWN_BODY_W_RATIO = 0.72; // 스프라이트 프레임 가로 중 몸(불투명 픽셀) 비율
+
+export function townCharBodyBox(x, y) {
+  const yy = Number.isFinite(Number(y)) ? Number(y) : 60;
+  const half = (townCharWidthPct(yy) * TOWN_BODY_W_RATIO) / 2;
+  const height = townCharHeightPct(yy) * 0.98;
+  return { x1: round2(x - half), x2: round2(x + half), y1: round2(yy - height), y2: round2(yy) };
+}
+
+export function townOccluderReserve(occluders = TOWN_OCCLUDERS) {
+  const out = [];
+  for (const o of occluders || []) {
+    if (!o || !Number.isFinite(Number(o.baseY))) continue;
+    const baseY = Number(o.baseY);
+    const rects = Array.isArray(o.solid) && o.solid.length
+      ? o.solid
+      : [o.box && { x1: o.box.left, y1: o.box.top, x2: o.box.left + o.box.w, y2: o.box.top + o.box.h }].filter(Boolean);
+    rects.forEach((r, i) => {
+      if (!r) return;
+      const ry1 = Number(r.y1);
+      const ry2 = Number(r.y2);
+      const rx1 = Number(r.x1);
+      const rx2 = Number(r.x2);
+      if (![ry1, ry2, rx1, rx2].every(Number.isFinite) || ry1 >= baseY) return;
+      // 이 실루엣에 몸이 닿을 수 있는 발끝 y 구간(ry1 ~ baseY)에서 가장 큰 몸 폭·키
+      let half = 0;
+      for (let yy = Math.max(0, ry1); yy <= baseY + 0.001; yy += 1) {
+        half = Math.max(half, (townCharWidthPct(yy) * TOWN_BODY_W_RATIO) / 2);
+      }
+      const maxHeight = townCharHeightPct(Math.min(baseY, 92)) * 0.98;
+      out.push({
+        id: `occl-${o.id}-${i + 1}`,
+        kind: 'rect',
+        occluder: o.id,
+        x1: round2(rx1 - half),
+        y1: round2(ry1),
+        x2: round2(rx2 + half),
+        y2: round2(Math.min(baseY, ry2 + maxHeight)),
+      });
+    });
+  }
+  return out;
+}
+
+export const TOWN_OCCLUDER_BLOCKS = townOccluderReserve(TOWN_OCCLUDERS);
+
 export const TOWN_BLOCKS = [
   // 건물 6곳 — 문 앞(트리거)까지는 다가갈 수 있고, 건물 안쪽(위)으로는 못 올라간다
   { id: 'school', kind: 'rect', x1: 26, y1: 0, x2: 62, y2: 33.2 },
@@ -72,6 +131,9 @@ export const TOWN_BLOCKS = [
   { id: 'tree-home-trunk', kind: 'circle', x: 78.5, y: 89.4, r: 1.5 },
   { id: 'bench-plaza', kind: 'rect', x1: 55.5, y1: 37.5, x2: 65, y2: 42.5 },
   { id: 'bench-bank', kind: 'rect', x1: 80.5, y1: 70, x2: 93, y2: 76.5 },
+  // 🛠️ v2.3.1 오클루더(분수대·집 앞 벚꽃나무) 가림 예약 칸 — 아바타 몸이 오클루더 그림에 가려지는 자리 금지
+  //   · 홍대·남산·경복궁에는 오클루더가 없다(각 구역 블록 HONGDAE_/NAMSAN_/GYEONGBOK_BLOCKS 는 그대로)
+  ...TOWN_OCCLUDER_BLOCKS,
 ];
 
 // 🚇 v2.0.0 홍대 동네 — 같은 지도(768×1024 · 3:4) 기준 충돌 블록
@@ -124,11 +186,6 @@ export const GYEONGBOK_BLOCKS = [
   { id: 'gb-tree-bottom-l', kind: 'circle', x: 5, y: 79, r: 3.2 },
   { id: 'gb-pine-bottom-l', kind: 'circle', x: 14, y: 87, r: 2.2 },
 ];
-
-const fx2 = (n) => Math.round(n * 100) / 100;
-const fx3 = (n) => Math.round(n * 1000) / 1000;
-function round2(n) { return fx2(n); }
-function round3(n) { return fx3(n); }
 
 export function pointBlocked(x, y, blocks = TOWN_BLOCKS, margin = 0) {
   const px = Number(x);

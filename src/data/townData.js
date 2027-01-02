@@ -86,9 +86,30 @@ export const TOWN_PORTAL_MAP = Object.fromEntries(TOWN_PORTALS.map((p) => [p.id,
 //   · box    : 지도(768×1024) 기준 위치 % — 원본 지도와 같은 자리에 겹쳐 둔다
 //   · baseY  : 이 소품의 발밑(지도 높이 %) — 캐릭터가 이보다 위(y가 작음)면 소품이 캐릭터를 가린다
 //   · town-map.png 위에 같은 그림을 한 겹 더 얹는 방식이라 이음새가 보이지 않는다.
+//   🛠️ v2.3.1 — solid: PNG 알파(불투명 픽셀)에서 잰 실루엣 상자(지도 %, x=무대 가로 % · y=무대 세로 %)
+//     · 실폰 스크린샷 버그: 분수대 오른쪽 물동이 테두리 옆(x 59 · y 53)에 서면 zIndex 가 분수대(53.6)보다 작아
+//       물동이 그림이 아바타 몸을 통째로 덮고 머리카락 꼭대기만 보였다(충돌 타원 rx 9 가 실제 물동이 rx 10 보다 좁았기 때문).
+//     · 이제 town.js 가 solid 실루엣 + 아바타 몸 크기만큼 부풀린 '가림 예약 칸'을 충돌 블록으로 추가한다 → 몸이 닿을 수 없다
+//     · solid 상자들은 town-fg-*.png 의 알파>40 픽셀을 모두 덮는다(qa-gate/mini-seoul-v231-tests.mjs 가 PNG 픽셀로 검증)
+//       · fountain: 물줄기 꼭대기 → 물동이 윗둘레 → 물동이 본체 (실루엣 x 41.0~60.9 · y 42.1~54.2)
+//       · tree-home: 벚꽃 잎(수관) → 줄기 (실루엣 x 70.1~86.4 · y 79.7~91.4)
 export const TOWN_OCCLUDERS = [
-  { id: 'fountain', img: 'town-fg-fountain.png', box: { left: 40, top: 41, w: 22, h: 14 }, baseY: 53.6 },
-  { id: 'tree-home', img: 'town-fg-tree.png', box: { left: 68, top: 78, w: 22, h: 14 }, baseY: 91.2 },
+  {
+    id: 'fountain', img: 'town-fg-fountain.png', box: { left: 40, top: 41, w: 22, h: 14 }, baseY: 53.6,
+    solid: [
+      { x1: 47.0, y1: 42.0, x2: 55.0, y2: 44.9 }, // 물줄기 꼭대기(가느다란 기둥)
+      { x1: 46.0, y1: 44.6, x2: 55.8, y2: 46.7 }, // 물줄기 아래(둥근 어깨)
+      { x1: 42.0, y1: 46.6, x2: 59.8, y2: 48.4 }, // 물동이 윗둘레
+      { x1: 40.9, y1: 47.9, x2: 61.0, y2: 54.3 }, // 물동이 본체(가장 넓은 부분)
+    ],
+  },
+  {
+    id: 'tree-home', img: 'town-fg-tree.png', box: { left: 68, top: 78, w: 22, h: 14 }, baseY: 91.2,
+    solid: [
+      { x1: 69.9, y1: 79.6, x2: 86.5, y2: 87.9 }, // 벚꽃 잎(둥근 수관)
+      { x1: 76.7, y1: 87.5, x2: 82.5, y2: 91.5 }, // 줄기
+    ],
+  },
 ];
 
 // 🎤 성공 +15🍚 · 아쉬움 -5🍚 (쌀알은 0 아래로 내려가지 않는다)

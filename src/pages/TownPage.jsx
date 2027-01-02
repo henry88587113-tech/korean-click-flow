@@ -67,7 +67,6 @@ import {
   HONGDAE_BLOCKS,
   NAMSAN_BLOCKS,
   GYEONGBOK_BLOCKS,
-  clampTownPos,
   combineVector,
   nearestPortal,
   resolveTownMove,
@@ -86,11 +85,15 @@ import {
   parseTownVoiceCommand,
   rewardVoiceNav,
 } from "@/lib/townVoiceNav";
+// 👆 v2.3.1 바닥 터치 이동(Tap-to-Walk) — 톡 친 자리로 BFS 경로 · 막힌 곳은 가까운 설 수 있는 칸으로 스냅 (₩0 · 서버 0)
+import { planTownTapWalk } from "@/lib/townTap";
 import { applyShadowScale, applySpriteFrame, dirFromVector, walkColAt } from "@/lib/walkSprite";
 import { celebrateMiniroomLevelUp, celebrateMiniroomQuiz } from "@/lib/confetti";
 import { isMiniroomSoundOn, playSfx, setMiniroomSoundOn } from "@/lib/miniroomSfx";
 
 // 🏙️ 미니 서울 (Mini Seoul) (v1.3.2 · 2027-01-02) — ZEP 스타일 파스텔 픽셀 마을 #/town
+//   · v2.3.1 👆 바닥 터치 이동(Tap-to-Walk) — 바닥을 톡 치면 그 자리까지 BFS 경로(건물을 피해 꺾어서)로 쪼르르 걷는다 · 막힌 곳(물·잔디·벽)은 가까운 설 수 있는 칸으로 스냅 · 도착지에 파스텔 물결 리플 · 조이스틱/🎤 가자! 를 쓰면 즉시 취소
+//   · v2.3.1 🛠️ 분수대 아바타 가림 수리 — 분수대·나무 실루엣을 몸 크기만큼 부풀린 '가림 예약 칸'(town.js TOWN_OCCLUDER_BLOCKS)을 충돌에 추가 → 물동이 옆에서 몸이 통째로 가려지던 자리(머리카락만 보임)에 설 수 없다
 //   · v1.3.2 🔍 실내 7곳 자유 탐험 + 질문 탭 확장 — 접으면 그림 위 반짝이는 물건·시설 핫스팟(공통 TownExploreOverlay)으로 가격·문장을 배우고
 //     (+5🍚 하루 1번 · 연습 무제한), 펼치면 질문 칩을 좌우로 스와이프해 6~8개 중에 고른다 · 상단 바를 흐름(relative)으로 옮겨 접기/펼치기 어느 상태에서도 안 잘린다
 //   · v1.3.2 🏦 은행 [말하기 미션 | 내 통장] · 🏫 학교 [말하기 미션 | 학습 게임] 탭 + 교실 그림(full-school.jpg · 코드 드로잉 ₩0)
@@ -136,9 +139,16 @@ const TOWN_CSS = `
 /* v1.3.0 🐶 강아지 인사 「멍! 💛」 팝업 */
 @keyframes kcfPetPop { 0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; } 18% { transform: translate(-50%, -8px) scale(1.12); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(-50%, -30px) scale(1); opacity: 0; } }
 .kcf-pet-pop { position: absolute; left: 50%; top: -10px; transform: translate(-50%, 0); padding: 1px 8px; border-radius: 9999px; border: 2px solid #f9a8d4; background: #fff; color: #be185d; font-size: 11px; font-weight: 900; line-height: 1.4; white-space: nowrap; pointer-events: none; animation: kcfPetPop 1.05s ease-out forwards; z-index: 5; }
+/* 👆 v2.3.1 바닥 터치 목적지 리플 — 톡 친 바닥에 파스텔 물결 링 + 반짝 점(초1·70대도 "아, 여기로 걸어가는구나!" 바로 안다) */
+@keyframes kcfTapRipple { 0% { transform: translate(-50%, -50%) scale(0.42); opacity: 0.95; } 70% { opacity: 0.7; } 100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; } }
+@keyframes kcfTapDot { 0%, 100% { transform: translate(-50%, -50%) scale(0.86); opacity: 0.95; } 50% { transform: translate(-50%, -50%) scale(1.16); opacity: 0.75; } }
+.kcf-tap-ripple { aspect-ratio: 1 / 1; pointer-events: none; }
+.kcf-tap-ripple-ring { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; border-radius: 9999px; border: 2px solid rgba(244, 114, 182, 0.9); background: radial-gradient(circle at center, rgba(255, 255, 255, 0.92) 0%, rgba(253, 186, 222, 0.6) 44%, rgba(251, 207, 232, 0) 72%); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); animation: kcfTapRipple 0.95s ease-out infinite; }
+.kcf-tap-ripple-dot { position: absolute; left: 50%; top: 50%; width: 32%; height: 32%; border-radius: 9999px; background: radial-gradient(circle, #fdf2f8 0%, #f9a8d4 68%, rgba(249, 168, 212, 0) 100%); animation: kcfTapDot 0.85s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-master-pop, .kcf-town-pulse, .kcf-town-door-leak, .kcf-pet-pop { animation: none !important; }
+  .kcf-mr-breathe, .kcf-mr-walk, .kcf-mr-wiggle, .kcf-mr-jump, .kcf-mr-puff, .kcf-mr-pop, .kcf-master-pop, .kcf-town-pulse, .kcf-town-door-leak, .kcf-pet-pop, .kcf-tap-ripple-ring, .kcf-tap-ripple-dot { animation: none !important; }
   .kcf-mr-puff { display: none !important; }
+  .kcf-tap-ripple-ring { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
 }
 /* v1.2.0 — 짧은 폰 화면(360×640 · 390×700)에서도 하단 UI가 중앙 캐릭터·바리스타를 덮지 않게 여백·패딩 컴팩트 조정 */
 @media (max-height: 720px) {
@@ -195,7 +205,9 @@ export default function TownPage() {
   const [districtNotice, setDistrictNotice] = useState("");
   const [insideId, setInsideId] = useState(null);
   const [hintSeen, setHintSeen] = useState(false);
-  const [posState, setPosState] = useState({ ...TOWN_SPAWN });
+  // 🛠️ v2.3.1 — 지난번에 다녀간 구역(localStorage kcf_town_district_v1)으로 바로 열면 그 구역 스폰에서 시작한다
+  //   (v2.3.0까지는 늘 익선동 스폰 (45,92) 에서 시작해, 홍대·남산·경복궁 지도에서는 건물 안·엉뚱한 자리에 섰다)
+  const [posState, setPosState] = useState(() => ({ ...districtData(district).spawn }));
   const [walking, setWalking] = useState(false);
   const [facing, setFacing] = useState(1);
   const [arriveKey, setArriveKey] = useState(0);
@@ -224,6 +236,9 @@ export default function TownPage() {
   const [voiceArriveKey, setVoiceArriveKey] = useState(0); // 도착 신호
   // 🔊 v2.2.0 듣기(TTS) 안내 토스트 — 기기에 한국어 음성이 없거나 speechSynthesis 가 실패하면 잠깐 뜬다
   const [ttsNotice, setTtsNotice] = useState("");
+  // 👆 v2.3.1 바닥 터치 이동 — 도착지 좌표(리플 표시용) · 못 가는 곳을 톡 쳤을 때의 안내 말풍선
+  const [tapTarget, setTapTarget] = useState(null); // { x, y } 걷는 중인 목적지(지도 %)
+  const [tapNotice, setTapNotice] = useState(""); // "거기에는 못 가요!" 등 잠깐 뜨는 안내
   // 🐶 v1.3.0 지금 따라다니는 강아지(동행 중) — state 가 바뀔 때마다 다시 계산
   const activePetId = state && state.activePet && Array.isArray(state.pets) && state.pets.includes(state.activePet) ? state.activePet : null;
   const activePetDef = activePetId ? MINIROOM_PET_MAP[activePetId] || null : null;
@@ -236,9 +251,13 @@ export default function TownPage() {
   const walkStartRef = useRef(0);
   const doorFxRef = useRef(null);
   doorFxRef.current = doorFx;
-  const posRef = useRef({ ...TOWN_SPAWN });
+  const posRef = useRef({ ...districtData(district).spawn });
   const vecRef = useRef({ x: 0, y: 0 });
-  const tapRef = useRef(null);
+  // 👆 v2.3.1 바닥 터치 이동 — 남은 BFS 경유지 · 최종 목적지 · 막혔을 때 재시도 횟수 · 안내 타이머
+  const tapPathRef = useRef(null); // 남은 경유지 [{ x, y }] (지도 %)
+  const tapDestRef = useRef(null); // 최종 목적지(스냅 반영 · 리플 위치)
+  const tapRetryRef = useRef(0);
+  const tapNoticeTimer = useRef(null);
   const nearRef = useRef(null);
   const happyTimer = useRef(null);
   const arriveTimer = useRef(null);
@@ -306,6 +325,7 @@ export default function TownPage() {
       if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
       if (voiceNoticeTimer.current) clearTimeout(voiceNoticeTimer.current);
       if (ttsNoticeTimer.current) clearTimeout(ttsNoticeTimer.current);
+      if (tapNoticeTimer.current) clearTimeout(tapNoticeTimer.current);
       try {
         voiceRecRef.current?.stop?.();
       } catch {
@@ -397,6 +417,21 @@ export default function TownPage() {
     setVoiceTarget(null);
   }, []);
 
+  // 👆 v2.3.1 바닥 터치 이동 취소 — 조이스틱·말로 이동·구역 전환·입장 순간 경로와 도착지 리플을 바로 지운다(손이 항상 이긴다)
+  const clearTapWalk = useCallback(() => {
+    tapPathRef.current = null;
+    tapDestRef.current = null;
+    tapRetryRef.current = 0;
+    setTapTarget(null);
+  }, []);
+
+  // 👆 v2.3.1 못 가는 곳을 톡 쳤을 때 잠깐 뜨는 안내 — 조용히 무시하지 않는다
+  const showTapNotice = useCallback((text, ms = 2200) => {
+    setTapNotice(text);
+    if (tapNoticeTimer.current) clearTimeout(tapNoticeTimer.current);
+    tapNoticeTimer.current = setTimeout(() => setTapNotice(""), ms);
+  }, []);
+
   // 듣기 중지 — 음성 인식기·타임아웃 정리
   const stopVoiceListen = useCallback(() => {
     if (voiceTimerRef.current) {
@@ -438,7 +473,13 @@ export default function TownPage() {
       let ny = posRef.current.y;
       let wanted = false;
       if (v.x || v.y) {
-        tapRef.current = null;
+        if (tapPathRef.current || tapDestRef.current) {
+          // 👆 v2.3.1 조이스틱·방향키를 밀면 바닥 터치 이동은 즉시 취소된다(손이 이긴다)
+          tapPathRef.current = null;
+          tapDestRef.current = null;
+          tapRetryRef.current = 0;
+          setTapTarget(null);
+        }
         if (voicePathRef.current) {
           // 🎤 손으로 조이스틱을 밀면 말로 이동은 멈춘다
           voicePathRef.current = null;
@@ -465,12 +506,23 @@ export default function TownPage() {
             setVoiceArriveKey((k) => k + 1);
           }
         }
-      } else if (tapRef.current) {
-        const r = stepToward(posRef.current, tapRef.current, TOWN_SPEED * dt);
+      } else if (tapPathRef.current && tapPathRef.current.length) {
+        // 👆 v2.3.1 바닥 터치 이동 — BFS 경유지(건물을 피해 꺾은 길)를 기존 걷기 속도·스프라이트 그대로 쪼르르 걷는다
+        const tp = tapPathRef.current[0];
+        const r = stepToward(posRef.current, tp, TOWN_SPEED * dt);
         nx = r.x;
         ny = r.y;
-        if (r.arrived) tapRef.current = null;
         wanted = true;
+        if (r.arrived) {
+          tapPathRef.current.shift();
+          if (!tapPathRef.current.length) {
+            // 도착! — 리플을 지우고 오른발 앞에 뿌연 먼지(기존 arriveKey 연출)를 띄운다
+            tapPathRef.current = null;
+            tapDestRef.current = null;
+            tapRetryRef.current = 0;
+            setTapTarget(null);
+          }
+        }
       }
       if (wanted) {
         // 건물·분수대·나무를 통과하지 못하게 — 막히면 x만/y만 시도해 벽을 따라 미끄러진다
@@ -511,16 +563,28 @@ export default function TownPage() {
                 setWalking(false);
               }
             }
-          } else {
-            // 벽에 딱 붙어 더 못 가면 바닥 터치 목표는 포기한다(계속 제자리걸음 방지)
-            tapRef.current = null;
-            if (moving) {
-              moving = false;
-              showFrame(dirRef.current, 0);
-              setWalking(false);
-              setArriveKey(Date.now());
-              if (arriveTimer.current) clearTimeout(arriveTimer.current);
-              arriveTimer.current = setTimeout(() => setArriveKey(0), 900);
+          } else if (tapPathRef.current || tapDestRef.current) {
+            // 👆 v2.3.1 바닥 터치 이동 중 벽에 걸리면 지금 자리에서 목표까지 경로를 다시 찾는다(2번까지)
+            tapRetryRef.current += 1;
+            const td = tapDestRef.current;
+            const retry = td && tapRetryRef.current <= 2
+              ? findTownPath(posRef.current, td, { blocks: blocksRef.current, margin: TOWN_CHAR_MARGIN, bounds: TOWN_BOUNDS })
+              : null;
+            if (retry && retry.length) {
+              tapPathRef.current = retry;
+            } else {
+              // 더 갈 길이 없으면 제자리걸음 대신 멈춘다
+              tapPathRef.current = null;
+              tapDestRef.current = null;
+              setTapTarget(null);
+              if (moving) {
+                moving = false;
+                showFrame(dirRef.current, 0);
+                setWalking(false);
+                setArriveKey(Date.now());
+                if (arriveTimer.current) clearTimeout(arriveTimer.current);
+                arriveTimer.current = setTimeout(() => setArriveKey(0), 900);
+              }
             }
           }
         }
@@ -542,7 +606,7 @@ export default function TownPage() {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [mode, paintChar, keysRef, showFrame, clearVoiceWalk, showVoiceNotice]);
+  }, [mode, paintChar, keysRef, showFrame, clearVoiceWalk, showVoiceNotice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 첫 프레임(스폰 위치)을 바로 그린다 — 위치·원근 크기·그림자·깊이 z 를 DOM 에 먼저 박아 둔다
   useEffect(() => {
@@ -632,6 +696,7 @@ export default function TownPage() {
     if (!portal) return;
     stopVoiceListen();
     clearVoiceWalk();
+    clearTapWalk(); // 👆 v2.3.1 문에 들어가면 바닥 터치 이동·리플도 함께 지운다
     sfx("tap");
     dismissHint();
     if (portal.id === "home") {
@@ -670,6 +735,7 @@ export default function TownPage() {
     if (d.id === district) return;
     setDistrictNotice("");
     clearVoiceWalk();
+    clearTapWalk();
     const nextSpawn = districtData(d.id).spawn;
     runDoorFx(
       { emoji: "🚇", label: `지하철 이동 · ${d.name}` },
@@ -686,7 +752,9 @@ export default function TownPage() {
         setPosState({ ...nextSpawn });
         nearRef.current = null;
         setNearId(null);
-        tapRef.current = null;
+        tapPathRef.current = null;
+        tapDestRef.current = null;
+        tapRetryRef.current = 0;
         vecRef.current = { x: 0, y: 0 };
         setInsideId(null);
         setWalking(false);
@@ -705,6 +773,7 @@ export default function TownPage() {
 
   const exitInside = () => {
     clearVoiceWalk();
+    clearTapWalk();
     const p = districtData(district).portalMap[insideId];
     const ex = (p && p.exit) || TOWN_SPAWN;
     runDoorFx(
@@ -716,7 +785,9 @@ export default function TownPage() {
         setPosState({ ...ex });
         nearRef.current = null;
         setNearId(null);
-        tapRef.current = null;
+        tapPathRef.current = null;
+        tapDestRef.current = null;
+        tapRetryRef.current = 0;
         setOverlayCollapsed(false);
         setShopTab("mission");
         setShopNote("");
@@ -806,7 +877,11 @@ export default function TownPage() {
     voicePathRef.current = path;
     voiceTargetRef.current = portal;
     voiceRetryRef.current = 0;
-    tapRef.current = null;
+    // 👆 v2.3.1 🎤 말로 이동을 시작하면 바닥 터치 이동은 즉시 취소된다(말이 이긴다)
+    tapPathRef.current = null;
+    tapDestRef.current = null;
+    tapRetryRef.current = 0;
+    setTapTarget(null);
     setVoiceTarget(portal);
     showVoiceNotice("ok", `${portal.emoji} ${portal.name}로 걸어가는 중… 🚶`, "도착하면 자동으로 들어가요!", 20000);
   };
@@ -917,15 +992,35 @@ export default function TownPage() {
     return () => clearTimeout(t);
   }, [voiceArriveKey]);
 
+  // 👆 v2.3.1 바닥 터치 이동(Tap-to-Walk)
+  //   · 바닥(지도 그림·무대 빈 곳)을 톡 치면 그 자리까지 BFS 경로(건물·분수대를 피해 꺾어서)로 걸어간다 — 순간이동 0
+  //   · 버튼·간판·조이스틱·🎤 가자!·문 터치 박스는 pointerdown 에서 stopPropagation 하므로 여기까지 오지 않는다(건물 터치는 그대로 입장)
+  //   · 막힌 곳(물동이·잔디·건물 벽)을 톡 치면 반경 7 안의 가장 가까운 설 수 있는 칸으로 스냅해 그곳까지 걷는다
+  //   · 갈 수 있는 칸이 하나도 없으면(지도 밖 모서리 등) 조용히 무시하지 않고 "거기에는 못 가요!" 안내를 띄운다
   const onStageDown = (e) => {
     if (e.target !== e.currentTarget && e.target?.dataset?.townbg !== "1") return;
     const stage = stageRef.current;
     if (!stage) return;
+    if (voicePhase !== "idle") return; // 🎤 듣는 중·폴백 패널이 떠 있으면 바닥 터치는 무시
     const rect = stage.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
     if (voicePathRef.current) clearVoiceWalk();
-    tapRef.current = clampTownPos(x, y);
+    const plan = planTownTapWalk(posRef.current, { x, y }, {
+      blocks: blocksRef.current,
+      margin: TOWN_CHAR_MARGIN,
+      bounds: TOWN_BOUNDS,
+    });
+    if (!plan) {
+      clearTapWalk();
+      showTapNotice("거기에는 못 가요! 🚶 걸을 수 있는 길을 톡 쳐 주세요");
+      return;
+    }
+    tapPathRef.current = plan.path;
+    tapDestRef.current = plan.target;
+    tapRetryRef.current = 0;
+    setTapTarget(plan.target);
+    sfx("tap");
   };
 
   const onCharTap = () => {
@@ -1209,6 +1304,8 @@ export default function TownPage() {
             data-district={district}
             data-voice-target={voiceTarget ? voiceTarget.id : ""}
             data-walking={walking ? "1" : "0"}
+            data-tap-walking={tapTarget ? "1" : "0"}
+            data-tap-target={tapTarget ? `${tapTarget.x.toFixed(1)},${tapTarget.y.toFixed(1)}` : ""}
             className="relative mx-auto w-full max-w-[460px] touch-none select-none overflow-hidden rounded-3xl border-2 border-amber-200 bg-[#faf5e9] shadow-sm"
             style={{ aspectRatio: `${activeMap.w} / ${activeMap.h}` }}
             onPointerDown={onStageDown}
@@ -1457,6 +1554,26 @@ export default function TownPage() {
               </div>
             ) : null}
 
+            {/* 👆 v2.3.1 바닥 터치 목적지 — 파스텔 물결 리플 + 반짝 점(걷는 동안만 보이고 도착하면 사라진다) */}
+            {tapTarget ? (
+              <span
+                data-testid="town-tap-ripple"
+                data-tap-x={tapTarget.x.toFixed(1)}
+                data-tap-y={tapTarget.y.toFixed(1)}
+                aria-hidden="true"
+                className="kcf-tap-ripple pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2"
+                style={{
+                  left: `${tapTarget.x}%`,
+                  top: `${tapTarget.y}%`,
+                  width: `${Math.max(4.8, townCharWidthPct(tapTarget.y))}%`,
+                  zIndex: Math.max(2, townZFor(tapTarget.y) - 1),
+                }}
+              >
+                <span className="kcf-tap-ripple-ring" />
+                <span className="kcf-tap-ripple-dot" />
+              </span>
+            ) : null}
+
             {/* 문 앞(반경 안)에 오면 펄스로 켜지는 [입장] 버튼 */}
             {nearPortal ? (
               <button
@@ -1494,6 +1611,18 @@ export default function TownPage() {
               <span aria-hidden="true" className="text-[27px] leading-none">🎤</span>
               <span className="text-[15px] font-black leading-none">가자!</span>
             </button>
+
+            {/* 👆 v2.3.1 못 가는 곳을 톡 쳤을 때 — 조용히 무시하지 않고 잠깐 안내 */}
+            {tapNotice ? (
+              <div
+                data-testid="town-tap-notice"
+                role="status"
+                aria-live="polite"
+                className="pointer-events-none absolute left-1/2 top-2 z-[7000] w-max max-w-[92%] -translate-x-1/2 rounded-2xl border-2 border-rose-200 bg-white/95 px-3 py-1.5 text-center shadow-[0_10px_22px_-12px_rgba(15,23,42,0.6)] backdrop-blur"
+              >
+                <p className="break-keep text-[13px] font-black leading-snug text-rose-700">{tapNotice}</p>
+              </div>
+            ) : null}
 
             {/* 🎤 듣는 중 말풍선 — 듣고 있어요… "서울 카페 가자!" + 취소 */}
             {voicePhase === "listening" ? (
