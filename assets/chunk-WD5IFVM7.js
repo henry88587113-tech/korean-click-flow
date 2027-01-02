@@ -1,4 +1,1 @@
-/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
-try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
-await new Promise(function(){});
-export default void 0;
+import{e}from"./chunk-7N33IFQP.js";e();var r="./assets/pdf.worker.min.mjs";export{r as default};

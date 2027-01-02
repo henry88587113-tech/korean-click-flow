@@ -1,7 +1,1 @@
-/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
-try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
-await new Promise(function(){});
-export const a=void 0;
-export const b=void 0;
-export const c=void 0;
-export const d=void 0;
+import{R as i}from"./chunk-WSFAZNN2.js";import{e as f}from"./chunk-7N33IFQP.js";f();function a(t){return t&&typeof t=="object"&&"data"in t?t.data:t}async function w(t){let n=await i.functions.invoke("saveListenRepeatSession",t);return a(n)}async function y({bookId:t="",stepId:n="",pages:r=""}={}){let u={book_id:t||"",step_id:n||"",pages:r||""},c=null;for(let o=0;o<2;o+=1)try{let s=await i.functions.invoke("getListenRepeatOfficialContent",u),e=a(s);if(e&&e.ok===!1&&e.error==="internal_error"&&o===0){await new Promise(p=>setTimeout(p,300));continue}return e}catch(s){if(c=s,o===0){await new Promise(e=>setTimeout(e,300));continue}}throw c||new Error("official_content_load_failed")}async function d(){let t=await i.functions.invoke("getMyListenRepeatStats",{});return a(t)}async function L({period:t="all",memberId:n=""}={}){let r=await i.functions.invoke("getAdminListenRepeatAnalytics",{period:t,member_id:n});return a(r)}export{w as a,y as b,d as c,L as d};

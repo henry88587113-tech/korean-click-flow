@@ -1,5 +1,1 @@
-/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
-try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
-await new Promise(function(){});
-export const base44=void 0;
-export default void 0;
+import{R as a,S as b}from"./chunk-WSFAZNN2.js";import"./chunk-7YJG4R3W.js";import"./chunk-KCC3TMKY.js";import"./chunk-SX27OR7Z.js";import"./chunk-QETNCA5G.js";import"./chunk-7N33IFQP.js";export{a as base44,b as default};

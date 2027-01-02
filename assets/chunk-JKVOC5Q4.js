@@ -1,9 +1,1 @@
-/*! kcf-stale-asset-redirect v2 (2026-12-28) — 구 빌드 자산: 새 도메인으로 이동 */
-try{location.replace("https://malmoonclick.com/"+location.search+location.hash)}catch(e){}
-await new Promise(function(){});
-export const a=void 0;
-export const b=void 0;
-export const c=void 0;
-export const d=void 0;
-export const e=void 0;
-export const f=void 0;
+import{e as n}from"./chunk-7N33IFQP.js";n();var a=.5,t=.2345679012345679,M=2;var s=Object.freeze({sMin:.01,sMax:36500,dMin:1,dMax:10}),e=Object.freeze([.40255,1.18385,3.173,15.69105,7.1949,.5345,1.4604,.0046,1.54575,.1192,1.01925,1.9395,.11,.29605,2.2698,.2315,2.9898,.51655,.6621]),_=()=>[[s.sMin,100],[s.sMin,100],[s.sMin,100],[s.sMin,100],[s.dMin,s.dMax],[.001,4],[.001,4],[.001,.75],[0,4.5],[0,.8],[.001,3.5],[.001,5],[.001,.25],[.001,.9],[0,4],[0,1],[1,6],[0,2],[0,2]];export{a,t as b,M as c,s as d,e,_ as f};
