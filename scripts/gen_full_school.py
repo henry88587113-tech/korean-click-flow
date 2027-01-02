@@ -116,6 +116,7 @@ def build_svg():
         f'<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9D3B0"/><stop offset="1" stop-color="#F3E2C6"/></linearGradient>'
         f'<linearGradient id="board" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{BOARD_L}"/><stop offset="1" stop-color="{BOARD}"/></linearGradient>'
         f'<linearGradient id="wallShadow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6b40" stop-opacity="0.22"/><stop offset="1" stop-color="#8a6b40" stop-opacity="0"/></linearGradient>'
+        f'<radialGradient id="vignette" cx="0.5" cy="0.46" r="0.78"><stop offset="0.55" stop-color="#8a6b40" stop-opacity="0"/><stop offset="1" stop-color="#8a6b40" stop-opacity="0.14"/></radialGradient>'
         f'<radialGradient id="sun" cx="0.72" cy="0.18" r="0.55"><stop offset="0" stop-color="#FFF6DC" stop-opacity="0.95"/><stop offset="1" stop-color="#FFF6DC" stop-opacity="0"/></radialGradient>'
         f'<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#8a6b40" flood-opacity="0.18"/></filter>'
         f'</defs>'
@@ -154,12 +155,30 @@ def build_svg():
 
     # 게시판 (오른쪽 벽) — 아이들 그림
     p.append(rrect(496, 96, 0.1, 0.1, 0, "#00000000"))
+    # 게시판 — 아이들 그림과 편지 (빈 벽 채우기)
+    p.append(rrect(22, 56, 122, 88, 10, "#F6E5CB", WOOD_D, 6, 'filter="url(#soft)"'))
+    p.append(rrect(30, 64, 44, 30, 4, "#FBF6EC", "rgba(150,110,60,0.35)", 1.5))
+    p.append(f'<circle cx="44" cy="74" r="6" fill="#F4C542"/>')
+    p.append(f'<path d="M34 90 L48 74 L62 90 Z" fill="{GREEN}"/>')
+    p.append(rrect(82, 64, 48, 28, 4, "#EAF3F8", "rgba(150,110,60,0.3)", 1.5))
+    p.append(f'<rect x="88" y="70" width="8" height="14" rx="2" fill="{CHAIR}"/>')
+    p.append(f'<rect x="100" y="66" width="10" height="18" rx="2" fill="{PINK}"/>')
+    p.append(f'<rect x="114" y="72" width="10" height="12" rx="2" fill="{GREEN}"/>')
+    p.append(rrect(34, 100, 96, 26, 4, "#FBF6EC", "rgba(150,110,60,0.3)", 1.5))
+    p.append(f'<line x1="42" y1="108" x2="122" y2="108" stroke="rgba(150,110,60,0.35)" stroke-width="2"/>')
+    p.append(f'<line x1="42" y1="118" x2="110" y2="118" stroke="rgba(150,110,60,0.3)" stroke-width="2"/>')
+
+    # 태극기 (오른쪽 위)
+    p.append(f'<rect x="512" y="98" width="34" height="118" rx="4" fill="#FBF6EC" stroke="{WOOD_D}" stroke-width="3"/>')
+    p.append(f'<circle cx="529" cy="140" r="13" fill="{PINK}"/>')
+    p.append(f'<path d="M529 127 a13 13 0 0 1 0 26 a6.5 13 0 0 1 0 -26 z" fill="{CHAIR}"/>')
+
     # 시계
-    p.append(f'<circle cx="86" cy="168" r="44" fill="{PAPER}" stroke="{WOOD_D}" stroke-width="7"/>')
-    p.append(f'<circle cx="86" cy="168" r="33" fill="none" stroke="#E7DCC7" stroke-width="2"/>')
-    p.append(f'<line x1="86" y1="168" x2="86" y2="146" stroke="#7A5A34" stroke-width="5" stroke-linecap="round"/>')
-    p.append(f'<line x1="86" y1="168" x2="103" y2="176" stroke="#7A5A34" stroke-width="4" stroke-linecap="round"/>')
-    p.append(f'<circle cx="86" cy="168" r="4" fill="#7A5A34"/>')
+    p.append(f'<circle cx="86" cy="212" r="46" fill="{PAPER}" stroke="{WOOD_D}" stroke-width="7"/>')
+    p.append(f'<circle cx="86" cy="212" r="34" fill="none" stroke="#E7DCC7" stroke-width="2"/>')
+    p.append(f'<line x1="86" y1="212" x2="86" y2="190" stroke="#7A5A34" stroke-width="5" stroke-linecap="round"/>')
+    p.append(f'<line x1="86" y1="212" x2="104" y2="220" stroke="#7A5A34" stroke-width="4" stroke-linecap="round"/>')
+    p.append(f'<circle cx="86" cy="212" r="4" fill="#7A5A34"/>')
 
     # 칠판
     p.append(rrect(170, 122, 372, 250, 14, WOOD_L, WOOD_D, 10, 'filter="url(#soft)"'))
@@ -260,6 +279,8 @@ def build_svg():
     p.append(f'<path d="M-6 30 q60 18 96 64" stroke="{WOOD_D}" stroke-width="6" fill="none" opacity="0.5"/>')
     for (cx, cy, r) in [(30, 40, 22), (62, 66, 18), (18, 78, 16)]:
         p.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{SAKURA}" opacity="0.75"/>')
+    # 따뜻한 비네트 — 그림 네 모서리를 살짝 어둡게 해 방 안쪽에 시선이 모이게
+    p.append(f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#vignette)"/>')
     p.append("</svg>")
     return "".join(p)
 

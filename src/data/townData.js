@@ -929,7 +929,7 @@ export const TOWN_BUILDINGS = {
         alts: ['아홉 시예요.', '수업은 아홉 시에 시작해요.'],
         keywords: [['지금', '몇 시', '시'], ['아홉 시', '시예요', '시예']],
         tip: '아홉 시 = 9시',
-        x: 12, y: 13,
+        x: 12, y: 16.5,
       },
       {
         id: 'teacher-desk', name: '선생님 책상', emoji: '📚', label: '질문하러 가는 자리',
