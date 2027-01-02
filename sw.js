@@ -1,6 +1,22 @@
 /* 말문클릭 서비스워커 — 새 빌드가 올라가면 자동으로 교체된다.
    네트워크 우선(항상 최신), 오프라인이면 마지막 캐시로 화면을 띄운다.
 
+   ⚠️ 2027-01-02 수정 (v2.3.0) — 🧠 미니 서울 v2.3.0 오답 맞춤 학습(간격 반복) · 보상 차감 없음 · 🎲 Lv.2 랜덤 변형 (₩0 · 유료 API 0 · 서버 호출 0 · Firestore 규칙 변경 0):
+     · 🧠 src/lib/townMastery.js 신규 — 이 기기 localStorage(kcf_town_mastery_v1)에만 저장(서버 0 · IP·이름·이메일 0 · 공식 배틀링고 랭킹과 완전 분리)
+       — 문제별 기록 { id, shopId, attempts, wrongCount, streak, mastered, level, lastAt, nextReviewAt, needsReview, passDay, triesToday, reviewPasses }
+       — 💰 시도별 보상: 1번째 성공 +10🍚 → 2번째 +6🍚 → 3번째부터 +3🍚 → 오늘 이미 성공했으면 연습 0🍚 ("연습 완료! 다음 새 문제 도전!") · Lv.2 랜덤 변형 성공은 ×1.5(15/9/5🍚)
+       — 🚫 기존 쌀알(kcf_miniroom_v1.rice)을 절대 빼지 않는다 — 무서운 빨간 -5/-10 차감 없음(틀려도 0🍚 · "쌀알은 그대로예요")
+       — 🎓 졸업: 첫 시도 정답 2번 연속(streak >= 2) → mastered:true · level:2(Lv.2 랜덤 변형 해금) · nextReviewAt = +2일 → 다음 복습 통과부터 +7일
+       — ❌ 틀리면 streak=0 · needsReview=true · nextReviewAt=now → 다음에 맨 앞에 다시 나온다
+       — 🗂️ 맞춤 정렬(sortScenariosForUser): ⭐ 복습(틀림·마스터 전) → ✨ 새 문제 → 🔄 다시 볼 시간(마스터+복습일) → 🎓/🎲 마스터
+       — 🎀 질문 탭 스티커 하나(⭐·✨·🎓·🎲·🔄) · 한 줄 요약(✨ 새 · ⭐ 복습 · 🎓 마스터) · 이번 성공 보상 미리보기 알약(+10→+6→+3→연습 0) · 🎓 마스터! 축하 카드
+       — 💾 저장이 깨져 있어도(JSON 오류·이상한 값) loadMastery 가 빈 기록으로 안전하게 복구(절대 throw 안 함)
+     · 🎲 src/lib/townVariation.js 신규 — Lv.1 마스터 뒤 같은 상황을 물건 이름 · 개수(한 잔/두 잔/세 잔) · 온도(아이스/따뜻한) · 가격(4,000원/5,500원/7,000원)만 바꿔 다시 출제
+       — 카페·편의점·강아지샵·소품가게·떡볶이·K-팝 굿즈·남산 돈가스/기념품·경복궁 한복/찻집/한과방 34개 상황 · 모범 문장·채점 rules·보기 choices 를 바뀐 문제에 딱 맞춤(한국어 100% 자연스럽게 · 받침 조사 은/는·을/를·으로/로 자동)
+       — 씨앗(seed)이 같으면 항상 같은 변형(단위 테스트) · 안 주면 가게·문제·날짜 씨앗으로 날마다 새 변형 · 기존 문제 id 무손상
+     · TownRoleplay 결과 카드: 통과는 초록 · 아쉬움도 무섭지 않은 앰버/복숭아 톤(0🍚 · 다음 성공 +6🍚 안내) · Lv.2 랜덤 도전 배지 · 🎓 마스터! 축하 카드
+     · v2.2.2 vid·returning·is_internal · v2.2.1 마이크 수리 · v2.2.0 남산·경복궁·홍대 아치·말로 이동 26곳·듣기(TTS) · v2.1.0 · v2.0.0 100% 보존 · SW 캐시 malmunclick-v2.3.0
+
    ⚠️ 2027-01-02 수정 (v2.2.2) — 🔁 live_activity 익명 방문자 ID vid · 재방문(D1+) returning · is_internal 추가 (배틀링고·읽기클릭과 같은 규칙 · ₩0 · IP·이메일 0%):
      · vid: localStorage bl_vid 에 1번만 무작위 생성('v'+16진수 20자리 · 예 v3f9a…) — 하루가 지나도 같은 값이라 고유 방문자·재방문을 셀 수 있다
      · returning(boolean · visit 문서에만): 이 브라우저가 오늘(KST) 이전 날에 이미 방문했으면 true (방문 날짜 bl_vdays 최근 30일 · visit 성공 HTTP 200 시 기록)
@@ -435,7 +451,7 @@
    · 이제 index.html 폴백은 "화면 이동(navigation)" 요청에만 쓴다.
      자산(스크립트·스타일)은 실패하면 캐시에 있으면 그걸, 없으면 네트워크 오류(Response.error)로 돌려준다. */
 const CACHE_PREFIX = 'malmunclick-';
-const CACHE = 'malmunclick-v2.2.2';
+const CACHE = 'malmunclick-v2.3.0';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './mini-seoul/', './mini-seoul/manifest.json', './mini-seoul/icon-192.png', './mini-seoul/icon-512.png'];
 const NAV_TIMEOUT_MS = 6000;
 
